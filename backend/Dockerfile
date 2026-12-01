@@ -5,7 +5,7 @@
 # `--profile full`) builds only the `jdk` stage below, so the JDK tag is pinned once, here.
 #
 # `jdk`: the JDK alone, the base of `build` and of the dev compose service.
-FROM eclipse-temurin:25.0.5_8-jdk-alpine AS jdk
+FROM eclipse-temurin:25.0.5.1_2-jdk-alpine AS jdk
 
 # Build stage: JDK + the project's own Gradle wrapper (not a `gradle:*` base image) so the
 # exact Gradle version pinned in gradle/wrapper/gradle-wrapper.properties (9.7.1) is what
@@ -27,7 +27,7 @@ COPY src ./src
 RUN ./gradlew bootJar -x test --no-daemon
 
 # Runtime stage: slim JRE only, no JDK/Gradle in the final image.
-FROM eclipse-temurin:25.0.5_8-jre-alpine AS runtime
+FROM eclipse-temurin:25.0.5.1_2-jre-alpine AS runtime
 WORKDIR /app
 
 # Pull in Alpine security fixes published after the pinned base image was built, so the image scan
