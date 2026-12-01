@@ -5,7 +5,7 @@
 # `--profile full`) builds only the `nodejs` stage below, so the Node tag is pinned once, here.
 #
 # `nodejs`: Node alone, the base of `build` and of the dev compose service.
-FROM node:24.22.2-alpine AS nodejs
+FROM node:24.22.3-alpine AS nodejs
 
 FROM nodejs AS build
 WORKDIR /app
