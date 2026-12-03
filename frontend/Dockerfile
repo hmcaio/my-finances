@@ -21,7 +21,7 @@ RUN npm run build
 # Runtime stage: nginx serving the static build output only, no Node in the final image. The
 # -alpine-slim variant omits the full image's extra modules and their libraries (curl, libpng,
 # libxml2, ...), which nothing here uses and which carried most of the scan findings (issue #174).
-FROM nginx:1.30.7-alpine-slim AS runtime
+FROM nginx:1.30.8-alpine-slim AS runtime
 
 # Alpine security fixes newer than the pinned base image, so the image scan (ADR 0031) passes.
 RUN apk upgrade --no-cache
