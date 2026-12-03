@@ -24,7 +24,9 @@ RUN npm run build
 FROM nginx:1.30.8-alpine-slim AS runtime
 
 # Alpine security fixes newer than the pinned base image, so the image scan (ADR 0031) passes.
-RUN apk upgrade --no-cache
+# nginx is ignored: Alpine's package can carry the same version as the image's and replace it,
+# with a different nginx.conf that rejects ours.
+RUN apk upgrade --no-cache --ignore nginx
 
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
