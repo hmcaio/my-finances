@@ -19,6 +19,7 @@ public record BackupStatusResponse(
     String buildId,
     String schemaVersion,
     String targetType,
+    boolean offsiteDeclared,
     boolean remoteConfigured,
     Boolean remoteOk,
     int count) {
@@ -34,6 +35,7 @@ public record BackupStatusResponse(
         report.buildId(),
         report.schemaVersion(),
         report.targetType(),
+        report.offsiteDeclared(),
         report.remoteConfigured(),
         report.remoteOk(),
         report.count());

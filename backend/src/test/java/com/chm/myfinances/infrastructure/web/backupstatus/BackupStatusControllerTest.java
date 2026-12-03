@@ -78,6 +78,7 @@ class BackupStatusControllerTest {
           "buildId": "abc1234",
           "schemaVersion": "42",
           "targetType": "bind",
+          "offsiteDeclared": true,
           "remoteConfigured": false,
           "remoteOk": null,
           "count": 3
@@ -95,6 +96,7 @@ class BackupStatusControllerTest {
         .andExpect(jsonPath("$.buildId").value("abc1234"))
         .andExpect(jsonPath("$.schemaVersion").value("42"))
         .andExpect(jsonPath("$.targetType").value("bind"))
+        .andExpect(jsonPath("$.offsiteDeclared").value(true))
         .andExpect(jsonPath("$.remoteConfigured").value(false))
         .andExpect(jsonPath("$.localOnly").value(false))
         .andExpect(jsonPath("$.count").value(3));

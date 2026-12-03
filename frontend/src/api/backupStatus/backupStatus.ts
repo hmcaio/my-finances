@@ -20,6 +20,7 @@ export interface BackupStatus {
   buildId: string | null
   schemaVersion: string | null
   targetType: string | null
+  offsiteDeclared: boolean
   remoteConfigured: boolean
   remoteOk: boolean | null
   count: number

@@ -61,6 +61,7 @@ public class FileBackupStatusAdapter implements BackupStatusPort {
         status.buildId(),
         status.schemaVersion(),
         status.targetType(),
+        status.offsiteDeclared(),
         status.remoteConfigured(),
         status.remoteOk(),
         status.count());

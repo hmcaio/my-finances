@@ -17,7 +17,7 @@ class BackupStateDeriverTest {
 
   private static BackupStatus statusOf(Instant lastSuccessAt, String lastError) {
     return new BackupStatus(
-        lastSuccessAt, NOW, lastError, "sha-1", "build-1", "42", "volume", false, null, 1);
+        lastSuccessAt, NOW, lastError, "sha-1", "build-1", "42", "volume", false, false, null, 1);
   }
 
   @Test
@@ -75,21 +75,28 @@ class BackupStateDeriverTest {
   @Test
   void localOnlyIsTrueForANamedVolumeWithNoRemote() {
     BackupStatus status =
-        new BackupStatus(NOW, NOW, null, "sha-1", "build-1", "42", "volume", false, null, 1);
+        new BackupStatus(NOW, NOW, null, "sha-1", "build-1", "42", "volume", false, false, null, 1);
     assertThat(BackupStateDeriver.isLocalOnly(status)).isTrue();
   }
 
   @Test
-  void localOnlyIsFalseForABindMountEvenWithNoRemote() {
+  void localOnlyIsTrueForABindMountNotDeclaredOffsite() {
     BackupStatus status =
-        new BackupStatus(NOW, NOW, null, "sha-1", "build-1", "42", "bind", false, null, 1);
+        new BackupStatus(NOW, NOW, null, "sha-1", "build-1", "42", "bind", false, false, null, 1);
+    assertThat(BackupStateDeriver.isLocalOnly(status)).isTrue();
+  }
+
+  @Test
+  void localOnlyIsFalseForABindMountDeclaredOffsite() {
+    BackupStatus status =
+        new BackupStatus(NOW, NOW, null, "sha-1", "build-1", "42", "bind", true, false, null, 1);
     assertThat(BackupStateDeriver.isLocalOnly(status)).isFalse();
   }
 
   @Test
   void localOnlyIsFalseForANamedVolumeWithARemoteConfigured() {
     BackupStatus status =
-        new BackupStatus(NOW, NOW, null, "sha-1", "build-1", "42", "volume", true, true, 1);
+        new BackupStatus(NOW, NOW, null, "sha-1", "build-1", "42", "volume", false, true, true, 1);
     assertThat(BackupStateDeriver.isLocalOnly(status)).isFalse();
   }
 }

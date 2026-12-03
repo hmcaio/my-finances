@@ -12,12 +12,12 @@ The prod stack (ADR 0006) keeps all data in one named Docker volume and has no b
 - **Catch-up, not cron**: on every sidecar start it takes a backup if the last success is older than 20h, then re-checks hourly while the stack is up. Same reasoning as ADR 0003. Every start after the sidecar was (re)created by a new image is also forced and tagged `pre-upgrade`, and the backend waits for that first check, because a Flyway migration on upgrade is the likeliest data-loss event.
 - **GFS retention** (7 daily, 5 weekly, 12 monthly), pruned by calendar bucket rather than by file count so irregular on-demand usage can't push out the only old backup.
 - **Encrypted with an `age` public key** held in `.env`; the private key is kept off the host, so a stolen `.env` or compromised host can't read backups.
-- **Storage**: a `BACKUP_DIR` bind mount when set (point it at a synced folder for an off-machine copy), otherwise an `external` named volume that `docker compose down -v` cannot remove. An optional `rclone` push of the encrypted file covers hosts with no synced folder (VPS).
+- **Storage**: a `BACKUP_DIR` bind mount when set (point it at a synced folder for an off-machine copy, and declare it with `BACKUP_DIR_IS_OFFSITE=1`), otherwise an `external` named volume that `docker compose down -v` cannot remove. An optional `rclone` push of the encrypted file covers hosts with no synced folder (VPS).
 - **Status is a JSON marker** the sidecar writes next to the dumps; the backend reads it through a read-only mount and the frontend warns when the last success is stale or when backups exist only on this machine.
 - **Restore is a script** run as a one-off container, which always takes a safety dump first and needs an explicit `--yes`.
 
 ## Consequences
-- Off-machine safety depends on the operator setting `BACKUP_DIR` to a synced folder or configuring `rclone`; without either, the UI says so instead of pretending.
+- Off-machine safety depends on the operator setting `BACKUP_DIR` to a synced folder and declaring it (`BACKUP_DIR_IS_OFFSITE=1`), or configuring `rclone`; without either, the UI says so instead of pretending. The declaration is taken on trust: a mount type cannot show whether a folder is synced, and detecting sync clients or comparing filesystems was rejected ([#314](https://github.com/hmcaio/my-finances/issues/314)).
 - The backups volume is deliberately outside the compose lifecycle: it must be created once (`docker volume create my-finances-backups-prod`) and is not removed by `down -v`. That is the point, and also a footgun for anyone expecting `down -v` to leave nothing behind.
 - Losing the age private key makes every backup unrecoverable. The `backup-keygen` helper and the docs state this loudly; nothing can recover it.
 - The sidecar never has the decrypt key, so it cannot run the automated restore-verification a passphrase model would allow. Restore is tested in CI with a throwaway key pair instead.

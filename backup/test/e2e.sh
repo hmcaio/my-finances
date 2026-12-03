@@ -214,6 +214,28 @@ docker run --rm \
 [ -f "$RETENTION_DIR/$FOREIGN_FILE" ] && pass "retention: foreign file left untouched" ||
   fail "retention: foreign file was wrongly deleted"
 
+# A mount type cannot show whether a folder is synced, so off-site is the operator's declaration
+# (issue #314), recorded only for a bind target. BACKUP_DIR is just the value backup.sh labels from.
+echo "== status.json records the off-site declaration for a bind target only =="
+OFFSITE_DIR="$WORKDIR/offsite-backups"
+mkdir -p "$OFFSITE_DIR"
+# check_offsite <BACKUP_DIR> <BACKUP_DIR_IS_OFFSITE> <expected "targetType offsiteDeclared">
+check_offsite() {
+  local got
+  got=$(docker run --rm \
+    --network "$NETWORK" \
+    -e PGHOST="$SRC_PG" -e PGPORT=5432 -e PGDATABASE=myfinances -e PGUSER=myfinances -e PGPASSWORD=myfinances \
+    -e BACKUP_AGE_RECIPIENT="$RECIPIENT" -e IMAGE_TAG=e2e-test \
+    -e BACKUP_DIR="$1" -e BACKUP_DIR_IS_OFFSITE="$2" \
+    -v "$OFFSITE_DIR:/backups" --entrypoint bash "$IMAGE" -c \
+    'backup.sh >/dev/null; jq -r "\"\(.targetType) \(.offsiteDeclared)\"" /backups/status.json')
+  [ "$got" = "$3" ] && pass "off-site: BACKUP_DIR='$1' IS_OFFSITE='$2' gives '$3'" ||
+    fail "off-site: BACKUP_DIR='$1' IS_OFFSITE='$2' gave '$got', expected '$3'"
+}
+check_offsite /srv/backups 1 "bind true"
+check_offsite /srv/backups "" "bind false"
+check_offsite "" 1 "volume false"
+
 # Volatile storage (issue #239): after a Docker Desktop restart a bind mount can come up as an
 # in-memory directory, and the sidecar used to back up into it and report success. A `--tmpfs`
 # /backups is the same thing in a container of its own. These runs need no Postgres data of their
