@@ -24,6 +24,8 @@ cd "$REPO_ROOT"
 NETWORK="myfinances-backup-e2e-test"
 SRC_PG="myfinances-backup-e2e-test-src"
 DST_PG="myfinances-backup-e2e-test-dst"
+LATE_PG="myfinances-backup-e2e-test-late-pg"
+LATE_BACKUP="myfinances-backup-e2e-test-late-backup"
 IMAGE="myfinances-backup-e2e-test:latest"
 # The postgres image declares VOLUME for its data directory (/var/lib/postgresql since 18, not
 # .../data), so a container started without an explicit data mount gets an anonymous volume that outlives `docker rm -f` (only `-v` removes it).
@@ -49,7 +51,7 @@ pass() {
 }
 
 cleanup() {
-  docker rm -fv "$SRC_PG" "$DST_PG" >/dev/null 2>&1
+  docker rm -fv "$SRC_PG" "$DST_PG" "$LATE_PG" "$LATE_BACKUP" >/dev/null 2>&1
   docker network rm "$NETWORK" >/dev/null 2>&1
   [ -n "${E2E_KEEP_WORKDIR:-}" ] || rm -rf "$WORKDIR"
 }
@@ -262,6 +264,33 @@ grep -q 'failed: storage_not_persistent' <<<"$DEGRADED_OUT" && pass "volatile: i
   fail "volatile: no refusal was logged past the grace window: $DEGRADED_OUT"
 grep -q 'wrote myfinances-' <<<"$DEGRADED_OUT" &&
   fail "volatile: it wrote a backup into the tmpfs" || pass "volatile: it wrote no backup"
+
+# Issue #313: a restart-policy restart ignores depends_on, so the sidecar can start first.
+echo "== the start-time backup waits for a Postgres that starts after the sidecar =="
+LATE_DIR="$WORKDIR/late-backups"
+mkdir -p "$LATE_DIR"
+# The entrypoint chowns /backups to BACKUP_UID: use ours so cleanup can still delete it.
+docker run -d --name "$LATE_BACKUP" --network "$NETWORK" \
+  -e PGHOST="$LATE_PG" -e PGPORT=5432 -e PGDATABASE=myfinances -e PGUSER=myfinances -e PGPASSWORD=myfinances \
+  -e BACKUP_AGE_RECIPIENT="$RECIPIENT" -e IMAGE_TAG=e2e-test \
+  -e BACKUP_UID="$(id -u)" -e BACKUP_GID="$(id -g)" \
+  -v "$LATE_DIR:/backups" \
+  "$IMAGE" entrypoint.sh >/dev/null
+sleep 5
+docker run -d --name "$LATE_PG" --network "$NETWORK" --tmpfs "$PG_DATA" \
+  -e POSTGRES_DB=myfinances -e POSTGRES_USER=myfinances -e POSTGRES_PASSWORD=myfinances \
+  postgres:18.6-alpine >/dev/null
+for _ in $(seq 1 90); do
+  docker logs "$LATE_BACKUP" 2>&1 | grep -q '\[entrypoint.sh\] ready' && break
+  sleep 1
+done
+LATE_OUT=$(docker logs "$LATE_BACKUP" 2>&1)
+LATE_ERROR=$(docker exec "$LATE_BACKUP" jq -r .lastError /backups/status.json 2>/dev/null)
+[ -n "$(find "$LATE_DIR" -maxdepth 1 -name 'myfinances-*.dump.age')" ] &&
+  pass "late postgres: the start-time check wrote a backup" ||
+  fail "late postgres: no backup was written: $LATE_OUT"
+[ "$LATE_ERROR" = "null" ] && pass "late postgres: status.json reports no error" ||
+  fail "late postgres: status.json lastError=$LATE_ERROR: $LATE_OUT"
 
 if [ "$FAILED" -eq 0 ]; then
   echo "E2E: all checks passed"

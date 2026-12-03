@@ -11,7 +11,7 @@ A small standalone image — plain `alpine` (full patch tag) + the Postgres clie
 
 ## What runs, and when
 
-`entrypoint.sh` runs on container start: reads the `status.json` marker, decides whether a backup is forced (image/build changed since the last recorded one — tagged `pre-upgrade`), stale (older than `BACKUP_MAX_AGE_HOURS`, default 20h) or still fresh, runs `backup.sh` if needed, marks the healthcheck ready, then loops checking hourly for as long as the container stays up. Catch-up rather than cron, matching the app's own on-demand runtime (ADR 0003) — it must back up promptly after the stack has been off for a while, not wait for a fixed clock tick.
+`entrypoint.sh` runs on container start: waits up to 60s for Postgres to accept connections (a restart-policy restart ignores `depends_on`; on timeout it carries on, so the failure is recorded), reads the `status.json` marker, decides whether a backup is forced (image/build changed since the last recorded one — tagged `pre-upgrade`), stale (older than `BACKUP_MAX_AGE_HOURS`, default 20h) or still fresh, runs `backup.sh` if needed, marks the healthcheck ready, then loops checking hourly for as long as the container stays up. Catch-up rather than cron, matching the app's own on-demand runtime (ADR 0003) — it must back up promptly after the stack has been off for a while, not wait for a fixed clock tick.
 
 `backup.sh` does one run: `pg_dump -Fc` → `age`-encrypt → atomic rename to `myfinances-<UTC timestamp>[.pre-upgrade].dump.age` → optional `rclone` push → prune → update `status.json`. Non-zero exit on any failure, previous backups untouched.
 

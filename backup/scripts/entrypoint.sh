@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # entrypoint.sh — the sidecar's long-running process (F018 spec "Sidecar/Scripts", ADR 0015).
 #
-# On start: read the marker, run decide.sh (forced/stale/fresh) against this image's own build id,
+# On start: wait (bounded) for Postgres, read the marker, run decide.sh (forced/stale/fresh) against this image's own build id,
 # run backup.sh when forced or stale (tagging the result .pre-upgrade when forced), then mark the
 # healthcheck ready - whether that backup succeeded or failed, so a failing backup never blocks
 # the rest of the stack from starting (ADR 0015). Then loop hourly, repeating the same decision
@@ -16,6 +16,8 @@ HEALTH_FILE="${BACKUP_HEALTH_FILE:-/tmp/backup-healthcheck-ready}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAX_AGE_HOURS="${BACKUP_MAX_AGE_HOURS:-20}"
 GRACE_SECONDS="${BACKUP_STORAGE_GRACE_SECONDS:-300}"
+# Must stay well inside the healthcheck budget in docker-compose.prod.yml: the backend waits on it.
+PG_WAIT_SECONDS=60
 # When storage.sh first found the folder volatile, in /tmp: it survives a restart of the container
 # (what the restart policy does) and not a recreate, which is exactly the retry window we want.
 VOLATILE_SINCE_FILE="${BACKUP_VOLATILE_SINCE_FILE:-/tmp/backup-volatile-since}"
@@ -62,6 +64,19 @@ check_storage_at_start() {
   log "ERROR storage is volatile (${verdict#volatile }) after ${elapsed}s: starting anyway so the app is not kept down; no backup will be taken until this container is restarted on a real folder"
 }
 
+# A restart-policy restart ignores depends_on, so Postgres may still be starting (ADR 0015, #313).
+# On timeout the check runs anyway: the failure gets recorded and the app is never kept down.
+wait_for_postgres() {
+  local deadline=$((SECONDS + PG_WAIT_SECONDS))
+  until pg_isready -q; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      log "postgres not ready after ${PG_WAIT_SECONDS}s: checking anyway"
+      return
+    fi
+    sleep 1
+  done
+}
+
 check_and_backup_if_needed() {
   local build_id now marker_json decision
   build_id=$(cat "$BUILD_ID_FILE" 2>/dev/null || echo "")
@@ -92,6 +107,8 @@ check_and_backup_if_needed() {
 mkdir -p "$STORAGE_DIR"
 
 check_storage_at_start
+
+wait_for_postgres
 
 log "start-time check"
 check_and_backup_if_needed || true
