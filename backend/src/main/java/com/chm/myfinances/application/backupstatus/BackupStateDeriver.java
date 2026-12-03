@@ -38,15 +38,15 @@ public final class BackupStateDeriver {
   }
 
   /**
-   * True when backups exist only on this machine: no bind mount (which the operator would point at
-   * a synced folder) and no {@code rclone} remote configured. Independent of {@link #deriveState}:
-   * a stack can have {@code OK} backups that still only exist in one place.
+   * True when backups exist only on this machine: no {@code rclone} remote configured and the
+   * backups folder not declared off-site by the operator. A mount type cannot show whether a folder
+   * is synced, so a bind mount alone does not count. Independent of {@link #deriveState}: a stack
+   * can have {@code OK} backups that still only exist in one place.
    */
   public static boolean isLocalOnly(BackupStatus status) {
     if (status == null) {
       return false;
     }
-    boolean hasBindMount = "bind".equalsIgnoreCase(status.targetType());
-    return !hasBindMount && !status.remoteConfigured();
+    return !status.remoteConfigured() && !status.offsiteDeclared();
   }
 }

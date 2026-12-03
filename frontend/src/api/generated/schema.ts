@@ -1914,6 +1914,7 @@ export interface components {
             buildId?: string;
             schemaVersion?: string;
             targetType?: string;
+            offsiteDeclared?: boolean;
             remoteConfigured?: boolean;
             remoteOk?: boolean;
             /** Format: int32 */

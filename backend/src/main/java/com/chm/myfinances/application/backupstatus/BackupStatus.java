@@ -9,7 +9,9 @@ import java.time.Instant;
  * 0011). {@code targetType} and {@code lastError} stay plain {@code String} (not an enum) because
  * they are opaque categories written by a separate shell-script codebase (the sidecar), not a value
  * this backend ever constructs or validates - {@link BackupStateDeriver} compares them
- * case-insensitively/by presence rather than parsing them strictly.
+ * case-insensitively/by presence rather than parsing them strictly. {@code offsiteDeclared} is the
+ * operator's word that a bind-mounted folder is copied off this machine ({@code
+ * BACKUP_DIR_IS_OFFSITE=1}); a marker without the field reads as {@code false}.
  */
 public record BackupStatus(
     Instant lastSuccessAt,
@@ -19,6 +21,7 @@ public record BackupStatus(
     String buildId,
     String schemaVersion,
     String targetType,
+    boolean offsiteDeclared,
     boolean remoteConfigured,
     Boolean remoteOk,
     int count) {

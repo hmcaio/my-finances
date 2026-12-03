@@ -20,13 +20,26 @@ public record BackupStatusReport(
     String buildId,
     String schemaVersion,
     String targetType,
+    boolean offsiteDeclared,
     boolean remoteConfigured,
     Boolean remoteOk,
     int count) {
 
   static BackupStatusReport unknown() {
     return new BackupStatusReport(
-        BackupState.UNKNOWN, false, null, null, null, null, null, null, null, false, null, 0);
+        BackupState.UNKNOWN,
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        null,
+        0);
   }
 
   static BackupStatusReport of(BackupStatus status, BackupState state, boolean localOnly) {
@@ -40,6 +53,7 @@ public record BackupStatusReport(
         status.buildId(),
         status.schemaVersion(),
         status.targetType(),
+        status.offsiteDeclared(),
         status.remoteConfigured(),
         status.remoteOk(),
         status.count());

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The "backups exist only on this machine" warning now also shows for a plain `BACKUP_DIR` folder, which was assumed to be synced. (closes [#314](https://github.com/hmcaio/my-finances/issues/314))
+  - Upgrade: if your `BACKUP_DIR` is synced, update `docker-compose.prod.yml` and set `BACKUP_DIR_IS_OFFSITE=1` in `.env`, or you will see the warning.
 - After a host or Docker restart, the start-up backup now waits up to 60 seconds for the database instead of failing with `dump_failed` and retrying only an hour later. (closes [#313](https://github.com/hmcaio/my-finances/issues/313))
 - The login form's username field no longer lets a phone keyboard capitalize, autocorrect or spell-check what you type, so the username goes in exactly as typed. (closes [#305](https://github.com/hmcaio/my-finances/issues/305))
 - The app now follows the system light/dark setting while it is open, as long as you have not used the dark-mode toggle: switching the OS theme (or a scheduled switch at sunset) changes the app at once instead of after a reload. Once you press the toggle, your choice is kept and the system setting is ignored, as before. (part of [#305](https://github.com/hmcaio/my-finances/issues/305))

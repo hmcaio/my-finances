@@ -14,7 +14,8 @@
 #
 # Reads from the environment: BACKUP_AGE_RECIPIENT (required), BACKUP_DIR (the *value* configured
 # on the host - just used to tell a bind mount from a named volume for status.json's targetType,
-# the mount itself is always at $BACKUP_STORAGE_DIR), BACKUP_RCLONE_REMOTE (optional),
+# the mount itself is always at $BACKUP_STORAGE_DIR), BACKUP_DIR_IS_OFFSITE (optional, 1 declares
+# that folder synced off this machine), BACKUP_RCLONE_REMOTE (optional),
 # BACKUP_STORAGE_DIR (default /backups), PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD (standard
 # libpq vars, consumed by pg_dump directly), IMAGE_TAG (optional, for status.json).
 
@@ -51,6 +52,16 @@ read_marker_field() {
   jq -r "$field // \"\"" "$MARKER" 2>/dev/null || true
 }
 
+# True only when the operator declares the bind-mounted folder is copied off this machine: nothing
+# here can tell a synced folder from a plain one.
+offsite_declared() {
+  if [ "$(target_type)" = "bind" ] && [ "${BACKUP_DIR_IS_OFFSITE:-}" = "1" ]; then
+    echo "true"
+  else
+    echo "false"
+  fi
+}
+
 # Atomically writes status.json (merge semantics: preserves lastSuccessAt on failure).
 # write_status <ok|fail> <error-category-or-empty> <count>
 write_status() {
@@ -79,6 +90,7 @@ write_status() {
     --arg buildId "$build_id" \
     --arg schemaVersion "$schema_version" \
     --arg targetType "$(target_type)" \
+    --argjson offsiteDeclared "$(offsite_declared)" \
     --argjson remoteConfigured "$remote_configured" \
     --argjson remoteOk "${REMOTE_OK_JSON:-null}" \
     --argjson count "$count" \
@@ -90,6 +102,7 @@ write_status() {
       buildId: $buildId,
       schemaVersion: (if $schemaVersion == "" then null else $schemaVersion end),
       targetType: $targetType,
+      offsiteDeclared: $offsiteDeclared,
       remoteConfigured: $remoteConfigured,
       remoteOk: $remoteOk,
       count: $count
@@ -116,7 +129,7 @@ if [ -z "${BACKUP_AGE_RECIPIENT:-}" ]; then
   jq -n --arg now "$now" --arg lastSuccessAt "$(read_marker_field '.lastSuccessAt')" \
     '{lastSuccessAt: (if $lastSuccessAt == "" then null else $lastSuccessAt end),
       lastAttemptAt: $now, lastError: "missing_recipient", imageTag: null, buildId: null,
-      schemaVersion: null, targetType: null, remoteConfigured: false, remoteOk: null, count: 0}' \
+      schemaVersion: null, targetType: null, offsiteDeclared: false, remoteConfigured: false, remoteOk: null, count: 0}' \
     >"$tmp" 2>/dev/null && mv -f "$tmp" "$MARKER" 2>/dev/null
   exit 1
 fi

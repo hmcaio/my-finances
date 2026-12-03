@@ -16,6 +16,7 @@ export const seedBackupStatusUnknown: BackupStatus = {
   buildId: null,
   schemaVersion: null,
   targetType: null,
+  offsiteDeclared: false,
   remoteConfigured: false,
   remoteOk: null,
   count: 0,

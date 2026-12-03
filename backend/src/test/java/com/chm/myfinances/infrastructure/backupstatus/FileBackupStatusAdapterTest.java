@@ -38,6 +38,7 @@ class FileBackupStatusAdapterTest {
         "buildId": "b1",
         "schemaVersion": "27",
         "targetType": "bind",
+        "offsiteDeclared": true,
         "remoteConfigured": %s,
         "remoteOk": null,
         "count": 3
@@ -77,6 +78,7 @@ class FileBackupStatusAdapterTest {
 
     assertThat(status.lastError()).isEqualTo("storage_not_persistent");
     assertThat(status.lastSuccessAt()).isEqualTo(Instant.parse("2026-03-15T06:00:00Z"));
+    assertThat(status.offsiteDeclared()).isTrue();
     assertThat(status.count()).isEqualTo(3);
   }
 
@@ -184,6 +186,8 @@ class FileBackupStatusAdapterTest {
     assertThat(status.buildId()).isEqualTo("abc1234");
     assertThat(status.schemaVersion()).isEqualTo("42");
     assertThat(status.targetType()).isEqualTo("volume");
+    // Absent from this marker, as in one written by an older sidecar.
+    assertThat(status.offsiteDeclared()).isFalse();
     assertThat(status.remoteConfigured()).isFalse();
     assertThat(status.remoteOk()).isNull();
     assertThat(status.count()).isEqualTo(3);

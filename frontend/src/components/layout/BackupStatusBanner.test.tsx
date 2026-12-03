@@ -18,6 +18,7 @@ function mockStatus(overrides: Partial<BackupStatus>) {
     buildId: 'abc1234',
     schemaVersion: '42',
     targetType: 'bind',
+    offsiteDeclared: false,
     remoteConfigured: false,
     remoteOk: null,
     count: 3,
@@ -111,6 +112,7 @@ describe('BackupStatusBanner', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/only on this machine/i)
+    expect(alert).toHaveTextContent('BACKUP_DIR_IS_OFFSITE=1')
   })
 
   it('shows the warning, not the localOnly info banner, when both conditions hold', async () => {
