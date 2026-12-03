@@ -41,7 +41,7 @@ It must survive two failures: data destroyed on the same machine (`down -v`, a b
 
 ### Scripts
 - `backup.sh` — one run: `pg_dump -Fc` → `age -r "$BACKUP_AGE_RECIPIENT"` → temp name → atomic rename to `myfinances-<UTC yyyymmddThhmmssZ>[.pre-upgrade].dump.age` → optional `rclone copy` → prune → update `status.json`. Exits non-zero on any failure, leaving previous backups untouched. Refuses to run without `BACKUP_AGE_RECIPIENT`.
-- `entrypoint.sh` — on start: read the marker, decide forced (`pre-upgrade`), stale or fresh; run `backup.sh` if needed; then mark the healthcheck ready; then loop hourly running the staleness check.
+- `entrypoint.sh` — on start: wait (bounded, 60s) for Postgres to accept connections, read the marker, decide forced (`pre-upgrade`), stale or fresh; run `backup.sh` if needed; then mark the healthcheck ready; then loop hourly running the staleness check.
 - `prune.sh` — pure function over a list of file names and "now": prints the files to delete. All GFS and `pre-upgrade` logic lives here so it is testable.
 - `restore.sh <file> --yes` — see [Restore](#restore).
 - `backup-keygen` — runs `age-keygen`, prints the recipient (goes in `.env`) and the private key, with a warning to store the private key off this machine now.
