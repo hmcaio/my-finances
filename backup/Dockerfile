@@ -28,7 +28,9 @@ ARG POSTGRES_MAJOR=18
 # "pre-upgrade" trigger compares this to the value a previous run recorded in status.json).
 ARG BUILD_ID=dev
 
-RUN apk add --no-cache "postgresql${POSTGRES_MAJOR}-client" bash coreutils findutils jq age rclone gosu \
+# `apk upgrade`: Alpine security fixes newer than the pinned base image (image scan, ADR 0031).
+RUN apk upgrade --no-cache \
+  && apk add --no-cache "postgresql${POSTGRES_MAJOR}-client" bash coreutils findutils jq age rclone gosu \
   && printf '%s' "$BUILD_ID" >/etc/backup-build-id
 
 COPY scripts/backup.sh scripts/entrypoint.sh scripts/prune.sh scripts/decide.sh scripts/storage.sh scripts/restore.sh scripts/backup-keygen /usr/local/bin/

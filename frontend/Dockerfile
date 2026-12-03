@@ -23,6 +23,9 @@ RUN npm run build
 # libxml2, ...), which nothing here uses and which carried most of the scan findings (issue #174).
 FROM nginx:1.30.7-alpine-slim AS runtime
 
+# Alpine security fixes newer than the pinned base image, so the image scan (ADR 0031) passes.
+RUN apk upgrade --no-cache
+
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
