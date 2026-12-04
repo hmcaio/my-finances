@@ -30,9 +30,9 @@ const blank: LedgerView = {
   from: '',
   to: '',
   type: '',
-  account: '',
-  category: '',
-  paymentMethod: '',
+  accountIds: [],
+  categoryIds: [],
+  paymentMethodIds: [],
   q: '',
   focus: '',
 }
@@ -89,9 +89,9 @@ describe('parseLedgerView', () => {
 
   it('reads the account, category, payment method, search text and focus', () => {
     expect(parse('account=a1&category=c1&paymentMethod=p1&q=caf%C3%A9&focus=t1')).toMatchObject({
-      account: 'a1',
-      category: 'c1',
-      paymentMethod: 'p1',
+      accountIds: ['a1'],
+      categoryIds: ['c1'],
+      paymentMethodIds: ['p1'],
       q: 'café',
       focus: 't1',
     })
@@ -100,7 +100,21 @@ describe('parseLedgerView', () => {
   it('drops a category and payment method next to type=transfer', () => {
     const view = parse('type=transfer&category=c1&paymentMethod=p1&account=a1')
 
-    expect(view).toMatchObject({ type: 'transfer', category: '', paymentMethod: '', account: 'a1' })
+    expect(view).toMatchObject({
+      type: 'transfer',
+      categoryIds: [],
+      paymentMethodIds: [],
+      accountIds: ['a1'],
+    })
+  })
+
+  it('reads a repeated key as several ids, dropping blanks and duplicates', () => {
+    const view = parse('account=a1&account=a2&account=&account=a1&category=c1&category=c2')
+
+    expect(view.accountIds).toEqual(['a1', 'a2'])
+    expect(view.categoryIds).toEqual(['c1', 'c2'])
+    expect(view.paymentMethodIds).toEqual([])
+    expect(parse('account=').accountIds).toEqual([])
   })
 
   it('truncates search text to the 100-character backend limit', () => {
@@ -121,15 +135,34 @@ describe('serializeLedgerView', () => {
   })
 
   it('writes the filters, omitting empty ones', () => {
-    const view = { ...blank, type: 'expense' as const, account: 'a1', category: 'c1', q: 'café' }
+    const view = {
+      ...blank,
+      type: 'expense' as const,
+      accountIds: ['a1'],
+      categoryIds: ['c1'],
+      q: 'café',
+    }
 
     expect(serializeLedgerView(view).toString()).toBe(
       'month=2026-03&type=expense&account=a1&category=c1&q=caf%C3%A9',
     )
   })
 
+  it('repeats the key for each selected id', () => {
+    const view = { ...blank, accountIds: ['a1', 'a2'], paymentMethodIds: ['p1', 'p2'] }
+
+    expect(serializeLedgerView(view).toString()).toBe(
+      'month=2026-03&account=a1&account=a2&paymentMethod=p1&paymentMethod=p2',
+    )
+  })
+
   it('never writes a category or payment method for type=transfer', () => {
-    const view = { ...blank, type: 'transfer' as const, category: 'c1', paymentMethod: 'p1' }
+    const view = {
+      ...blank,
+      type: 'transfer' as const,
+      categoryIds: ['c1'],
+      paymentMethodIds: ['p1'],
+    }
 
     expect(serializeLedgerView(view).toString()).toBe('month=2026-03&type=transfer')
   })
@@ -141,8 +174,8 @@ describe('serializeLedgerView', () => {
       from: '2025-12-01',
       to: '2026-01-31',
       type: 'income',
-      account: 'a1',
-      paymentMethod: 'p9',
+      accountIds: ['a1', 'a2'],
+      paymentMethodIds: ['p9'],
       q: '50% off',
       focus: 'trf-1',
     }
@@ -170,9 +203,9 @@ describe('toLedgerFilter', () => {
     const filter = toLedgerFilter({
       ...blank,
       type: 'expense',
-      account: 'a1',
-      category: 'c1',
-      paymentMethod: 'p1',
+      accountIds: ['a1', 'a2'],
+      categoryIds: ['c1'],
+      paymentMethodIds: ['p1'],
       q: '  café ',
     })
 
@@ -180,9 +213,9 @@ describe('toLedgerFilter', () => {
       dateFrom: '2026-03-01',
       dateTo: '2026-03-31',
       type: 'EXPENSE',
-      accountId: 'a1',
-      categoryId: 'c1',
-      paymentMethodId: 'p1',
+      accountId: ['a1', 'a2'],
+      categoryId: ['c1'],
+      paymentMethodId: ['p1'],
       q: 'café',
     })
   })
@@ -193,10 +226,16 @@ describe('toLedgerFilter', () => {
 })
 
 describe('activeFilterCount', () => {
-  it('counts type, account, category, payment method and search, not the period', () => {
+  it('counts type, account, category, payment method and search once each, not the period', () => {
     expect(activeFilterCount(blank)).toBe(0)
     expect(
-      activeFilterCount({ ...blank, type: 'income', account: 'a', category: 'c', q: 'x' }),
+      activeFilterCount({
+        ...blank,
+        type: 'income',
+        accountIds: ['a', 'b'],
+        categoryIds: ['c'],
+        q: 'x',
+      }),
     ).toBe(4)
     expect(activeFilterCount({ ...blank, scope: 'range', from: '2026-01-01' })).toBe(0)
   })

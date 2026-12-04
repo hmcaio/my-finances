@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -431,7 +432,7 @@ class TransactionRepositoryAdapterTest {
             LocalDate.of(2091, 1, 1),
             LocalDate.of(2091, 1, 31),
             null,
-            accountId,
+            Set.of(accountId),
             null,
             CategoryType.INCOME,
             null);
@@ -474,7 +475,7 @@ class TransactionRepositoryAdapterTest {
                 LocalDate.of(2092, 2, 1),
                 LocalDate.of(2092, 2, 28),
                 null,
-                accountId,
+                Set.of(accountId),
                 null,
                 CategoryType.EXPENSE,
                 null));
@@ -607,7 +608,7 @@ class TransactionRepositoryAdapterTest {
   private List<UUID> searchIds(String text, LocalDate from, LocalDate to, CategoryType type) {
     return transactionRepository
         .findAll(
-            new TransactionFilter(from, to, null, accountId, null, type, text),
+            new TransactionFilter(from, to, null, Set.of(accountId), null, type, text),
             PageRequest.of(0, 50))
         .map(Transaction::getId)
         .getContent();
@@ -690,7 +691,7 @@ class TransactionRepositoryAdapterTest {
 
     var totals =
         transactionRepository.sumAmountByType(
-            new TransactionFilter(day, day, null, accountId, null, null, "cafe"));
+            new TransactionFilter(day, day, null, Set.of(accountId), null, null, "cafe"));
 
     assertThat(totals.get(CategoryType.EXPENSE)).isEqualByComparingTo("12.00");
     assertThat(totals.get(CategoryType.INCOME)).isEqualByComparingTo("2.50");

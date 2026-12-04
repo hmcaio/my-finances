@@ -42,14 +42,15 @@
     "title": "Dividend history",
     "tickerAria": "Ticker",
     "allTickers": "All tickers",
-    "fromLabel": "From",
-    "toLabel": "To",
+    "tickersSelected_one": "{{count}} ticker",
+    "tickersSelected_other": "{{count}} tickers",
+    "monthLabel": "Dividend month",
     "columns": {
       "date": "Date",
       "ticker": "Ticker",
       "amount": "Amount"
     },
-    "emptyList": "No dividends recorded yet.",
+    "emptyList": "No dividends in this period.",
     "totalsByTickerTitle": "Totals by ticker",
     "totalsByMonthTitle": "Totals by month"
   },

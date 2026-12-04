@@ -43,9 +43,9 @@ public final class FakeTransferRepository extends InMemoryRepository<Transfer>
             .filter(t -> filter.dateTo() == null || !t.getDate().isAfter(filter.dateTo()))
             .filter(
                 t ->
-                    filter.accountId() == null
-                        || t.getFromAccountId().equals(filter.accountId())
-                        || t.getToAccountId().equals(filter.accountId()))
+                    filter.accountIds().isEmpty()
+                        || filter.accountIds().contains(t.getFromAccountId())
+                        || filter.accountIds().contains(t.getToAccountId()))
             .filter(
                 t ->
                     filter.investmentProductId() == null

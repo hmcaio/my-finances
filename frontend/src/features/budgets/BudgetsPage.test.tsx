@@ -342,6 +342,29 @@ describe('BudgetsPage local-time defaults', () => {
 
     expect(await screen.findByLabelText('Month')).toHaveValue('2026-03')
   })
+
+  it('moves the report a month with the arrows (issue #325)', async () => {
+    const requested: (string | null)[] = []
+    server.use(
+      http.get('/api/budgets/report', ({ request }) => {
+        requested.push(new URL(request.url).searchParams.get('month'))
+      }),
+    )
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<BudgetsPage />)
+    await screen.findByLabelText('Month')
+
+    await user.click(screen.getByRole('button', { name: 'Next month' }))
+
+    expect(screen.getByLabelText('Month')).toHaveValue('2026-04')
+    await waitFor(() => expect(requested).toContain('2026-04'))
+
+    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+
+    expect(screen.getByLabelText('Month')).toHaveValue('2026-02')
+    await waitFor(() => expect(requested).toContain('2026-02'))
+  })
 })
 
 describe('BudgetsPage responsive layout (F021)', () => {

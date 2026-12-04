@@ -29,7 +29,7 @@ export function AccountLedger({ accountId }: AccountLedgerProps) {
   const [error, setError] = useState<string | null>(null)
   const { from, to } = monthRange(month)
   const { lookups, state: lookupsState } = useLedgerLookups(setError)
-  const ledgerQuery = useLedger({ accountId, dateFrom: from, dateTo: to })
+  const ledgerQuery = useLedger({ accountId: [accountId], dateFrom: from, dateTo: to })
   const ledgerState = useQueryState(ledgerQuery, setError)
   const tableState = combineLoadState(lookupsState, ledgerState)
   const ledger = ledgerQuery.data

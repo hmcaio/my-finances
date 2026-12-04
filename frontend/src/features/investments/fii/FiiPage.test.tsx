@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -86,7 +86,10 @@ function portfolioTable() {
 
 describe('FiiPage', () => {
   beforeEach(() => withFiiTaxonomy())
-  afterEach(() => server.resetHandlers())
+  afterEach(() => {
+    vi.useRealTimers()
+    server.resetHandlers()
+  })
 
   it('lists the FII portfolio with ticker, cotas held and current value', async () => {
     renderWithQueryClient(<FiiPage />)
@@ -141,6 +144,9 @@ describe('FiiPage', () => {
   })
 
   it('shows dividend history with totals by ticker and by month', async () => {
+    // The history opens on the current month: pin it to the seeded dividend's.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 0, 20))
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<FiiPage />)
     await portfolioTable().findByText('KNRI11')

@@ -51,6 +51,13 @@
     "previous": "Mês anterior",
     "next": "Próximo mês"
   },
+  "period": {
+    "scopeAria": "Período",
+    "month": "Mês",
+    "range": "Intervalo",
+    "fromLabel": "De",
+    "toLabel": "Até"
+  },
   "table": {
     "noItemsFound": "Nenhum item encontrado.",
     "detailsColumnLabel": "Detalhes",

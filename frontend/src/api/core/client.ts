@@ -33,6 +33,9 @@ function resolveBaseUrl(configured: string | undefined): string | undefined {
 export const apiClient = axios.create({
   baseURL: resolveBaseUrl(import.meta.env.VITE_API_BASE_URL),
   headers: { 'Content-Type': 'application/json' },
+  // An array param repeats its key (`id=a&id=b`), which Spring binds; axios's default `id[]=a`
+  // is silently ignored by it, i.e. unfiltered.
+  paramsSerializer: { indexes: null },
   // F036, ADR 0029: the session cookie must travel (cross-origin in dev: Vite :5173 -> backend
   // :8080, same site), and axios echoes the `XSRF-TOKEN` cookie back as `X-XSRF-TOKEN` itself.
   // `withXSRFToken: true` (not the default same-origin-only behavior) is what makes it do so on

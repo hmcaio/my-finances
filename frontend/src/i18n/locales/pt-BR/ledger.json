@@ -23,24 +23,21 @@
     "expense": "Despesa",
     "transfer": "Transferência"
   },
-  "period": {
-    "scopeAria": "Período",
-    "month": "Mês",
-    "range": "Intervalo",
-    "monthLabel": "Mês",
-    "fromLabel": "De",
-    "toLabel": "Até",
-    "allTimeHint": "Nenhuma data definida: mostrando todo o histórico."
-  },
   "filters": {
     "typeAria": "Filtro de tipo",
     "allTypes": "Todos os tipos",
     "accountAria": "Filtro de conta",
     "allAccounts": "Todas as contas",
+    "accountsSelected_one": "{{count}} conta",
+    "accountsSelected_other": "{{count}} contas",
     "categoryAria": "Filtro de categoria",
     "allCategories": "Todas as categorias",
+    "categoriesSelected_one": "{{count}} categoria",
+    "categoriesSelected_other": "{{count}} categorias",
     "paymentMethodAria": "Filtro de forma de pagamento",
     "allPaymentMethods": "Todas as formas de pagamento",
+    "paymentMethodsSelected_one": "{{count}} forma de pagamento",
+    "paymentMethodsSelected_other": "{{count}} formas de pagamento",
     "searchLabel": "Pesquisar",
     "searchPlaceholder": "Descrição ou observações",
     "clearSearch": "Limpar pesquisa"

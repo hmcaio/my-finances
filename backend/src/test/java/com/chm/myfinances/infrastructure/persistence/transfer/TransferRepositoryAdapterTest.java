@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -446,7 +447,8 @@ class TransferRepositoryAdapterTest {
 
   private List<UUID> searchIds(String text, LocalDate from, LocalDate to) {
     return transferRepository
-        .findAll(new TransferFilter(from, to, checkingId, null, text), PageRequest.of(0, 50))
+        .findAll(
+            new TransferFilter(from, to, Set.of(checkingId), null, text), PageRequest.of(0, 50))
         .map(Transfer::getId)
         .getContent();
   }

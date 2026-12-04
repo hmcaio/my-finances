@@ -99,6 +99,26 @@ test.describe('ledger', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  // Issue #325: the account, category and payment-method filters take several values.
+  test('keeps two selected accounts, in the URL and inside the viewport', async ({
+    page,
+  }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile'
+    await page.goto(JANUARY)
+    await expect(page.getByText('Weekly groceries')).toBeVisible()
+    if (mobile) await page.getByRole('button', { name: /^Filters/ }).click()
+
+    const filter = page.getByRole('combobox', { name: 'Account filter' })
+    await filter.click()
+    await page.getByRole('option', { name: 'Itau Checking' }).click()
+    await page.getByRole('option', { name: 'Nubank Credit Card' }).click()
+    await page.keyboard.press('Escape')
+
+    await expect(filter).toHaveText('2 accounts')
+    expect(new URL(page.url()).searchParams.getAll('account')).toEqual(['acct-1', 'acct-3'])
+    await expectNoHorizontalOverflow(page)
+  })
+
   test('the range controls and a long search fit the viewport', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/ledger?scope=range&from=2026-01-01&to=2026-01-31&q=' + 'a'.repeat(100))

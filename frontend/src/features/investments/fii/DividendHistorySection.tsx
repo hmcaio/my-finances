@@ -2,16 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Box,
-  MenuItem,
   Paper,
-  Select,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from '@mui/material'
 import {
@@ -20,34 +17,36 @@ import {
   useDividends,
 } from '../../../api/investments/fii/fiiDividendsQueries'
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
+import { MultiSelectFilter } from '../../../components/inputs/MultiSelectFilter'
+import { PeriodControl } from '../../../components/inputs/PeriodControl'
 import { DataTableBody } from '../../../components/table/DataTableBody'
 import { useQueryState } from '../../../hooks/queryState'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatMoney } from '../../../i18n/format'
-import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
+import { currentMonthPeriod, periodBounds } from '../../../utils/period'
 
 interface DividendHistorySectionProps {
   fiiProducts: InvestmentProduct[]
 }
 
 /**
- * Dividend history (F026 spec): ticker/date-range filters, the matching dividend transactions,
- * and totals grouped by ticker and by month.
+ * Dividend history (F026 spec): the Ledger's month / range control, a multi-select ticker filter,
+ * the matching dividend transactions, and totals grouped by ticker and by month. The totals follow
+ * the period only, never the ticker filter.
  */
 export function DividendHistorySection({ fiiProducts }: DividendHistorySectionProps) {
   const { t } = useTranslation('fii')
   const { locale } = useLocale()
-  const [productId, setProductId] = useState('')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [period, setPeriod] = useState(currentMonthPeriod)
+  const [productIds, setProductIds] = useState<string[]>([])
 
-  const filter = { productId: productId || undefined, from: from || undefined, to: to || undefined }
-  const dividendsQuery = useDividends(filter)
+  const bounds = periodBounds(period)
+  const dividendsQuery = useDividends({ ...bounds, productId: productIds })
   const dividends = dividendsQuery.data
   const dividendsState = useQueryState(dividendsQuery)
-  const totalsByTickerQuery = useDividendTotalsByTicker({ from: filter.from, to: filter.to })
+  const totalsByTickerQuery = useDividendTotalsByTicker(bounds)
   const totalsByTicker = totalsByTickerQuery.data ?? []
-  const totalsByMonthQuery = useDividendTotalsByMonth({ from: filter.from, to: filter.to })
+  const totalsByMonthQuery = useDividendTotalsByMonth(bounds)
   const totalsByMonth = totalsByMonthQuery.data ?? []
 
   function retry() {
@@ -60,37 +59,19 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
         {t('dividendHistory.title')}
       </Typography>
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 2 }}>
-        <Select
-          size="small"
-          displayEmpty
-          value={productId}
-          onChange={(e) => setProductId(e.target.value)}
+      <PeriodControl
+        value={period}
+        onChange={(patch) => setPeriod((previous) => ({ ...previous, ...patch }))}
+        monthLabel={t('dividendHistory.monthLabel')}
+      />
+      <Box sx={{ display: 'flex', mb: 2 }}>
+        <MultiSelectFilter
+          options={fiiProducts.map((p) => ({ value: p.id, label: p.ticker ?? p.name }))}
+          value={productIds}
+          onChange={setProductIds}
           aria-label={t('dividendHistory.tickerAria')}
-          sx={SELECT_MIN_WIDTH}
-        >
-          <MenuItem value="">{t('dividendHistory.allTickers')}</MenuItem>
-          {fiiProducts.map((product) => (
-            <MenuItem key={product.id} value={product.id}>
-              {product.ticker ?? product.name}
-            </MenuItem>
-          ))}
-        </Select>
-        <TextField
-          label={t('dividendHistory.fromLabel')}
-          size="small"
-          type="date"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-        <TextField
-          label={t('dividendHistory.toLabel')}
-          size="small"
-          type="date"
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
+          allLabel={t('dividendHistory.allTickers')}
+          countLabel={(count) => t('dividendHistory.tickersSelected', { count })}
         />
       </Box>
 

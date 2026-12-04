@@ -7,6 +7,7 @@ import com.chm.myfinances.application.investmentreport.DividendTotalByTicker;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 
 /**
@@ -37,7 +38,7 @@ public class DividendIncomeReportGenerator implements ReportGenerator {
   public List<GeneratedFile> generate(ReportFilter filter) {
     List<List<Object>> detailRows = new ArrayList<>();
     for (DividendRow row :
-        dividendHistoryQuery.dividends(null, filter.dateFrom(), filter.dateTo())) {
+        dividendHistoryQuery.dividends(Set.of(), filter.dateFrom(), filter.dateTo())) {
       detailRows.add(
           Arrays.asList(
               row.date(), row.ticker(), row.productName(), row.amount(), row.description()));

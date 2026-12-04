@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class LedgerQueryTest {
   }
 
   private static LedgerFilter filterByAccount(UUID accountId) {
-    return new LedgerFilter(null, null, null, accountId, null, null, null);
+    return new LedgerFilter(null, null, null, Set.of(accountId), null, null, null);
   }
 
   @Test
@@ -208,9 +209,9 @@ class LedgerQueryTest {
     transferRepository.save(TransferMother.transfer().withDate(MARCH).build());
 
     Ledger byCategory =
-        query.find(new LedgerFilter(null, null, null, null, categoryId, null, null));
+        query.find(new LedgerFilter(null, null, null, null, Set.of(categoryId), null, null));
     Ledger byPaymentMethod =
-        query.find(new LedgerFilter(null, null, null, null, null, paymentMethodId, null));
+        query.find(new LedgerFilter(null, null, null, null, null, Set.of(paymentMethodId), null));
 
     assertThat(byCategory.entries()).extracting(LedgerEntry::id).containsExactly(matching.getId());
     assertThat(byPaymentMethod.entries())
@@ -226,7 +227,7 @@ class LedgerQueryTest {
     Ledger ledger =
         query.find(
             new LedgerFilter(
-                null, null, LedgerEntryType.TRANSFER, null, UUID.randomUUID(), null, null));
+                null, null, LedgerEntryType.TRANSFER, null, Set.of(UUID.randomUUID()), null, null));
 
     assertThat(ledger.entries()).isEmpty();
     assertThat(ledger.truncated()).isFalse();
@@ -253,6 +254,45 @@ class LedgerQueryTest {
     assertThat(ledger.entries())
         .extracting(LedgerEntry::id)
         .containsExactlyInAnyOrder(onAccount.getId(), fromAccount.getId(), toAccount.getId());
+  }
+
+  @Test
+  void severalAccountsMatchAnyOfThemOnEitherSideOfATransfer() {
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    Transaction onFirst =
+        transactionRepository.save(
+            TransactionMother.expense().withDate(MARCH).withAccountId(first).build());
+    Transaction onSecond =
+        transactionRepository.save(
+            TransactionMother.expense().withDate(MARCH).withAccountId(second).build());
+    Transfer fromSecond =
+        transferRepository.save(
+            TransferMother.transfer().withDate(MARCH).withFromAccountId(second).build());
+    Transfer toFirst =
+        transferRepository.save(
+            TransferMother.transfer().withDate(MARCH).withToAccountId(first).build());
+    transactionRepository.save(TransactionMother.expense().withDate(MARCH).build());
+    transferRepository.save(TransferMother.transfer().withDate(MARCH).build());
+
+    Ledger ledger =
+        query.find(new LedgerFilter(null, null, null, Set.of(first, second), null, null, null));
+
+    assertThat(ledger.entries())
+        .extracting(LedgerEntry::id)
+        .containsExactlyInAnyOrder(
+            onFirst.getId(), onSecond.getId(), fromSecond.getId(), toFirst.getId());
+  }
+
+  @Test
+  void emptyIdSetsFilterNothing() {
+    transactionRepository.save(TransactionMother.expense().withDate(MARCH).build());
+    transferRepository.save(TransferMother.transfer().withDate(MARCH).build());
+
+    Ledger ledger =
+        query.find(new LedgerFilter(null, null, null, Set.of(), Set.of(), Set.of(), null));
+
+    assertThat(ledger.entries()).hasSize(2);
   }
 
   @Test

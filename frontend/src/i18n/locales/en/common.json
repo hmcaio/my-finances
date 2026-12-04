@@ -51,6 +51,13 @@
     "previous": "Previous month",
     "next": "Next month"
   },
+  "period": {
+    "scopeAria": "Period",
+    "month": "Month",
+    "range": "Range",
+    "fromLabel": "From",
+    "toLabel": "To"
+  },
   "table": {
     "noItemsFound": "No items found.",
     "detailsColumnLabel": "Details",

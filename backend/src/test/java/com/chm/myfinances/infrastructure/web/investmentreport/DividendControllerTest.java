@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentreport;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -22,6 +23,7 @@ import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
@@ -131,6 +134,47 @@ class DividendControllerTest {
         .perform(get("/api/fii/dividends"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[?(@.ticker=='KNRI11')]").exists());
+  }
+
+  @Test
+  void twoProductIdsReturnTheDividendsOfBothAndNoneOfAThird() throws Exception {
+    UUID knri = fiiHolding("KNRI11");
+    UUID hglg = fiiHolding("HGLG11");
+    UUID xplg = fiiHolding("XPLG11");
+    UUID first = registerDividend(knri, "50.00", "2093-01-15");
+    UUID second = registerDividend(hglg, "30.00", "2093-01-16");
+    registerDividend(xplg, "20.00", "2093-01-17");
+
+    mockMvc
+        .perform(
+            get("/api/fii/dividends")
+                .param("productId", productOf(knri), productOf(hglg))
+                .param("from", "2093-01-01")
+                .param("to", "2093-01-31"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$[*].transactionId")
+                .value(containsInAnyOrder(first.toString(), second.toString())));
+  }
+
+  @Test
+  void noProductIdOrOnlyABlankOneMeansUnfiltered() throws Exception {
+    UUID first = registerDividend(fiiHolding("KNRI11"), "50.00", "2092-01-15");
+    UUID second = registerDividend(fiiHolding("HGLG11"), "30.00", "2092-01-16");
+
+    for (MockHttpServletRequestBuilder request :
+        List.of(get("/api/fii/dividends"), get("/api/fii/dividends").param("productId", ""))) {
+      mockMvc
+          .perform(request.param("from", "2092-01-01").param("to", "2092-01-31"))
+          .andExpect(status().isOk())
+          .andExpect(
+              jsonPath("$[*].transactionId")
+                  .value(containsInAnyOrder(first.toString(), second.toString())));
+    }
+  }
+
+  private String productOf(UUID holdingId) {
+    return holdingRepository.findById(holdingId).orElseThrow().getProductId().toString();
   }
 
   @Test

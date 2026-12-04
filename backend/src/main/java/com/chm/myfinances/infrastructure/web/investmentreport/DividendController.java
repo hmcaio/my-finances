@@ -2,6 +2,7 @@ package com.chm.myfinances.infrastructure.web.investmentreport;
 
 import com.chm.myfinances.application.investmentreport.DividendHistoryQuery;
 import com.chm.myfinances.application.investmentreport.DividendTotalsGroupBy;
+import com.chm.myfinances.domain.shared.IdSets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -13,8 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * REST API for dividend history (F026 spec, ADR 0023): {@code GET /api/fii/dividends?productId=&
- * from=&to=} and {@code GET /api/fii/dividends/totals?groupBy=TICKER|MONTH} - the totals response
- * shape depends on {@code groupBy} (a list of {@link DividendTotalByTickerResponse} or {@link
+ * from=&to=} ({@code productId} repeatable, matching any) and {@code GET
+ * /api/fii/dividends/totals?groupBy=TICKER|MONTH&from=&to=} - the totals response shape depends on
+ * {@code groupBy} (a list of {@link DividendTotalByTickerResponse} or {@link
  * DividendTotalByMonthResponse}), same "one endpoint, two row shapes picked by a query param" as
  * {@code InvestmentAllocationController}'s own grouping param.
  */
@@ -30,10 +32,10 @@ public class DividendController {
 
   @GetMapping
   public List<DividendRowResponse> dividends(
-      @RequestParam(required = false) UUID productId,
+      @RequestParam(required = false) List<UUID> productId,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-    return dividendHistoryQuery.dividends(productId, from, to).stream()
+    return dividendHistoryQuery.dividends(IdSets.copyOf(productId), from, to).stream()
         .map(DividendRowResponse::from)
         .toList();
   }

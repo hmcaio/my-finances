@@ -23,24 +23,21 @@
     "expense": "Expense",
     "transfer": "Transfer"
   },
-  "period": {
-    "scopeAria": "Period",
-    "month": "Month",
-    "range": "Range",
-    "monthLabel": "Month",
-    "fromLabel": "From",
-    "toLabel": "To",
-    "allTimeHint": "No dates set: showing the whole history."
-  },
   "filters": {
     "typeAria": "Type filter",
     "allTypes": "All types",
     "accountAria": "Account filter",
     "allAccounts": "All accounts",
+    "accountsSelected_one": "{{count}} account",
+    "accountsSelected_other": "{{count}} accounts",
     "categoryAria": "Category filter",
     "allCategories": "All categories",
+    "categoriesSelected_one": "{{count}} category",
+    "categoriesSelected_other": "{{count}} categories",
     "paymentMethodAria": "Payment method filter",
     "allPaymentMethods": "All payment methods",
+    "paymentMethodsSelected_one": "{{count}} payment method",
+    "paymentMethodsSelected_other": "{{count}} payment methods",
     "searchLabel": "Search",
     "searchPlaceholder": "Description or notes",
     "clearSearch": "Clear search"

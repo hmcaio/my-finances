@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.ledger;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -29,8 +30,10 @@ import com.chm.myfinances.testsupport.web.WebIntegrationTest;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.hamcrest.Matcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -308,6 +311,133 @@ class LedgerControllerTest {
           .andExpect(
               jsonPath("$.type").value("urn:my-finances:error:method-argument-type-mismatch"));
     }
+  }
+
+  @Test
+  void twoAccountIdsReturnRowsFromBothAndNoneFromAThirdWithTransfersOnEitherSide()
+      throws Exception {
+    UUID thirdId = persistAccount("Third Ledger Test", AccountType.CHECKING).getId();
+    UUID fourthId = persistAccount("Fourth Ledger Test", AccountType.CHECKING).getId();
+    Transaction onChecking = saveExpense("On checking", "10.00", DAY);
+    Transaction onSavings = saveExpenseOn(savingsId, expenseCategoryId, paymentMethodId);
+    saveExpenseOn(thirdId, expenseCategoryId, paymentMethodId);
+    Transfer intoSet = saveTransferBetween(thirdId, checkingId);
+    Transfer outOfSet = saveTransferBetween(savingsId, thirdId);
+    saveTransferBetween(thirdId, fourthId);
+
+    mockMvc
+        .perform(get("/api/ledger").param("accountId", checkingId.toString(), savingsId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.entries[*].id")
+                .value(idsInAnyOrder(onChecking, onSavings, intoSet, outOfSet)))
+        .andExpect(jsonPath("$.summary.expense").value(20.00));
+  }
+
+  @Test
+  void twoCategoryIdsReturnRowsOfBothAndNoneOfAThirdAndNoTransfers() throws Exception {
+    UUID thirdCategoryId =
+        TestFixtures.category(categoryRepository, "Rent Ledger Test", CategoryType.EXPENSE).getId();
+    Transaction expense = saveExpense("Supermarket", "10.00", DAY);
+    Transaction income = saveIncome("500.00", DAY);
+    saveExpenseOn(checkingId, thirdCategoryId, paymentMethodId);
+    saveTransfer("A transfer", "5.00", DAY);
+
+    mockMvc
+        .perform(
+            ledger().param("categoryId", expenseCategoryId.toString(), incomeCategoryId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.entries[*].id").value(idsInAnyOrder(expense, income)))
+        .andExpect(jsonPath("$.summary.income").value(500.00))
+        .andExpect(jsonPath("$.summary.expense").value(10.00));
+  }
+
+  @Test
+  void twoPaymentMethodIdsReturnRowsOfBothAndNoneOfAThirdAndNoTransfers() throws Exception {
+    UUID pixId = TaxonomySeeder.paymentMethod(jdbcTemplate, "Pix Ledger Test").getId();
+    UUID cashId = TaxonomySeeder.paymentMethod(jdbcTemplate, "Cash Ledger Test").getId();
+    Transaction debit = saveExpense("Debit", "10.00", DAY);
+    Transaction pix = saveExpenseOn(checkingId, expenseCategoryId, pixId);
+    saveExpenseOn(checkingId, expenseCategoryId, cashId);
+    saveTransfer("A transfer", "5.00", DAY);
+
+    mockMvc
+        .perform(ledger().param("paymentMethodId", paymentMethodId.toString(), pixId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.entries[*].id").value(idsInAnyOrder(debit, pix)));
+  }
+
+  @Test
+  void noIdOrOnlyBlankIdsMeanUnfiltered() throws Exception {
+    Transaction expense = saveExpense("One", "1.00", DAY);
+    Transaction other = saveExpenseOn(savingsId, expenseCategoryId, paymentMethodId);
+    Transfer transfer = saveTransfer("A transfer", "5.00", DAY);
+
+    for (MockHttpServletRequestBuilder request :
+        List.of(
+            get("/api/ledger"),
+            get("/api/ledger")
+                .param("accountId", "")
+                .param("categoryId", "")
+                .param("paymentMethodId", ""))) {
+      mockMvc
+          .perform(request.param("dateFrom", DAY.toString()).param("dateTo", DAY.toString()))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.entries[*].id").value(idsInAnyOrder(expense, other, transfer)));
+    }
+  }
+
+  @Test
+  void aBlankValueBesideARealIdIsIgnored() throws Exception {
+    Transaction expense = saveExpense("One", "1.00", DAY);
+    saveExpenseOn(savingsId, expenseCategoryId, paymentMethodId);
+
+    mockMvc
+        .perform(get("/api/ledger").param("accountId", checkingId.toString(), ""))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.entries[*].id").value(idsInAnyOrder(expense)));
+  }
+
+  @Test
+  void anUnparsableIdAmongSeveralIs400() throws Exception {
+    for (String name : List.of("accountId", "categoryId", "paymentMethodId")) {
+      mockMvc
+          .perform(get("/api/ledger").param(name, checkingId.toString(), "nope"))
+          .andExpect(status().isBadRequest())
+          .andExpect(
+              jsonPath("$.type").value("urn:my-finances:error:method-argument-type-mismatch"));
+    }
+  }
+
+  private Transaction saveExpenseOn(UUID accountId, UUID categoryId, UUID methodId) {
+    return transactionRepository.save(
+        TransactionMother.expense()
+            .withDate(DAY)
+            .withAmount(new BigDecimal("10.00"))
+            .withCategoryId(categoryId)
+            .withAccountId(accountId)
+            .withPaymentMethodId(methodId)
+            .build());
+  }
+
+  private Transfer saveTransferBetween(UUID fromAccountId, UUID toAccountId) {
+    return transferRepository.save(
+        TransferMother.transfer()
+            .withDate(DAY)
+            .withFromAccountId(fromAccountId)
+            .withToAccountId(toAccountId)
+            .build());
+  }
+
+  private static Matcher<Iterable<? extends String>> idsInAnyOrder(Object... rows) {
+    return containsInAnyOrder(
+        Arrays.stream(rows)
+            .map(
+                row ->
+                    row instanceof Transaction transaction
+                        ? transaction.getId().toString()
+                        : ((Transfer) row).getId().toString())
+            .toArray(String[]::new));
   }
 
   @Test

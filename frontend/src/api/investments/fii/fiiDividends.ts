@@ -27,7 +27,8 @@ export interface DividendTotalByMonth {
 
 /** Optional filter dimensions for {@link getDividends}. */
 export interface DividendFilter {
-  productId?: string
+  /** Any of these products; absent or empty means all. */
+  productId?: string[]
   from?: string
   to?: string
 }
