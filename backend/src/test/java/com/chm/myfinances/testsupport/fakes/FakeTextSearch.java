@@ -26,7 +26,8 @@ final class FakeTextSearch {
     return fold(text).contains(fold(searchText.trim()));
   }
 
-  private static String fold(String value) {
+  /** {@code value} with combining marks stripped and lower-cased, the fold of {@link #contains}. */
+  static String fold(String value) {
     String decomposed = Normalizer.normalize(value, Normalizer.Form.NFD);
     return COMBINING_MARKS.matcher(decomposed).replaceAll("").toLowerCase(Locale.ROOT);
   }

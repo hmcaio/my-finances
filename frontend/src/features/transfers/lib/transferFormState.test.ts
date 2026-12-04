@@ -8,10 +8,12 @@ import {
 import { today } from '../../../utils/localDate'
 import {
   appendLine,
+  applyTransferSuggestion,
   blankLine,
   buildTransferRequest,
   changeInvestmentAccount,
   changeLineSide,
+  initialChosen,
   initialFormState,
   pickerAccounts,
   removeLine,
@@ -360,5 +362,98 @@ describe('pickerAccounts', () => {
     expect(cashOptions.map((a) => a.id)).toEqual(
       seedAccounts.filter((a) => !a.closed).map((a) => a.id),
     )
+  })
+})
+
+describe('applyTransferSuggestion (F042)', () => {
+  const OFFERED = ['acct-1', 'acct-3', 'acct-4']
+  const pick = (fromAccountId: string, toAccountId: string, description = 'Card bill') => ({
+    description,
+    row: { description, fromAccountId, toAccountId },
+  })
+  const none = new Set<keyof FormState>()
+
+  it('fills the description, From and To of a fresh form, nothing else', () => {
+    const start = form({ description: '', amount: '' })
+
+    const next = applyTransferSuggestion(start, none, pick('acct-1', 'acct-3'), OFFERED)
+
+    expect(next).toEqual({
+      ...start,
+      description: 'Card bill',
+      fromAccountId: 'acct-1',
+      toAccountId: 'acct-3',
+    })
+  })
+
+  it('keeps an account the user chose and fills the other', () => {
+    const start = form({ fromAccountId: 'acct-4' })
+
+    const next = applyTransferSuggestion(
+      start,
+      new Set(['fromAccountId']),
+      pick('acct-1', 'acct-3'),
+      OFFERED,
+    )
+
+    expect(next).toMatchObject({ fromAccountId: 'acct-4', toAccountId: 'acct-3' })
+  })
+
+  it('changes neither account when the result would make From equal To', () => {
+    const start = form({ fromAccountId: 'acct-3' })
+
+    const next = applyTransferSuggestion(
+      start,
+      new Set(['fromAccountId']),
+      pick('acct-1', 'acct-3'),
+      OFFERED,
+    )
+
+    expect(next).toMatchObject({
+      description: 'Card bill',
+      fromAccountId: 'acct-3',
+      toAccountId: '',
+    })
+  })
+
+  it('skips an account the form does not offer (a closed one)', () => {
+    const next = applyTransferSuggestion(form(), none, pick('acct-2', 'acct-3'), OFFERED)
+
+    expect(next).toMatchObject({ fromAccountId: '', toAccountId: 'acct-3' })
+  })
+
+  it('changes only the description when editing', () => {
+    const editing = initialFormState(seedCreditCardPaymentTransfer, null, accounts, t)
+
+    const next = applyTransferSuggestion(
+      editing,
+      initialChosen(editing, seedCreditCardPaymentTransfer, null),
+      pick('acct-4', 'acct-1'),
+      OFFERED,
+    )
+
+    expect(next).toEqual({ ...editing, description: 'Card bill' })
+  })
+
+  it('replaces the From and To that "Add and new" carried over, but not ones chosen before', () => {
+    const carry = { date: '2026-01-14', fromAccountId: 'acct-1', toAccountId: 'acct-3' }
+    const carried = initialFormState(null, null, accounts, t, carry)
+    const chosenCarry = { ...carry, fromAccountChosen: true, toAccountChosen: true }
+
+    const replaced = applyTransferSuggestion(
+      carried,
+      initialChosen(carried, null, carry),
+      pick('acct-4', 'acct-1'),
+      OFFERED,
+    )
+    const kept = applyTransferSuggestion(
+      carried,
+      initialChosen(carried, null, chosenCarry),
+      pick('acct-4', 'acct-1'),
+      OFFERED,
+    )
+
+    expect(replaced).toMatchObject({ fromAccountId: 'acct-4', toAccountId: 'acct-1' })
+    expect(kept).toMatchObject({ fromAccountId: 'acct-1', toAccountId: 'acct-3' })
   })
 })

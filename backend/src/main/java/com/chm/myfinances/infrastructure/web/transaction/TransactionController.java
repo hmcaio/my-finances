@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.transaction;
 
 import com.chm.myfinances.application.transaction.MonthlySpendByCategoryQuery;
+import com.chm.myfinances.application.transaction.TransactionDescriptionSuggestionsQuery;
 import com.chm.myfinances.application.transaction.TransactionService;
 import com.chm.myfinances.domain.transaction.FuelDetails;
 import com.chm.myfinances.domain.transaction.Transaction;
@@ -39,12 +40,26 @@ public class TransactionController {
 
   private final TransactionService transactionService;
   private final MonthlySpendByCategoryQuery monthlySpendByCategoryQuery;
+  private final TransactionDescriptionSuggestionsQuery descriptionSuggestionsQuery;
 
   public TransactionController(
       TransactionService transactionService,
-      MonthlySpendByCategoryQuery monthlySpendByCategoryQuery) {
+      MonthlySpendByCategoryQuery monthlySpendByCategoryQuery,
+      TransactionDescriptionSuggestionsQuery descriptionSuggestionsQuery) {
     this.transactionService = transactionService;
     this.monthlySpendByCategoryQuery = monthlySpendByCategoryQuery;
+    this.descriptionSuggestionsQuery = descriptionSuggestionsQuery;
+  }
+
+  /**
+   * The latest transaction per description and category, newest first, at most 1,000 (F042). Takes
+   * no text: the browser filters the list, so typed text never reaches a URL or a log (ADR 0011).
+   */
+  @GetMapping("/description-suggestions")
+  public List<TransactionDescriptionSuggestionResponse> descriptionSuggestions() {
+    return descriptionSuggestionsQuery.findAll().stream()
+        .map(TransactionDescriptionSuggestionResponse::from)
+        .toList();
   }
 
   /**

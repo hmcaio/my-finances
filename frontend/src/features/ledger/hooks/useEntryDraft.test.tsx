@@ -45,6 +45,7 @@ describe('useEntryDraft', () => {
         date: '2026-01-14',
         fromAccountId: 'acct-1',
         toAccountId: '',
+        fromAccountChosen: true,
       })
     })
 
@@ -64,7 +65,13 @@ describe('useEntryDraft', () => {
     it('carries what the transfer form reported from Transfer to Income as the account', () => {
       const { result } = setup()
       act(() => result.current.switchType('TRANSFER'))
-      act(() => result.current.reportCarry({ date: '2026-02-03', accountId: 'acct-9' }))
+      act(() =>
+        result.current.reportCarry({
+          date: '2026-02-03',
+          accountId: 'acct-9',
+          accountChosen: true,
+        }),
+      )
 
       act(() => result.current.switchType('INCOME'))
 

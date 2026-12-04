@@ -357,7 +357,7 @@ See [ADR 0034](adr/0034-goals-as-allocation-and-deterministic-projection.md).
 - Create/edit/delete a transaction: date, amount, category, account, payment method, optional note.
 - List/filter transactions by date range, category, account, and payment method. The list lives in the unified Ledger (§6.16), which interleaves them with transfers and adds month navigation, a summary and text search.
 - View running balance per account.
-- The description field suggests earlier transaction descriptions (from the first character typed, ignoring case and accents). Picking one also fills category, account, payment method and, for fuel, vehicle and fuel type from the latest match, never the amount and never a field the user chose. Holding-linked dividends are not suggested.
+- The description field suggests earlier transaction descriptions (from the first character typed, ignoring case and accents). Picking one also fills category, account, payment method and, for fuel, vehicle and fuel type from the latest match, never the amount and never a field the user chose. Holding-linked dividends are not suggested, nor descriptions unused among the 1,000 most recently used.
 
 ### 6.2 Accounts & Transfers
 - CRUD on accounts (name, institution picked from §6.10 — defaults to "No institution", type, opening balance, opening balance date). For an `INVESTMENT` account the opening balance and date are not asked for (§5.4).

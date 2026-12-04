@@ -1,5 +1,7 @@
 package com.chm.myfinances.infrastructure.web.transaction;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -736,5 +738,36 @@ class TransactionControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.categoryId").value(expenseCategoryId.toString()))
         .andExpect(jsonPath("$.vehicleId").doesNotExist());
+  }
+
+  // F042: description suggestions.
+
+  @Test
+  void descriptionSuggestionsReturnTheLatestRowOfADescriptionWithItsFillFields() throws Exception {
+    String body =
+        createTransactionBody(
+            "2026-03-15", "12.00", expenseCategoryId, accountId, "Suggestion controller test");
+    mockMvc
+        .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isCreated());
+    String row = "$[?(@.description == 'Suggestion controller test')]";
+
+    mockMvc
+        .perform(get("/api/transactions/description-suggestions"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath(row + ".categoryId").value(expenseCategoryId.toString()))
+        .andExpect(jsonPath(row + ".accountId").value(accountId.toString()))
+        .andExpect(jsonPath(row + ".paymentMethodId").value(paymentMethodId.toString()))
+        .andExpect(jsonPath(row + ".vehicleId").value(contains(nullValue())))
+        .andExpect(jsonPath(row + ".fuelType").value(contains(nullValue())));
+  }
+
+  @Test
+  void descriptionSuggestionsNeedALogin() throws Exception {
+    MockMvc loggedOut = MockMvcSupport.buildUnauthenticated(webApplicationContext);
+
+    loggedOut
+        .perform(get("/api/transactions/description-suggestions"))
+        .andExpect(status().isUnauthorized());
   }
 }

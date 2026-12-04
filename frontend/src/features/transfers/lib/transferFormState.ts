@@ -1,6 +1,11 @@
 import type { Account } from '../../../api/accounts/accounts'
-import type { CreateTransferRequest, Transfer } from '../../../api/transfers/transfers'
+import type {
+  CreateTransferRequest,
+  Transfer,
+  TransferDescriptionSuggestion,
+} from '../../../api/transfers/transfers'
 import { translateKey, type Translate } from '../../../i18n/translate'
+import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import { today } from '../../../utils/localDate'
 import type { TradeSide } from './tradeMath'
 import { numberOrNull } from './transferValidation'
@@ -31,6 +36,9 @@ export interface TransferCarry {
   date: string
   fromAccountId: string
   toAccountId: string
+  /** Whether the user chose From / To (F042): a suggestion pick never replaces them then. */
+  fromAccountChosen?: boolean
+  toAccountChosen?: boolean
 }
 
 export interface LineState {
@@ -165,7 +173,33 @@ export function initialFormState(
       ),
     }
   }
-  return carry ? { ...blank, ...carry } : blank
+  return carry
+    ? {
+        ...blank,
+        date: carry.date,
+        fromAccountId: carry.fromAccountId,
+        toAccountId: carry.toAccountId,
+      }
+    : blank
+}
+
+export type TransferField = keyof FormState
+
+/**
+ * The fields the user chose when the form starts (F042): every field when editing, From and To
+ * when the carry says they were chosen in the previous form, none otherwise. A suggestion pick
+ * replaces only fields that are empty or not chosen.
+ */
+export function initialChosen(
+  form: FormState,
+  editing: Transfer | null,
+  carry: TransferCarry | null,
+): ReadonlySet<TransferField> {
+  if (editing) return new Set(Object.keys(form) as TransferField[])
+  const chosen = new Set<TransferField>()
+  if (carry?.fromAccountChosen) chosen.add('fromAccountId')
+  if (carry?.toAccountChosen) chosen.add('toAccountId')
+  return chosen
 }
 
 /**
@@ -187,6 +221,28 @@ export function switchMode(
     fromAccountId: investmentAccountIds.includes(form.fromAccountId) ? '' : form.fromAccountId,
     toAccountId: investmentAccountIds.includes(form.toAccountId) ? '' : form.toAccountId,
   }
+}
+
+/**
+ * A picked description suggestion (F042, spec "Fill rules"): the description, then From and To,
+ * each only when it is empty or not chosen, and only with an account the pickers offer
+ * (`offeredAccountIds`). If the result would make From equal To, neither account changes.
+ */
+export function applyTransferSuggestion(
+  form: FormState,
+  chosen: ReadonlySet<TransferField>,
+  { description, row }: DescriptionSuggestion<TransferDescriptionSuggestion>,
+  offeredAccountIds: readonly string[],
+): FormState {
+  const fill = (field: 'fromAccountId' | 'toAccountId', value: string) =>
+    (form[field] === '' || !chosen.has(field)) && offeredAccountIds.includes(value)
+      ? value
+      : form[field]
+  const fromAccountId = fill('fromAccountId', row.fromAccountId)
+  const toAccountId = fill('toAccountId', row.toAccountId)
+  return fromAccountId === toAccountId
+    ? { ...form, description }
+    : { ...form, description, fromAccountId, toAccountId }
 }
 
 /** The holdings offered depend on the account, so changing it drops every line's product pick. */

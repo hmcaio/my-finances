@@ -7,6 +7,7 @@ import type {
 } from '../../api/transactions/transactions'
 import { seedCategories, seedDividendCategory } from './categories'
 import { createStore } from '../store'
+import { latestPerDescription } from '../descriptionSuggestions'
 
 /**
  * Seed data for the transactions store (read by the single-transaction handler below and by the
@@ -135,8 +136,25 @@ export const transactions = createStore(seedTransactions)
  * a database. Type is derived from the category, like the real backend does.
  */
 export const transactionsHandlers = [
-  // Registered before the `/:id` route so `spend-by-category` isn't taken for an id.
+  // Registered before the `/:id` route so these paths aren't taken for an id.
   http.get(`${TRANSACTIONS_URL}/spend-by-category`, () => HttpResponse.json(seedCategorySpend)),
+
+  // F042: the latest transaction per description and category, holding-linked ones left out.
+  http.get(`${TRANSACTIONS_URL}/description-suggestions`, () =>
+    HttpResponse.json(
+      latestPerDescription(
+        transactions.list().filter((t) => t.investmentHoldingId === null),
+        (t, folded) => `${folded}|${t.categoryId}`,
+      ).map((t) => ({
+        description: t.description,
+        categoryId: t.categoryId,
+        accountId: t.accountId,
+        paymentMethodId: t.paymentMethodId,
+        vehicleId: t.vehicleId,
+        fuelType: t.fuelType,
+      })),
+    ),
+  ),
 
   http.get(`${TRANSACTIONS_URL}/:id`, ({ params }) => {
     const transaction = transactions.find(params.id as string)

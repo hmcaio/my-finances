@@ -192,6 +192,10 @@ _Avoid_: Fuel log
 **Vehicle**:
 A label for grouping fuel purchases. It is not a valued asset.
 
+**Description suggestion**:
+An earlier description offered while typing one in the transaction, plain transfer or recurring template form. Picking it also fills the fields its latest use had (category, accounts, payment method), never an amount or a field the user chose. Read from existing entries; nothing is stored.
+_Avoid_: Autocomplete entry, saved description, template
+
 **Activity log entry**:
 An append-only record of one committed change, written in the same transaction as the change. The domain term is audit log entry.
 _Avoid_: History (that word belongs to versions and snapshots)

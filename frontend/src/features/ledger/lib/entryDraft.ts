@@ -1,5 +1,9 @@
 import type { Category, CategoryType } from '../../../api/categories/categories'
-import type { Transaction } from '../../../api/transactions/transactions'
+import type {
+  Transaction,
+  TransactionDescriptionSuggestion,
+} from '../../../api/transactions/transactions'
+import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import {
   EMPTY_FUEL_FIELDS,
   emptyTransactionForm,
@@ -7,6 +11,7 @@ import {
   type TransactionFormValues,
 } from '../../transactions/transactionForm'
 import type { TransferCarry } from '../../transfers/lib/transferFormState'
+import { FUEL_TYPES } from '../../../utils/fuelType'
 
 /**
  * Pure state of the New entry dialog (F040, PRD S6.16): which kind of entry is being typed, the
@@ -21,12 +26,21 @@ export type EntryType = 'EXPENSE' | 'INCOME' | 'TRANSFER'
 export interface EntryCarry {
   date: string
   accountId: string
+  /** Whether the user chose the account (F042): a suggestion pick never replaces it then. */
+  accountChosen: boolean
 }
+
+type TransactionField = keyof TransactionFormValues
 
 export interface EntryDraft {
   type: EntryType
   /** One draft for Expense and Income: they differ only by the categories offered. */
   transaction: TransactionFormValues
+  /**
+   * The transaction fields the user chose (F042): changed through `patchTransaction`, every field
+   * when editing, the category when preset. A suggestion pick replaces only the others.
+   */
+  chosen: ReadonlySet<TransactionField>
   /** The date and account last seen in whichever form is on screen. */
   carry: EntryCarry
   /** What the transfer form starts from; `key` changes whenever it must be remounted from it. */
@@ -46,12 +60,26 @@ export function initialEntryDraft(
   const transaction = editing
     ? formFromTransaction(editing)
     : emptyTransactionForm(presetCategoryId ?? '')
+  const chosen = new Set<TransactionField>(
+    editing
+      ? (Object.keys(transaction) as TransactionField[])
+      : presetCategoryId
+        ? ['categoryId']
+        : [],
+  )
+  const accountChosen = chosen.has('accountId')
   return {
     type,
     transaction,
-    carry: { date: transaction.date, accountId: transaction.accountId },
+    chosen,
+    carry: { date: transaction.date, accountId: transaction.accountId, accountChosen },
     transfer: {
-      seed: { date: transaction.date, fromAccountId: transaction.accountId, toAccountId: '' },
+      seed: {
+        date: transaction.date,
+        fromAccountId: transaction.accountId,
+        toAccountId: '',
+        fromAccountChosen: accountChosen,
+      },
       key: 0,
     },
   }
@@ -88,7 +116,12 @@ export function switchEntryType(
       ...draft,
       type,
       transfer: {
-        seed: { date: carry.date, fromAccountId: carry.accountId, toAccountId: '' },
+        seed: {
+          date: carry.date,
+          fromAccountId: carry.accountId,
+          toAccountId: '',
+          fromAccountChosen: carry.accountChosen,
+        },
         key: draft.transfer.key + 1,
       },
     }
@@ -98,7 +131,10 @@ export function switchEntryType(
     type,
     categories,
   )
-  return { ...draft, type, transaction }
+  const chosen = new Set(draft.chosen)
+  if (carry.accountChosen) chosen.add('accountId')
+  else chosen.delete('accountId')
+  return { ...draft, type, transaction, chosen }
 }
 
 export function patchTransaction(
@@ -106,16 +142,78 @@ export function patchTransaction(
   patch: Partial<TransactionFormValues>,
 ): EntryDraft {
   const transaction = { ...draft.transaction, ...patch }
-  return {
-    ...draft,
-    transaction,
-    carry: { date: transaction.date, accountId: transaction.accountId },
+  const chosen = new Set([...draft.chosen, ...(Object.keys(patch) as TransactionField[])])
+  return { ...draft, transaction, chosen, carry: carryOf(transaction, chosen) }
+}
+
+function carryOf(form: TransactionFormValues, chosen: ReadonlySet<TransactionField>): EntryCarry {
+  return { date: form.date, accountId: form.accountId, accountChosen: chosen.has('accountId') }
+}
+
+/** What the transaction form offers, so a pick fills only values it could show (F042). */
+export interface TransactionOffer {
+  /** The category options (of the entry type). */
+  categories: Category[]
+  /** Open, non-investment accounts. */
+  accountIds: string[]
+  paymentMethodIds: string[]
+  vehicleIds: string[]
+}
+
+/**
+ * A picked description suggestion (F042, spec "Fill rules"): the description, then category,
+ * account and payment method, plus vehicle and fuel type when the resulting category is the fuel
+ * category and the row is of it. A field is replaced only when it is empty or the user did not
+ * choose it, and only with a value the form offers. A resulting non-fuel category clears the fuel
+ * fields, as choosing it by hand does. Records nothing as chosen: a later pick may replace it all.
+ */
+export function applyTransactionSuggestion(
+  draft: EntryDraft,
+  { description, row }: DescriptionSuggestion<TransactionDescriptionSuggestion>,
+  offer: TransactionOffer,
+): EntryDraft {
+  const form = draft.transaction
+  const replaceable = (field: TransactionField) => form[field] === '' || !draft.chosen.has(field)
+  const fill = (
+    field: TransactionField,
+    value: string | null | undefined,
+    offered: readonly (string | undefined)[],
+  ) => (value && replaceable(field) && offered.includes(value) ? { [field]: value } : {})
+
+  let next: TransactionFormValues = {
+    ...form,
+    description,
+    ...fill(
+      'categoryId',
+      row.categoryId,
+      offer.categories.map((c) => c.id),
+    ),
+    ...fill('accountId', row.accountId, offer.accountIds),
+    ...fill('paymentMethodId', row.paymentMethodId, offer.paymentMethodIds),
   }
+  const isFuel = offer.categories.find((c) => c.id === next.categoryId)?.fuelCategory ?? false
+  if (!isFuel) {
+    next = { ...next, ...EMPTY_FUEL_FIELDS }
+  } else if (row.categoryId === next.categoryId) {
+    next = {
+      ...next,
+      ...fill('vehicleId', row.vehicleId, offer.vehicleIds),
+      ...fill('fuelType', row.fuelType, FUEL_TYPES),
+    }
+  }
+  return { ...draft, transaction: next, carry: carryOf(next, draft.chosen) }
 }
 
 /** The transfer form reports its current date and From account, so a later switch carries them. */
 export function reportCarry(draft: EntryDraft, carry: EntryCarry): EntryDraft {
-  if (draft.carry.date === carry.date && draft.carry.accountId === carry.accountId) return draft
+  const { date, accountId, accountChosen } = draft.carry
+  if (
+    date === carry.date &&
+    accountId === carry.accountId &&
+    accountChosen === carry.accountChosen
+  ) {
+    return draft
+  }
   return { ...draft, carry }
 }
 
@@ -139,14 +237,17 @@ export function transactionAdded(
       ? { categoryId: saved.categoryId, vehicleId: saved.vehicleId, fuelType: saved.fuelType }
       : {}),
   }
-  return { ...draft, transaction: next }
+  // What stays is carried over, not chosen: a suggestion pick may replace it (F042).
+  const chosen = new Set<TransactionField>()
+  return { ...draft, transaction: next, chosen, carry: carryOf(next, chosen) }
 }
 
-/** After "Add and new" on a plain transfer: the form restarts from its date, From and To. */
+/** After "Add and new" on a plain transfer: the form restarts from its date, From and To, which
+ * count as carried over, not chosen (F042). */
 export function transferAdded(draft: EntryDraft, saved: TransferCarry): EntryDraft {
   return {
     ...draft,
-    carry: { date: saved.date, accountId: saved.fromAccountId },
+    carry: { date: saved.date, accountId: saved.fromAccountId, accountChosen: false },
     transfer: { seed: saved, key: draft.transfer.key + 1 },
   }
 }

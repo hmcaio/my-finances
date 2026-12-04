@@ -5,6 +5,7 @@ import {
   deleteTransaction,
   editTransaction,
   getSpendByCategory,
+  getTransactionDescriptionSuggestions,
   getTransaction,
   type UpdateTransactionRequest,
 } from './transactions'
@@ -13,6 +14,7 @@ export const transactionKeys = {
   all: [API_KEY_ROOT, 'transactions'] as const,
   detail: (id: string) => [...transactionKeys.all, 'detail', id] as const,
   spendByCategory: (month: string) => [...transactionKeys.all, 'spend-by-category', month] as const,
+  descriptionSuggestions: () => [...transactionKeys.all, 'description-suggestions'] as const,
 }
 
 /**
@@ -35,6 +37,17 @@ export function useSpendByCategory(month: string) {
   return useQuery({
     queryKey: transactionKeys.spendByCategory(month),
     queryFn: () => getSpendByCategory(month),
+  })
+}
+
+/**
+ * The description suggestions of the transaction and recurring template forms (F042), kept fresh
+ * by the invalidation every successful write triggers.
+ */
+export function useTransactionDescriptionSuggestions() {
+  return useQuery({
+    queryKey: transactionKeys.descriptionSuggestions(),
+    queryFn: getTransactionDescriptionSuggestions,
   })
 }
 

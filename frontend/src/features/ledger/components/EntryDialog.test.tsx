@@ -62,7 +62,7 @@ async function fillExpense(
   await selectOption(user, 'Category', category)
   await selectOption(user, 'Account', seedCheckingAccount.name)
   await selectOption(user, 'Payment Method', seedDebitCardPaymentMethod.name)
-  await user.type(screen.getByRole('textbox', { name: 'Description' }), description)
+  await user.type(screen.getByRole('combobox', { name: 'Description' }), description)
 }
 
 const toggle = (name: string) =>
@@ -148,7 +148,7 @@ describe('EntryDialog', () => {
       // The dialog stays open, with the date, account and payment method kept and the rest cleared.
       expect(onClose).not.toHaveBeenCalled()
       expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null)
-      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('')
+      expect(screen.getByRole('combobox', { name: 'Description' })).toHaveValue('')
       expect(screen.getByRole('combobox', { name: 'Account' })).toHaveTextContent(
         seedCheckingAccount.name,
       )
@@ -162,7 +162,7 @@ describe('EntryDialog', () => {
       await user.click(toggle('Transfer'))
       await selectOption(user, 'To Account', SAVINGS)
       await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '40')
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Move to savings')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Move to savings')
       await user.click(screen.getByRole('button', { name: 'Add and new' }))
       await waitFor(() => expect(sent).toHaveLength(2))
       expect(onClose).not.toHaveBeenCalled()
@@ -170,7 +170,7 @@ describe('EntryDialog', () => {
       await user.click(toggle('Income'))
       await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '300')
       await selectOption(user, 'Category', seedSalaryCategory.name)
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Bonus')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Bonus')
       await user.click(screen.getByRole('button', { name: 'Add' }))
 
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
@@ -211,7 +211,7 @@ describe('EntryDialog', () => {
       const { user, onClose } = renderDialog()
       await fillExpense(user)
 
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), '{Enter}')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), '{Enter}')
 
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
       expect(sent).toHaveLength(1)
@@ -224,7 +224,7 @@ describe('EntryDialog', () => {
       expect(screen.getByText('Fields marked * are required')).toBeInTheDocument()
       expect(screen.getByLabelText(/^Date/)).toBeRequired()
       expect(screen.getByRole('spinbutton', { name: 'Amount' })).toBeRequired()
-      expect(screen.getByRole('textbox', { name: 'Description' })).toBeRequired()
+      expect(screen.getByRole('combobox', { name: 'Description' })).toBeRequired()
       for (const name of ['Category', 'Account', 'Payment Method']) {
         expect(screen.getByRole('combobox', { name })).toHaveTextContent(`${name} *`)
       }
@@ -241,7 +241,7 @@ describe('EntryDialog', () => {
     it('does nothing on Enter while the form is not valid', async () => {
       const sent = recordCreates()
       const { user, onClose } = renderDialog()
-      await user.type(await screen.findByRole('textbox', { name: 'Description' }), 'x{Enter}')
+      await user.type(await screen.findByRole('combobox', { name: 'Description' }), 'x{Enter}')
 
       expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
       expect(sent).toHaveLength(0)
@@ -261,7 +261,7 @@ describe('EntryDialog', () => {
         ),
       ).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
-      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Coffee run')
+      expect(screen.getByRole('combobox', { name: 'Description' })).toHaveValue('Coffee run')
     })
 
     it('closes on Cancel and on Esc', async () => {
@@ -289,7 +289,7 @@ describe('EntryDialog', () => {
       await user.click(screen.getByRole('button', { name: 'Add and new' }))
 
       await waitFor(() =>
-        expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(''),
+        expect(screen.getByRole('combobox', { name: 'Description' })).toHaveValue(''),
       )
       expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveFocus()
     })
@@ -300,14 +300,14 @@ describe('EntryDialog', () => {
       await selectOption(user, 'From Account', seedCheckingAccount.name)
       await selectOption(user, 'To Account', SAVINGS)
       await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '5')
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Top up')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Top up')
 
       await user.click(screen.getByRole('button', { name: 'Add and new' }))
 
       await waitFor(() =>
         expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null),
       )
-      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveFocus()
+      expect(screen.getByRole('combobox', { name: 'Description' })).toHaveFocus()
       // From and To stay.
       expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(
         seedCheckingAccount.name,
@@ -329,7 +329,7 @@ describe('EntryDialog', () => {
       await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '200')
       await selectOption(user, 'Account', seedCheckingAccount.name)
       await selectOption(user, 'Payment Method', seedDebitCardPaymentMethod.name)
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Fill-up')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Fill-up')
       await user.type(screen.getByRole('spinbutton', { name: /^Liters/ }), '40')
       await user.type(screen.getByRole('spinbutton', { name: /^Price per Liter/ }), '5')
       await user.type(screen.getByRole('spinbutton', { name: 'Km Since Last Fill' }), '400')
@@ -351,7 +351,7 @@ describe('EntryDialog', () => {
       for (const name of [/^Liters/, /^Price per Liter/, 'Km Since Last Fill', 'Amount']) {
         expect(screen.getByRole('spinbutton', { name })).toHaveValue(null)
       }
-      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('')
+      expect(screen.getByRole('combobox', { name: 'Description' })).toHaveValue('')
       expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveFocus()
     })
   })
@@ -414,7 +414,7 @@ describe('EntryDialog', () => {
 
     it('keeps the holding when a dividend is edited', async () => {
       const { user } = renderDialog({ initialType: undefined, editingTransaction: dividend })
-      const description = await screen.findByRole('textbox', { name: 'Description' })
+      const description = await screen.findByRole('combobox', { name: 'Description' })
       await waitFor(() =>
         expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent(
           seedDividendCategory.name,
@@ -428,7 +428,7 @@ describe('EntryDialog', () => {
 
     it('drops the holding when a dividend moves to another category', async () => {
       const { user } = renderDialog({ initialType: undefined, editingTransaction: dividend })
-      await screen.findByRole('textbox', { name: 'Description' })
+      await screen.findByRole('combobox', { name: 'Description' })
       await selectOption(user, 'Category', seedSalaryCategory.name)
 
       expect(await saveEdit(user)).not.toHaveProperty('investmentHoldingId')
@@ -456,7 +456,7 @@ describe('EntryDialog', () => {
       expect(screen.queryByRole('group', { name: 'Entry type' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Add and new' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
-      const description = within(dialog).getByRole('textbox', { name: 'Description' })
+      const description = within(dialog).getByRole('combobox', { name: 'Description' })
       expect(description).toHaveValue(seedGroceriesTransaction.description)
       await user.clear(description)
       await user.type(description, 'Updated note')
@@ -501,6 +501,118 @@ describe('EntryDialog', () => {
 
       expect(await screen.findByRole('group', { name: 'Trade lines' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Add and new' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('description suggestions (F042)', () => {
+    const OTHER_EXPENSE = seedCategories.find((c) => c.name === 'Other Expense')!
+    const NUBANK = seedAccounts[2]
+
+    /** One extra expense row: "Weekly groceries" also seen in Other Expense on the card. */
+    function withOtherExpenseRow() {
+      server.use(
+        http.get('/api/transactions/description-suggestions', () =>
+          HttpResponse.json([
+            {
+              description: 'Weekly groceries big',
+              categoryId: OTHER_EXPENSE.id,
+              accountId: NUBANK.id,
+              paymentMethodId: 'pm-2',
+              vehicleId: null,
+              fuelType: null,
+            },
+          ]),
+        ),
+      )
+    }
+
+    const description = () => screen.getByRole('combobox', { name: 'Description' })
+
+    it('puts Description right after Amount and before Category', async () => {
+      renderDialog()
+      const amount = await screen.findByRole('spinbutton', { name: 'Amount' })
+      const category = screen.getByRole('combobox', { name: 'Category' })
+
+      expect(amount.compareDocumentPosition(description())).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(description().compareDocumentPosition(category)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
+    it('lists a saved expense from one letter with its category, and a pick fills the rest', async () => {
+      const { user } = renderDialog()
+      await screen.findByRole('spinbutton', { name: 'Amount' })
+
+      await user.type(description(), 'w')
+      const option = await screen.findByRole('option', { name: /Weekly groceries/ })
+      expect(option).toHaveTextContent(seedGroceriesCategory.name)
+      await user.click(option)
+
+      expect(description()).toHaveValue('Weekly groceries')
+      expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent(
+        seedGroceriesCategory.name,
+      )
+      expect(screen.getByRole('combobox', { name: 'Account' })).toHaveTextContent(
+        seedCheckingAccount.name,
+      )
+      expect(screen.getByRole('combobox', { name: 'Payment Method' })).toHaveTextContent(
+        seedDebitCardPaymentMethod.name,
+      )
+      expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null)
+    })
+
+    it('offers only rows of the entry type', async () => {
+      const { user } = renderDialog()
+      await screen.findByRole('spinbutton', { name: 'Amount' })
+
+      await user.type(description(), 'monthly')
+      expect(screen.queryByRole('option')).not.toBeInTheDocument()
+
+      await user.click(toggle('Income'))
+      await user.clear(description())
+      await user.type(description(), 'monthly')
+      expect(
+        await screen.findByRole('option', { name: /Monthly salary deposit/ }),
+      ).toBeInTheDocument()
+    })
+
+    it('keeps an account the user chose', async () => {
+      withOtherExpenseRow()
+      const { user } = renderDialog()
+      await selectOption(user, 'Account', seedCheckingAccount.name)
+
+      await user.type(description(), 'big')
+      await user.click(await screen.findByRole('option', { name: /Weekly groceries big/ }))
+
+      expect(screen.getByRole('combobox', { name: 'Account' })).toHaveTextContent(
+        seedCheckingAccount.name,
+      )
+      expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent(
+        OTHER_EXPENSE.name,
+      )
+    })
+
+    it('changes only the description when editing', async () => {
+      withOtherExpenseRow()
+      const { user } = renderDialog({
+        initialType: undefined,
+        editingTransaction: seedGroceriesTransaction,
+      })
+      await waitFor(() => expect(description()).toHaveValue(seedGroceriesTransaction.description))
+      await waitFor(() =>
+        expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent(
+          seedGroceriesCategory.name,
+        ),
+      )
+
+      await user.type(description(), ' big')
+      await user.click(await screen.findByRole('option', { name: /Weekly groceries big/ }))
+
+      expect(description()).toHaveValue('Weekly groceries big')
+      expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent(
+        seedGroceriesCategory.name,
+      )
+      expect(screen.getByRole('combobox', { name: 'Account' })).toHaveTextContent(
+        seedCheckingAccount.name,
+      )
     })
   })
 })

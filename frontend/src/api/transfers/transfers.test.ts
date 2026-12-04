@@ -8,7 +8,13 @@ import {
 } from '../../mocks/handlers/transfers'
 import { ApiError } from '../core/apiError'
 import { resolveErrorMessage } from '../../test/utils/errorMessages'
-import { createTransfer, deleteTransfer, editTransfer, getTransfer } from './transfers'
+import {
+  createTransfer,
+  deleteTransfer,
+  editTransfer,
+  getTransfer,
+  getTransferDescriptionSuggestions,
+} from './transfers'
 
 describe('transfers API client', () => {
   it('getTransfer returns a single transfer by id', async () => {
@@ -137,5 +143,14 @@ describe('transfers API client', () => {
 
   it('deleteTransfer resolves on success', async () => {
     await expect(deleteTransfer(seedCreditCardPaymentTransfer.id)).resolves.toBeUndefined()
+  })
+
+  it('getTransferDescriptionSuggestions returns plain transfers only, newest first', async () => {
+    const suggestions = await getTransferDescriptionSuggestions()
+
+    expect(suggestions).toEqual([
+      { description: 'Refund', fromAccountId: 'acct-3', toAccountId: 'acct-1' },
+      { description: 'Credit card payment', fromAccountId: 'acct-1', toAccountId: 'acct-3' },
+    ])
   })
 })

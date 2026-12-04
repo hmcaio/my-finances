@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.transfer;
 
+import com.chm.myfinances.application.transfer.TransferDescriptionSuggestionsQuery;
 import com.chm.myfinances.application.transfer.TransferService;
 import com.chm.myfinances.domain.transfer.TradeConfirmationLine;
 import com.chm.myfinances.domain.transfer.Transfer;
@@ -43,9 +44,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class TransferController {
 
   private final TransferService transferService;
+  private final TransferDescriptionSuggestionsQuery descriptionSuggestionsQuery;
 
-  public TransferController(TransferService transferService) {
+  public TransferController(
+      TransferService transferService,
+      TransferDescriptionSuggestionsQuery descriptionSuggestionsQuery) {
     this.transferService = transferService;
+    this.descriptionSuggestionsQuery = descriptionSuggestionsQuery;
+  }
+
+  /**
+   * The latest plain transfer per description, newest first, at most 1,000 (F042). Takes no text:
+   * the browser filters the list, so typed text never reaches a URL or a log (ADR 0011).
+   */
+  @GetMapping("/description-suggestions")
+  public List<TransferDescriptionSuggestionResponse> descriptionSuggestions() {
+    return descriptionSuggestionsQuery.findAll().stream()
+        .map(TransferDescriptionSuggestionResponse::from)
+        .toList();
   }
 
   /**

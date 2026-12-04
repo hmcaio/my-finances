@@ -154,7 +154,7 @@ test.describe('investment product detail', () => {
 
     await page.getByRole('button', { name: 'Buy' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('textbox', { name: 'Description' })).toHaveValue('Buy Bitcoin')
+    await expect(dialog.getByRole('combobox', { name: 'Description' })).toHaveValue('Buy Bitcoin')
     const box = await dialog.boundingBox()
     const viewport = page.viewportSize()!
     if (mobile) {
