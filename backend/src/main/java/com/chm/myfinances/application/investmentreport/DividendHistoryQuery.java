@@ -16,12 +16,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
  * Dividend history (F026 spec, ADR 0023): the dedicated dividend category's own transactions,
- * optionally filtered by product and/or date range, with totals grouped by ticker and by month.
+ * optionally filtered by products and/or date range, with totals grouped by ticker and by month.
  * Reuses {@link TransactionRepository} (filtered by the dividend category and date range) and a
  * join through {@link InvestmentHoldingRepository}/{@link InvestmentProductRepository} to resolve
  * each transaction's ticker - no new persistence, same "computed on read" style as every other
@@ -47,11 +48,11 @@ public class DividendHistoryQuery {
   }
 
   /**
-   * Every dividend transaction within {@code from}/{@code to} (either may be {@code null}),
-   * optionally restricted to one product's holdings, ordered by date descending. Empty - not an
-   * error - while no dividend category exists yet.
+   * Every dividend transaction within {@code from}/{@code to} (either may be {@code null}), ordered
+   * by date descending; a non-empty {@code productIds} restricts it to those products' holdings.
+   * Empty - not an error - while no dividend category exists yet.
    */
-  public List<DividendRow> dividends(UUID productId, LocalDate from, LocalDate to) {
+  public List<DividendRow> dividends(Set<UUID> productIds, LocalDate from, LocalDate to) {
     Optional<UUID> dividendCategoryId = dividendCategoryId();
     if (dividendCategoryId.isEmpty()) {
       return List.of();
@@ -60,7 +61,7 @@ public class DividendHistoryQuery {
         transactionRepository.findByCategoryIdAndDateRange(dividendCategoryId.get(), from, to);
     return transactions.stream()
         .map(this::toRow)
-        .filter(row -> productId == null || productId.equals(row.productId()))
+        .filter(row -> matchesProducts(row, productIds))
         .sorted(Comparator.comparing(DividendRow::date).reversed())
         .toList();
   }
@@ -70,7 +71,7 @@ public class DividendHistoryQuery {
    */
   public List<DividendTotalByTicker> totalsByTicker(LocalDate from, LocalDate to) {
     Map<UUID, DividendTotalByTicker> byProduct = new LinkedHashMap<>();
-    for (DividendRow row : dividends(null, from, to)) {
+    for (DividendRow row : dividends(Set.of(), from, to)) {
       DividendTotalByTicker existing = byProduct.get(row.productId());
       BigDecimal amount =
           (existing == null ? BigDecimal.ZERO : existing.amount()).add(row.amount());
@@ -87,7 +88,7 @@ public class DividendHistoryQuery {
    */
   public List<DividendTotalByMonth> totalsByMonth(LocalDate from, LocalDate to) {
     Map<YearMonth, BigDecimal> byMonth = new LinkedHashMap<>();
-    for (DividendRow row : dividends(null, from, to)) {
+    for (DividendRow row : dividends(Set.of(), from, to)) {
       YearMonth month = YearMonth.from(row.date());
       byMonth.merge(month, row.amount(), BigDecimal::add);
     }
@@ -95,6 +96,12 @@ public class DividendHistoryQuery {
         .map(e -> new DividendTotalByMonth(e.getKey(), e.getValue()))
         .sorted(Comparator.comparing(DividendTotalByMonth::month))
         .toList();
+  }
+
+  private static boolean matchesProducts(DividendRow row, Set<UUID> productIds) {
+    // The null check is needed: an immutable set throws on contains(null).
+    return productIds.isEmpty()
+        || (row.productId() != null && productIds.contains(row.productId()));
   }
 
   private DividendRow toRow(Transaction transaction) {

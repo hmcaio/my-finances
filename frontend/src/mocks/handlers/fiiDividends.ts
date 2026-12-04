@@ -47,11 +47,14 @@ export const seedDividendTotalsByMonth: DividendTotalByMonth[] = [
 export const fiiDividendsHandlers = [
   http.get(DIVIDENDS_URL, ({ request }) => {
     const url = new URL(request.url)
-    const productId = url.searchParams.get('productId')
+    const productIds = url.searchParams.getAll('productId')
     const from = url.searchParams.get('from')
     const to = url.searchParams.get('to')
     const rows = seedDividends
-      .filter((d) => !productId || d.productId === productId)
+      .filter(
+        (d) =>
+          productIds.length === 0 || (d.productId !== null && productIds.includes(d.productId)),
+      )
       .filter((d) => !from || d.date >= from)
       .filter((d) => !to || d.date <= to)
     return HttpResponse.json(rows)

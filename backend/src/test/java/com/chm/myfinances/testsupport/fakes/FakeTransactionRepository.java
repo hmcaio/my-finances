@@ -46,12 +46,16 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
             .filter(t -> filter.dateFrom() == null || !t.getDate().isBefore(filter.dateFrom()))
             .filter(t -> filter.dateTo() == null || !t.getDate().isAfter(filter.dateTo()))
             .filter(
-                t -> filter.categoryId() == null || t.getCategoryId().equals(filter.categoryId()))
-            .filter(t -> filter.accountId() == null || t.getAccountId().equals(filter.accountId()))
+                t ->
+                    filter.categoryIds().isEmpty()
+                        || filter.categoryIds().contains(t.getCategoryId()))
             .filter(
                 t ->
-                    filter.paymentMethodId() == null
-                        || t.getPaymentMethodId().equals(filter.paymentMethodId()))
+                    filter.accountIds().isEmpty() || filter.accountIds().contains(t.getAccountId()))
+            .filter(
+                t ->
+                    filter.paymentMethodIds().isEmpty()
+                        || filter.paymentMethodIds().contains(t.getPaymentMethodId()))
             .filter(t -> filter.type() == null || t.getType() == filter.type())
             .filter(t -> !filter.hasSearchText() || matchesSearch(t, filter.searchText()))
             .sorted(NEWEST_FIRST)

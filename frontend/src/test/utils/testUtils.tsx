@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
-import { screen, within, type RenderResult } from '@testing-library/react'
+import { screen, waitFor, within, type RenderResult } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { expect } from 'vitest'
 import { MemoryRouter, type InitialEntry } from 'react-router-dom'
 import { renderWithQueryClient } from './renderWithQueryClient'
 
@@ -31,6 +32,20 @@ export async function selectOption(
 ): Promise<void> {
   await user.click(scope.getByRole('combobox', { name: comboboxName }))
   await user.click(await screen.findByRole('option', { name: optionName }))
+}
+
+/** {@link selectOption} for a multi-select, whose menu stays open: toggles each option, then closes it. */
+export async function toggleOptions(
+  user: ReturnType<typeof userEvent.setup>,
+  comboboxName: string,
+  ...optionNames: string[]
+): Promise<void> {
+  await user.click(screen.getByRole('combobox', { name: comboboxName }))
+  for (const name of optionNames) {
+    await user.click(await screen.findByRole('option', { name }))
+  }
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
 }
 
 /**

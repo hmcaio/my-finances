@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT } from '../../core/queryClient'
 import {
   getDividends,
@@ -21,6 +21,7 @@ export function useDividends(filter: DividendFilter = {}) {
   return useQuery({
     queryKey: fiiDividendKeys.list(filter),
     queryFn: () => getDividends(filter),
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -28,6 +29,7 @@ export function useDividendTotalsByTicker(filter: Omit<DividendFilter, 'productI
   return useQuery({
     queryKey: fiiDividendKeys.totalsByTicker(filter),
     queryFn: () => getDividendTotalsByTicker(filter),
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -35,6 +37,7 @@ export function useDividendTotalsByMonth(filter: Omit<DividendFilter, 'productId
   return useQuery({
     queryKey: fiiDividendKeys.totalsByMonth(filter),
     queryFn: () => getDividendTotalsByMonth(filter),
+    placeholderData: keepPreviousData,
   })
 }
 

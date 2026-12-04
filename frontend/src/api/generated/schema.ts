@@ -4716,9 +4716,9 @@ export interface operations {
                 dateFrom?: string;
                 dateTo?: string;
                 type?: "INCOME" | "EXPENSE" | "TRANSFER";
-                accountId?: string;
-                categoryId?: string;
-                paymentMethodId?: string;
+                accountId?: string[];
+                categoryId?: string[];
+                paymentMethodId?: string[];
                 q?: string;
             };
             header?: never;
@@ -5078,7 +5078,7 @@ export interface operations {
     dividend_dividends: {
         parameters: {
             query?: {
-                productId?: string;
+                productId?: string[];
                 from?: string;
                 to?: string;
             };

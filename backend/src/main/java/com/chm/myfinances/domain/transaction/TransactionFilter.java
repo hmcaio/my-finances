@@ -1,14 +1,16 @@
 package com.chm.myfinances.domain.transaction;
 
 import com.chm.myfinances.domain.category.CategoryType;
+import com.chm.myfinances.domain.shared.IdSets;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Optional filter dimensions for {@link TransactionRepository#findAll} (F004 spec's {@code GET
- * /api/transactions?dateFrom=&dateTo=&categoryId=&accountId=&paymentMethodId=}). Every field is
- * nullable - a {@code null} field means "no constraint on this dimension" - and any combination,
- * including none set at all, is valid.
+ * /api/transactions?dateFrom=&dateTo=&categoryId=&accountId=&paymentMethodId=}). A {@code null}
+ * field or an empty id set means "no constraint on this dimension"; a non-empty set matches any of
+ * its ids. Any combination, including none set at all, is valid.
  *
  * <p>F037 adds two dimensions for the Ledger: {@code type} restricts to income or expense
  * transactions, and {@code searchText} is raw user text matched against {@code description} or
@@ -18,16 +20,29 @@ import java.util.UUID;
 public record TransactionFilter(
     LocalDate dateFrom,
     LocalDate dateTo,
-    UUID categoryId,
-    UUID accountId,
-    UUID paymentMethodId,
+    Set<UUID> categoryIds,
+    Set<UUID> accountIds,
+    Set<UUID> paymentMethodIds,
     CategoryType type,
     String searchText) {
 
-  /** The pre-F037 shape: no type and no text search. */
+  public TransactionFilter {
+    categoryIds = IdSets.copyOf(categoryIds);
+    accountIds = IdSets.copyOf(accountIds);
+    paymentMethodIds = IdSets.copyOf(paymentMethodIds);
+  }
+
+  /** At most one id per dimension, and no type or text search. */
   public TransactionFilter(
       LocalDate dateFrom, LocalDate dateTo, UUID categoryId, UUID accountId, UUID paymentMethodId) {
-    this(dateFrom, dateTo, categoryId, accountId, paymentMethodId, null, null);
+    this(
+        dateFrom,
+        dateTo,
+        IdSets.ofNullable(categoryId),
+        IdSets.ofNullable(accountId),
+        IdSets.ofNullable(paymentMethodId),
+        null,
+        null);
   }
 
   /** No filtering at all - every transaction matches. */

@@ -42,14 +42,15 @@
     "title": "Histórico de dividendos",
     "tickerAria": "Ticker",
     "allTickers": "Todos os tickers",
-    "fromLabel": "De",
-    "toLabel": "Até",
+    "tickersSelected_one": "{{count}} ticker",
+    "tickersSelected_other": "{{count}} tickers",
+    "monthLabel": "Mês dos dividendos",
     "columns": {
       "date": "Data",
       "ticker": "Ticker",
       "amount": "Valor"
     },
-    "emptyList": "Nenhum dividendo registrado ainda.",
+    "emptyList": "Nenhum dividendo neste período.",
     "totalsByTickerTitle": "Totais por ticker",
     "totalsByMonthTitle": "Totais por mês"
   },

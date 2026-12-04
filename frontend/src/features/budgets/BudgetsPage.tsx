@@ -22,7 +22,7 @@ import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
 import { AddFormDialog } from '../../components/feedback/AddFormDialog'
 import { FormGrid, ResponsiveDialog } from '../../components/feedback/ResponsiveDialog'
-import { MonthPicker } from '../../components/inputs/MonthPicker'
+import { MonthNavigator } from '../../components/inputs/MonthNavigator'
 import { ResponsiveTable } from '../../components/table/ResponsiveTable'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useAction } from '../../hooks/useAction'
@@ -44,7 +44,7 @@ import { FormDialogContent } from '../../components/feedback/FormDialogContent'
 
 /**
  * Budgets screen (F006 spec): a settings-style list of budgeted categories with their current cap
- * plus an add-budget dialog, and a budget-vs-actual view with a month picker and an over-cap visual
+ * plus an add-budget dialog, and a budget-vs-actual view with a month navigator and an over-cap visual
  * indicator (bottom half). Editing a cap or adding a new budget always takes effect from the
  * current month forward (PRD S5.6's "effective going forward only") - there's no effective-month
  * picker on either form, matching plan.md's "which month it takes effect from is implicit -
@@ -294,7 +294,7 @@ export function BudgetsPage() {
         {t('budgets:reportTitle')}
       </Typography>
       <Box sx={{ mb: 2 }}>
-        <MonthPicker
+        <MonthNavigator
           label={t('budgets:monthLabel')}
           value={reportMonth}
           onChange={setReportMonth}

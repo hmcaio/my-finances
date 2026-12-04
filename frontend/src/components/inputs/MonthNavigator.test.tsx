@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MonthNavigator } from './MonthNavigator'
+import { currentMonth, shiftMonth } from '../../utils/localDate'
 
 describe('MonthNavigator', () => {
   it('shows the month in the picker', () => {
@@ -51,6 +52,26 @@ describe('MonthNavigator', () => {
     fireEvent.change(screen.getByLabelText('Month'), { target: { value: '' } })
 
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('stops at the current month when clamped', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(
+      <MonthNavigator value={currentMonth()} onChange={onChange} clampToCurrentMonth />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2999-01' } })
+    expect(onChange).not.toHaveBeenCalledWith('2999-01')
+
+    rerender(
+      <MonthNavigator
+        value={shiftMonth(currentMonth(), -1)}
+        onChange={onChange}
+        clampToCurrentMonth
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled()
   })
 
   it('uses a custom label when given', () => {

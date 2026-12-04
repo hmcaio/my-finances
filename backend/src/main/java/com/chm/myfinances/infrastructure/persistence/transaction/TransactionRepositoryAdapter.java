@@ -253,15 +253,14 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
       if (filter.dateTo() != null) {
         predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("date"), filter.dateTo()));
       }
-      if (filter.categoryId() != null) {
-        predicates.add(criteriaBuilder.equal(root.get("categoryId"), filter.categoryId()));
+      if (!filter.categoryIds().isEmpty()) {
+        predicates.add(root.get("categoryId").in(filter.categoryIds()));
       }
-      if (filter.accountId() != null) {
-        predicates.add(criteriaBuilder.equal(root.get("accountId"), filter.accountId()));
+      if (!filter.accountIds().isEmpty()) {
+        predicates.add(root.get("accountId").in(filter.accountIds()));
       }
-      if (filter.paymentMethodId() != null) {
-        predicates.add(
-            criteriaBuilder.equal(root.get("paymentMethodId"), filter.paymentMethodId()));
+      if (!filter.paymentMethodIds().isEmpty()) {
+        predicates.add(root.get("paymentMethodId").in(filter.paymentMethodIds()));
       }
       if (filter.type() != null) {
         predicates.add(criteriaBuilder.equal(root.get("type"), filter.type()));

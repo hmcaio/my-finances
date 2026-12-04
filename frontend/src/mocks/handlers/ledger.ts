@@ -73,7 +73,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  * Default `GET /api/ledger` handler (F037), backed by the same in-memory stores as the transactions
  * and transfers handlers, so a create, edit or delete through those shows up here after the
  * refetch. Mirrors `LedgerQuery`: `type` picks the side(s) read, a category or payment method
- * excludes transfers, `accountId` matches a transaction's account or either side of a transfer,
+ * excludes transfers, the id params repeat and match any value, `accountId` matches a
+ * transaction's account or either side of a transfer,
  * `q` ignores case and accents over description and notes, the list is capped, and the summary
  * covers every match (transfers excluded) even when the list is truncated.
  */
@@ -83,9 +84,10 @@ export const ledgerHandlers = [
     const dateFrom = url.searchParams.get('dateFrom')
     const dateTo = url.searchParams.get('dateTo')
     const type = url.searchParams.get('type') as LedgerEntryType | null
-    const accountId = url.searchParams.get('accountId')
-    const categoryId = url.searchParams.get('categoryId')
-    const paymentMethodId = url.searchParams.get('paymentMethodId')
+    const accountIds = url.searchParams.getAll('accountId')
+    const categoryIds = url.searchParams.getAll('categoryId')
+    const paymentMethodIds = url.searchParams.getAll('paymentMethodId')
+    const matches = (ids: string[], id: string) => ids.length === 0 || ids.includes(id)
     const search = url.searchParams.get('q')?.trim() ?? ''
 
     if (search.length > MAX_SEARCH_LENGTH) {
@@ -99,23 +101,26 @@ export const ledgerHandlers = [
 
     const readsTransactions = type !== 'TRANSFER'
     const readsTransfers =
-      type !== 'INCOME' && type !== 'EXPENSE' && !categoryId && !paymentMethodId
+      type !== 'INCOME' &&
+      type !== 'EXPENSE' &&
+      categoryIds.length === 0 &&
+      paymentMethodIds.length === 0
 
     const matchingTransactions = readsTransactions
       ? transactions
           .list()
           .filter((t) => inScope(t.date))
           .filter((t) => !type || t.type === type)
-          .filter((t) => !accountId || t.accountId === accountId)
-          .filter((t) => !categoryId || t.categoryId === categoryId)
-          .filter((t) => !paymentMethodId || t.paymentMethodId === paymentMethodId)
+          .filter((t) => matches(accountIds, t.accountId))
+          .filter((t) => matches(categoryIds, t.categoryId))
+          .filter((t) => matches(paymentMethodIds, t.paymentMethodId))
           .filter((t) => !search || matchesSearch(search, t.description, t.additionalNotes))
       : []
     const matchingTransfers = readsTransfers
       ? transfers
           .list()
           .filter((t) => inScope(t.date))
-          .filter((t) => !accountId || t.fromAccountId === accountId || t.toAccountId === accountId)
+          .filter((t) => matches(accountIds, t.fromAccountId) || matches(accountIds, t.toAccountId))
           .filter((t) => !search || matchesSearch(search, t.description, t.additionalNotes))
       : []
 

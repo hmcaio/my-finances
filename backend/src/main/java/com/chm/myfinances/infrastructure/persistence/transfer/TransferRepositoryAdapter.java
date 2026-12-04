@@ -184,11 +184,11 @@ public class TransferRepositoryAdapter implements TransferRepository {
       if (filter.dateTo() != null) {
         predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("date"), filter.dateTo()));
       }
-      if (filter.accountId() != null) {
+      if (!filter.accountIds().isEmpty()) {
         predicates.add(
             criteriaBuilder.or(
-                criteriaBuilder.equal(root.get("fromAccountId"), filter.accountId()),
-                criteriaBuilder.equal(root.get("toAccountId"), filter.accountId())));
+                root.get("fromAccountId").in(filter.accountIds()),
+                root.get("toAccountId").in(filter.accountIds())));
       }
       if (filter.hasSearchText()) {
         String pattern = TextSearchPredicates.likePattern(filter.searchText().trim());

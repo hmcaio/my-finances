@@ -45,14 +45,17 @@ export interface Ledger {
   truncated: boolean
 }
 
-/** Optional filter dimensions of `GET /api/ledger`; dates are inclusive `YYYY-MM-DD`. */
+/**
+ * Optional filter dimensions of `GET /api/ledger`; dates are inclusive `YYYY-MM-DD`. An id list
+ * matches any of its ids; absent or empty means no filter.
+ */
 export interface LedgerFilter {
   dateFrom?: string
   dateTo?: string
   type?: LedgerEntryType
-  accountId?: string
-  categoryId?: string
-  paymentMethodId?: string
+  accountId?: string[]
+  categoryId?: string[]
+  paymentMethodId?: string[]
   /** Text search over description and notes, ignoring case and accents (at most 100 characters). */
   q?: string
 }

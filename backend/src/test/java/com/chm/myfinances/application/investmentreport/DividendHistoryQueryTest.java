@@ -16,6 +16,7 @@ import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -86,7 +87,7 @@ class DividendHistoryQueryTest {
         new DividendHistoryQuery(
             transactionRepository, emptyCategories, holdingRepository, productRepository);
 
-    assertThat(queryWithoutCategory.dividends(null, null, null)).isEmpty();
+    assertThat(queryWithoutCategory.dividends(Set.of(), null, null)).isEmpty();
   }
 
   @Test
@@ -95,11 +96,30 @@ class DividendHistoryQueryTest {
     dividend(LocalDate.of(2026, 1, 15), "50.00", knriHolding.getId());
     dividend(LocalDate.of(2026, 1, 20), "30.00", hglgHolding.getId());
 
-    List<DividendRow> rows = query.dividends(knri.getId(), null, null);
+    List<DividendRow> rows = query.dividends(Set.of(knri.getId()), null, null);
 
     assertThat(rows).hasSize(1);
     assertThat(rows.get(0).ticker()).isEqualTo("KNRI11");
     assertThat(rows.get(0).amount()).isEqualByComparingTo("50.00");
+  }
+
+  @Test
+  void severalProductsMatchAnyOfThemAndSkipARowWithNoHolding() {
+    setUpProducts();
+    InvestmentProduct xplg =
+        productRepository.save(InvestmentProductMother.product().withTicker("XPLG11").build());
+    InvestmentHolding xplgHolding =
+        holdingRepository.save(
+            InvestmentHoldingMother.holding().withProductId(xplg.getId()).build());
+    dividend(LocalDate.of(2026, 1, 15), "50.00", knriHolding.getId());
+    dividend(LocalDate.of(2026, 1, 20), "30.00", hglgHolding.getId());
+    dividend(LocalDate.of(2026, 1, 25), "20.00", xplgHolding.getId());
+    dividend(LocalDate.of(2026, 1, 28), "10.00", null);
+
+    List<DividendRow> rows = query.dividends(Set.of(knri.getId(), hglg.getId()), null, null);
+
+    assertThat(rows).extracting(DividendRow::ticker).containsExactly("HGLG11", "KNRI11");
+    assertThat(query.dividends(Set.of(), null, null)).hasSize(4);
   }
 
   @Test
@@ -109,7 +129,7 @@ class DividendHistoryQueryTest {
     dividend(LocalDate.of(2026, 3, 15), "60.00", knriHolding.getId());
 
     List<DividendRow> rows =
-        query.dividends(null, LocalDate.of(2026, 2, 1), LocalDate.of(2026, 4, 1));
+        query.dividends(Set.of(), LocalDate.of(2026, 2, 1), LocalDate.of(2026, 4, 1));
 
     assertThat(rows).hasSize(1);
     assertThat(rows.get(0).date()).isEqualTo(LocalDate.of(2026, 3, 15));

@@ -1,5 +1,6 @@
 import type { LedgerEntryType, LedgerFilter } from '../../../api/ledger/ledger'
-import { currentMonth, monthRange } from '../../../utils/localDate'
+import { currentMonth } from '../../../utils/localDate'
+import { periodBounds, type Period } from '../../../utils/period'
 
 /** Longest search text the backend accepts (`TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH`). */
 export const MAX_SEARCH_LENGTH = 100
@@ -13,17 +14,15 @@ export type LedgerTypeParam = '' | 'income' | 'expense' | 'transfer'
  *
  * - `scope: 'month'` shows `month`; `scope: 'range'` shows `from`..`to` (either may be empty; both
  *   empty is "all time"). `month` is ignored while `scope` is `'range'`.
+ * - `accountIds`, `categoryIds` and `paymentMethodIds` repeat their key in the URL
+ *   (`account=a&account=b`), so a single-value link still reads; empty means no filter.
  * - `focus` is a transfer id to open for editing (the product detail page's "View confirmation").
  */
-export interface LedgerView {
-  scope: 'month' | 'range'
-  month: string
-  from: string
-  to: string
+export interface LedgerView extends Period {
   type: LedgerTypeParam
-  account: string
-  category: string
-  paymentMethod: string
+  accountIds: string[]
+  categoryIds: string[]
+  paymentMethodIds: string[]
   q: string
   focus: string
 }
@@ -56,6 +55,11 @@ function validType(value: string | null): LedgerTypeParam {
   return value === 'income' || value === 'expense' || value === 'transfer' ? value : ''
 }
 
+/** Every value of a repeated key, blanks and duplicates dropped. */
+function ids(params: URLSearchParams, key: string): string[] {
+  return [...new Set(params.getAll(key).filter(Boolean))]
+}
+
 /**
  * Reads the view from the URL. Invalid values are dropped silently: a bad month falls back to the
  * current one, a bad date or type to "unset". `month` is only used when `scope=range` is absent. A
@@ -72,9 +76,9 @@ export function parseLedgerView(params: URLSearchParams): LedgerView {
     from: range ? validDate(params.get('from')) : '',
     to: range ? validDate(params.get('to')) : '',
     type,
-    account: params.get('account') ?? '',
-    category: isTransfer ? '' : (params.get('category') ?? ''),
-    paymentMethod: isTransfer ? '' : (params.get('paymentMethod') ?? ''),
+    accountIds: ids(params, 'account'),
+    categoryIds: isTransfer ? [] : ids(params, 'category'),
+    paymentMethodIds: isTransfer ? [] : ids(params, 'paymentMethod'),
     q: (params.get('q') ?? '').slice(0, MAX_SEARCH_LENGTH),
     focus: params.get('focus') ?? '',
   }
@@ -94,10 +98,10 @@ export function serializeLedgerView(view: LedgerView): URLSearchParams {
     params.set('month', view.month)
   }
   if (view.type) params.set('type', view.type)
-  if (view.account) params.set('account', view.account)
+  view.accountIds.forEach((id) => params.append('account', id))
   if (view.type !== 'transfer') {
-    if (view.category) params.set('category', view.category)
-    if (view.paymentMethod) params.set('paymentMethod', view.paymentMethod)
+    view.categoryIds.forEach((id) => params.append('category', id))
+    view.paymentMethodIds.forEach((id) => params.append('paymentMethod', id))
   }
   if (view.q) params.set('q', view.q)
   if (view.focus) params.set('focus', view.focus)
@@ -107,18 +111,13 @@ export function serializeLedgerView(view: LedgerView): URLSearchParams {
 /** The API filter for `view`: the month (or range) becomes `dateFrom`/`dateTo`, `type` the enum. */
 export function toLedgerFilter(view: LedgerView): LedgerFilter {
   const filter: LedgerFilter = {}
-  if (view.scope === 'month') {
-    const { from, to } = monthRange(view.month)
-    filter.dateFrom = from
-    filter.dateTo = to
-  } else {
-    if (view.from) filter.dateFrom = view.from
-    if (view.to) filter.dateTo = view.to
-  }
+  const { from, to } = periodBounds(view)
+  if (from) filter.dateFrom = from
+  if (to) filter.dateTo = to
   if (view.type) filter.type = TYPE_TO_API[view.type]
-  if (view.account) filter.accountId = view.account
-  if (view.category) filter.categoryId = view.category
-  if (view.paymentMethod) filter.paymentMethodId = view.paymentMethod
+  if (view.accountIds.length) filter.accountId = view.accountIds
+  if (view.categoryIds.length) filter.categoryId = view.categoryIds
+  if (view.paymentMethodIds.length) filter.paymentMethodId = view.paymentMethodIds
   if (view.q.trim()) filter.q = view.q.trim()
   return filter
 }
@@ -130,5 +129,11 @@ export function isAllTime(view: LedgerView): boolean {
 
 /** How many of type/account/category/payment method/search are set (the filter badge count). */
 export function activeFilterCount(view: LedgerView): number {
-  return [view.type, view.account, view.category, view.paymentMethod, view.q].filter(Boolean).length
+  return [
+    view.type,
+    view.accountIds.length,
+    view.categoryIds.length,
+    view.paymentMethodIds.length,
+    view.q,
+  ].filter(Boolean).length
 }

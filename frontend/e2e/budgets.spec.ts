@@ -15,6 +15,22 @@ test.describe('budgets', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  // Issue #325: the report month steps with the Ledger's arrows.
+  test('the report month arrows fit a 360px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto('/budgets')
+    await expect(page.getByText('Groceries').first()).toBeVisible()
+
+    const month = page.getByLabel('Month', { exact: true })
+    const before = await month.inputValue()
+    await page.getByRole('button', { name: 'Previous month' }).click()
+    await expect(month).not.toHaveValue(before)
+
+    const next = (await page.getByRole('button', { name: 'Next month' }).boundingBox())!
+    expect(next.x + next.width).toBeLessThanOrEqual(360)
+    await expectNoHorizontalOverflow(page)
+  })
+
   test('shows cards on mobile and a table from tablet up', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/budgets')

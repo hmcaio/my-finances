@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT } from '../core/queryClient'
 import {
   createBudget,
@@ -22,7 +22,11 @@ export function useBudgets() {
 
 /** Budget-vs-actual for one month (`YYYY-MM`). */
 export function useBudgetReport(month: string) {
-  return useQuery({ queryKey: budgetKeys.report(month), queryFn: () => getBudgetReport(month) })
+  return useQuery({
+    queryKey: budgetKeys.report(month),
+    queryFn: () => getBudgetReport(month),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateBudget() {

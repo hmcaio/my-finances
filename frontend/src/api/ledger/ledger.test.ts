@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { http } from 'msw'
+import { server } from '../../mocks/server'
 import { LEDGER_MAX_ENTRIES } from '../../mocks/handlers/ledger'
 import {
   seedBitcoinBuyTransfer,
@@ -75,16 +77,30 @@ describe('getLedger (the mocked GET /api/ledger)', () => {
   })
 
   it('a category or payment method excludes transfers; transfer plus a category is empty', async () => {
-    const byCategory = await getLedger({ categoryId: seedGroceriesTransaction.categoryId })
-    const contradictory = await getLedger({ type: 'TRANSFER', categoryId: 'cat-1' })
+    const byCategory = await getLedger({ categoryId: [seedGroceriesTransaction.categoryId] })
+    const contradictory = await getLedger({ type: 'TRANSFER', categoryId: ['cat-1'] })
 
     expect(byCategory.entries.map((e) => e.id)).toEqual([seedGroceriesTransaction.id])
     expect(byCategory.summary.expense).toBe(seedGroceriesTransaction.amount)
     expect(contradictory.entries).toEqual([])
   })
 
+  it('sends several ids by repeating the parameter, which is what the backend binds', async () => {
+    let params: URLSearchParams | undefined
+    server.use(
+      http.get('/api/ledger', ({ request }) => {
+        params = new URL(request.url).searchParams
+      }),
+    )
+
+    await getLedger({ accountId: ['acct-1', 'acct-3'], categoryId: [] })
+
+    expect(params!.getAll('accountId')).toEqual(['acct-1', 'acct-3'])
+    expect([...params!.keys()]).toEqual(['accountId', 'accountId'])
+  })
+
   it('accountId matches a transaction account or either side of a transfer', async () => {
-    const ledger = await getLedger({ accountId: 'acct-3', dateTo: '2026-01-31' })
+    const ledger = await getLedger({ accountId: ['acct-3'], dateTo: '2026-01-31' })
 
     expect(ledger.entries.map((e) => e.id).sort()).toEqual(seedTransfers.map((t) => t.id).sort())
   })

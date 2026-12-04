@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
  * when the list is truncated.
  *
  * <p>Filter semantics (spec): {@code type} INCOME/EXPENSE reads transactions only, TRANSFER reads
- * transfers only, and a set {@code categoryId} or {@code paymentMethodId} excludes transfers (they
+ * transfers only, and any {@code categoryIds} or {@code paymentMethodIds} exclude transfers (they
  * have neither) - so TRANSFER plus a category is a valid, empty request.
  */
 @Service
@@ -103,8 +103,8 @@ public class LedgerQuery {
   private static boolean readsTransfers(LedgerFilter filter) {
     return filter.type() != LedgerEntryType.INCOME
         && filter.type() != LedgerEntryType.EXPENSE
-        && filter.categoryId() == null
-        && filter.paymentMethodId() == null;
+        && filter.categoryIds().isEmpty()
+        && filter.paymentMethodIds().isEmpty();
   }
 
   private static TransactionFilter toTransactionFilter(LedgerFilter filter) {
@@ -117,16 +117,16 @@ public class LedgerQuery {
     return new TransactionFilter(
         filter.dateFrom(),
         filter.dateTo(),
-        filter.categoryId(),
-        filter.accountId(),
-        filter.paymentMethodId(),
+        filter.categoryIds(),
+        filter.accountIds(),
+        filter.paymentMethodIds(),
         type,
         filter.searchText());
   }
 
   private static TransferFilter toTransferFilter(LedgerFilter filter) {
     return new TransferFilter(
-        filter.dateFrom(), filter.dateTo(), filter.accountId(), null, filter.searchText());
+        filter.dateFrom(), filter.dateTo(), filter.accountIds(), null, filter.searchText());
   }
 
   private static LedgerSummary summaryOf(Map<CategoryType, BigDecimal> totals) {

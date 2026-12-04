@@ -19,6 +19,7 @@ import { seedDebitCardPaymentMethod } from '../../mocks/handlers/paymentMethods'
 import {
   seedGroceriesTransaction,
   transactionClosedAccountConflictHandler,
+  transactions,
 } from '../../mocks/handlers/transactions'
 import {
   seedBitcoinBuyTransfer,
@@ -26,7 +27,7 @@ import {
 } from '../../mocks/handlers/transfers'
 import { resolveErrorMessage } from '../../test/utils/errorMessages'
 import { expectLoadStates } from '../../test/contracts/loadStates'
-import { findRow, renderWithRouter, selectOption } from '../../test/utils/testUtils'
+import { findRow, renderWithRouter, selectOption, toggleOptions } from '../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { LedgerPage } from './LedgerPage'
 
@@ -239,7 +240,7 @@ describe('LedgerPage', () => {
       const user = userEvent.setup({ delay: null })
       renderLedger()
       await screen.findByText(seedGroceriesTransaction.description)
-      await selectOption(user, 'Category filter', seedGroceriesCategory.name)
+      await toggleOptions(user, 'Category filter', seedGroceriesCategory.name)
       expect(url()).toContain('category=cat-1')
 
       await selectOption(user, 'Type filter', 'Transfer')
@@ -252,7 +253,7 @@ describe('LedgerPage', () => {
       renderLedger()
       await screen.findByText(seedCreditCardPaymentTransfer.description)
 
-      await selectOption(user, 'Category filter', seedSalaryCategory.name)
+      await toggleOptions(user, 'Category filter', seedSalaryCategory.name)
 
       await waitFor(() =>
         expect(screen.queryByText(seedCreditCardPaymentTransfer.description)).toBeNull(),
@@ -291,6 +292,106 @@ describe('LedgerPage', () => {
       expect(url()).toBe('/ledger?month=2026-01')
       expect(await screen.findByText('Monthly salary deposit')).toBeInTheDocument()
       expect(screen.getByRole('textbox', { name: 'Search' })).toHaveValue('')
+    })
+  })
+
+  describe('multi-select filters (issue #325)', () => {
+    it('writes two selected accounts to the URL, and reloading that link restores them', async () => {
+      transactions.add({
+        ...seedGroceriesTransaction,
+        id: 'txn-savings',
+        accountId: 'acct-2',
+        description: 'Savings interest',
+      })
+      const user = userEvent.setup({ delay: null })
+      const first = renderLedger()
+      await screen.findByText(seedGroceriesTransaction.description)
+
+      await toggleOptions(user, 'Account filter', 'Old Savings', 'Nubank Credit Card')
+
+      expect(url()).toBe('/ledger?month=2026-01&account=acct-2&account=acct-3')
+      const link = url()!
+      first.unmount()
+      renderLedger(link)
+
+      expect(await screen.findByText('Savings interest')).toBeInTheDocument()
+      expect(screen.getByText(seedCreditCardPaymentTransfer.description)).toBeInTheDocument()
+      expect(screen.queryByText(seedGroceriesTransaction.description)).not.toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Account filter' })).toHaveTextContent(
+        '2 accounts',
+      )
+    })
+
+    it('filters by two categories and two payment methods, each repeating its URL key', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await screen.findByText(seedCreditCardPaymentTransfer.description)
+
+      await toggleOptions(
+        user,
+        'Category filter',
+        seedGroceriesCategory.name,
+        seedSalaryCategory.name,
+      )
+      await toggleOptions(user, 'Payment method filter', 'Debit Card', 'Cash')
+
+      expect(url()).toBe(
+        '/ledger?month=2026-01&category=cat-1&category=cat-2&paymentMethod=pm-1&paymentMethod=pm-2',
+      )
+      await waitFor(() =>
+        expect(screen.queryByText(seedCreditCardPaymentTransfer.description)).toBeNull(),
+      )
+      expect(await screen.findByText(seedGroceriesTransaction.description)).toBeInTheDocument()
+      expect(screen.getByText('Monthly salary deposit')).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Category filter' })).toHaveTextContent(
+        '2 categories',
+      )
+      expect(screen.getByRole('combobox', { name: 'Payment method filter' })).toHaveTextContent(
+        '2 payment methods',
+      )
+    })
+
+    it('unchecking removes one id, and the "All" option removes the rest', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger('/ledger?month=2026-01&account=acct-1&account=acct-3')
+      await screen.findByText(seedGroceriesTransaction.description)
+
+      await toggleOptions(user, 'Account filter', 'Itau Checking')
+
+      expect(url()).toBe('/ledger?month=2026-01&account=acct-3')
+      expect(screen.getByRole('combobox', { name: 'Account filter' })).toHaveTextContent(
+        'Nubank Credit Card',
+      )
+
+      await toggleOptions(user, 'Account filter', 'All accounts')
+
+      expect(url()).toBe('/ledger?month=2026-01')
+      expect(screen.getByRole('combobox', { name: 'Account filter' })).toHaveTextContent(
+        'All accounts',
+      )
+    })
+
+    it('still filters by an old single-value link', async () => {
+      renderLedger('/ledger?month=2026-01&account=acct-3')
+
+      expect(await screen.findByText(seedCreditCardPaymentTransfer.description)).toBeInTheDocument()
+      expect(screen.queryByText(seedGroceriesTransaction.description)).not.toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Account filter' })).toHaveTextContent(
+        'Nubank Credit Card',
+      )
+      expect(url()).toBe('/ledger?month=2026-01&account=acct-3')
+    })
+
+    it('choosing Transfer clears every chosen category and payment method', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger(
+        '/ledger?month=2026-01&category=cat-1&category=cat-2&paymentMethod=pm-1&account=acct-1',
+      )
+      await screen.findByText(seedGroceriesTransaction.description)
+
+      await selectOption(user, 'Type filter', 'Transfer')
+
+      expect(url()).toBe('/ledger?month=2026-01&type=transfer&account=acct-1')
     })
   })
 

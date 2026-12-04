@@ -38,7 +38,7 @@ Versioned monthly caps per expense category, and budget-vs-actual reporting usin
 - Budget settings view: list of budgeted categories with current cap, add-budget form (pick an unbudgeted expense category + initial cap), edit-cap action (which month it takes effect from is implicit — "now"/current month forward, per PRD's "effective going forward only").
 - Stop action on each active row (confirm dialog: past months keep their cap); a stopped row reads "Stopped" and offers "Resume budget", which is the normal cap edit. The add-budget picker still excludes a stopped category (it already has its budget row).
 - Budget-vs-actual view: bars per category for the selected month (default current), using the historically correct cap; visual indicator (e.g. red bar/badge) when actual exceeds cap.
-- Month picker to browse prior months' budget-vs-actual.
+- `MonthNavigator` (previous/next arrows around the month field) to browse the budget-vs-actual of other months.
 
 ## Dependencies
 F001, F002 (categories), F004 (transactions, for "actual").
