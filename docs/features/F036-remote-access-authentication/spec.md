@@ -97,7 +97,7 @@ Required in both dev and prod — no profile-based auth bypass, since the dev st
 - The guard sits above the whole app shell (`App.tsx`: `/login` and `*` -> `RequireAuth` -> `AuthenticatedApp`), so the onboarding accounts check, the backup banner and every page hook wait for a confirmed session.
 
 ### Login page
-- A simple username/password form posting to `useLogin()` (new `src/api/auth/authQueries.ts`, matching the area-hook convention), redirecting to the stored "next" path (or the dashboard) on success, showing the existing `ErrorAlert` pattern on failure (including the `429` rate-limit case via the new `too-many-login-attempts` entry in `PROBLEM_TYPE_MESSAGES`). The password field has a show/hide button (`aria-label` "Show password"/"Hide password", `aria-pressed`); revealed, it still takes no capitalization, autocorrect or spell-check.
+- A simple username/password form posting to `useLogin()` (new `src/api/auth/authQueries.ts`, matching the area-hook convention), redirecting to the stored "next" path (or the dashboard) on success, showing the existing `ErrorAlert` pattern on failure (including the `429` rate-limit case via the new `too-many-login-attempts` entry in `PROBLEM_TYPE_MESSAGES`). The password field has a show/hide button (`aria-label` "Show password"/"Hide password", `aria-pressed`); revealed, it still takes no capitalization, autocorrect or spell-check, and submitting hides it again.
 - Logout action in `Layout`'s app bar (an icon button next to the language/theme toggles), calling `useLogout()`; the guard then redirects to `/login`. Known gap: the first-run onboarding screen renders outside `Layout`, so it has no logout button.
 
 ## Docs

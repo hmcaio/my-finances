@@ -54,6 +54,8 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    // A failed sign-in must not leave it readable, and password managers expect a password field.
+    setShowPassword(false)
     try {
       await login.mutateAsync({ username, password })
       void navigate(destination, { replace: true })

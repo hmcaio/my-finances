@@ -160,6 +160,26 @@ describe('authentication (F036)', () => {
       expect(window.location.pathname).toBe('/login')
     })
 
+    it('hides a revealed password again on submit', async () => {
+      signOutMockSession()
+      window.history.pushState({}, '', '/login')
+      const user = userEvent.setup({ delay: null })
+      renderWithQueryClient(<App />)
+      await user.click(await screen.findByRole('button', { name: 'Show password' }))
+
+      // A failed sign-in keeps the page, and the typed password, on screen.
+      await signIn(user, MOCK_USERNAME, 'not-the-password')
+
+      expect(await screen.findByText('Incorrect username or password.')).toBeInTheDocument()
+      const password = screen.getByLabelText(/^password/i)
+      expect(password).toHaveAttribute('type', 'password')
+      expect(password).toHaveValue('not-the-password')
+      expect(screen.getByRole('button', { name: 'Show password' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+    })
+
     it('shows one fixed message for wrong credentials and stays on /login', async () => {
       signOutMockSession()
       const user = userEvent.setup({ delay: null })

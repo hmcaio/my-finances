@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **F042 — Description Suggestions** — Typing a description in a new expense, income, transfer or recurring template now suggests the ones you used before (ignoring case and accents), and picking one fills its category, account and payment method (From and To for a transfer, vehicle and fuel type for fuel) from the latest use, never the amount or a field you already chose. Description now comes right after Amount in the entry form and first in the recurring template form.
-- The login form has a button that shows or hides the password. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
+- The login form has a button that shows or hides the password; signing in hides it again. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - The "My Finances" title in the top bar now takes you to the Dashboard. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 
 ### Changed
