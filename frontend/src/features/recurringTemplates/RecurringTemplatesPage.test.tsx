@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import {
   seedCategories,
+  seedDividendCategory,
   seedFuelCategory,
   seedGroceriesCategory,
 } from '../../mocks/handlers/categories'
@@ -90,6 +91,27 @@ describe('RecurringTemplatesPage', () => {
       await screen.findByRole('option', { name: seedGroceriesCategory.name }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: seedFuelCategory.name })).not.toBeInTheDocument()
+  })
+
+  it('never offers the dividend category in the create form (issue #321)', async () => {
+    server.use(
+      http.get('/api/categories', () =>
+        HttpResponse.json([...seedCategories, seedDividendCategory]),
+      ),
+    )
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<RecurringTemplatesPage />)
+    await findRow(seedRentRecurringTemplate.description, templatesTable())
+    const dialog = await openAddDialog(user)
+
+    await user.click(within(dialog).getByRole('combobox', { name: 'Category' }))
+
+    expect(
+      await screen.findByRole('option', { name: seedGroceriesCategory.name }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('option', { name: seedDividendCategory.name }),
+    ).not.toBeInTheDocument()
   })
 
   it('reopens the add dialog empty after Cancel (issue #232)', async () => {

@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.account.AccountType;
+import com.chm.myfinances.domain.category.Category;
 import com.chm.myfinances.domain.category.CategoryRepository;
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.institution.InstitutionRepository;
@@ -135,6 +136,24 @@ class RecurringTemplateControllerTest {
             .andExpect(status().isCreated())
             .andReturn();
     return JsonSupport.idOf(result);
+  }
+
+  @Test
+  void createRejectsTheDividendCategoryWith409() throws Exception {
+    categoryId =
+        categoryRepository.findAll().stream()
+            .filter(Category::isDividendCategory)
+            .map(Category::getId)
+            .findFirst()
+            .orElseThrow();
+
+    mockMvc
+        .perform(
+            post("/api/recurring-templates")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createRequestBody(YearMonth.now().toString())))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.type").value("urn:my-finances:error:dividend-category-not-allowed"));
   }
 
   @Test

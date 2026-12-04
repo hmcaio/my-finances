@@ -3,6 +3,7 @@ import type {
   PendingRecurringOccurrence,
   RecurringTemplate,
 } from '../../api/recurringTemplates/recurringTemplates'
+import { seedDividendCategory } from './categories'
 import { createStore } from '../store'
 
 /**
@@ -79,6 +80,12 @@ export const recurringTemplatesHandlers = [
 
   http.post(RECURRING_TEMPLATES_URL, async ({ request }) => {
     const body = (await request.json()) as CreateRecurringTemplateRequestBody
+    if (body.categoryId === seedDividendCategory.id) {
+      return HttpResponse.json(
+        { type: 'urn:my-finances:error:dividend-category-not-allowed' },
+        { status: 409 },
+      )
+    }
     const created = templates.add({
       id: templates.nextId('rt'),
       categoryId: body.categoryId,

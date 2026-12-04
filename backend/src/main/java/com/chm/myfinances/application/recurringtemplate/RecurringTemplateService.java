@@ -98,11 +98,11 @@ public class RecurringTemplateService {
    * RecurringTemplateVersion} (F007 spec). Rejects an unknown category/account (404) and a closed
    * account (409) - a template can't be created to post against an account that can't accept new
    * activity, same reasoning F004/F005 apply at transaction/transfer creation. Also rejects an
-   * {@code INVESTMENT} account and the fuel category (409, F024): both have no templatable "amount
-   * only" shape - an investment trade needs a product via a transfer, a fuel purchase needs its
-   * per-fill details (vehicle, liters, price, odometer) that a template has nowhere to carry - so
-   * confirming a pending occurrence against either would otherwise fail later, confusingly, instead
-   * of here where the mistake was actually made.
+   * {@code INVESTMENT} account, the fuel category (F024) and the dividend category (409): none has
+   * a templatable "amount only" shape - an investment trade needs a product via a transfer, a fuel
+   * purchase its per-fill details, a dividend the holding that paid it - so confirming a pending
+   * occurrence against any of them would otherwise fail later, confusingly, instead of here where
+   * the mistake was actually made.
    *
    * <p>{@code @Transactional} since it's two writes (template + its first version) that must commit
    * or roll back together - a failure between them would otherwise leave a template with zero
@@ -395,6 +395,9 @@ public class RecurringTemplateService {
             .orElseThrow(() -> new CategoryNotFoundException(categoryId));
     if (category.isFuelCategory()) {
       throw new FuelCategoryNotAllowedException(categoryId);
+    }
+    if (category.isDividendCategory()) {
+      throw new DividendCategoryNotAllowedException(categoryId);
     }
   }
 

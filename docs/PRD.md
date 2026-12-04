@@ -279,7 +279,7 @@ Versioned entities (§5.6, §5.7) log as an `UPDATE` on the logical entity, diff
 - The plan version effective for a given month is resolved the same way as a budget's current cap (§5.6): the version with the latest `effective_from` that is `<=` that month.
 
 **Dividend category**
-- Exactly one `Category` (§5.1) carries `dividend_category` (true), a flag independent of `built_in` and of `fuel_category` (§5.11): a `Transaction`'s `investment_holding_id` (below) may be present only when its category is this one, and must be present when it is. Like the fuel category, it's seeded once by the schema migration and can't be created, deleted or renamed by the user.
+- Exactly one `Category` (§5.1) carries `dividend_category` (true), a flag independent of `built_in` and of `fuel_category` (§5.11): a `Transaction`'s `investment_holding_id` (below) may be present only when its category is this one, and must be present when it is. Like the fuel category, it's seeded once by the schema migration and can't be created, deleted or renamed by the user. A recurring template (§5.7) can't use it, since it has nowhere to name the holding.
 
 **Dividend transaction link** (optional, on `Transaction`, §5.3)
 - `investment_holding_id` — which holding paid the dividend. Present if and only if the transaction's category is the dividend category.

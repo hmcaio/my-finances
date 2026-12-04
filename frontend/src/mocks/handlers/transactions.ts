@@ -5,7 +5,7 @@ import type {
   Transaction,
   TransactionType,
 } from '../../api/transactions/transactions'
-import { seedCategories } from './categories'
+import { seedCategories, seedDividendCategory } from './categories'
 import { createStore } from '../store'
 
 /**
@@ -94,6 +94,15 @@ function typeForCategory(categoryId: string): TransactionType {
   return seedCategories.find((category) => category.id === categoryId)?.type ?? 'EXPENSE'
 }
 
+/** The backend's rule (F026): a holding if and only if the category is the dividend category. */
+function holdingMismatch(body: TransactionRequestBody) {
+  if ((body.categoryId === seedDividendCategory.id) === Boolean(body.investmentHoldingId)) return
+  return HttpResponse.json(
+    { type: 'urn:my-finances:error:investment-holding-category-mismatch' },
+    { status: 400 },
+  )
+}
+
 /**
  * The fuel fields + computed ratios for a request body (F024): mirrors `FuelRatiosQuery` - every
  * ratio `null` unless `kmSinceLastFill` is given, everything `null` when there's no `vehicleId`.
@@ -137,6 +146,8 @@ export const transactionsHandlers = [
 
   http.post(TRANSACTIONS_URL, async ({ request }) => {
     const body = (await request.json()) as TransactionRequestBody
+    const mismatch = holdingMismatch(body)
+    if (mismatch) return mismatch
     const created = transactions.add({
       id: transactions.nextId('txn'),
       date: body.date,
@@ -156,6 +167,8 @@ export const transactionsHandlers = [
 
   http.patch(`${TRANSACTIONS_URL}/:id`, async ({ request, params }) => {
     const body = (await request.json()) as TransactionRequestBody
+    const mismatch = holdingMismatch(body)
+    if (mismatch) return mismatch
     const updated = transactions.replace(params.id as string, () => ({
       id: params.id as string,
       date: body.date,

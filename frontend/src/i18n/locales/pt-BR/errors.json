@@ -9,6 +9,8 @@
     "builtInCategory": "Uma categoria integrada não pode ser excluída.",
     "fuelCategory": "A categoria de combustível não pode ser renomeada ou excluída.",
     "dividendCategory": "A categoria de dividendos não pode ser renomeada ou excluída.",
+    "dividendCategoryNotAllowed": "Um modelo recorrente não pode usar a categoria de dividendos: registre dividendos na página Carteira de FIIs.",
+    "investmentHoldingCategoryMismatch": "A categoria de dividendos exige um ativo: registre dividendos na página Carteira de FIIs.",
     "accountNameAlreadyExists": "Já existe uma conta com esse nome.",
     "accountAlreadyClosed": "Esta conta não pôde ser encerrada: ela já está encerrada, ou é uma conta de investimento que ainda tem produtos abertos - encerre-os primeiro.",
     "investmentAccountHasOpenHoldings": "Esta conta de investimento ainda tem produtos abertos - encerre-os primeiro.",

@@ -6,6 +6,7 @@ import { server } from '../../../mocks/server'
 import { seedAccounts, seedCheckingAccount } from '../../../mocks/handlers/accounts'
 import {
   seedCategories,
+  seedDividendCategory,
   seedFuelCategory,
   seedGroceriesCategory,
   seedSalaryCategory,
@@ -352,6 +353,85 @@ describe('EntryDialog', () => {
       }
       expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('')
       expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveFocus()
+    })
+  })
+
+  describe('the dividend category (issue #321)', () => {
+    beforeEach(() =>
+      server.use(
+        http.get('/api/categories', () =>
+          HttpResponse.json([...seedCategories, seedDividendCategory]),
+        ),
+      ),
+    )
+
+    const dividend = {
+      ...seedGroceriesTransaction,
+      categoryId: seedDividendCategory.id,
+      type: 'INCOME' as const,
+      investmentHoldingId: 'holding-1',
+    }
+
+    async function categoryOptions(user: User) {
+      await user.click(await screen.findByRole('combobox', { name: 'Category' }))
+      return (await screen.findAllByRole('option')).map((o) => o.textContent)
+    }
+
+    it('is not offered for a new income', async () => {
+      const { user } = renderDialog({ initialType: 'INCOME' })
+
+      const options = await categoryOptions(user)
+
+      expect(options).toContain(seedSalaryCategory.name)
+      expect(options).not.toContain(seedDividendCategory.name)
+    })
+
+    it('is not offered when editing another income', async () => {
+      const { user } = renderDialog({
+        initialType: undefined,
+        editingTransaction: {
+          ...seedGroceriesTransaction,
+          categoryId: seedSalaryCategory.id,
+          type: 'INCOME',
+        },
+      })
+
+      expect(await categoryOptions(user)).not.toContain(seedDividendCategory.name)
+    })
+
+    async function saveEdit(user: User) {
+      const bodies: Record<string, unknown>[] = []
+      server.use(
+        http.patch('/api/transactions/:id', async ({ request }) => {
+          bodies.push((await request.json()) as Record<string, unknown>)
+          return HttpResponse.json(dividend)
+        }),
+      )
+      await user.click(screen.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(bodies).toHaveLength(1))
+      return bodies[0]
+    }
+
+    it('keeps the holding when a dividend is edited', async () => {
+      const { user } = renderDialog({ initialType: undefined, editingTransaction: dividend })
+      const description = await screen.findByRole('textbox', { name: 'Description' })
+      await waitFor(() =>
+        expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent(
+          seedDividendCategory.name,
+        ),
+      )
+      await user.clear(description)
+      await user.type(description, 'Updated')
+
+      expect((await saveEdit(user)).investmentHoldingId).toBe('holding-1')
+    })
+
+    it('drops the holding when a dividend moves to another category', async () => {
+      const { user } = renderDialog({ initialType: undefined, editingTransaction: dividend })
+      await screen.findByRole('textbox', { name: 'Description' })
+      await selectOption(user, 'Category', seedSalaryCategory.name)
+
+      expect(await saveEdit(user)).not.toHaveProperty('investmentHoldingId')
     })
   })
 

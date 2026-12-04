@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A dividend can be edited from the Ledger again. The dividend category is no longer offered where it always failed: a new Ledger entry and a recurring template. Existing dividend templates cannot be confirmed; stop them and dismiss their pending occurrences. (closes [#321](https://github.com/hmcaio/my-finances/issues/321))
 - The "backups exist only on this machine" warning now also shows for a plain `BACKUP_DIR` folder, which was assumed to be synced. (closes [#314](https://github.com/hmcaio/my-finances/issues/314))
   - Upgrade: if your `BACKUP_DIR` is synced, update `docker-compose.prod.yml` and set `BACKUP_DIR_IS_OFFSITE=1` in `.env`, or you will see the warning.
 - After a host or Docker restart, the start-up backup now waits up to 60 seconds for the database instead of failing with `dump_failed` and retrying only an hour later. (closes [#313](https://github.com/hmcaio/my-finances/issues/313))

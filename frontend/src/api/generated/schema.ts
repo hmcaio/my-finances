@@ -2591,7 +2591,7 @@ export interface operations {
                     "*/*": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description type: one of urn:my-finances:error:fuel-category-not-allowed, urn:my-finances:error:account-closed, urn:my-finances:error:account-type-not-allowed */
+            /** @description type: one of urn:my-finances:error:fuel-category-not-allowed, urn:my-finances:error:dividend-category-not-allowed, urn:my-finances:error:account-closed, urn:my-finances:error:account-type-not-allowed */
             409: {
                 headers: {
                     [name: string]: unknown;
