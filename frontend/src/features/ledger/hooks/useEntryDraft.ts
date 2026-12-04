@@ -1,9 +1,14 @@
 import { useCallback, useState } from 'react'
 import type { Category } from '../../../api/categories/categories'
-import type { Transaction } from '../../../api/transactions/transactions'
+import type {
+  Transaction,
+  TransactionDescriptionSuggestion,
+} from '../../../api/transactions/transactions'
+import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import type { TransactionFormValues } from '../../transactions/transactionForm'
 import type { TransferCarry } from '../../transfers/lib/transferFormState'
 import {
+  applyTransactionSuggestion,
   initialEntryDraft,
   patchTransaction,
   reportCarry,
@@ -12,6 +17,7 @@ import {
   transferAdded,
   type EntryCarry,
   type EntryType,
+  type TransactionOffer,
 } from '../lib/entryDraft'
 
 interface UseEntryDraftOptions {
@@ -53,6 +59,15 @@ export function useEntryDraft({
   const patch = useCallback((changes: Partial<TransactionFormValues>) => {
     setDraft((prev) => patchTransaction(prev, changes))
   }, [])
+  const applySuggestion = useCallback(
+    (
+      suggestion: DescriptionSuggestion<TransactionDescriptionSuggestion>,
+      offer: TransactionOffer,
+    ) => {
+      setDraft((prev) => applyTransactionSuggestion(prev, suggestion, offer))
+    },
+    [],
+  )
   const report = useCallback((carry: EntryCarry) => {
     setDraft((prev) => reportCarry(prev, carry))
   }, [])
@@ -70,6 +85,7 @@ export function useEntryDraft({
     transferKey: draft.transfer.key,
     switchType,
     patchTransaction: patch,
+    applySuggestion,
     reportCarry: report,
     transactionAdded: afterTransactionAdded,
     transferAdded: afterTransferAdded,

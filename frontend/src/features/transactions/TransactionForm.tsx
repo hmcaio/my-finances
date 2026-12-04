@@ -6,21 +6,32 @@ import { useCategories } from '../../api/categories/categoriesQueries'
 import type { CategoryType } from '../../api/categories/categories'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import { usePaymentMethods } from '../../api/paymentMethods/paymentMethodsQueries'
-import type { Transaction } from '../../api/transactions/transactions'
+import type {
+  Transaction,
+  TransactionDescriptionSuggestion,
+} from '../../api/transactions/transactions'
 import {
   useCreateTransaction,
   useEditTransaction,
+  useTransactionDescriptionSuggestions,
 } from '../../api/transactions/transactionsQueries'
 import { useVehicles } from '../../api/vehicles/vehiclesQueries'
 import { FormDialogPane } from '../../components/feedback/FormDialogPane'
 import { FormGrid } from '../../components/feedback/ResponsiveDialog'
 import { TransactionFormFields } from './TransactionFormFields'
 import { isTransactionFormValid, type TransactionFormValues } from './transactionForm'
+import type { DescriptionSuggestion } from '../../utils/descriptionSuggestions'
+import type { TransactionOffer } from '../ledger/lib/entryDraft'
 
 interface TransactionFormProps {
   /** The draft; the caller owns it so a switch of type in the New entry dialog keeps it (F040). */
   form: TransactionFormValues
   onChange: (patch: Partial<TransactionFormValues>) => void
+  /** F042: applies a picked description suggestion to the draft (`useEntryDraft`). */
+  onPickSuggestion: (
+    suggestion: DescriptionSuggestion<TransactionDescriptionSuggestion>,
+    offer: TransactionOffer,
+  ) => void
   /** Offers only the categories of this type. */
   type: CategoryType
   /** The full transaction to edit, or `null` to add a new one. */
@@ -49,6 +60,7 @@ interface TransactionFormProps {
 export function TransactionForm({
   form,
   onChange,
+  onPickSuggestion,
   type,
   editing,
   banner,
@@ -62,6 +74,7 @@ export function TransactionForm({
   const accounts = useAccounts(true).data
   const paymentMethods = usePaymentMethods().data
   const vehicles = useVehicles().data
+  const suggestions = useTransactionDescriptionSuggestions().data
   const createMutation = useCreateTransaction()
   const editMutation = useEditTransaction()
   const [saving, setSaving] = useState(false)
@@ -154,6 +167,8 @@ export function TransactionForm({
           vehicles={vehicles}
           type={type}
           amountInputRef={amountInputRef}
+          suggestions={suggestions}
+          onPickSuggestion={onPickSuggestion}
         />
       </FormGrid>
     </FormDialogPane>

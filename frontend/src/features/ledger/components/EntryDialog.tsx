@@ -111,6 +111,7 @@ export function EntryDialog({
         <TransactionForm
           form={draft.transaction}
           onChange={draft.patchTransaction}
+          onPickSuggestion={draft.applySuggestion}
           type={categoryType}
           editing={editingTransaction ?? null}
           banner={banner}

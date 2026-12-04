@@ -7,6 +7,7 @@ import {
   appendLine,
   changeInvestmentAccount,
   changeLineSide,
+  initialChosen,
   initialFormState,
   pickerAccounts,
   removeLine,
@@ -15,6 +16,7 @@ import {
   type FormMode,
   type FormState,
   type LineState,
+  type TransferField,
   type TransferCarry,
   type TransferFormPreset,
 } from '../lib/transferFormState'
@@ -30,7 +32,7 @@ export interface LineActions {
 /**
  * The transfer form's state: starts from the edited transfer, the preset or a blank form, and
  * exposes the transitions of `transferFormState` bound to it (field patch, mode switch, investment
- * account change, line add/update/remove with their stable keys).
+ * account change, line add/update/remove with their stable keys), and the fields the user chose.
  */
 export function useTransferForm(
   accounts: Account[],
@@ -41,9 +43,16 @@ export function useTransferForm(
   const { t } = useTranslation(['transfers'])
   const [form, setForm] = useState(() => initialFormState(editing, preset, accounts, t, carry))
   const [nextLineKey, setNextLineKey] = useState(form.lines.length)
+  const [chosen, setChosen] = useState(() => initialChosen(form, editing, carry))
 
+  /** A change by the user: its fields count as chosen from now on (F042). */
   function patch(changes: Partial<FormState>) {
     setForm((prev) => ({ ...prev, ...changes }))
+    record(Object.keys(changes) as TransferField[])
+  }
+
+  function record(fields: TransferField[]) {
+    setChosen((prev) => new Set([...prev, ...fields]))
   }
 
   function setMode(mode: FormMode) {
@@ -59,6 +68,7 @@ export function useTransferForm(
 
   function setInvestmentAccountId(investmentAccountId: string) {
     setForm((prev) => changeInvestmentAccount(prev, investmentAccountId))
+    record(['investmentAccountId'])
   }
 
   function patchLines(change: (lines: LineState[]) => LineState[]) {
@@ -76,5 +86,5 @@ export function useTransferForm(
     remove: (key) => patchLines((lines) => removeLine(lines, key)),
   }
 
-  return { form, patch, setMode, setInvestmentAccountId, lineActions }
+  return { form, chosen, patch, setMode, setInvestmentAccountId, lineActions }
 }

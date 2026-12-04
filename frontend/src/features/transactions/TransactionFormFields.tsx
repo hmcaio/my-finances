@@ -4,7 +4,11 @@ import { useTranslation } from 'react-i18next'
 import type { Account } from '../../api/accounts/accounts'
 import type { Category, CategoryType } from '../../api/categories/categories'
 import type { PaymentMethod } from '../../api/paymentMethods/paymentMethods'
+import type { TransactionDescriptionSuggestion } from '../../api/transactions/transactions'
 import type { Vehicle } from '../../api/vehicles/vehicles'
+import { DescriptionAutocomplete } from '../../components/inputs/DescriptionAutocomplete'
+import type { DescriptionSuggestion } from '../../utils/descriptionSuggestions'
+import type { TransactionOffer } from '../ledger/lib/entryDraft'
 import { translateSeedName } from '../../i18n/seedNames'
 import { FUEL_TYPES, fuelTypeLabel } from '../../utils/fuelType'
 import { EMPTY_FUEL_FIELDS, type TransactionFormValues } from './transactionForm'
@@ -24,6 +28,13 @@ interface TransactionFormFieldsProps {
   type?: CategoryType
   /** The amount input, for an explicit `focus()` (F040: after "Add and new"). */
   amountInputRef?: Ref<HTMLInputElement>
+  /** F042: the description suggestions, newest first; `undefined` while loading or failed. */
+  suggestions?: TransactionDescriptionSuggestion[]
+  /** F042: a picked suggestion, with what this form offers so only those values are filled. */
+  onPickSuggestion?: (
+    suggestion: DescriptionSuggestion<TransactionDescriptionSuggestion>,
+    offer: TransactionOffer,
+  ) => void
 }
 
 /**
@@ -45,6 +56,8 @@ export function TransactionFormFields({
   vehicles,
   type,
   amountInputRef,
+  suggestions,
+  onPickSuggestion,
 }: TransactionFormFieldsProps) {
   const { t } = useTranslation(['transactions', 'common'])
   // The dividend category needs a holding, which only a dividend being edited has (issue #321).
@@ -53,6 +66,17 @@ export function TransactionFormFields({
   )
   const selectedCategory = categoryOptions?.find((c) => c.id === form.categoryId)
   const isFuelCategory = selectedCategory?.fuelCategory ?? false
+
+  const categoryName = (id: string) => {
+    const category = categories?.find((c) => c.id === id)
+    return category ? translateSeedName('categories', category.name, t) : ''
+  }
+  const offer: TransactionOffer = {
+    categories: categoryOptions ?? [],
+    accountIds: accounts.map((a) => a.id),
+    paymentMethodIds: paymentMethods?.map((p) => p.id) ?? [],
+    vehicleIds: vehicles?.map((v) => v.id) ?? [],
+  }
 
   function handleCategoryChange(categoryId: string) {
     const category = categories?.find((c) => c.id === categoryId)
@@ -80,6 +104,18 @@ export function TransactionFormFields({
         value={form.amount}
         onChange={(e) => onChange({ amount: e.target.value })}
         slotProps={{ htmlInput: { step: '0.01', min: '0.01' } }}
+      />
+      <DescriptionAutocomplete
+        label={t('transactions:form.descriptionLabel')}
+        required
+        value={form.description}
+        onChange={(description) => onChange({ description })}
+        rows={suggestions}
+        isValid={(row) => offer.categories.some((c) => c.id === row.categoryId)}
+        isPreferred={(row) => row.categoryId === form.categoryId}
+        secondaryText={(row) => categoryName(row.categoryId)}
+        onPick={(suggestion) => onPickSuggestion?.(suggestion, offer)}
+        sx={FORM_GRID_FULL_ROW}
       />
       <Select
         size="small"
@@ -137,15 +173,6 @@ export function TransactionFormFields({
           </MenuItem>
         ))}
       </Select>
-      <TextField
-        label={t('transactions:form.descriptionLabel')}
-        size="small"
-        required
-        value={form.description}
-        onChange={(e) => onChange({ description: e.target.value })}
-        slotProps={{ htmlInput: { maxLength: 150 } }}
-        sx={FORM_GRID_FULL_ROW}
-      />
       <TextField
         label={t('transactions:form.additionalNotesLabel')}
         size="small"

@@ -17,8 +17,8 @@ Branch `feature/f042-description-suggestions`. Backend first: the response shape
 - [x] Test first, then implement `components/inputs/DescriptionAutocomplete.tsx`: typing new text, picking by mouse and keyboard, picking the same row twice, Enter on typed text submits the form without filling, `maxLength`, failed query leaves a working field, Escape inside a dialog.
 
 ## Phase 3 — Frontend: forms
-- [ ] Test first: transaction fill rules (replaceable and chosen fields, preset category, "Add and new", type toggle, edit mode, fuel and non-fuel category, closed account).
-- [ ] Implement them in `entryDraft.ts`/`useEntryDraft.ts`; use the component in `TransactionFormFields.tsx` and move description after amount.
+- [x] Test first: transaction fill rules (replaceable and chosen fields, preset category, "Add and new", type toggle, edit mode, fuel and non-fuel category, closed account).
+- [x] Implement them in `entryDraft.ts`/`useEntryDraft.ts`; use the component in `TransactionFormFields.tsx` and move description after amount.
 - [ ] Test first: transfer fill rules (From/To replaceable and chosen, From equal To, trade mode has no list, edit mode, "Add and new").
 - [ ] Implement them in `transferFormState.ts`, `useTransferForm.ts` and `TransferCommonFields.tsx`.
 - [ ] Test first: recurring template fill rules and reset on Cancel.

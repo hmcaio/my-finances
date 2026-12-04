@@ -44,8 +44,11 @@ interface TransferFormProps {
    * saved transfer (`carry`). Never offered for a trade confirmation or an edit.
    */
   onAddAnother?: (saved: Transfer) => void
-  /** Reports the form's date and account (From, or the cash account of a trade) whenever either changes. */
-  onCarryChange?: (carry: { date: string; accountId: string }) => void
+  /**
+   * Reports the form's date and account (From, or the cash account of a trade), and whether the
+   * user chose that account (F042), whenever one changes.
+   */
+  onCarryChange?: (carry: { date: string; accountId: string; accountChosen: boolean }) => void
   /** Called with a message when the save failed, or `null` when a new attempt starts. */
   onError: (message: string | null) => void
   /** Renders a Cancel button when given. */
@@ -94,7 +97,7 @@ export function TransferForm({
   focusDescriptionOnMount = false,
 }: TransferFormProps) {
   const { t } = useTranslation(['transfers', 'common'])
-  const { form, patch, setMode, setInvestmentAccountId, lineActions } = useTransferForm(
+  const { form, chosen, patch, setMode, setInvestmentAccountId, lineActions } = useTransferForm(
     accounts,
     editing,
     preset,
@@ -107,10 +110,16 @@ export function TransferForm({
     if (focusDescriptionOnMount) descriptionInputRef.current?.focus()
   }, [focusDescriptionOnMount])
 
-  const reportedAccountId = form.mode === 'plain' ? form.fromAccountId : form.cashAccountId
+  const reportedField = form.mode === 'plain' ? 'fromAccountId' : 'cashAccountId'
+  const reportedAccountId = form[reportedField]
+  const reportedAccountChosen = chosen.has(reportedField)
   useEffect(() => {
-    onCarryChange?.({ date: form.date, accountId: reportedAccountId })
-  }, [onCarryChange, form.date, reportedAccountId])
+    onCarryChange?.({
+      date: form.date,
+      accountId: reportedAccountId,
+      accountChosen: reportedAccountChosen,
+    })
+  }, [onCarryChange, form.date, reportedAccountId, reportedAccountChosen])
 
   const { cashOptions, investmentAccounts } = pickerAccounts(accounts)
 

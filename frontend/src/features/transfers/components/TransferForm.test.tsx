@@ -751,7 +751,20 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     expect(onCarryChange).toHaveBeenLastCalledWith({
       date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       accountId: seedAccounts[0].id,
+      accountChosen: true,
     })
+  })
+
+  it('reports a carried From account as chosen only when it was chosen before (F042)', () => {
+    const carry = { date: '2026-01-14', fromAccountId: seedAccounts[0].id, toAccountId: '' }
+    const chosen = vi.fn()
+    const carried = vi.fn()
+
+    renderDialogForm({ carry: { ...carry, fromAccountChosen: true }, onCarryChange: chosen })
+    renderDialogForm({ carry, onCarryChange: carried })
+
+    expect(chosen).toHaveBeenLastCalledWith(expect.objectContaining({ accountChosen: true }))
+    expect(carried).toHaveBeenLastCalledWith(expect.objectContaining({ accountChosen: false }))
   })
 
   it('focuses the description on mount when asked to (after Add and new)', () => {
