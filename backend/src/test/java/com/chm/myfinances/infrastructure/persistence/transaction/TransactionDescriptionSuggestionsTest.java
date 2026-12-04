@@ -100,7 +100,7 @@ class TransactionDescriptionSuggestionsTest {
   private List<TransactionDescriptionSuggestion> suggestions() {
     entityManager.flush();
     entityManager.clear();
-    return transactionRepository.findDescriptionSuggestions();
+    return transactionRepository.findDescriptionSuggestions(100);
   }
 
   @Test
@@ -228,6 +228,19 @@ class TransactionDescriptionSuggestionsTest {
   }
 
   @Test
+  void keepsOnlyTheNewestRowsUpToTheLimit() {
+    for (int i = 0; i < 3; i++) {
+      save(DAY.plusDays(i), "Row " + i, marketId, checkingId, debitId);
+    }
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(transactionRepository.findDescriptionSuggestions(2))
+        .extracting(TransactionDescriptionSuggestion::description)
+        .containsExactly("Row 2", "Row 1");
+  }
+
+  @Test
   void readsInOneStatementWhateverTheRowCount() {
     save(DAY, "One", marketId, checkingId, debitId);
     long withOne = countStatementsOfTheRead();
@@ -243,6 +256,7 @@ class TransactionDescriptionSuggestionsTest {
   private long countStatementsOfTheRead() {
     entityManager.flush();
     entityManager.clear();
-    return StatementCount.of(entityManager, transactionRepository::findDescriptionSuggestions);
+    return StatementCount.of(
+        entityManager, () -> transactionRepository.findDescriptionSuggestions(100));
   }
 }

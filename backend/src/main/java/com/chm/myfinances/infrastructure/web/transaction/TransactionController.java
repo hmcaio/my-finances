@@ -52,8 +52,8 @@ public class TransactionController {
   }
 
   /**
-   * The latest transaction per description and category, newest first, uncapped (F042). Takes no
-   * text: the browser filters the list, so typed text never reaches a URL or a log (ADR 0011).
+   * The latest transaction per description and category, newest first, at most 1,000 (F042). Takes
+   * no text: the browser filters the list, so typed text never reaches a URL or a log (ADR 0011).
    */
   @GetMapping("/description-suggestions")
   public List<TransactionDescriptionSuggestionResponse> descriptionSuggestions() {

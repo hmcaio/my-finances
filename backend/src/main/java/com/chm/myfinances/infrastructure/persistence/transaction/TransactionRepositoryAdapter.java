@@ -230,8 +230,8 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
   }
 
   @Override
-  public List<TransactionDescriptionSuggestion> findDescriptionSuggestions() {
-    return jpaRepository.findDescriptionSuggestions().stream()
+  public List<TransactionDescriptionSuggestion> findDescriptionSuggestions(int limit) {
+    return jpaRepository.findDescriptionSuggestions(limit).stream()
         .map(
             row ->
                 new TransactionDescriptionSuggestion(

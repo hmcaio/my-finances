@@ -107,7 +107,7 @@ public interface TransactionRepository {
   /**
    * The latest transaction per description and category, newest first (F042): descriptions that
    * differ only in case, accents or outer spaces count as one. Holding-linked (dividend)
-   * transactions are left out. Uncapped: the browser filters and ranks the whole list.
+   * transactions are left out. At most {@code limit} rows, the newest.
    */
-  List<TransactionDescriptionSuggestion> findDescriptionSuggestions();
+  List<TransactionDescriptionSuggestion> findDescriptionSuggestions(int limit);
 }

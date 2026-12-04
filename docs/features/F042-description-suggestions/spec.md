@@ -29,7 +29,7 @@ Suggestions are read from existing transactions and transfers: no new table, no 
 | The recurring template form suggests from transaction history, not from existing templates | Same shape as a transaction; suggesting templates invites duplicates |
 | Trade confirmations and holding-linked (dividend) transactions are excluded, and trade mode offers no suggestions | Their descriptions are product-specific and need data a pick cannot fill |
 | The browser filters and ranks the whole list; the endpoints take no query text | No request per keystroke, and typed text never reaches a URL or log (ADR 0011). A server-side search would do both |
-| The server returns every distinct row, uncapped | A cap would silently drop old descriptions; the list is small for one user |
+| The server returns the 1,000 newest distinct rows (`MAX_SUGGESTIONS` on each query service) | Every save refetches the list, and unique descriptions ("Uber 03/12") would grow it with the history. Uncapped was rejected for that; the cost is that a description unused among the 1,000 newest is no longer suggested |
 | Description moves right after Amount (transaction) and to the first field (recurring template) | Filled fields must come after the field that fills them. The transfer form already does |
 
 ## Backend
@@ -37,20 +37,20 @@ Suggestions are read from existing transactions and transfers: no new table, no 
 ### Domain
 - `domain/transaction/TransactionDescriptionSuggestion.java`: record `(String description, UUID categoryId, UUID accountId, UUID paymentMethodId, UUID vehicleId, FuelType fuelType)`; the last two are null outside fuel purchases.
 - `domain/transfer/TransferDescriptionSuggestion.java`: record `(String description, UUID fromAccountId, UUID toAccountId)`.
-- `TransactionRepository` and `TransferRepository` each gain `findDescriptionSuggestions()`, newest first (their `Fake*Repository` too).
+- `TransactionRepository` and `TransferRepository` each gain `findDescriptionSuggestions(int limit)`, newest first (their `Fake*Repository` too).
 
 ### Application
-- `application/transaction/TransactionDescriptionSuggestionsQuery` and `application/transfer/TransferDescriptionSuggestionsQuery`: `@Service` read-only query objects over the port method, like `MonthlySpendByCategoryQuery`. No `AuditRecorder` (no write), no new exception, no log line carrying a description.
+- `application/transaction/TransactionDescriptionSuggestionsQuery` and `application/transfer/TransferDescriptionSuggestionsQuery`: `@Service` read-only query objects over the port method, passing `MAX_SUGGESTIONS` (1,000), like `MonthlySpendByCategoryQuery`. No `AuditRecorder` (no write), no new exception, no log line carrying a description.
 
 ### Persistence
 No migration. One native query per `*JpaRepository`, using `unaccent` (ADR 0030) and PostgreSQL `DISTINCT ON`, read into a Spring Data interface projection (quoted camelCase aliases; `uuid` columns map to `UUID` getters, the fuel type is read as text and mapped with `FuelType.valueOf`):
 
-- Transactions: `where investment_holding_id is null`, `distinct on (lower(unaccent(btrim(description))), category_id)`, ordered inside each group by `date desc, created_at desc, id desc`; the outer query orders by `date desc, created_at desc, id desc`.
+- Transactions: `where investment_holding_id is null`, `distinct on (lower(unaccent(btrim(description))), category_id)`, ordered inside each group by `date desc, created_at desc, id desc`; the outer query orders by `date desc, created_at desc, id desc` and ends with `LIMIT :limit`.
 - Transfers: `where not exists (select 1 from transfer_trade_lines l where l.transfer_id = t.id)`, `distinct on (lower(unaccent(btrim(description))))`, same ordering.
 - The fold `lower(unaccent(btrim(...)))` is restated by the `Fake*Repository` and by `normalizeDescription`: change the three together.
 
 ### API
-- `GET /api/transactions/description-suggestions`: `200` with a JSON array of the record above, newest first; empty array without history.
+- `GET /api/transactions/description-suggestions`: `200` with a JSON array of the record above, newest first, at most 1,000 rows; empty array without history.
 - `GET /api/transfers/description-suggestions`: same.
 - Both are authenticated by default. Regenerate `frontend/src/api/generated/schema.ts`.
 

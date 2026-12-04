@@ -52,6 +52,8 @@ interface TransferJpaRepository
                        t.date DESC, t.created_at DESC, t.id DESC
           ) latest
           ORDER BY latest.date DESC, latest.created_at DESC, latest.id DESC
+          LIMIT :limit
           """)
-  List<TransferDescriptionSuggestionProjection> findDescriptionSuggestions();
+  List<TransferDescriptionSuggestionProjection> findDescriptionSuggestions(
+      @Param("limit") int limit);
 }

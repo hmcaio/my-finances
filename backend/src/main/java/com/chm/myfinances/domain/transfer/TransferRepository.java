@@ -45,7 +45,8 @@ public interface TransferRepository {
 
   /**
    * The latest plain transfer per description, newest first (F042): descriptions that differ only
-   * in case, accents or outer spaces count as one. Trade confirmations are left out. Uncapped.
+   * in case, accents or outer spaces count as one. Trade confirmations are left out. At most {@code
+   * limit} rows, the newest.
    */
-  List<TransferDescriptionSuggestion> findDescriptionSuggestions();
+  List<TransferDescriptionSuggestion> findDescriptionSuggestions(int limit);
 }

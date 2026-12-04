@@ -166,7 +166,7 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
   }
 
   @Override
-  public List<TransactionDescriptionSuggestion> findDescriptionSuggestions() {
+  public List<TransactionDescriptionSuggestion> findDescriptionSuggestions(int limit) {
     // Mirrors TransactionJpaRepository.findDescriptionSuggestions: change them together.
     Map<List<Object>, Transaction> latest = new LinkedHashMap<>();
     values().stream()
@@ -189,6 +189,7 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
                   fuel == null ? null : fuel.vehicleId(),
                   fuel == null ? null : fuel.fuelType());
             })
+        .limit(limit)
         .toList();
   }
 }

@@ -44,6 +44,25 @@ class TransactionDescriptionSuggestionsQueryTest {
   }
 
   @Test
+  void keepsOnlyTheThousandNewestDescriptions() {
+    LocalDate oldest = LocalDate.of(2020, 1, 1);
+    for (int i = 0; i <= TransactionDescriptionSuggestionsQuery.MAX_SUGGESTIONS; i++) {
+      transactionRepository.save(
+          TransactionMother.expense()
+              .withCategoryId(categoryId)
+              .withDate(oldest.plusDays(i))
+              .withDescription("Entry " + i)
+              .build());
+    }
+
+    assertThat(query.findAll())
+        .hasSize(1000)
+        .extracting(TransactionDescriptionSuggestion::description)
+        .startsWith("Entry 1000")
+        .doesNotContain("Entry 0");
+  }
+
+  @Test
   void isEmptyWithoutHistory() {
     assertThat(query.findAll()).isEmpty();
   }

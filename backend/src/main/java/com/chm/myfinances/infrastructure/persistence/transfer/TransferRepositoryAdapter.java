@@ -161,8 +161,8 @@ public class TransferRepositoryAdapter implements TransferRepository {
   }
 
   @Override
-  public List<TransferDescriptionSuggestion> findDescriptionSuggestions() {
-    return jpaRepository.findDescriptionSuggestions().stream()
+  public List<TransferDescriptionSuggestion> findDescriptionSuggestions(int limit) {
+    return jpaRepository.findDescriptionSuggestions(limit).stream()
         .map(
             row ->
                 new TransferDescriptionSuggestion(

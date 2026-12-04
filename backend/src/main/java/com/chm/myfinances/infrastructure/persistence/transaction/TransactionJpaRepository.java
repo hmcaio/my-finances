@@ -71,6 +71,8 @@ interface TransactionJpaRepository
                        t.date DESC, t.created_at DESC, t.id DESC
           ) latest
           ORDER BY latest.date DESC, latest.created_at DESC, latest.id DESC
+          LIMIT :limit
           """)
-  List<TransactionDescriptionSuggestionProjection> findDescriptionSuggestions();
+  List<TransactionDescriptionSuggestionProjection> findDescriptionSuggestions(
+      @Param("limit") int limit);
 }

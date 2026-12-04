@@ -54,8 +54,8 @@ public class TransferController {
   }
 
   /**
-   * The latest plain transfer per description, newest first, uncapped (F042). Takes no text: the
-   * browser filters the list, so typed text never reaches a URL or a log (ADR 0011).
+   * The latest plain transfer per description, newest first, at most 1,000 (F042). Takes no text:
+   * the browser filters the list, so typed text never reaches a URL or a log (ADR 0011).
    */
   @GetMapping("/description-suggestions")
   public List<TransferDescriptionSuggestionResponse> descriptionSuggestions() {

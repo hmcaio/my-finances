@@ -69,7 +69,7 @@ class TransferDescriptionSuggestionsTest {
   private List<TransferDescriptionSuggestion> suggestions() {
     entityManager.flush();
     entityManager.clear();
-    return transferRepository.findDescriptionSuggestions();
+    return transferRepository.findDescriptionSuggestions(100);
   }
 
   @Test
@@ -146,6 +146,19 @@ class TransferDescriptionSuggestionsTest {
   }
 
   @Test
+  void keepsOnlyTheNewestRowsUpToTheLimit() {
+    for (int i = 0; i < 3; i++) {
+      save(DAY.plusDays(i), "Row " + i, checkingId, savingsId);
+    }
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(transferRepository.findDescriptionSuggestions(2))
+        .extracting(TransferDescriptionSuggestion::description)
+        .containsExactly("Row 2", "Row 1");
+  }
+
+  @Test
   void readsInOneStatementWhateverTheRowCount() {
     save(DAY, "One", checkingId, savingsId);
     long withOne = countStatementsOfTheRead();
@@ -161,6 +174,7 @@ class TransferDescriptionSuggestionsTest {
   private long countStatementsOfTheRead() {
     entityManager.flush();
     entityManager.clear();
-    return StatementCount.of(entityManager, transferRepository::findDescriptionSuggestions);
+    return StatementCount.of(
+        entityManager, () -> transferRepository.findDescriptionSuggestions(100));
   }
 }

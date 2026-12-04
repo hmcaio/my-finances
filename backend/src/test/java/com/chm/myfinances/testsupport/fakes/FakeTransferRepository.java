@@ -104,7 +104,7 @@ public final class FakeTransferRepository extends InMemoryRepository<Transfer>
   }
 
   @Override
-  public List<TransferDescriptionSuggestion> findDescriptionSuggestions() {
+  public List<TransferDescriptionSuggestion> findDescriptionSuggestions(int limit) {
     // Mirrors TransferJpaRepository.findDescriptionSuggestions: change them together.
     Map<String, Transfer> latest = new LinkedHashMap<>();
     values().stream()
@@ -116,6 +116,7 @@ public final class FakeTransferRepository extends InMemoryRepository<Transfer>
             t ->
                 new TransferDescriptionSuggestion(
                     t.getDescription(), t.getFromAccountId(), t.getToAccountId()))
+        .limit(limit)
         .toList();
   }
 }
