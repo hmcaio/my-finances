@@ -402,4 +402,32 @@ class TransferControllerTest {
         .andExpect(jsonPath("$.page.size").value(20))
         .andExpect(jsonPath("$.content[0].date").value("2026-01-31"));
   }
+
+  // F042: description suggestions.
+
+  @Test
+  void descriptionSuggestionsReturnTheLatestPlainTransferOfADescription() throws Exception {
+    String body =
+        createTransferBody(
+            "2026-03-15", "10.00", checkingId, savingsId, "Suggestion controller test");
+    mockMvc
+        .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isCreated());
+    String row = "$[?(@.description == 'Suggestion controller test')]";
+
+    mockMvc
+        .perform(get("/api/transfers/description-suggestions"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath(row + ".fromAccountId").value(checkingId.toString()))
+        .andExpect(jsonPath(row + ".toAccountId").value(savingsId.toString()));
+  }
+
+  @Test
+  void descriptionSuggestionsNeedALogin() throws Exception {
+    MockMvc loggedOut = MockMvcSupport.buildUnauthenticated(webApplicationContext);
+
+    loggedOut
+        .perform(get("/api/transfers/description-suggestions"))
+        .andExpect(status().isUnauthorized());
+  }
 }

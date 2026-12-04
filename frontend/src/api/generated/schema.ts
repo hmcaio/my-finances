@@ -630,6 +630,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transfers/description-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transfer_descriptionSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions/spend-by-category": {
         parameters: {
             query?: never;
@@ -638,6 +654,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["transaction_spendByCategory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/description-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transaction_descriptionSuggestions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1642,6 +1674,13 @@ export interface components {
             content?: components["schemas"]["TransferResponse"][];
             page?: components["schemas"]["PageMetadata"];
         };
+        TransferDescriptionSuggestionResponse: {
+            description?: string;
+            /** Format: uuid */
+            fromAccountId?: string;
+            /** Format: uuid */
+            toAccountId?: string;
+        };
         PagedModelTransactionResponse: {
             content?: components["schemas"]["TransactionResponse"][];
             page?: components["schemas"]["PageMetadata"];
@@ -1650,6 +1689,19 @@ export interface components {
             /** Format: uuid */
             categoryId?: string;
             total?: number;
+        };
+        TransactionDescriptionSuggestionResponse: {
+            description?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            paymentMethodId?: string;
+            /** Format: uuid */
+            vehicleId?: string;
+            /** @enum {string} */
+            fuelType?: "ETANOL" | "ETANOL_ADITIVADO" | "GASOLINA" | "GASOLINA_ADITIVADA";
         };
         PendingRecurringOccurrenceResponse: {
             /** Format: uuid */
@@ -4488,6 +4540,26 @@ export interface operations {
             };
         };
     };
+    transfer_descriptionSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferDescriptionSuggestionResponse"][];
+                };
+            };
+        };
+    };
     transaction_spendByCategory: {
         parameters: {
             query: {
@@ -4506,6 +4578,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategorySpendResponse"][];
+                };
+            };
+        };
+    };
+    transaction_descriptionSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransactionDescriptionSuggestionResponse"][];
                 };
             };
         };
