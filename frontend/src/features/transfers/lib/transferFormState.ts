@@ -1,6 +1,11 @@
 import type { Account } from '../../../api/accounts/accounts'
-import type { CreateTransferRequest, Transfer } from '../../../api/transfers/transfers'
+import type {
+  CreateTransferRequest,
+  Transfer,
+  TransferDescriptionSuggestion,
+} from '../../../api/transfers/transfers'
 import { translateKey, type Translate } from '../../../i18n/translate'
+import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import { today } from '../../../utils/localDate'
 import type { TradeSide } from './tradeMath'
 import { numberOrNull } from './transferValidation'
@@ -216,6 +221,28 @@ export function switchMode(
     fromAccountId: investmentAccountIds.includes(form.fromAccountId) ? '' : form.fromAccountId,
     toAccountId: investmentAccountIds.includes(form.toAccountId) ? '' : form.toAccountId,
   }
+}
+
+/**
+ * A picked description suggestion (F042, spec "Fill rules"): the description, then From and To,
+ * each only when it is empty or not chosen, and only with an account the pickers offer
+ * (`offeredAccountIds`). If the result would make From equal To, neither account changes.
+ */
+export function applyTransferSuggestion(
+  form: FormState,
+  chosen: ReadonlySet<TransferField>,
+  { description, row }: DescriptionSuggestion<TransferDescriptionSuggestion>,
+  offeredAccountIds: readonly string[],
+): FormState {
+  const fill = (field: 'fromAccountId' | 'toAccountId', value: string) =>
+    (form[field] === '' || !chosen.has(field)) && offeredAccountIds.includes(value)
+      ? value
+      : form[field]
+  const fromAccountId = fill('fromAccountId', row.fromAccountId)
+  const toAccountId = fill('toAccountId', row.toAccountId)
+  return fromAccountId === toAccountId
+    ? { ...form, description }
+    : { ...form, description, fromAccountId, toAccountId }
 }
 
 /** The holdings offered depend on the account, so changing it drops every line's product pick. */

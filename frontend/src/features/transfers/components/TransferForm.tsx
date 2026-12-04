@@ -6,7 +6,11 @@ import { defaultErrorMessage } from '../../../api/core/apiError'
 import { useInvestmentHoldingsByAccount } from '../../../api/investments/products/investmentHoldingsQueries'
 import { useInvestmentProducts } from '../../../api/investments/products/investmentProductsQueries'
 import type { Transfer } from '../../../api/transfers/transfers'
-import { useCreateTransfer, useEditTransfer } from '../../../api/transfers/transfersQueries'
+import {
+  useCreateTransfer,
+  useEditTransfer,
+  useTransferDescriptionSuggestions,
+} from '../../../api/transfers/transfersQueries'
 import { FormDialogPane } from '../../../components/feedback/FormDialogPane'
 import { FormGrid } from '../../../components/feedback/ResponsiveDialog'
 import { useQueryState } from '../../../hooks/queryState'
@@ -97,12 +101,8 @@ export function TransferForm({
   focusDescriptionOnMount = false,
 }: TransferFormProps) {
   const { t } = useTranslation(['transfers', 'common'])
-  const { form, chosen, patch, setMode, setInvestmentAccountId, lineActions } = useTransferForm(
-    accounts,
-    editing,
-    preset,
-    carry,
-  )
+  const { form, chosen, patch, applySuggestion, setMode, setInvestmentAccountId, lineActions } =
+    useTransferForm(accounts, editing, preset, carry)
   const [saving, setSaving] = useState(false)
   const descriptionInputRef = useRef<HTMLInputElement>(null)
 
@@ -133,6 +133,8 @@ export function TransferForm({
   const products = productsQuery.data
   const createMutation = useCreateTransfer()
   const editMutation = useEditTransfer()
+  const suggestions = useTransferDescriptionSuggestions().data
+  const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? ''
 
   const formValid = isTransferFormValid(form)
 
@@ -189,6 +191,10 @@ export function TransferForm({
             wide={wide}
             descriptionInputRef={descriptionInputRef}
             autoFocusDescription={autoFocusDescription}
+            // Trade confirmations are neither suggested nor offered suggestions.
+            suggestions={form.mode === 'plain' ? suggestions : undefined}
+            accountName={accountName}
+            onPickSuggestion={applySuggestion}
           />
           {form.mode === 'plain' ? (
             <PlainTransferFields form={form} patch={patch} cashOptions={cashOptions} />

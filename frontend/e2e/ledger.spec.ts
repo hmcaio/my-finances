@@ -145,7 +145,7 @@ test.describe('ledger', () => {
     await scope.getByRole('button', { name: 'Edit' }).click()
 
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('textbox', { name: 'Description' })).toHaveValue(
+    await expect(dialog.getByRole('combobox', { name: 'Description' })).toHaveValue(
       'Credit card payment',
     )
     await expectNoHorizontalOverflow(page)

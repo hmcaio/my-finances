@@ -1,6 +1,9 @@
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@mui/material'
+import type { TransferDescriptionSuggestion } from '../../../api/transfers/transfers'
+import { DescriptionAutocomplete } from '../../../components/inputs/DescriptionAutocomplete'
+import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import type { FormState } from '../lib/transferFormState'
 
 interface TransferCommonFieldsProps {
@@ -12,15 +15,25 @@ interface TransferCommonFieldsProps {
   descriptionInputRef?: Ref<HTMLInputElement>
   /** Focuses the description when the form mounts: the first field a user must fill. */
   autoFocusDescription?: boolean
+  /** F042: the description suggestions (plain mode only); `undefined` shows no list. */
+  suggestions?: TransferDescriptionSuggestion[]
+  /** F042: an account's name, for a suggestion's "From, To" line. */
+  accountName: (id: string) => string
+  /** F042: a picked suggestion. */
+  onPickSuggestion: (suggestion: DescriptionSuggestion<TransferDescriptionSuggestion>) => void
 }
 
-/** The date, description and notes every transfer has, in either mode. */
+/** The date, description and notes every transfer has, in either mode; the description suggests
+ * earlier plain transfers (F042) when given `suggestions`. */
 export function TransferCommonFields({
   form,
   patch,
   wide,
   descriptionInputRef,
   autoFocusDescription,
+  suggestions,
+  accountName,
+  onPickSuggestion,
 }: TransferCommonFieldsProps) {
   const { t } = useTranslation(['transfers'])
   return (
@@ -34,15 +47,18 @@ export function TransferCommonFields({
         onChange={(e) => patch({ date: e.target.value })}
         slotProps={{ inputLabel: { shrink: true } }}
       />
-      <TextField
+      <DescriptionAutocomplete
         label={t('transfers:form.descriptionLabel')}
-        size="small"
         required
         autoFocus={autoFocusDescription}
         inputRef={descriptionInputRef}
         value={form.description}
-        onChange={(e) => patch({ description: e.target.value })}
-        slotProps={{ htmlInput: { maxLength: 150 } }}
+        onChange={(description) => patch({ description })}
+        rows={suggestions}
+        secondaryText={(row) =>
+          `${accountName(row.fromAccountId)}, ${accountName(row.toAccountId)}`
+        }
+        onPick={onPickSuggestion}
         sx={wide}
       />
       <TextField

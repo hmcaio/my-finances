@@ -162,7 +162,7 @@ describe('EntryDialog', () => {
       await user.click(toggle('Transfer'))
       await selectOption(user, 'To Account', SAVINGS)
       await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '40')
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Move to savings')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Move to savings')
       await user.click(screen.getByRole('button', { name: 'Add and new' }))
       await waitFor(() => expect(sent).toHaveLength(2))
       expect(onClose).not.toHaveBeenCalled()
@@ -300,14 +300,14 @@ describe('EntryDialog', () => {
       await selectOption(user, 'From Account', seedCheckingAccount.name)
       await selectOption(user, 'To Account', SAVINGS)
       await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '5')
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Top up')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Top up')
 
       await user.click(screen.getByRole('button', { name: 'Add and new' }))
 
       await waitFor(() =>
         expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null),
       )
-      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveFocus()
+      expect(screen.getByRole('combobox', { name: 'Description' })).toHaveFocus()
       // From and To stay.
       expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(
         seedCheckingAccount.name,

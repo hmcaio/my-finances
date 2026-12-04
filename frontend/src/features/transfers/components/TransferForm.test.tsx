@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
 import { seedAccounts, seedInvestmentAccount } from '../../../mocks/handlers/accounts'
-import { seedBitcoinBuyTransfer, seedBitcoinSellTransfer } from '../../../mocks/handlers/transfers'
+import {
+  seedBitcoinBuyTransfer,
+  seedBitcoinSellTransfer,
+  seedCreditCardPaymentTransfer,
+} from '../../../mocks/handlers/transfers'
 import { resolveErrorMessage } from '../../../test/utils/errorMessages'
 import { selectOption } from '../../../test/utils/testUtils'
 import { formatMoney } from '../../../i18n/format'
@@ -194,7 +198,7 @@ describe('TransferForm trade confirmations', () => {
     await user.clear(screen.getByRole('spinbutton', { name: 'Taxes' }))
     await user.type(screen.getByRole('spinbutton', { name: 'Taxes' }), '5')
     await user.type(screen.getByRole('spinbutton', { name: 'Resulting balance' }), '2000')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Buy order')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Buy order')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
@@ -226,7 +230,7 @@ describe('TransferForm trade confirmations', () => {
     await pickBuyLine(user)
     await user.type(screen.getByRole('spinbutton', { name: 'Quantity' }), '10')
     await user.type(screen.getByRole('spinbutton', { name: 'Unit price' }), '100')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Top up')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Top up')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
@@ -238,7 +242,7 @@ describe('TransferForm trade confirmations', () => {
     const user = userEvent.setup({ delay: null })
     renderForm()
     await openTradeMode(user)
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'x')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'x')
 
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
 
@@ -255,7 +259,7 @@ describe('TransferForm trade confirmations', () => {
     renderForm()
     await openTradeMode(user)
     await user.click(screen.getByRole('button', { name: 'Add line' }))
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Wash')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Wash')
 
     const productSelects = screen.getAllByRole('combobox', { name: 'Product' })
     await user.click(productSelects[0])
@@ -295,7 +299,7 @@ describe('TransferForm trade confirmations', () => {
     await pickBuyLine(user)
     await user.type(screen.getByRole('spinbutton', { name: 'Quantity' }), '1')
     await user.type(screen.getByRole('spinbutton', { name: 'Unit price' }), '10')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'x')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'x')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() =>
@@ -314,7 +318,7 @@ describe('TransferForm trade confirmations', () => {
     }
     renderForm({ preset })
 
-    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Buy Bitcoin')
+    expect(screen.getByRole('combobox', { name: 'Description' })).toHaveValue('Buy Bitcoin')
     expect(screen.getByRole('combobox', { name: 'Investment Account' })).toHaveTextContent(BROKER)
     // The product list arrives after the select first renders.
     await waitFor(() =>
@@ -373,7 +377,7 @@ describe('TransferForm plain transfers', () => {
     await selectOption(user, 'From Account', CHECKING)
     await selectOption(user, 'To Account', seedAccounts[2].name)
     await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '25')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Card payment')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Card payment')
 
     expect(screen.queryByRole('group', { name: 'Trade lines' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add' }))
@@ -438,7 +442,7 @@ describe('TransferForm characterization', () => {
     expect(screen.queryByRole('option', { name: CHECKING })).not.toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: NUBANK }))
     await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '25')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Pay')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Pay')
     expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
 
     // Changing From to the account already picked as To leaves both equal: Add is blocked.
@@ -452,7 +456,7 @@ describe('TransferForm characterization', () => {
     renderForm()
     await openTradeMode(user)
     await user.click(screen.getByRole('button', { name: 'Add line' }))
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Twice')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Twice')
     for (const combobox of screen.getAllByRole('combobox', { name: 'Product' })) {
       await user.click(combobox)
       await user.click(await screen.findByRole('option', { name: 'Bitcoin' }))
@@ -600,7 +604,7 @@ describe('TransferForm characterization', () => {
     await selectOption(user, 'From Account', CHECKING)
     await selectOption(user, 'To Account', NUBANK)
     await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '25')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Pay')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Pay')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
@@ -644,14 +648,14 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     await selectOption(user, 'From Account', CHECKING)
     await selectOption(user, 'To Account', NUBANK)
     await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '25')
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), description)
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), description)
   }
 
   it('marks the fields every plain transfer needs as required and shows the hint', () => {
     renderDialogForm()
 
     expect(screen.getByText('Fields marked * are required')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Description' })).toBeRequired()
+    expect(screen.getByRole('combobox', { name: 'Description' })).toBeRequired()
     expect(screen.getByRole('spinbutton', { name: 'Amount' })).toBeRequired()
     expect(screen.getByLabelText(/^Date/)).toBeRequired()
     expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(
@@ -666,7 +670,7 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     const { onSaved, onAddAnother } = renderDialogForm()
     await fillPlain(user)
 
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), '{Enter}')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), '{Enter}')
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     expect(onAddAnother).not.toHaveBeenCalled()
@@ -676,7 +680,7 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     const user = userEvent.setup({ delay: null })
     const { onSaved, onAddAnother } = renderDialogForm()
 
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Pay{Enter}')
+    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Pay{Enter}')
 
     expect(onSaved).not.toHaveBeenCalled()
     expect(onAddAnother).not.toHaveBeenCalled()
@@ -738,7 +742,7 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(CHECKING)
     expect(screen.getByRole('combobox', { name: 'To Account' })).toHaveTextContent(NUBANK)
     expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null)
-    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('')
+    expect(screen.getByRole('combobox', { name: 'Description' })).toHaveValue('')
   })
 
   it('reports its date and From account as the form changes', async () => {
@@ -770,12 +774,55 @@ describe('TransferForm in a New entry dialog (F040)', () => {
   it('focuses the description on mount when asked to (after Add and new)', () => {
     renderDialogForm({ focusDescriptionOnMount: true })
 
-    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Description' })).toHaveFocus()
   })
 
   it('leaves focus alone otherwise', () => {
     renderDialogForm()
 
-    expect(screen.getByRole('textbox', { name: 'Description' })).not.toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Description' })).not.toHaveFocus()
+  })
+})
+
+describe('TransferForm description suggestions (F042)', () => {
+  const NUBANK_NAME = seedAccounts[2].name
+  const field = () => screen.getByRole('combobox', { name: 'Description' })
+
+  it('lists plain transfers with their accounts, and a pick fills From and To', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderForm()
+
+    await user.type(field(), 'card')
+    const option = await screen.findByRole('option', { name: /Credit card payment/ })
+    expect(option).toHaveTextContent(`${CHECKING}, ${NUBANK_NAME}`)
+    await user.click(option)
+
+    expect(field()).toHaveValue('Credit card payment')
+    expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(CHECKING)
+    expect(screen.getByRole('combobox', { name: 'To Account' })).toHaveTextContent(NUBANK_NAME)
+    expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null)
+  })
+
+  it('offers no list in trade mode', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderForm()
+    await user.click(screen.getByRole('button', { name: 'Trade confirmation' }))
+
+    await user.type(field(), 'card')
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('changes only the description when editing', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderForm({ editing: seedCreditCardPaymentTransfer })
+
+    await user.clear(field())
+    await user.type(field(), 'refu')
+    await user.click(await screen.findByRole('option', { name: /Refund/ }))
+
+    expect(field()).toHaveValue('Refund')
+    expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(CHECKING)
+    expect(screen.getByRole('combobox', { name: 'To Account' })).toHaveTextContent(NUBANK_NAME)
   })
 })

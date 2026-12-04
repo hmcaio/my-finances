@@ -475,7 +475,7 @@ describe('LedgerPage', () => {
       await user.type(await screen.findByRole('spinbutton', { name: 'Amount' }), '15')
       await selectOption(user, 'From Account', openAccounts[0].name)
       await selectOption(user, 'To Account', openAccounts[1].name)
-      await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Move to savings')
+      await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Move to savings')
       fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-01-15' } })
       await user.click(screen.getByRole('button', { name: 'Add' }))
 
@@ -564,7 +564,7 @@ describe('LedgerPage', () => {
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByText('Edit transfer')).toBeInTheDocument()
-      const description = within(dialog).getByRole('textbox', { name: 'Description' })
+      const description = within(dialog).getByRole('combobox', { name: 'Description' })
       expect(description).toHaveValue(seedCreditCardPaymentTransfer.description)
       await user.clear(description)
       await user.type(description, 'Updated transfer')

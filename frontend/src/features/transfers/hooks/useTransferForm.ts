@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account } from '../../../api/accounts/accounts'
-import type { Transfer } from '../../../api/transfers/transfers'
+import type { Transfer, TransferDescriptionSuggestion } from '../../../api/transfers/transfers'
+import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import type { TradeSide } from '../lib/tradeMath'
 import {
+  applyTransferSuggestion,
   appendLine,
   changeInvestmentAccount,
   changeLineSide,
@@ -66,6 +68,12 @@ export function useTransferForm(
     )
   }
 
+  /** A picked description suggestion (F042): records nothing, so a later pick may replace it. */
+  function applySuggestion(suggestion: DescriptionSuggestion<TransferDescriptionSuggestion>) {
+    const offered = pickerAccounts(accounts).cashOptions.map((a) => a.id)
+    setForm((prev) => applyTransferSuggestion(prev, chosen, suggestion, offered))
+  }
+
   function setInvestmentAccountId(investmentAccountId: string) {
     setForm((prev) => changeInvestmentAccount(prev, investmentAccountId))
     record(['investmentAccountId'])
@@ -86,5 +94,5 @@ export function useTransferForm(
     remove: (key) => patchLines((lines) => removeLine(lines, key)),
   }
 
-  return { form, chosen, patch, setMode, setInvestmentAccountId, lineActions }
+  return { form, chosen, patch, applySuggestion, setMode, setInvestmentAccountId, lineActions }
 }

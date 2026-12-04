@@ -408,7 +408,7 @@ describe('InvestmentProductDetailPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Buy' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('textbox', { name: 'Description' })).toHaveValue('Buy Bitcoin')
+    expect(within(dialog).getByRole('combobox', { name: 'Description' })).toHaveValue('Buy Bitcoin')
     expect(within(dialog).getByRole('combobox', { name: 'Investment Account' })).toHaveTextContent(
       seedInvestmentAccount.name,
     )

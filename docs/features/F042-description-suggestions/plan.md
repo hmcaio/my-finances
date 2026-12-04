@@ -19,8 +19,8 @@ Branch `feature/f042-description-suggestions`. Backend first: the response shape
 ## Phase 3 — Frontend: forms
 - [x] Test first: transaction fill rules (replaceable and chosen fields, preset category, "Add and new", type toggle, edit mode, fuel and non-fuel category, closed account).
 - [x] Implement them in `entryDraft.ts`/`useEntryDraft.ts`; use the component in `TransactionFormFields.tsx` and move description after amount.
-- [ ] Test first: transfer fill rules (From/To replaceable and chosen, From equal To, trade mode has no list, edit mode, "Add and new").
-- [ ] Implement them in `transferFormState.ts`, `useTransferForm.ts` and `TransferCommonFields.tsx`.
+- [x] Test first: transfer fill rules (From/To replaceable and chosen, From equal To, trade mode has no list, edit mode, "Add and new").
+- [x] Implement them in `transferFormState.ts`, `useTransferForm.ts` and `TransferCommonFields.tsx`.
 - [ ] Test first: recurring template fill rules and reset on Cancel.
 - [ ] Implement them; move description first in `RecurringTemplateCreateFields.tsx`.
 - [ ] Update existing unit and e2e tests that find description as a textbox (it becomes a `combobox`) or find selects by position.
