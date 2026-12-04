@@ -103,4 +103,11 @@ public interface TransactionRepository {
    * for blocking a holding's deletion while it has dividend history.
    */
   boolean existsByInvestmentHoldingId(UUID holdingId);
+
+  /**
+   * The latest transaction per description and category, newest first (F042): descriptions that
+   * differ only in case, accents or outer spaces count as one. Holding-linked (dividend)
+   * transactions are left out. Uncapped: the browser filters and ranks the whole list.
+   */
+  List<TransactionDescriptionSuggestion> findDescriptionSuggestions();
 }

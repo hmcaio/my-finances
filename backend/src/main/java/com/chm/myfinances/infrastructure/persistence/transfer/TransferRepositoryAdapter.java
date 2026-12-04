@@ -4,6 +4,7 @@ import com.chm.myfinances.domain.shared.IdGenerator;
 import com.chm.myfinances.domain.transfer.TradeConfirmation;
 import com.chm.myfinances.domain.transfer.TradeConfirmationLine;
 import com.chm.myfinances.domain.transfer.Transfer;
+import com.chm.myfinances.domain.transfer.TransferDescriptionSuggestion;
 import com.chm.myfinances.domain.transfer.TransferFilter;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import com.chm.myfinances.infrastructure.persistence.shared.TextSearchPredicates;
@@ -157,6 +158,16 @@ public class TransferRepositoryAdapter implements TransferRepository {
   @Override
   public boolean existsByAccountId(UUID accountId) {
     return jpaRepository.existsByFromAccountIdOrToAccountId(accountId, accountId);
+  }
+
+  @Override
+  public List<TransferDescriptionSuggestion> findDescriptionSuggestions() {
+    return jpaRepository.findDescriptionSuggestions().stream()
+        .map(
+            row ->
+                new TransferDescriptionSuggestion(
+                    row.getDescription(), row.getFromAccountId(), row.getToAccountId()))
+        .toList();
   }
 
   /**

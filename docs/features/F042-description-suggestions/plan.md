@@ -5,8 +5,8 @@
 Branch `feature/f042-description-suggestions`. Backend first: the response shape must exist before the forms can consume it.
 
 ## Phase 1 — Backend: suggestion queries
-- [ ] Test first (integration, both repositories): one row per description and category (transfers: per description); case, accent and outer-space variants merge into the latest; newest first; holding-linked transactions and trade confirmations excluded; empty history gives an empty list.
-- [ ] Implement the two records, port methods, fakes, native queries and adapters.
+- [x] Test first (integration, both repositories): one row per description and category (transfers: per description); case, accent and outer-space variants merge into the latest; newest first; holding-linked transactions and trade confirmations excluded; empty history gives an empty list.
+- [x] Implement the two records, port methods, fakes, native queries and adapters.
 - [ ] Add the two query services.
 - [ ] REST: `GET /api/transactions/description-suggestions` and `GET /api/transfers/description-suggestions`, controller tests for `200` and `401`; regenerate `frontend/src/api/generated/schema.ts`.
 - [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).

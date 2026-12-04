@@ -50,4 +50,27 @@ interface TransactionJpaRepository
           + "and t.date >= :from and t.date <= :to group by t.categoryId")
   List<CategoryTotalProjection> sumExpenseAmountByCategoryForDateRange(
       @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+  /**
+   * The latest row per (folded description, category), newest first (F042, ADR 0030 for {@code
+   * unaccent}). The fold and the grouping are restated in {@code FakeTransactionRepository} and in
+   * the frontend's {@code utils/descriptionSuggestions.ts}: change them together.
+   */
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+          SELECT latest.description, latest.category_id AS "categoryId",
+                 latest.account_id AS "accountId", latest.payment_method_id AS "paymentMethodId",
+                 latest.vehicle_id AS "vehicleId", latest.fuel_type AS "fuelType"
+          FROM (
+              SELECT DISTINCT ON (lower(unaccent(btrim(t.description))), t.category_id) t.*
+              FROM transactions t
+              WHERE t.investment_holding_id IS NULL
+              ORDER BY lower(unaccent(btrim(t.description))), t.category_id,
+                       t.date DESC, t.created_at DESC, t.id DESC
+          ) latest
+          ORDER BY latest.date DESC, latest.created_at DESC, latest.id DESC
+          """)
+  List<TransactionDescriptionSuggestionProjection> findDescriptionSuggestions();
 }

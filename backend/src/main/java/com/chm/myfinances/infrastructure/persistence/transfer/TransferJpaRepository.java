@@ -31,4 +31,27 @@ interface TransferJpaRepository
       @Param("from") LocalDate from, @Param("to") LocalDate to);
 
   boolean existsByFromAccountIdOrToAccountId(UUID fromAccountId, UUID toAccountId);
+
+  /**
+   * The latest plain transfer per folded description, newest first (F042, ADR 0030 for {@code
+   * unaccent}). The fold and the grouping are restated in {@code FakeTransferRepository} and in the
+   * frontend's {@code utils/descriptionSuggestions.ts}: change them together.
+   */
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+          SELECT latest.description, latest.from_account_id AS "fromAccountId",
+                 latest.to_account_id AS "toAccountId"
+          FROM (
+              SELECT DISTINCT ON (lower(unaccent(btrim(t.description)))) t.*
+              FROM transfers t
+              WHERE NOT EXISTS (
+                  SELECT 1 FROM transfer_trade_lines l WHERE l.transfer_id = t.id)
+              ORDER BY lower(unaccent(btrim(t.description))),
+                       t.date DESC, t.created_at DESC, t.id DESC
+          ) latest
+          ORDER BY latest.date DESC, latest.created_at DESC, latest.id DESC
+          """)
+  List<TransferDescriptionSuggestionProjection> findDescriptionSuggestions();
 }

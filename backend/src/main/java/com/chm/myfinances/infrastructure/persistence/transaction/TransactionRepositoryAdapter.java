@@ -2,7 +2,9 @@ package com.chm.myfinances.infrastructure.persistence.transaction;
 
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.transaction.FuelDetails;
+import com.chm.myfinances.domain.transaction.FuelType;
 import com.chm.myfinances.domain.transaction.Transaction;
+import com.chm.myfinances.domain.transaction.TransactionDescriptionSuggestion;
 import com.chm.myfinances.domain.transaction.TransactionFilter;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
 import com.chm.myfinances.infrastructure.persistence.shared.TextSearchPredicates;
@@ -225,6 +227,21 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
         .collect(
             Collectors.toMap(
                 CategoryTotalProjection::getCategoryId, CategoryTotalProjection::getTotal));
+  }
+
+  @Override
+  public List<TransactionDescriptionSuggestion> findDescriptionSuggestions() {
+    return jpaRepository.findDescriptionSuggestions().stream()
+        .map(
+            row ->
+                new TransactionDescriptionSuggestion(
+                    row.getDescription(),
+                    row.getCategoryId(),
+                    row.getAccountId(),
+                    row.getPaymentMethodId(),
+                    row.getVehicleId(),
+                    row.getFuelType() == null ? null : FuelType.valueOf(row.getFuelType())))
+        .toList();
   }
 
   private static Specification<TransactionJpaEntity> toSpecification(TransactionFilter filter) {

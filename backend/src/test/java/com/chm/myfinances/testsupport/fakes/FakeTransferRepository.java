@@ -1,12 +1,15 @@
 package com.chm.myfinances.testsupport.fakes;
 
 import com.chm.myfinances.domain.transfer.Transfer;
+import com.chm.myfinances.domain.transfer.TransferDescriptionSuggestion;
 import com.chm.myfinances.domain.transfer.TransferFilter;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -20,6 +23,13 @@ import org.springframework.data.domain.Pageable;
  */
 public final class FakeTransferRepository extends InMemoryRepository<Transfer>
     implements TransferRepository {
+
+  private static final Comparator<Transfer> NEWEST_FIRST =
+      Comparator.comparing(Transfer::getDate)
+          .reversed()
+          .thenComparing(
+              Transfer::getCreatedAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
+          .thenComparing(t -> t.getId().toString(), Comparator.reverseOrder());
 
   public FakeTransferRepository() {
     super(Transfer::getId);
@@ -52,13 +62,7 @@ public final class FakeTransferRepository extends InMemoryRepository<Transfer>
                     !filter.hasSearchText()
                         || FakeTextSearch.contains(t.getDescription(), filter.searchText())
                         || FakeTextSearch.contains(t.getAdditionalNotes(), filter.searchText()))
-            .sorted(
-                Comparator.comparing(Transfer::getDate)
-                    .reversed()
-                    .thenComparing(
-                        Transfer::getCreatedAt,
-                        Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
-                    .thenComparing(t -> t.getId().toString(), Comparator.reverseOrder()))
+            .sorted(NEWEST_FIRST)
             .toList();
 
     // Pageable.unpaged() means "every match" (F013 export), as for real Spring Data JPA.
@@ -96,6 +100,22 @@ public final class FakeTransferRepository extends InMemoryRepository<Transfer>
             t ->
                 (t.getFromAccountId().equals(accountId) || t.getToAccountId().equals(accountId))
                     && !t.getDate().isAfter(asOfDate))
+        .toList();
+  }
+
+  @Override
+  public List<TransferDescriptionSuggestion> findDescriptionSuggestions() {
+    // Mirrors TransferJpaRepository.findDescriptionSuggestions: change them together.
+    Map<String, Transfer> latest = new LinkedHashMap<>();
+    values().stream()
+        .filter(t -> t.getTradeConfirmation().isEmpty())
+        .sorted(NEWEST_FIRST)
+        .forEach(t -> latest.putIfAbsent(FakeTextSearch.fold(t.getDescription().strip()), t));
+    return latest.values().stream()
+        .map(
+            t ->
+                new TransferDescriptionSuggestion(
+                    t.getDescription(), t.getFromAccountId(), t.getToAccountId()))
         .toList();
   }
 }

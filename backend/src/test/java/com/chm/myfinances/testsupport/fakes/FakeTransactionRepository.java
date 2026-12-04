@@ -1,13 +1,16 @@
 package com.chm.myfinances.testsupport.fakes;
 
 import com.chm.myfinances.domain.category.CategoryType;
+import com.chm.myfinances.domain.transaction.FuelDetails;
 import com.chm.myfinances.domain.transaction.Transaction;
+import com.chm.myfinances.domain.transaction.TransactionDescriptionSuggestion;
 import com.chm.myfinances.domain.transaction.TransactionFilter;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,6 +27,13 @@ import org.springframework.data.domain.Pageable;
  */
 public final class FakeTransactionRepository extends InMemoryRepository<Transaction>
     implements TransactionRepository {
+
+  private static final Comparator<Transaction> NEWEST_FIRST =
+      Comparator.comparing(Transaction::getDate)
+          .reversed()
+          .thenComparing(
+              Transaction::getCreatedAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
+          .thenComparing(t -> t.getId().toString(), Comparator.reverseOrder());
 
   public FakeTransactionRepository() {
     super(Transaction::getId);
@@ -44,13 +54,7 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
                         || t.getPaymentMethodId().equals(filter.paymentMethodId()))
             .filter(t -> filter.type() == null || t.getType() == filter.type())
             .filter(t -> !filter.hasSearchText() || matchesSearch(t, filter.searchText()))
-            .sorted(
-                Comparator.comparing(Transaction::getDate)
-                    .reversed()
-                    .thenComparing(
-                        Transaction::getCreatedAt,
-                        Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
-                    .thenComparing(t -> t.getId().toString(), Comparator.reverseOrder()))
+            .sorted(NEWEST_FIRST)
             .toList();
 
     // Pageable.unpaged() (used by F006's BudgetReportQuery, which wants every matching
@@ -159,5 +163,32 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
             Collectors.groupingBy(
                 Transaction::getCategoryId,
                 Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
+  }
+
+  @Override
+  public List<TransactionDescriptionSuggestion> findDescriptionSuggestions() {
+    // Mirrors TransactionJpaRepository.findDescriptionSuggestions: change them together.
+    Map<List<Object>, Transaction> latest = new LinkedHashMap<>();
+    values().stream()
+        .filter(t -> t.getInvestmentHoldingId() == null)
+        .sorted(NEWEST_FIRST)
+        .forEach(
+            t ->
+                latest.putIfAbsent(
+                    List.of(FakeTextSearch.fold(t.getDescription().strip()), t.getCategoryId()),
+                    t));
+    return latest.values().stream()
+        .map(
+            t -> {
+              FuelDetails fuel = t.getFuelDetails();
+              return new TransactionDescriptionSuggestion(
+                  t.getDescription(),
+                  t.getCategoryId(),
+                  t.getAccountId(),
+                  t.getPaymentMethodId(),
+                  fuel == null ? null : fuel.vehicleId(),
+                  fuel == null ? null : fuel.fuelType());
+            })
+        .toList();
   }
 }
