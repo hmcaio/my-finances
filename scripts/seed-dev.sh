@@ -11,16 +11,20 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-if ! docker compose exec -T postgres pg_isready -U myfinances -d myfinances >/dev/null 2>&1; then
-  echo "seed-dev: the dev Postgres is not running (docker compose up -d)" >&2
+# By container name, not `compose exec`: a stack started with `-p` has another project name than
+# the file's, so Compose would not find it.
+container=$(docker compose config postgres | sed -n 's/^ *container_name: //p')
+
+if ! docker exec "$container" pg_isready -U myfinances -d myfinances >/dev/null 2>&1; then
+  echo "seed-dev: the dev Postgres (container '$container') is not running (docker compose up -d)" >&2
   exit 1
 fi
 
-if [ "$(docker compose exec -T postgres psql -U myfinances -d myfinances -Atc \
+if [ "$(docker exec "$container" psql -U myfinances -d myfinances -Atc \
       "select to_regclass('public.transfers') is not null")" != "t" ]; then
   echo "seed-dev: schema missing; start the backend once so Flyway migrates, then re-run" >&2
   exit 1
 fi
 
-docker compose exec -T postgres psql -U myfinances -d myfinances -v ON_ERROR_STOP=1 -q < scripts/seed/dev-seed.sql
+docker exec -i "$container" psql -U myfinances -d myfinances -v ON_ERROR_STOP=1 -q < scripts/seed/dev-seed.sql
 echo "seed-dev: sample data loaded"
