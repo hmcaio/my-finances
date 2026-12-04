@@ -32,14 +32,14 @@ Branch `feature/f042-description-suggestions`. Backend first: the response shape
 - [x] `docs/features/README.md` row verified against what was built, and F042 removed from its "Status" list.
 
 ## Verification
-- [ ] Add an expense, then type one letter of its description in a new one -> the row appears with its category; picking it fills category, account and payment method, and amount stays empty.
-- [ ] Choose an account by hand, then pick a suggestion -> the account stays.
-- [ ] "Add and new", then pick a suggestion with another account -> the account changes.
-- [ ] Pick a fuel purchase -> vehicle and fuel type filled, liters and price empty.
-- [ ] Type a new description and press Enter on a complete form -> saved as typed.
-- [ ] Pick a suggestion whose account was closed -> the account field keeps its value.
-- [ ] Transfer: pick a suggestion -> From and To filled; switch to trade confirmation -> no list.
-- [ ] Recurring template: pick a suggestion -> category and account filled.
-- [ ] Edit a transaction and pick a suggestion -> only the description changes.
-- [ ] On a 360px screen the list does not push the form off screen and the dialog actions stay reachable.
-- [ ] `scripts/verify.sh backend frontend e2e` all green.
+- [x] Add an expense, then type one letter of its description in a new one -> the row appears with its category; picking it fills category, account and payment method, and amount stays empty.
+- [x] Choose an account by hand, then pick a suggestion -> the account stays.
+- [x] "Add and new", then pick a suggestion with another account -> the account changes.
+- [x] Pick a fuel purchase -> vehicle and fuel type filled, liters and price empty.
+- [x] Type a new description and press Enter on a complete form -> saved as typed.
+- [x] Pick a suggestion whose account was closed -> the account field keeps its value.
+- [x] Transfer: pick a suggestion -> From and To filled; switch to trade confirmation -> no list.
+- [x] Recurring template: pick a suggestion -> category and account filled.
+- [x] Edit a transaction and pick a suggestion -> only the description changes.
+- [x] On a 360px screen the list does not push the form off screen and the dialog actions stay reachable.
+- [x] `scripts/verify.sh backend frontend e2e` all green.

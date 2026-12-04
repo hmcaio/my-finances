@@ -109,6 +109,7 @@ None.
 ## Resolved during implementation
 - Confirmed: a Spring Data interface projection over the native query maps `uuid` columns to `UUID` getters (the `*DescriptionSuggestionsTest` persistence tests read real Postgres rows through it).
 - Confirmed: Escape with the suggestion list open closes only the list, not the surrounding dialog. MUI's `useAutocomplete` stops the event's propagation while the popup is open; `EntryDialog.test` presses Escape twice (list, then dialog), and the real dialog behaves the same.
+- Found while driving the dev stack: the first field's `autoFocus` (Description here, Amount on the Ledger) does not hold under `npm run dev`. React StrictMode re-runs MUI `FocusTrap`'s open effect, whose cleanup restores focus to the trigger button, so the rerun focuses the dialog root. Every form dialog behaves so on `main` too; production builds run effects once.
 
 ## Dependencies
 F004 and F005 (the entries read), F007 (the template form), F024 (fuel fields), F037 (`unaccent`), F040 (New entry dialog and "Add and new"). Touches their forms without changing what they save.
