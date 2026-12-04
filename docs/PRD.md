@@ -357,11 +357,13 @@ See [ADR 0034](adr/0034-goals-as-allocation-and-deterministic-projection.md).
 - Create/edit/delete a transaction: date, amount, category, account, payment method, optional note.
 - List/filter transactions by date range, category, account, and payment method. The list lives in the unified Ledger (§6.16), which interleaves them with transfers and adds month navigation, a summary and text search.
 - View running balance per account.
+- The description field suggests earlier transaction descriptions (from the first character typed, ignoring case and accents). Picking one also fills category, account, payment method and, for fuel, vehicle and fuel type from the latest match, never the amount and never a field the user chose. Holding-linked dividends are not suggested.
 
 ### 6.2 Accounts & Transfers
 - CRUD on accounts (name, institution picked from §6.10 — defaults to "No institution", type, opening balance, opening balance date). For an `INVESTMENT` account the opening balance and date are not asked for (§5.4).
 - View an account's running balance and its transaction/transfer history: one month-scoped Ledger section on the account page, read-only (§6.16).
 - Create a transfer between two accounts (date, from, to, amount, optional note); view transfer history. A trade on an `INVESTMENT` account is instead entered as a trade confirmation: a shared cash account and `INVESTMENT` account, one or more product lines (quantity, unit price, optional resulting balance), and one shared taxes figure — the backend derives the settlement amount and direction (§5.5, §6.6).
+- A plain transfer's description field suggests earlier plain-transfer descriptions the same way (§6.1), filling the From and To accounts. Trade confirmations are neither suggested nor offered suggestions.
 - Close an account (sets `closed_date`; auto-deactivates any recurring templates pointing at it). Closed accounts are excluded from "create new" pickers and the live balances widget, but remain browsable/exportable with their full history. An `INVESTMENT` account can only be closed once all its holdings are closed.
 - Delete an account that has no history at all (§5.4, ADR 0017), open or closed; an account with any transaction, transfer, recurring template or investment holding can only be closed. The confirmation warns that deleting an account with an opening balance changes past net worth.
 
@@ -378,6 +380,7 @@ See [ADR 0034](adr/0034-goals-as-allocation-and-deterministic-projection.md).
 
 ### 6.5 Recurring Templates
 - Create a recurring template (category, account, label, amount, day-of-month).
+- The label field suggests transaction descriptions the same way (§6.1), filling category and account.
 - Edit a template → creates a new version, effective going forward only.
 - Stop a template: toggle `active` to false — no new pending occurrences; existing history preserved. Reactivate by toggling back to true.
 - View/confirm pending occurrences (surfaced on the dashboard as "upcoming recurring bills").
@@ -536,6 +539,7 @@ These are low-level choices left to implementation rather than product decisions
 - Guided import of a whole existing portfolio in one form (one opening position per holding is entered by hand for now, §5.15), or of a broker statement (see the bank/card import entry above).
 - Notifications (email/push) for budget overages or pending recurring bills.
 - Goal refinements (§5.16, §6.17): a Monte Carlo simulation (probability of reaching a target; it needs a per-goal volatility the app has no data for), a yearly contribution step-up, linking whole accounts (savings, checking) to a goal, storing an actual contribution per goal (only a suggestion computed from trades exists, §6.17), deriving a return from the history (a computed gain/loss, §3; the current-pace line is a pace, not a return), an inflation adjustment of the pace, and storing allocation history so the progress chart can use the split of each past month.
+- Description suggestion refinements (§6.1): suggestions for additional notes, the dividend dialog or pending occurrences; hiding or pinning a suggestion.
 - Ledger refinements (§6.16): a running balance column per row, user-selectable sort, text search that also matches category/account/product names or trade-line tickers, and match highlighting.
 - A custom date picker (MUI's date picker components) in place of the browser's native date input, which would also make a date field a single tab stop; today every date field is the native input.
 - Grouping Activity entries that share a request id into one expandable row (§6.12), which would help the snapshot sheet (§6.6), recurring catch-up and cascades alike.
