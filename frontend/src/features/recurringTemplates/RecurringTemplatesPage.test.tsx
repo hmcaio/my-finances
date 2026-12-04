@@ -122,13 +122,13 @@ describe('RecurringTemplatesPage', () => {
 
     await user.click(within(dialog).getByLabelText('Category'))
     await user.click(await screen.findByRole('option', { name: seedGroceriesCategory.name }))
-    await user.type(within(dialog).getByRole('textbox', { name: 'Description' }), 'Internet')
+    await user.type(within(dialog).getByRole('combobox', { name: 'Description' }), 'Internet')
     await user.type(within(dialog).getByRole('spinbutton', { name: 'Amount' }), '120')
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     const reopened = await openAddDialog(user)
-    expect(within(reopened).getByRole('textbox', { name: 'Description' })).toHaveValue('')
+    expect(within(reopened).getByRole('combobox', { name: 'Description' })).toHaveValue('')
     expect(within(reopened).getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null)
     expect(within(reopened).getByRole('combobox', { name: 'Category' })).not.toHaveTextContent(
       seedGroceriesCategory.name,
@@ -142,8 +142,9 @@ describe('RecurringTemplatesPage', () => {
     const dialog = await openAddDialog(user)
 
     const category = within(dialog).getByLabelText('Category')
-    const description = within(dialog).getByRole('textbox', { name: 'Description' })
-    expect(category).toHaveFocus()
+    const description = within(dialog).getByRole('combobox', { name: 'Description' })
+    expect(description).toHaveFocus()
+    expect(description.compareDocumentPosition(category)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(category).toHaveAttribute('aria-required', 'true')
     expect(within(dialog).getByLabelText('Account')).toHaveAttribute('aria-required', 'true')
     expect(within(dialog).getByText('Category *')).toBeVisible()
@@ -167,6 +168,46 @@ describe('RecurringTemplatesPage', () => {
     expect(await templatesTable().findByText('Internet')).toBeInTheDocument()
   })
 
+  it('fills category and account from a picked transaction description (F042)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<RecurringTemplatesPage />)
+    await findRow(seedRentRecurringTemplate.description, templatesTable())
+    const dialog = await openAddDialog(user)
+
+    await user.type(within(dialog).getByRole('combobox', { name: 'Description' }), 'week')
+    const option = await screen.findByRole('option', { name: /Weekly groceries/ })
+    expect(option).toHaveTextContent(seedGroceriesCategory.name)
+    await user.click(option)
+
+    expect(within(dialog).getByRole('combobox', { name: 'Category' })).toHaveTextContent(
+      seedGroceriesCategory.name,
+    )
+    expect(within(dialog).getByRole('combobox', { name: 'Account' })).toHaveTextContent(
+      seedCheckingAccount.name,
+    )
+    expect(within(dialog).getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null)
+  })
+
+  it('forgets the accounts chosen by hand after Cancel (F042)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<RecurringTemplatesPage />)
+    await findRow(seedRentRecurringTemplate.description, templatesTable())
+    const nubank = seedAccounts.find((a) => a.type === 'CREDIT_CARD')!
+    const dialog = await openAddDialog(user)
+    await user.click(within(dialog).getByLabelText('Account'))
+    await user.click(await screen.findByRole('option', { name: nubank.name }))
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    const reopened = await openAddDialog(user)
+    await user.type(within(reopened).getByRole('combobox', { name: 'Description' }), 'week')
+    await user.click(await screen.findByRole('option', { name: /Weekly groceries/ }))
+
+    expect(within(reopened).getByRole('combobox', { name: 'Account' })).toHaveTextContent(
+      seedCheckingAccount.name,
+    )
+  })
+
   it('adds a new recurring template', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<RecurringTemplatesPage />)
@@ -177,7 +218,7 @@ describe('RecurringTemplatesPage', () => {
     await user.click(await screen.findByRole('option', { name: seedGroceriesCategory.name }))
     await user.click(within(dialog).getByLabelText('Account'))
     await user.click(await screen.findByRole('option', { name: seedCheckingAccount.name }))
-    await user.type(within(dialog).getByRole('textbox', { name: 'Description' }), 'Internet')
+    await user.type(within(dialog).getByRole('combobox', { name: 'Description' }), 'Internet')
     await user.type(within(dialog).getByRole('spinbutton', { name: 'Amount' }), '120')
     const dayInput = within(dialog).getByRole('spinbutton', { name: 'Day of month' })
     await user.clear(dayInput)
@@ -225,7 +266,7 @@ describe('RecurringTemplatesPage', () => {
     await user.click(await screen.findByRole('option', { name: seedGroceriesCategory.name }))
     await user.click(within(dialog).getByLabelText('Account'))
     await user.click(await screen.findByRole('option', { name: seedCheckingAccount.name }))
-    await user.type(within(dialog).getByRole('textbox', { name: 'Description' }), 'Internet')
+    await user.type(within(dialog).getByRole('combobox', { name: 'Description' }), 'Internet')
     await user.type(within(dialog).getByRole('spinbutton', { name: 'Amount' }), '120')
     const dayInput = within(dialog).getByRole('spinbutton', { name: 'Day of month' })
     await user.clear(dayInput)
@@ -316,7 +357,7 @@ describe('RecurringTemplatesPage local-time defaults', () => {
     await user.click(await screen.findByRole('option', { name: seedGroceriesCategory.name }))
     await user.click(within(dialog).getByLabelText('Account'))
     await user.click(await screen.findByRole('option', { name: seedCheckingAccount.name }))
-    await user.type(within(dialog).getByRole('textbox', { name: 'Description' }), 'Internet')
+    await user.type(within(dialog).getByRole('combobox', { name: 'Description' }), 'Internet')
     await user.type(within(dialog).getByRole('spinbutton', { name: 'Amount' }), '120')
     await user.click(within(dialog).getByRole('button', { name: 'Add' }))
 
