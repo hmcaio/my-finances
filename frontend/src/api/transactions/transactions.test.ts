@@ -13,6 +13,7 @@ import {
   editTransaction,
   getSpendByCategory,
   getTransaction,
+  getTransactionDescriptionSuggestions,
 } from './transactions'
 
 describe('transactions API client', () => {
@@ -86,5 +87,24 @@ describe('transactions API client', () => {
 
   it('getSpendByCategory returns the per-category totals for the month', async () => {
     expect(await getSpendByCategory('2026-01')).toEqual(seedCategorySpend)
+  })
+
+  it('getTransactionDescriptionSuggestions returns the latest row per description, newest first', async () => {
+    await createTransaction({
+      date: '2026-02-01',
+      amount: 9,
+      categoryId: seedGroceriesTransaction.categoryId,
+      accountId: 'acct-3',
+      paymentMethodId: 'pm-2',
+      description: ' WEEKLY GROCERIES ',
+    })
+
+    const suggestions = await getTransactionDescriptionSuggestions()
+
+    expect(suggestions.map((s) => s.description)).toEqual([
+      ' WEEKLY GROCERIES ',
+      'Monthly salary deposit',
+    ])
+    expect(suggestions[0]).toMatchObject({ accountId: 'acct-3', paymentMethodId: 'pm-2' })
   })
 })

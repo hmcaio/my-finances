@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import type { Transfer } from '../../api/transfers/transfers'
 import { createStore } from '../store'
+import { latestPerDescription } from '../descriptionSuggestions'
 
 /**
  * Seed data for the transfers store (read by the single-transfer handler below and by the Ledger's,
@@ -182,6 +183,20 @@ export const transfers = createStore([...seedTransfers, ...seedProductTrades])
  * caller since F037's Ledger (`ledger.ts` reads this store instead), so it has no handler here.
  */
 export const transfersHandlers = [
+  // F042, before `/:id`: the latest plain transfer per description.
+  http.get(`${TRANSFERS_URL}/description-suggestions`, () =>
+    HttpResponse.json(
+      latestPerDescription(
+        transfers.list().filter((t) => t.tradeConfirmation === null),
+        (_, folded) => folded,
+      ).map((t) => ({
+        description: t.description,
+        fromAccountId: t.fromAccountId,
+        toAccountId: t.toAccountId,
+      })),
+    ),
+  ),
+
   http.get(`${TRANSFERS_URL}/:id`, ({ params }) => {
     const transfer = transfers.find(params.id as string)
     if (!transfer) return new HttpResponse(null, { status: 404 })

@@ -78,3 +78,25 @@ export async function getSpendByCategory(month: string): Promise<CategorySpend[]
     apiClient.get<CategorySpend[]>('/transactions/spend-by-category', { params: { month } }),
   )
 }
+
+/**
+ * The latest transaction of one description and category (F042), what picking that description
+ * may fill. `vehicleId`/`fuelType` are `null` outside fuel purchases.
+ */
+export interface TransactionDescriptionSuggestion {
+  description: string
+  categoryId: string
+  accountId: string
+  paymentMethodId: string
+  vehicleId: string | null
+  fuelType: FuelType | null
+}
+
+/** Every description suggestion, newest first, uncapped; the browser filters them (F042). */
+export async function getTransactionDescriptionSuggestions(): Promise<
+  TransactionDescriptionSuggestion[]
+> {
+  return unwrap(
+    apiClient.get<TransactionDescriptionSuggestion[]>('/transactions/description-suggestions'),
+  )
+}

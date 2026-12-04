@@ -5,12 +5,14 @@ import {
   deleteTransfer,
   editTransfer,
   getTransfer,
+  getTransferDescriptionSuggestions,
   type UpdateTransferRequest,
 } from './transfers'
 
 export const transferKeys = {
   all: [API_KEY_ROOT, 'transfers'] as const,
   detail: (id: string) => [...transferKeys.all, 'detail', id] as const,
+  descriptionSuggestions: () => [...transferKeys.all, 'description-suggestions'] as const,
 }
 
 /**
@@ -25,6 +27,14 @@ export function useTransfer(id: string | null) {
     queryFn: () => getTransfer(id!),
     enabled: id !== null,
     gcTime: 0,
+  })
+}
+
+/** The description suggestions of the plain transfer form (F042). */
+export function useTransferDescriptionSuggestions() {
+  return useQuery({
+    queryKey: transferKeys.descriptionSuggestions(),
+    queryFn: getTransferDescriptionSuggestions,
   })
 }
 

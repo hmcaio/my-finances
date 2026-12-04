@@ -65,3 +65,19 @@ export async function editTransfer(id: string, request: UpdateTransferRequest): 
 export async function deleteTransfer(id: string): Promise<void> {
   await unwrap(apiClient.delete<void>(`/transfers/${id}`))
 }
+
+/** The latest plain transfer of one description (F042): the From and To a pick may fill. */
+export interface TransferDescriptionSuggestion {
+  description: string
+  fromAccountId: string
+  toAccountId: string
+}
+
+/** Every plain-transfer description suggestion, newest first, uncapped (F042). */
+export async function getTransferDescriptionSuggestions(): Promise<
+  TransferDescriptionSuggestion[]
+> {
+  return unwrap(
+    apiClient.get<TransferDescriptionSuggestion[]>('/transfers/description-suggestions'),
+  )
+}

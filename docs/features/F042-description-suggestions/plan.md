@@ -9,11 +9,11 @@ Branch `feature/f042-description-suggestions`. Backend first: the response shape
 - [x] Implement the two records, port methods, fakes, native queries and adapters.
 - [x] Add the two query services.
 - [x] REST: `GET /api/transactions/description-suggestions` and `GET /api/transfers/description-suggestions`, controller tests for `200` and `401`; regenerate `frontend/src/api/generated/schema.ts`.
-- [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
+- [x] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 2 — Frontend: suggestion list
-- [ ] Test first: `utils/descriptionSuggestions` (blank input gives nothing, match anywhere ignoring case and accents, grouping, fill row by selected category, ranking, limit 8, type filtering).
-- [ ] Implement it, the API functions, query hooks and MSW handlers.
+- [x] Test first: `utils/descriptionSuggestions` (blank input gives nothing, match anywhere ignoring case and accents, grouping, fill row by selected category, ranking, limit 8, type filtering).
+- [x] Implement it, the API functions, query hooks and MSW handlers.
 - [ ] Test first, then implement `components/inputs/DescriptionAutocomplete.tsx`: typing new text, picking by mouse and keyboard, picking the same row twice, Enter on typed text submits the form without filling, `maxLength`, failed query leaves a working field, Escape inside a dialog.
 
 ## Phase 3 — Frontend: forms
