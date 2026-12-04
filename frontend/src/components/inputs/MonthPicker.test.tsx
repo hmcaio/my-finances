@@ -77,7 +77,7 @@ describe('MonthPicker', () => {
     },
   )
 
-  it('disables future months in the calendar when clamped', async () => {
+  it('keeps every month of a past year open when clamped', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(
       <MonthPicker label="Month" value="2025-11" onChange={() => {}} clampToCurrentMonth />,
