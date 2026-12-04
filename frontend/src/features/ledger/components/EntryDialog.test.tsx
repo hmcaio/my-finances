@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
@@ -26,6 +26,7 @@ import { resolveErrorMessage } from '../../../test/utils/errorMessages'
 import { selectOption } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { EntryDialog } from './EntryDialog'
+import { pickerInput, setPicker, shownAs } from '../../../test/utils/pickers'
 
 type Props = Partial<Parameters<typeof EntryDialog>[0]>
 
@@ -121,18 +122,18 @@ describe('EntryDialog', () => {
     it('carries date and account from the transaction to the transfer and back', async () => {
       const { user } = renderDialog()
       await selectOption(user, 'Account', seedCheckingAccount.name)
-      fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-01-14' } })
+      setPicker(/^Date/, '2026-01-14')
 
       await user.click(toggle('Transfer'))
-      expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-01-14')
+      expect(pickerInput(/^Date/)).toHaveValue(shownAs('2026-01-14'))
       expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(
         seedCheckingAccount.name,
       )
-      fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-01-16' } })
+      setPicker(/^Date/, '2026-01-16')
       await selectOption(user, 'From Account', SAVINGS)
 
       await user.click(toggle('Income'))
-      expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-01-16')
+      expect(pickerInput(/^Date/)).toHaveValue(shownAs('2026-01-16'))
       expect(screen.getByRole('combobox', { name: 'Account' })).toHaveTextContent(SAVINGS)
     })
   })
@@ -222,7 +223,7 @@ describe('EntryDialog', () => {
       await screen.findByRole('spinbutton', { name: 'Amount' })
 
       expect(screen.getByText('Fields marked * are required')).toBeInTheDocument()
-      expect(screen.getByLabelText(/^Date/)).toBeRequired()
+      expect(pickerInput(/^Date/)).toBeRequired()
       expect(screen.getByRole('spinbutton', { name: 'Amount' })).toBeRequired()
       expect(screen.getByRole('combobox', { name: 'Description' })).toBeRequired()
       for (const name of ['Category', 'Account', 'Payment Method']) {

@@ -18,6 +18,7 @@ import { resolveErrorMessage } from '../../test/utils/errorMessages'
 import { findRow, renderWithRouter } from '../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { AccountsPage } from './AccountsPage'
+import { pickerField, pickerInput, shownAs } from '../../test/utils/pickers'
 
 function renderPage() {
   return renderWithRouter(<AccountsPage />)
@@ -308,13 +309,13 @@ describe('AccountsPage', () => {
     await openAddDialog(user)
 
     expect(screen.getByLabelText('Opening Balance')).toBeInTheDocument()
-    expect(screen.getByLabelText('Opening Balance Date')).toBeInTheDocument()
+    expect(pickerField('Opening Balance Date')).toBeInTheDocument()
 
     await user.click(screen.getByRole('combobox', { name: 'Account type' }))
     await user.click(await screen.findByRole('option', { name: 'Investment' }))
 
     expect(screen.queryByLabelText('Opening Balance')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Opening Balance Date')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Opening Balance Date' })).not.toBeInTheDocument()
 
     // Switching back brings them back.
     await user.click(screen.getByRole('combobox', { name: 'Account type' }))
@@ -393,7 +394,8 @@ describe('AccountsPage local-time defaults', () => {
     renderPage()
 
     await user.click(await screen.findByRole('button', { name: 'Add account' }))
-    expect(await screen.findByLabelText('Opening Balance Date')).toHaveValue('2026-03-31')
+    await screen.findByRole('group', { name: 'Opening Balance Date' })
+    expect(pickerInput('Opening Balance Date')).toHaveValue(shownAs('2026-03-31'))
   })
 })
 

@@ -14,6 +14,7 @@ import { investmentSnapshotsStore } from '../../../../mocks/handlers/investmentS
 import { resolveErrorMessage } from '../../../../test/utils/errorMessages'
 import { renderWithQueryClient } from '../../../../test/utils/renderWithQueryClient'
 import { OpeningPositionCard } from './OpeningPositionCard'
+import { typePicker } from '../../../../test/utils/pickers'
 
 const open = seedInvestmentHoldings.find((h) => h.id === 'iholding-selic')!
 const closed = seedInvestmentHoldings.find((h) => h.id === 'iholding-old')!
@@ -54,8 +55,7 @@ describe('OpeningPositionCard', () => {
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
-    await user.clear(within(dialog).getByLabelText('As of'))
-    await user.type(within(dialog).getByLabelText('As of'), '2026-07-01')
+    await typePicker(user, 'As of', '2026-07-01', within(dialog))
     await user.type(within(dialog).getByLabelText('Cotas'), '40')
     await user.type(within(dialog).getByLabelText('Average price'), '150')
     await user.type(within(dialog).getByLabelText('Current value (optional)'), '6400')

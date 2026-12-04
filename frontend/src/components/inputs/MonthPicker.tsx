@@ -1,9 +1,12 @@
-import { TextField, type TextFieldProps } from '@mui/material'
-import { currentMonth } from '../../utils/localDate'
+import { DatePicker } from '@mui/x-date-pickers/DatePicker'
+import { endOfMonth, isValid, startOfMonth } from 'date-fns'
+import { useDraftDate } from './useDraftDate'
 
 interface MonthPickerProps {
   label: string
+  /** `YYYY-MM`, or `''` for no month. */
   value: string
+  /** `''` while the field is empty, half typed or holds a month it rejects. */
   onChange: (value: string) => void
   /**
    * Clamp selection so it never exceeds the current month (F026's FII page: there's no "future"
@@ -11,31 +14,37 @@ interface MonthPickerProps {
    * an allocation plan's "effective from" or a budget report month.
    */
   clampToCurrentMonth?: boolean
-  size?: TextFieldProps['size']
+  size?: 'small' | 'medium'
+  /** Adds a clear button, for a field whose empty value means something. */
+  clearable?: boolean
 }
 
-/** A `<input type="month">` field (`YYYY-MM`), shared by every month-scoped view (Budgets, FII). */
+/** A month field (`YYYY-MM`) on the picker's year and month views, shared by every month view. */
 export function MonthPicker({
   label,
   value,
   onChange,
   clampToCurrentMonth = false,
   size = 'small',
+  clearable = false,
 }: MonthPickerProps) {
+  const { draft, edit, reset } = useDraftDate(value, 'yyyy-MM')
+  const latest = clampToCurrentMonth ? endOfMonth(new Date()) : undefined
   return (
-    <TextField
+    <DatePicker
       label={label}
-      type="month"
-      size={size}
-      value={value}
-      onChange={(e) => {
-        const next = e.target.value
-        onChange(clampToCurrentMonth && next > currentMonth() ? currentMonth() : next)
+      views={['year', 'month']}
+      openTo="month"
+      format="LLLL yyyy"
+      maxDate={latest}
+      value={draft}
+      onChange={(next) => {
+        const future = latest && next && isValid(next) && next > latest
+        onChange(edit(future ? startOfMonth(new Date()) : next))
       }}
-      slotProps={{
-        inputLabel: { shrink: true },
-        htmlInput: clampToCurrentMonth ? { max: currentMonth() } : undefined,
-      }}
+      // Wide enough for the longest month name, so stepping months never moves the arrows.
+      sx={{ width: '14rem', maxWidth: '100%' }}
+      slotProps={{ field: { clearable }, textField: { size, onBlur: reset } }}
     />
   )
 }

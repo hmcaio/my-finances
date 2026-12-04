@@ -129,11 +129,11 @@ test.describe('investment product detail', () => {
     await page.goto('/investment-products/iprod-btc')
     await expect(page.getByRole('heading', { name: 'Bitcoin', level: 1 })).toBeVisible()
     // No form panel on the page at any size: the fields only exist inside the dialog.
-    await expect(page.getByLabel('Snapshot date')).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Snapshot date' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Record snapshot' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByLabel('Snapshot date')).toBeVisible()
+    await expect(dialog.getByRole('group', { name: 'Snapshot date' })).toBeVisible()
     const box = await dialog.boundingBox()
     const viewport = page.viewportSize()!
     if (mobile) {

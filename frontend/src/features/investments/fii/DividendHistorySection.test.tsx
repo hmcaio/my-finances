@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
 import { server } from '../../../mocks/server'
@@ -8,6 +8,7 @@ import type { InvestmentProduct } from '../../../api/investments/products/invest
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { toggleOptions } from '../../../test/utils/testUtils'
 import { DividendHistorySection } from './DividendHistorySection'
+import { pickerInput, setPicker, shownAs } from '../../../test/utils/pickers'
 
 const fii = (id: string, ticker: string) => ({ id, ticker, name: ticker }) as InvestmentProduct
 
@@ -27,7 +28,7 @@ function render() {
   return renderWithQueryClient(<DividendHistorySection fiiProducts={PRODUCTS} />)
 }
 
-const monthField = () => screen.getByLabelText('Dividend month')
+const monthField = () => pickerInput('Dividend month')
 
 /** The `from`..`to` (and tickers) of the newest list request. */
 function lastListRequest() {
@@ -67,14 +68,14 @@ describe('DividendHistorySection (issue #325)', () => {
     const user = userEvent.setup({ delay: null })
     render()
 
-    expect(monthField()).toHaveValue('2026-01')
+    expect(monthField()).toHaveValue(shownAs('2026-01'))
     expect(await screen.findByText(january.date)).toBeInTheDocument()
     expect(screen.queryByText(february.date)).not.toBeInTheDocument()
     expect(lastListRequest()).toEqual({ from: '2026-01-01', to: '2026-01-31', productIds: [] })
 
     await user.click(screen.getByRole('button', { name: 'Next month' }))
 
-    expect(monthField()).toHaveValue('2026-02')
+    expect(monthField()).toHaveValue(shownAs('2026-02'))
     expect(await screen.findByText(february.date)).toBeInTheDocument()
     expect(screen.queryByText(january.date)).not.toBeInTheDocument()
     expect(lastListRequest()).toEqual({ from: '2026-02-01', to: '2026-02-28', productIds: [] })
@@ -83,7 +84,7 @@ describe('DividendHistorySection (issue #325)', () => {
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
 
-    expect(monthField()).toHaveValue('2025-12')
+    expect(monthField()).toHaveValue(shownAs('2025-12'))
     expect(await screen.findByText('No dividends in this period.')).toBeInTheDocument()
   })
 
@@ -94,11 +95,11 @@ describe('DividendHistorySection (issue #325)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Range' }))
 
-    expect(screen.getByLabelText('From')).toHaveValue('2026-01-01')
-    expect(screen.getByLabelText('To')).toHaveValue('2026-01-31')
+    expect(pickerInput('From')).toHaveValue(shownAs('2026-01-01'))
+    expect(pickerInput('To')).toHaveValue(shownAs('2026-01-31'))
 
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '' } })
+    setPicker('From', '')
+    setPicker('To', '')
 
     expect(await screen.findByText(february.date)).toBeInTheDocument()
     expect(screen.getByText(january.date)).toBeInTheDocument()
@@ -106,7 +107,7 @@ describe('DividendHistorySection (issue #325)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Month' }))
 
-    expect(monthField()).toHaveValue('2026-01')
+    expect(monthField()).toHaveValue(shownAs('2026-01'))
   })
 
   it('filters the list by several tickers, leaving the totals on the period alone', async () => {
@@ -114,8 +115,8 @@ describe('DividendHistorySection (issue #325)', () => {
     render()
     await screen.findByText(january.date)
     await user.click(screen.getByRole('button', { name: 'Range' }))
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '' } })
+    setPicker('From', '')
+    setPicker('To', '')
     await screen.findByText(february.date)
 
     await toggleOptions(user, 'Ticker', 'KNRI11', 'XPLG11')

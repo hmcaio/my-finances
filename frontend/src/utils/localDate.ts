@@ -6,13 +6,17 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-/** Today's local date as `YYYY-MM-DD` (the value format of `<input type="date">`). */
-export function today(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+/** The local calendar date of `date` as `YYYY-MM-DD` (the value of `DateField`). */
+export function toLocalDate(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** The current local month as `YYYY-MM` (the value format of `<input type="month">`). */
+/** Today's local date as `YYYY-MM-DD`. */
+export function today(): string {
+  return toLocalDate(new Date())
+}
+
+/** The current local month as `YYYY-MM` (the value of `MonthPicker`). */
 export function currentMonth(): string {
   const now = new Date()
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`

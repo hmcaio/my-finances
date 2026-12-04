@@ -1,4 +1,5 @@
 import type { AuditAction, AuditEntityType, AuditOrigin } from '../../../api/auditLog/auditLog'
+import { toLocalDate } from '../../../utils/localDate'
 
 export const ENTITY_TYPES: AuditEntityType[] = [
   'TRANSACTION',
@@ -41,4 +42,9 @@ export function startOfDayIso(dateStr: string): string {
 /** End of `dateStr` (`YYYY-MM-DD`) in the viewer's local time zone, as a UTC instant string. */
 export function endOfDayIso(dateStr: string): string {
   return new Date(`${dateStr}T23:59:59.999`).toISOString()
+}
+
+/** The local calendar date (`YYYY-MM-DD`) of an instant from either function above. */
+export function localDateOf(instant: string): string {
+  return toLocalDate(new Date(instant))
 }

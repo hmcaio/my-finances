@@ -5,6 +5,7 @@ import type { TransferDescriptionSuggestion } from '../../../api/transfers/trans
 import { DescriptionAutocomplete } from '../../../components/inputs/DescriptionAutocomplete'
 import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import type { FormState } from '../lib/transferFormState'
+import { DateField } from '../../../components/inputs/DateField'
 
 interface TransferCommonFieldsProps {
   form: FormState
@@ -38,14 +39,12 @@ export function TransferCommonFields({
   const { t } = useTranslation(['transfers'])
   return (
     <>
-      <TextField
+      <DateField
         label={t('transfers:form.dateLabel')}
-        type="date"
         size="small"
         required
         value={form.date}
-        onChange={(e) => patch({ date: e.target.value })}
-        slotProps={{ inputLabel: { shrink: true } }}
+        onChange={(date) => patch({ date })}
       />
       <DescriptionAutocomplete
         label={t('transfers:form.descriptionLabel')}

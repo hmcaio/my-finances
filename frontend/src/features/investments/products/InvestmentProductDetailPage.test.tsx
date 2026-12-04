@@ -27,6 +27,7 @@ import { renderWithRouter, selectOption } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { formatMoney } from '../../../i18n/format'
 import { InvestmentProductDetailPage } from './InvestmentProductDetailPage'
+import { pickerField, pickerInput, typePicker } from '../../../test/utils/pickers'
 
 const bitcoin = seedInvestmentProducts.find((p) => p.id === 'iprod-btc')!
 
@@ -162,8 +163,7 @@ describe('InvestmentProductDetailPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
-    await user.clear(dialog.getByLabelText(/Snapshot date/))
-    await user.type(dialog.getByLabelText(/Snapshot date/), '2026-09-01')
+    await typePicker(user, /Snapshot date/, '2026-09-01', dialog)
     await user.type(dialog.getByRole('spinbutton', { name: 'Balance' }), '1234.5')
     await user.click(dialog.getByRole('button', { name: 'Record snapshot' }))
 
@@ -188,7 +188,7 @@ describe('InvestmentProductDetailPage', () => {
     const balance = dialog.getByRole('spinbutton', { name: 'Balance' })
     expect(balance).toHaveFocus()
     expect(balance).toBeRequired()
-    expect(dialog.getByLabelText(/Snapshot date/)).toBeRequired()
+    expect(pickerInput(/Snapshot date/, dialog)).toBeRequired()
     expect(dialog.getByText('Fields marked * are required')).toBeVisible()
 
     // Enter with an empty balance does nothing; the dialog stays open.
@@ -211,8 +211,7 @@ describe('InvestmentProductDetailPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
-    await user.clear(dialog.getByLabelText(/Snapshot date/))
-    await user.type(dialog.getByLabelText(/Snapshot date/), seedBitcoinSnapshots[0].date)
+    await typePicker(user, /Snapshot date/, seedBitcoinSnapshots[0].date, dialog)
     await user.type(dialog.getByRole('spinbutton', { name: 'Balance' }), '950')
     await user.click(dialog.getByRole('button', { name: 'Record snapshot' }))
 
@@ -257,9 +256,7 @@ describe('InvestmentProductDetailPage', () => {
 
     const row = within(history).getByText('2026-07-31').closest('tr')!
     await user.click(within(row).getByRole('button', { name: 'Edit snapshot' }))
-    const date = within(row).getByLabelText('Edit snapshot date')
-    await user.clear(date)
-    await user.type(date, '2026-07-30')
+    await typePicker(user, 'Edit snapshot date', '2026-07-30', within(row))
     const balance = within(row).getByLabelText('Edit snapshot balance')
     await user.clear(balance)
     await user.type(balance, '810')
@@ -269,7 +266,9 @@ describe('InvestmentProductDetailPage', () => {
     expect(within(history).getByText('2026-07-30')).toBeInTheDocument()
     expect(within(history).queryByText('2026-07-31')).not.toBeInTheDocument()
     expect(sent).toEqual({ date: '2026-07-30', balance: 810 })
-    expect(within(history).queryByLabelText('Edit snapshot date')).not.toBeInTheDocument()
+    expect(
+      within(history).queryByRole('group', { name: 'Edit snapshot date' }),
+    ).not.toBeInTheDocument()
   })
 
   it('cancelling an edit leaves the row unchanged', async () => {
@@ -283,7 +282,9 @@ describe('InvestmentProductDetailPage', () => {
     await user.click(within(row).getByRole('button', { name: 'Cancel' }))
 
     expect(within(history).getByText('800.00')).toBeInTheDocument()
-    expect(within(history).queryByLabelText('Edit snapshot date')).not.toBeInTheDocument()
+    expect(
+      within(history).queryByRole('group', { name: 'Edit snapshot date' }),
+    ).not.toBeInTheDocument()
   })
 
   it('shows the conflict message when an edit is refused with 409 and keeps the row editable', async () => {
@@ -305,7 +306,7 @@ describe('InvestmentProductDetailPage', () => {
     await user.click(within(row).getByRole('button', { name: 'Save snapshot' }))
 
     expect(await screen.findByText(/another snapshot already has that date/)).toBeInTheDocument()
-    expect(within(row).getByLabelText('Edit snapshot date')).toBeInTheDocument()
+    expect(pickerField('Edit snapshot date', within(row))).toBeInTheDocument()
   })
 
   it('shows "Snapshot not found." when an edit hits a snapshot that no longer exists (404)', async () => {
@@ -324,7 +325,7 @@ describe('InvestmentProductDetailPage', () => {
     await user.click(within(row).getByRole('button', { name: 'Save snapshot' }))
 
     expect(await screen.findByText('Snapshot not found.')).toBeInTheDocument()
-    expect(within(row).getByLabelText('Edit snapshot date')).toBeInTheDocument()
+    expect(pickerField('Edit snapshot date', within(row))).toBeInTheDocument()
   })
 
   it('shows "Snapshot not found." and closes the confirmation when a delete hits a missing snapshot (404)', async () => {

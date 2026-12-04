@@ -19,6 +19,7 @@ import type { LoadState } from '../../../../hooks/queryState'
 import { useLocale } from '../../../../providers/locale/useLocale'
 import { formatMoney } from '../../../../i18n/format'
 import { PageSection } from '../../../../components/layout/PageSection'
+import { DateField } from '../../../../components/inputs/DateField'
 
 export interface SnapshotEdit {
   id: string
@@ -93,14 +94,11 @@ export function SnapshotsPanel({
                 <TableRow key={snapshot.id}>
                   <TableCell>
                     {edit ? (
-                      <TextField
+                      <DateField
+                        aria-label={t('detail.editSnapshotDateAria')}
                         size="small"
-                        type="date"
                         value={edit.date}
-                        onChange={(e) => onEditingChange({ ...edit, date: e.target.value })}
-                        slotProps={{
-                          htmlInput: { 'aria-label': t('detail.editSnapshotDateAria') },
-                        }}
+                        onChange={(date) => onEditingChange({ ...edit, date })}
                       />
                     ) : (
                       snapshot.date

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState, type PropsWithChildren } from 'react'
 import i18n from '../../i18n/i18n'
+import { PickerLocalization } from './PickerLocalization'
 import { LocaleContext, type Locale, type LocaleContextValue } from './useLocale'
 
 const STORAGE_KEY = 'my-finances:locale'
@@ -22,10 +23,8 @@ function getInitialLocale(): Locale {
  * module-level `lng: 'en'` is otherwise visible for one paint on every load, including a
  * `pt-BR`-detected one.
  *
- * Also syncs `<html lang>` to the active locale: correct a11y practice regardless, and the reason
- * Chromium's native `<input type="date">`/`type="month">` picker (month names, date order) follows
- * this app's language instead of just the OS locale - Firefox/Safari don't honor `lang` for that
- * and keep following OS settings regardless (accepted gap, F033 spec's Non-goals).
+ * Also syncs `<html lang>` to the active locale (a11y). The date and month pickers follow `locale`
+ * through `PickerLocalization`, in every browser.
  */
 export function LocaleProvider({ children }: PropsWithChildren) {
   const [locale, setLocale] = useState<Locale>(getInitialLocale)
@@ -49,5 +48,9 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     [locale],
   )
 
-  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+  return (
+    <LocaleContext.Provider value={value}>
+      <PickerLocalization locale={locale}>{children}</PickerLocalization>
+    </LocaleContext.Provider>
+  )
 }

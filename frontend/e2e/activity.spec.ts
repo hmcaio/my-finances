@@ -20,7 +20,7 @@ test.describe('activity', () => {
     await page.goto('/activity')
     await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
 
-    await expect(page.getByLabel('From')).toHaveCount(mobile ? 0 : 1)
+    await expect(page.getByRole('group', { name: 'From' })).toHaveCount(mobile ? 0 : 1)
     await expect(page.getByRole('button', { name: 'Filters' })).toHaveCount(mobile ? 1 : 0)
   })
 

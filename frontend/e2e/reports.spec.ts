@@ -23,12 +23,12 @@ test.describe('reports', () => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/reports')
 
-    await expect(page.getByLabel('From')).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'From' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Filters' })).toHaveCount(0)
 
     await page.getByRole('checkbox', { name: 'Transactions & Transfers' }).check()
 
-    await expect(page.getByLabel('From')).toHaveCount(mobile ? 0 : 1)
+    await expect(page.getByRole('group', { name: 'From' })).toHaveCount(mobile ? 0 : 1)
     await expect(page.getByRole('button', { name: 'Filters' })).toHaveCount(mobile ? 1 : 0)
   })
 
@@ -41,7 +41,7 @@ test.describe('reports', () => {
 
     await page.getByRole('button', { name: 'Filters' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByLabel('From')).toBeVisible()
+    await expect(dialog.getByRole('group', { name: 'From' })).toBeVisible()
     const box = await dialog.boundingBox()
     expect(box?.width).toBeGreaterThanOrEqual(page.viewportSize()!.width)
 

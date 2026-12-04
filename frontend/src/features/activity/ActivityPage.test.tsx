@@ -7,6 +7,7 @@ import { seedAuditLogEntries } from '../../mocks/handlers/auditLog'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { ActivityPage } from './ActivityPage'
+import { pickerInput, shownAs, typePicker } from '../../test/utils/pickers'
 
 describe('ActivityPage', () => {
   it('renders seeded entries grouped by day, newest first', async () => {
@@ -439,15 +440,16 @@ describe('ActivityPage filters sent to the API', () => {
     renderWithQueryClient(<ActivityPage />)
     await screen.findByText('March 16, 2026')
 
-    await user.type(screen.getByLabelText('From'), '2026-03-16')
-    await user.type(screen.getByLabelText('To'), '2026-03-16')
+    await typePicker(user, 'From', '2026-03-16')
+    await typePicker(user, 'To', '2026-03-16')
 
     await waitFor(() => {
       const last = queries.at(-1)!
       expect(last.get('from')).toBe('2026-03-16T03:00:00.000Z')
       expect(last.get('to')).toBe('2026-03-17T02:59:59.999Z')
     })
-    expect(screen.getByLabelText('From')).toHaveValue('2026-03-16')
+    expect(pickerInput('From')).toHaveValue(shownAs('2026-03-16'))
+    expect(pickerInput('To')).toHaveValue(shownAs('2026-03-16'))
   })
 
   it('sends the chosen entity type', async () => {

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Every date and month field now uses the app's own picker, so the language toggle changes its date order and month names in every browser, and the day, month and year of a date are one Tab stop (arrow keys move between them). (closes [#326](https://github.com/hmcaio/my-finances/issues/326))
 - FII dividend history now opens on the current month, with the Ledger's month arrows and custom range / all time in place of the two date fields, and the Budgets report month and the FII portfolio month have previous and next arrows. (closes [#325](https://github.com/hmcaio/my-finances/issues/325))
 - A goal's time to target reads in years and months ("2 years 3 months") instead of "27 months". (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - The recurring templates table is ordered by day of month, then description, with stopped templates last. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
@@ -23,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The Activity Log's "To" date filter no longer shows the next day after you pick a day, in time zones west of UTC. (closes [#326](https://github.com/hmcaio/my-finances/issues/326))
 - A trade confirmation in the Ledger no longer makes every other row of the month taller by stacking their edit and delete buttons. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - A dividend can be edited from the Ledger again. The dividend category is no longer offered where it always failed: a new Ledger entry and a recurring template. Existing dividend templates cannot be confirmed; stop them and dismiss their pending occurrences. (closes [#321](https://github.com/hmcaio/my-finances/issues/321))
 - The "backups exist only on this machine" warning now also shows for a plain `BACKUP_DIR` folder, which was assumed to be synced. (closes [#314](https://github.com/hmcaio/my-finances/issues/314))
@@ -30,7 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - After a host or Docker restart, the start-up backup now waits up to 60 seconds for the database instead of failing with `dump_failed` and retrying only an hour later. (closes [#313](https://github.com/hmcaio/my-finances/issues/313))
 - The login form's username field no longer lets a phone keyboard capitalize, autocorrect or spell-check what you type, so the username goes in exactly as typed. (closes [#305](https://github.com/hmcaio/my-finances/issues/305))
 - The app now follows the system light/dark setting while it is open, as long as you have not used the dark-mode toggle: switching the OS theme (or a scheduled switch at sunset) changes the app at once instead of after a reload. Once you press the toggle, your choice is kept and the system setting is ignored, as before. (part of [#305](https://github.com/hmcaio/my-finances/issues/305))
-- In dark mode the browser's own controls now follow the theme: the date and month pickers, the scrollbars and the page background before the app loads no longer stay light. The page declares both color schemes, and the dark-mode toggle (not only the OS setting) decides which one applies. (part of [#305](https://github.com/hmcaio/my-finances/issues/305))
+- In dark mode the browser's own controls now follow the theme: the scrollbars and the page background before the app loads no longer stay light. The page declares both color schemes, and the dark-mode toggle (not only the OS setting) decides which one applies. (part of [#305](https://github.com/hmcaio/my-finances/issues/305))
 
 ### Security
 

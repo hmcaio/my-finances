@@ -12,6 +12,7 @@ import { selectOption } from '../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { ReportsPage } from './ReportsPage'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
+import { pickerField, typePicker } from '../../test/utils/pickers'
 
 describe('ReportsPage', () => {
   beforeEach(() => {
@@ -26,7 +27,7 @@ describe('ReportsPage', () => {
   it('shows no filter bar until a type is checked', () => {
     renderWithQueryClient(<ReportsPage />)
 
-    expect(screen.queryByLabelText('From')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'From' })).not.toBeInTheDocument()
   })
 
   it('shows only the filter dimensions the checked type(s) use', async () => {
@@ -36,11 +37,11 @@ describe('ReportsPage', () => {
     // Transactions & Transfers: dateRange + account + category, no month/asOf/vehicle.
     await user.click(screen.getByRole('checkbox', { name: 'Transactions & Transfers' }))
 
-    expect(await screen.findByLabelText('From')).toBeInTheDocument()
-    expect(screen.getByLabelText('To')).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'From' })).toBeInTheDocument()
+    expect(pickerField('To')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Account filter' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Category filter' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Month')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Month' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Vehicle filter' })).not.toBeInTheDocument()
   })
 
@@ -72,8 +73,8 @@ describe('ReportsPage', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Transactions & Transfers' }))
     await screen.findByRole('combobox', { name: 'Account filter' })
-    await user.type(screen.getByLabelText('From'), '2026-01-01')
-    await user.type(screen.getByLabelText('To'), '2026-01-31')
+    await typePicker(user, 'From', '2026-01-01')
+    await typePicker(user, 'To', '2026-01-31')
     await selectOption(user, 'Account filter', account.name)
     await selectOption(user, 'Category filter', category.name)
     await user.click(screen.getByRole('button', { name: 'Generate' }))
@@ -107,8 +108,9 @@ describe('ReportsPage', () => {
     renderWithQueryClient(<ReportsPage />)
 
     await user.click(screen.getByRole('checkbox', { name: 'Transactions & Transfers' }))
-    await user.type(await screen.findByLabelText('From'), '2026-03-01')
-    await user.type(screen.getByLabelText('To'), '2026-01-01')
+    await screen.findByRole('group', { name: 'From' })
+    await typePicker(user, 'From', '2026-03-01')
+    await typePicker(user, 'To', '2026-01-01')
     await user.click(screen.getByRole('button', { name: 'Generate' }))
 
     expect(await screen.findByText(reversedRangeMessage())).toBeInTheDocument()
@@ -141,10 +143,10 @@ describe('ReportsPage responsive layout (F021)', () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ReportsPage />)
     await user.click(screen.getByRole('checkbox', { name: 'Transactions & Transfers' }))
-    expect(screen.queryByLabelText('From')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'From' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Filters' }))
-    await user.type(screen.getByLabelText('From'), '2026-01-01')
+    await typePicker(user, 'From', '2026-01-01')
     await user.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(await screen.findByRole('button', { name: 'Filters, 1 active' })).toBeInTheDocument()

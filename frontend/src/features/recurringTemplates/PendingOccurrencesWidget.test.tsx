@@ -11,6 +11,7 @@ import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/vi
 import { formatMoney } from '../../i18n/format'
 import { PendingOccurrencesWidget } from './PendingOccurrencesWidget'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
+import { pickerInput, shownAs } from '../../test/utils/pickers'
 
 describe('PendingOccurrencesWidget', () => {
   // jsdom has no viewport, which MUI treats as the tablet band (Category column hidden): these
@@ -117,7 +118,9 @@ describe('PendingOccurrencesWidget responsive layout (F021)', () => {
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByLabelText('Amount')).toHaveValue(seedRentPendingOccurrence.amount)
-      expect(within(dialog).getByLabelText('Date')).toHaveValue(seedRentPendingOccurrence.dueDate)
+      expect(pickerInput('Date', within(dialog))).toHaveValue(
+        shownAs(seedRentPendingOccurrence.dueDate),
+      )
     })
   })
 

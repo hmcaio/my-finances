@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { MenuItem, Select, TextField } from '@mui/material'
+import { MenuItem, Select } from '@mui/material'
 import type {
   AuditAction,
   AuditEntityType,
@@ -8,8 +8,16 @@ import type {
 } from '../../../api/auditLog/auditLog'
 import { ResponsiveFilterBar } from '../../../components/layout/ResponsiveFilterBar'
 import { actionLabel, entityTypeLabel, originLabel } from '../lib/activityEnumLabels'
-import { ACTIONS, ENTITY_TYPES, ORIGINS, endOfDayIso, startOfDayIso } from '../lib/activityFilters'
+import {
+  ACTIONS,
+  ENTITY_TYPES,
+  ORIGINS,
+  endOfDayIso,
+  localDateOf,
+  startOfDayIso,
+} from '../lib/activityFilters'
 import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
+import { DateField } from '../../../components/inputs/DateField'
 
 interface ActivityFilterBarProps {
   filters: AuditLogFilter
@@ -24,23 +32,19 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
   const activeFilterCount = Object.values(filters).filter(Boolean).length
   return (
     <ResponsiveFilterBar activeCount={activeFilterCount} onClear={onClear}>
-      <TextField
+      <DateField
         label={t('filters.from')}
-        type="date"
         size="small"
-        value={filters.from?.slice(0, 10) ?? ''}
-        onChange={(e) =>
-          onChange({ from: e.target.value ? startOfDayIso(e.target.value) : undefined })
-        }
-        slotProps={{ inputLabel: { shrink: true } }}
+        clearable
+        value={filters.from ? localDateOf(filters.from) : ''}
+        onChange={(date) => onChange({ from: date ? startOfDayIso(date) : undefined })}
       />
-      <TextField
+      <DateField
         label={t('filters.to')}
-        type="date"
         size="small"
-        value={filters.to?.slice(0, 10) ?? ''}
-        onChange={(e) => onChange({ to: e.target.value ? endOfDayIso(e.target.value) : undefined })}
-        slotProps={{ inputLabel: { shrink: true } }}
+        clearable
+        value={filters.to ? localDateOf(filters.to) : ''}
+        onChange={(date) => onChange({ to: date ? endOfDayIso(date) : undefined })}
       />
       <Select
         size="small"

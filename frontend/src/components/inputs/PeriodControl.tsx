@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { Box, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { currentMonth, monthRange } from '../../utils/localDate'
 import type { Period } from '../../utils/period'
 import { MonthNavigator } from './MonthNavigator'
+import { DateField } from './DateField'
 
 interface PeriodControlProps {
   value: Period
@@ -47,21 +48,19 @@ export function PeriodControl({ value, onChange, monthLabel }: PeriodControlProp
         />
       ) : (
         <>
-          <TextField
+          <DateField
             label={t('period.fromLabel')}
-            type="date"
             size="small"
+            clearable
             value={value.from}
-            onChange={(e) => onChange({ from: e.target.value })}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(from) => onChange({ from })}
           />
-          <TextField
+          <DateField
             label={t('period.toLabel')}
-            type="date"
             size="small"
+            clearable
             value={value.to}
-            onChange={(e) => onChange({ to: e.target.value })}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(to) => onChange({ to })}
           />
         </>
       )}

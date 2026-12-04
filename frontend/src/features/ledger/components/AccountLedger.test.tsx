@@ -9,6 +9,7 @@ import { seedCreditCardPaymentTransfer } from '../../../mocks/handlers/transfers
 import { renderWithRouter } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { AccountLedger } from './AccountLedger'
+import { pickerInput, shownAs } from '../../../test/utils/pickers'
 
 describe('AccountLedger', () => {
   beforeEach(() => {
@@ -40,7 +41,7 @@ describe('AccountLedger', () => {
     expect(requests[0].searchParams.get('accountId')).toBe(seedCheckingAccount.id)
     expect(requests[0].searchParams.get('dateFrom')).toBe('2026-01-01')
     expect(requests[0].searchParams.get('dateTo')).toBe('2026-01-31')
-    expect(screen.getByLabelText('Month')).toHaveValue('2026-01')
+    expect(pickerInput('Month')).toHaveValue(shownAs('2026-01'))
   })
 
   it('shows the income, expense and net of the month', async () => {
@@ -67,7 +68,7 @@ describe('AccountLedger', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next month' }))
 
-    expect(screen.getByLabelText('Month')).toHaveValue('2026-02')
+    expect(pickerInput('Month')).toHaveValue(shownAs('2026-02'))
     expect(
       await screen.findByText('No transactions or transfers in this month.'),
     ).toBeInTheDocument()

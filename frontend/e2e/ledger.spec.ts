@@ -51,7 +51,7 @@ test.describe('ledger', () => {
     for (const locator of [
       page.getByRole('button', { name: 'Previous month' }),
       page.getByRole('button', { name: 'Next month' }),
-      page.getByLabel('Month', { exact: true }),
+      page.getByRole('group', { name: 'Month', exact: true }),
       page.getByRole('group', { name: 'Summary of this period' }),
     ]) {
       const box = await locator.boundingBox()
@@ -122,8 +122,8 @@ test.describe('ledger', () => {
   test('the range controls and a long search fit the viewport', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/ledger?scope=range&from=2026-01-01&to=2026-01-31&q=' + 'a'.repeat(100))
-    await expect(page.getByLabel('From', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('To', { exact: true })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'From', exact: true })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'To', exact: true })).toBeVisible()
     await page.waitForLoadState('networkidle')
     await expectNoHorizontalOverflow(page)
 

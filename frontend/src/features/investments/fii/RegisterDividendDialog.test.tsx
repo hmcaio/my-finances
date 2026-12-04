@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
@@ -9,6 +9,7 @@ import { seedInvestmentProducts } from '../../../mocks/handlers/investmentProduc
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { selectOption } from '../../../test/utils/testUtils'
 import { RegisterDividendDialog } from './RegisterDividendDialog'
+import { setPicker } from '../../../test/utils/pickers'
 
 // Two products that each already have an open holding in the seeded investment account, relabelled
 // as FIIs: the dialog only cares about the `fiiProducts` prop and the product's holdings.
@@ -39,7 +40,7 @@ async function fillForm(
   await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
   await selectOption(user, 'Holding', seedInvestmentAccount.name, dialog)
   await user.type(dialog.getByLabelText('Amount'), '50')
-  fireEvent.change(dialog.getByLabelText('Date'), { target: { value: '2026-03-15' } })
+  setPicker('Date', '2026-03-15', dialog)
   await selectOption(user, 'Deposit into account', 'Itau Checking', dialog)
   await selectOption(user, 'Payment method', 'Debit Card', dialog)
 }
