@@ -19,6 +19,8 @@ import type {
   InvestmentProductFilter,
 } from '../../../../api/investments/products/investmentProducts'
 import { useInvestmentProductsPage } from '../../../../api/investments/products/investmentProductsQueries'
+import type { SnapshotSheetRow } from '../../../../api/investments/products/investmentSnapshotSheet'
+import { useSnapshotSheet } from '../../../../api/investments/products/investmentSnapshotSheetQueries'
 import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
 import { ResponsiveFilterBar } from '../../../../components/layout/ResponsiveFilterBar'
 import { PaginationControls } from '../../../../components/table/PaginationControls'
@@ -27,12 +29,17 @@ import {
   type ResponsiveColumn,
 } from '../../../../components/table/ResponsiveTable'
 import { combineLoadState, useQueryState } from '../../../../hooks/queryState'
+import { formatDate, formatMoney } from '../../../../i18n/format'
 import { translateSeedName } from '../../../../i18n/seedNames'
+import { useLocale } from '../../../../providers/locale/useLocale'
 import { nameLookup } from '../../../../utils/nameLookup'
 import { WRAP_ANYWHERE } from '../../../../components/layout/layoutSx'
 import { SELECT_MIN_WIDTH } from '../../../../components/layout/layoutSx'
 
 const PAGE_SIZE = 20
+
+/** A plain `YYYY-MM-DD` date: formatted in UTC so no local time zone shifts it a day. */
+const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeZone: 'UTC' }
 
 /** A row's own derived status (the response's `closed` field, F023) - accurate under every status
  * filter, including `ALL` where rows of both statuses can appear together. */
@@ -49,10 +56,13 @@ function statusChip(product: InvestmentProduct, t: TFunction<'investments'>) {
  * account, filterable by category, sub-category, account (has a holding there) and status
  * (derived Open/Closed/All, default Open). Read-only - a row links to the product detail page
  * (F022) for management (create/edit/close/add-holding stay there, so that flow isn't duplicated).
+ * Each row also lists the latest snapshot of every open holding, taken from the snapshot sheet
+ * read (F040), which covers all products at once.
  * Mirrors `TransactionsPage`'s filter/table/pagination structure.
  */
 export function InvestmentProductsOverviewSection() {
   const { t } = useTranslation('investments')
+  const { locale } = useLocale()
   const [page, setPage] = useState(0)
   const [filters, setFilters] = useState<InvestmentProductFilter>({ status: 'OPEN' })
   const [error, setError] = useState<string | null>(null)
@@ -76,6 +86,9 @@ export function InvestmentProductsOverviewSection() {
       }
     : null
   const productsState = useQueryState(productsQuery, setError)
+  const sheetQuery = useSnapshotSheet()
+  const sheet = sheetQuery.data
+  const sheetState = useQueryState(sheetQuery, setError)
 
   function updateFilter(patch: Partial<InvestmentProductFilter>) {
     setFilters((prev) => ({ ...prev, ...patch }))
@@ -111,7 +124,16 @@ export function InvestmentProductsOverviewSection() {
     [categories, filters.categoryId],
   )
 
-  const tableState = combineLoadState(categoriesState, accountsState, productsState)
+  const openHoldingsByProduct = useMemo(() => {
+    const byProduct = new Map<string, SnapshotSheetRow[]>()
+    for (const row of sheet ?? []) {
+      byProduct.set(row.productId, [...(byProduct.get(row.productId) ?? []), row])
+    }
+    return byProduct
+  }, [sheet])
+
+  // The sheet is part of the load state: a row without it would claim to have no open holding.
+  const tableState = combineLoadState(categoriesState, accountsState, productsState, sheetState)
   function retry() {
     setError(null)
     tableState.reload()
@@ -123,6 +145,22 @@ export function InvestmentProductsOverviewSection() {
         {product.name}
       </MuiLink>
     )
+  }
+
+  function latestSnapshots(product: InvestmentProduct) {
+    const holdings = openHoldingsByProduct.get(product.id)
+    if (!holdings) return '—'
+    return holdings.map(({ holdingId, accountName, latestSnapshot }) => (
+      <div key={holdingId}>
+        {latestSnapshot
+          ? t('productsList.latestSnapshotLine', {
+              account: accountName,
+              balance: formatMoney(latestSnapshot.balance, locale),
+              date: formatDate(latestSnapshot.date, locale, DATE_OPTIONS),
+            })
+          : t('productsList.noSnapshotLine', { account: accountName })}
+      </div>
+    ))
   }
 
   const columns: ResponsiveColumn<InvestmentProduct>[] = [
@@ -142,6 +180,11 @@ export function InvestmentProductsOverviewSection() {
       key: 'status',
       header: t('productsList.columns.status'),
       render: (p) => statusChip(p, t),
+    },
+    {
+      key: 'latestSnapshot',
+      header: t('productsList.columns.latestSnapshot'),
+      render: latestSnapshots,
     },
   ]
 
@@ -243,6 +286,14 @@ export function InvestmentProductsOverviewSection() {
                 ? ` · ${subcategoryName(product.investmentSubcategoryId)}`
                 : ''}
             </Typography>
+            <Box component="dl" sx={{ m: 0, mt: 1 }}>
+              <Typography component="dt" variant="body2" color="text.secondary">
+                {t('productsList.columns.latestSnapshot')}
+              </Typography>
+              <Typography component="dd" variant="body2" sx={{ m: 0, ...WRAP_ANYWHERE }}>
+                {latestSnapshots(product)}
+              </Typography>
+            </Box>
           </Paper>
         )}
       />

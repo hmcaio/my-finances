@@ -95,6 +95,8 @@ test.describe('investments', () => {
     const cards = page.getByRole('list', { name: 'Investment products' })
     await expect(table.or(cards)).toBeVisible()
     await expect(page.getByText('Bitcoin')).toBeVisible()
+    // Issue #327: the column from `sm`, a labelled card field below it.
+    await expect(page.getByText('XP Investimentos: 900.00 (Aug 5, 2026)')).toBeVisible()
     // "Old CDB"'s only holding is closed, so it's excluded under the default Open status filter.
     await expect(page.getByText('Old CDB')).toHaveCount(0)
     await page.waitForLoadState('networkidle')

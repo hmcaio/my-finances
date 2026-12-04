@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The login form has a button that shows or hides the password; signing in hides it again. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - The Ledger's account, category and payment-method filters and the FII dividend ticker filter take several values at once; older Ledger links still work. (closes [#325](https://github.com/hmcaio/my-finances/issues/325))
 - The "My Finances" title in the top bar now takes you to the Dashboard. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
+- The Investments Products list shows the latest snapshot of each open holding (account, value and date), without opening the product. (closes [#327](https://github.com/hmcaio/my-finances/issues/327))
 
 ### Changed
 

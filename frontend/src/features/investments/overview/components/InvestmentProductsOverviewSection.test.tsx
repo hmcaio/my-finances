@@ -1,17 +1,60 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import type { SnapshotSheetRow } from '../../../../api/investments/products/investmentSnapshotSheet'
 import { server } from '../../../../mocks/server'
 import {
   accountsWithInvestmentHandler,
   seedInvestmentAccount,
 } from '../../../../mocks/handlers/accounts'
-import { renderWithRouter, selectOption } from '../../../../test/utils/testUtils'
+import { findRow, renderWithRouter, selectOption } from '../../../../test/utils/testUtils'
+import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../../test/utils/viewport'
 import { InvestmentProductsOverviewSection } from './InvestmentProductsOverviewSection'
 
 function table() {
   return screen.getByRole('table', { name: 'Investment products' })
 }
+
+function sheetRow(
+  row: Pick<SnapshotSheetRow, 'productId' | 'accountId' | 'accountName' | 'latestSnapshot'>,
+): SnapshotSheetRow {
+  return {
+    ...row,
+    holdingId: `${row.productId}-${row.accountId}`,
+    productName: row.productId,
+    ticker: null,
+  }
+}
+
+/** Bitcoin in two accounts, Tesouro Selic never valued, Old CDB closed (so not on the sheet). */
+const sheetRows: SnapshotSheetRow[] = [
+  sheetRow({
+    productId: 'iprod-btc',
+    accountId: 'acct-nu',
+    accountName: 'Nubank Invest',
+    latestSnapshot: { date: '2026-07-01', balance: 250.1 },
+  }),
+  sheetRow({
+    productId: 'iprod-btc',
+    accountId: 'acct-inv',
+    accountName: 'XP Investimentos',
+    latestSnapshot: { date: '2026-08-05', balance: 1234.5 },
+  }),
+  sheetRow({
+    productId: 'iprod-selic',
+    accountId: 'acct-inv',
+    accountName: 'XP Investimentos',
+    latestSnapshot: null,
+  }),
+]
+
+const SHEET_URL = '/api/investment-snapshot-sheet'
+const sheetHandler = http.get(SHEET_URL, () => HttpResponse.json(sheetRows))
+
+// Dates are the plain ones sent, under the suite's non-UTC zone.
+const BTC_NUBANK_LINE = 'Nubank Invest: 250.10 (Jul 1, 2026)'
+const BTC_XP_LINE = 'XP Investimentos: 1,234.50 (Aug 5, 2026)'
 
 describe('InvestmentProductsOverviewSection', () => {
   it('defaults to the Open status filter, excluding a product whose only holding is closed', async () => {
@@ -65,5 +108,80 @@ describe('InvestmentProductsOverviewSection', () => {
 
     expect(await within(table()).findByText('Bitcoin')).toBeInTheDocument()
     expect(within(table()).queryByText('Tesouro Selic 2029')).not.toBeInTheDocument()
+  })
+
+  describe('latest snapshot (issue #327)', () => {
+    afterEach(restoreViewport)
+
+    it('shows one line per open holding, and a dash for a product with none open', async () => {
+      server.use(sheetHandler)
+      const user = userEvent.setup({ delay: null })
+      renderWithRouter(<InvestmentProductsOverviewSection />)
+      await within(table()).findByText('Bitcoin')
+
+      await selectOption(user, 'Status filter', 'All')
+
+      const closed = await findRow('Old CDB', within(table()))
+      expect(closed.getByText('—')).toBeInTheDocument()
+      expect(
+        within(table()).getByRole('columnheader', { name: 'Latest snapshot' }),
+      ).toBeInTheDocument()
+      const bitcoin = await findRow('Bitcoin', within(table()))
+      expect(bitcoin.getByText(BTC_NUBANK_LINE)).toBeInTheDocument()
+      expect(bitcoin.getByText(BTC_XP_LINE)).toBeInTheDocument()
+      const selic = await findRow('Tesouro Selic 2029', within(table()))
+      expect(selic.getByText('XP Investimentos: No snapshot')).toBeInTheDocument()
+    })
+
+    it('on a phone card, is one more labelled field', async () => {
+      server.use(sheetHandler)
+      setViewportWidth(VIEWPORT.mobile)
+      renderWithRouter(<InvestmentProductsOverviewSection />)
+
+      const link = await screen.findByRole('link', { name: 'Bitcoin' })
+      const card = within(link.closest('li') as HTMLElement)
+      expect(card.getByRole('term')).toHaveTextContent('Latest snapshot')
+      expect(card.getByText(BTC_NUBANK_LINE)).toBeInTheDocument()
+      expect(card.getByText(BTC_XP_LINE)).toBeInTheDocument()
+    })
+
+    it('keeps the rows back until the snapshot sheet has loaded', async () => {
+      let release = () => {}
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      server.use(
+        http.get(SHEET_URL, async () => {
+          await gate
+          return HttpResponse.json(sheetRows)
+        }),
+      )
+      renderWithRouter(<InvestmentProductsOverviewSection />)
+
+      // The delayed skeleton: by now every other list has answered.
+      expect(await screen.findByText('Loading…')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Bitcoin' })).not.toBeInTheDocument()
+
+      release()
+
+      expect(await screen.findByText(BTC_XP_LINE)).toBeInTheDocument()
+    })
+
+    it('a failed snapshot sheet load offers Retry instead of rows without values', async () => {
+      server.use(
+        http.get(SHEET_URL, () => new HttpResponse(null, { status: 500 }), { once: true }),
+        sheetHandler,
+      )
+      const user = userEvent.setup({ delay: null })
+      renderWithRouter(<InvestmentProductsOverviewSection />)
+
+      expect(await within(table()).findByText(/Could not load data/)).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Bitcoin' })).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+      expect(await screen.findByText(BTC_XP_LINE)).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
   })
 })
