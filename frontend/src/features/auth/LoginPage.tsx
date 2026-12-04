@@ -1,7 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Paper, TextField, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  IconButton,
+  InputAdornment,
+  Paper,
+  TextField,
+  Typography,
+} from '@mui/material'
+import VisibilityIcon from '@mui/icons-material/Visibility'
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { useLogin, useSession } from '../../api/auth/authQueries'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
@@ -34,6 +44,7 @@ export function LoginPage() {
   const login = useLogin()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const destination = safeDestination((location.state as LoginRedirectState | null)?.from)
@@ -85,12 +96,36 @@ export function LoginPage() {
           />
           <TextField
             label={t('login.passwordLabel')}
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
             required
-            slotProps={{ htmlInput: { maxLength: MAX_PASSWORD_LENGTH } }}
+            slotProps={{
+              // Revealed, it is a text field: still no capitalizing, "fixing" or spell-checking.
+              htmlInput: {
+                maxLength: MAX_PASSWORD_LENGTH,
+                autoCapitalize: 'none',
+                autoCorrect: 'off',
+                spellCheck: false,
+              },
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      edge="end"
+                      aria-label={showPassword ? t('login.conceal') : t('login.reveal')}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((shown) => !shown)}
+                      // A mouse click leaves the caret in the password field.
+                      onMouseDown={(event) => event.preventDefault()}
+                    >
+                      {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
           />
           <Button type="submit" variant="contained" disabled={login.isPending}>
             {login.isPending ? t('login.submitting') : t('login.submit')}

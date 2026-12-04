@@ -30,7 +30,7 @@ describe('GoalsWidget', () => {
     const fund = within(
       within(region).getByRole('link', { name: 'Emergency fund' }).closest('li') as HTMLElement,
     )
-    expect(fund.getByText('Reached in 30 months')).toBeInTheDocument()
+    expect(fund.getByText('Reached in 2 years 6 months')).toBeInTheDocument()
   })
 
   it('says a dated goal on track is on track and a dateless one far away is not reached in 50 years', async () => {

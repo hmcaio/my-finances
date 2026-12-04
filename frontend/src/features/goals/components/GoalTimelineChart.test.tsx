@@ -267,8 +267,8 @@ describe('GoalTimelineChart', () => {
     expect(
       await screen.findByText(/Pessimistic \(1%\).*not reached within 50 years/),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Base \(3%\).*reached in 27 months/)).toBeInTheDocument()
-    expect(screen.getByText(/Optimistic \(5%\).*reached in 25 months/)).toBeInTheDocument()
+    expect(screen.getByText(/Base \(3%\).*reached in 2 years 3 months/)).toBeInTheDocument()
+    expect(screen.getByText(/Optimistic \(5%\).*reached in 2 years 1 month/)).toBeInTheDocument()
   })
 
   it('shows a delayed skeleton while loading', async () => {

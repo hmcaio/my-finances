@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Link, MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { ThemeProvider } from '@mui/material/styles'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createTestQueryClient } from '../../test/utils/renderWithQueryClient'
@@ -13,10 +13,17 @@ import { restoreViewport, setViewportWidth } from '../../test/utils/viewport'
 import { publish } from '../../providers/notifications/notificationStore'
 import { Layout } from './Layout'
 
-function renderLayout({ pageContent }: { pageContent?: ReactNode } = {}) {
+function CurrentPath() {
+  return <p data-testid="path">{useLocation().pathname}</p>
+}
+
+function renderLayout({
+  pageContent,
+  path = '/',
+}: { pageContent?: ReactNode; path?: string } = {}) {
   return render(
     <QueryClientProvider client={createTestQueryClient()}>
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={[path]}>
         <ThemeProvider theme={getTheme('light')}>
           <ColorModeProvider>
             <LocaleProvider>
@@ -66,6 +73,29 @@ describe('Layout', () => {
       expect(main).toHaveAttribute('id', 'main-content')
       expect(main).toHaveAttribute('tabindex', '-1')
       expect(main).toHaveFocus()
+    },
+  )
+
+  it.each([
+    ['desktop', 1280],
+    ['mobile', 390],
+  ])(
+    'links the title text, and not the empty bar, to the dashboard on %s (issue #324)',
+    async (_name, width) => {
+      setViewportWidth(width)
+      const user = userEvent.setup({ delay: null })
+      renderLayout({ path: '/ledger', pageContent: <CurrentPath /> })
+
+      const title = screen.getByRole('link', { name: 'My Finances' })
+      expect(title).toHaveAttribute('href', '/')
+      // The spacer takes the free width, so the link is no wider than its text.
+      expect(title).not.toHaveStyle({ flexGrow: '1' })
+      expect(title.nextElementSibling).toHaveStyle({ flexGrow: '1' })
+      expect(title.nextElementSibling).toBeEmptyDOMElement()
+
+      await user.click(title)
+
+      expect(screen.getByTestId('path')).toHaveTextContent(/^\/$/)
     },
   )
 

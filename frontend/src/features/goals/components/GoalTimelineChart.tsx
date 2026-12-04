@@ -19,7 +19,7 @@ import { useDelayedFlag } from '../../../hooks/useDelayedFlag'
 import { useElementWidth } from '../../../hooks/useElementWidth'
 import { formatMoney, formatNumber } from '../../../i18n/format'
 import { useLocale, type Locale } from '../../../providers/locale/useLocale'
-import { formatGoalDate, formatGoalMonth } from '../lib/goalFormat'
+import { formatGoalDate, formatGoalMonth, formatMonthsDuration } from '../lib/goalFormat'
 import { monthRange } from '../lib/monthRange'
 
 const MARGIN = { top: 24, right: 16, bottom: 32, left: 72 }
@@ -277,7 +277,7 @@ function legendText(
       ? t('projection.notReached')
       : scenario.monthsToTarget === 0
         ? t('projection.alreadyReached')
-        : t('projection.reachedIn', { count: scenario.monthsToTarget })
+        : t('projection.reachedIn', { duration: formatMonthsDuration(scenario.monthsToTarget, t) })
   return t('projection.legendWithDetail', { name, rate, detail })
 }
 

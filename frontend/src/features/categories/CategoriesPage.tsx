@@ -123,14 +123,11 @@ export function CategoriesPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('categories:title')}>
+      <PageHeader title={t('categories:title')} info={t('categories:description')}>
         <Button variant="contained" onClick={addDialog.show}>
           {t('categories:addButton')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('categories:description')}
-      </Typography>
 
       {/* While the add dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert message={addDialog.isOpen ? null : error} onDismiss={() => setError(null)} />

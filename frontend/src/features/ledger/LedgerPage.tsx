@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Menu, MenuItem, Typography } from '@mui/material'
+import { Alert, Box, Button, Menu, MenuItem } from '@mui/material'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import type { LedgerEntry } from '../../api/ledger/ledger'
 import { useLedger } from '../../api/ledger/ledgerQueries'
@@ -145,7 +145,7 @@ export function LedgerPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('ledger:title')}>
+      <PageHeader title={t('ledger:title')} info={t('ledger:description')}>
         <Button
           variant="contained"
           endIcon={<ArrowDropDownIcon />}
@@ -178,9 +178,6 @@ export function LedgerPage() {
           </MenuItem>
         </Menu>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('ledger:description')}
-      </Typography>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert

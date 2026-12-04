@@ -170,14 +170,11 @@ export function FuelPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('title')}>
+      <PageHeader title={t('title')} info={t('description')}>
         <Button variant="contained" onClick={addFuelTransaction} disabled={!fuelCategory}>
           {t('addFuelTransactionButton')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('description')}
-      </Typography>
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

@@ -2,8 +2,8 @@ import { http, HttpResponse } from 'msw'
 import type { Ledger, LedgerEntry, LedgerEntryType } from '../../api/ledger/ledger'
 import type { Transaction } from '../../api/transactions/transactions'
 import type { Transfer } from '../../api/transfers/transfers'
-import { transactions } from './transactions'
-import { transfers } from './transfers'
+import { seedGroceriesTransaction, transactions } from './transactions'
+import { seedBitcoinBuyTransfer, transfers } from './transfers'
 
 /** The backend's cap on a Ledger response (`LedgerQuery.MAX_ENTRIES`). */
 export const LEDGER_MAX_ENTRIES = 1000
@@ -139,3 +139,38 @@ export const ledgerHandlers = [
     return HttpResponse.json(body)
   }),
 ]
+
+/** Two rows short enough to fit one line each at a desktop width, dated in `month`. */
+function shortRows(month: string): LedgerEntry[] {
+  return ['Groceries', 'Bakery'].map((description, i) =>
+    fromTransaction({
+      ...seedGroceriesTransaction,
+      id: `txn-short-${i}`,
+      date: `${month}-0${5 - i}`,
+      description,
+    }),
+  )
+}
+
+/**
+ * Two months for the row-height check (issue #324): February 2026 holds two ordinary rows, March
+ * the same two plus a trade confirmation, whose chip widens the Account column. Every other month
+ * falls through to the default handler.
+ */
+export const ledgerTradeChipMonthsHandler = http.get('/api/ledger', ({ request }) => {
+  const dateFrom = new URL(request.url).searchParams.get('dateFrom')
+  const trade = fromTransfer({ ...seedBitcoinBuyTransfer, date: '2026-03-10' })
+  const entries =
+    dateFrom === '2026-02-01'
+      ? shortRows('2026-02')
+      : dateFrom === '2026-03-01'
+        ? [trade, ...shortRows('2026-03')]
+        : undefined
+  if (!entries) return
+  const body: Ledger = {
+    entries,
+    summary: { income: 0, expense: 85, net: -85 },
+    truncated: false,
+  }
+  return HttpResponse.json(body)
+})

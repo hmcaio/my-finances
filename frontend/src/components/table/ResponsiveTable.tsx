@@ -214,7 +214,13 @@ export function ResponsiveTable<T>({
                       {column.render(row)}
                     </TableCell>
                   ))}
-                  {actions && <TableCell align="right">{actions(row)}</TableCell>}
+                  {actions && (
+                    // Never wraps: a column squeezed by a wide neighbour would stack the buttons
+                    // and make every row taller (issue #324).
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      {actions(row)}
+                    </TableCell>
+                  )}
                 </TableRow>
                 {expandable && (
                   <TableRow id={detailId}>

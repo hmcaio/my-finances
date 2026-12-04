@@ -14,6 +14,7 @@ import { ErrorAlert } from '../feedback/ErrorAlert'
 import { useQueryState } from '../../hooks/queryState'
 import { DataTableBody } from '../table/DataTableBody'
 import { PageContainer } from './PageContainer'
+import { PageHeader } from './PageHeader'
 
 interface NamedRow {
   id: string
@@ -61,12 +62,7 @@ export function ReadOnlyNameListPage({
 
   return (
     <PageContainer>
-      <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
-        {title}
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {description}
-      </Typography>
+      <PageHeader title={title} info={description} />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

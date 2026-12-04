@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, DialogActions, DialogTitle, Typography } from '@mui/material'
+import { Box, Button, DialogActions, DialogTitle } from '@mui/material'
 import { useAccounts } from '../../api/accounts/accountsQueries'
 import { useCategories } from '../../api/categories/categoriesQueries'
 import type { RecurringTemplate } from '../../api/recurringTemplates/recurringTemplates'
@@ -36,6 +36,7 @@ import {
   EMPTY_RECURRING_TEMPLATE_CREATE_FORM,
   isRecurringTemplateEditValid,
 } from './recurringTemplateEdit'
+import { sortRecurringTemplates } from './recurringTemplateSort'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { FormDialogContent } from '../../components/feedback/FormDialogContent'
@@ -93,6 +94,10 @@ export function RecurringTemplatesPage() {
     [categories, t],
   )
   const accountName = useMemo(() => nameLookup(accounts ?? [], (a) => a.name), [accounts])
+  const sortedTemplates = useMemo(
+    () => templates && sortRecurringTemplates(templates, locale),
+    [templates, locale],
+  )
   // An investment account takes no recurring templates (money moves through transfers, F008), so
   // the form never offers one.
   const templateAccounts = useMemo(
@@ -208,14 +213,11 @@ export function RecurringTemplatesPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('recurringTemplates:title')}>
+      <PageHeader title={t('recurringTemplates:title')} info={t('recurringTemplates:description')}>
         <Button variant="contained" onClick={addDialog.show}>
           {t('recurringTemplates:addButton')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('recurringTemplates:description')}
-      </Typography>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert
@@ -227,7 +229,7 @@ export function RecurringTemplatesPage() {
         <ResponsiveTable
           aria-label={t('recurringTemplates:aria')}
           columns={columns}
-          rows={templates}
+          rows={sortedTemplates}
           getRowKey={(template) => template.id}
           state={tableState}
           onRetry={retry}

@@ -25,12 +25,19 @@
     "ACHIEVED": "Achieved",
     "ARCHIVED": "Archived"
   },
+  "duration": {
+    "months_zero": "{{count}} months",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years",
+    "yearsAndMonths": "{{years}} {{months}}"
+  },
   "statusLine": {
     "onTrack": "On track",
     "short": "Short by {{amount}} by {{date}}",
     "reached": "Target reached",
-    "reachedInMonths_one": "Reached in {{count}} month",
-    "reachedInMonths_other": "Reached in {{count}} months",
+    "reachedIn": "Reached in {{duration}}",
     "notWithin50Years": "Not reached within 50 years"
   },
   "delete": {
@@ -111,8 +118,7 @@
     },
     "legend": "{{name}} ({{rate}}%)",
     "legendWithDetail": "{{name}} ({{rate}}%) – {{detail}}",
-    "reachedIn_one": "reached in {{count}} month",
-    "reachedIn_other": "reached in {{count}} months",
+    "reachedIn": "reached in {{duration}}",
     "alreadyReached": "target already reached",
     "notReached": "not reached within 50 years",
     "table": {
@@ -126,8 +132,7 @@
       "surplus": "Surplus of {{amount}}",
       "noneNeeded": "None needed",
       "reachedNow": "Target reached",
-      "reachedInMonths_one": "Reached in {{count}} month",
-      "reachedInMonths_other": "Reached in {{count}} months",
+      "reachedIn": "Reached in {{duration}}",
       "notWithin50Years": "Not reached within 50 years",
       "aria": "Projection by scenario"
     }

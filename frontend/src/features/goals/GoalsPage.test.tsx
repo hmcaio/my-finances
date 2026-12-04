@@ -60,7 +60,7 @@ describe('GoalsPage', () => {
 
     const fund = await cardOf('Emergency fund')
     expect(fund.getByText('No target date')).toBeInTheDocument()
-    expect(fund.getByText('Reached in 30 months')).toBeInTheDocument()
+    expect(fund.getByText('Reached in 2 years 6 months')).toBeInTheDocument()
     expect(fund.getByText('Six months of expenses')).toBeInTheDocument()
   })
 

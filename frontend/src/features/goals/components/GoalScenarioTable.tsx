@@ -6,7 +6,7 @@ import { ResponsiveTable, type ResponsiveColumn } from '../../../components/tabl
 import { useQueryState } from '../../../hooks/queryState'
 import { formatMoney, formatNumber } from '../../../i18n/format'
 import { useLocale, type Locale } from '../../../providers/locale/useLocale'
-import { formatGoalDate } from '../lib/goalFormat'
+import { formatGoalDate, formatMonthsDuration } from '../lib/goalFormat'
 
 /**
  * One line of the table: a scenario, or (F041) the current pace, which has no real return and no
@@ -151,7 +151,9 @@ function datelessColumns(t: TFunction<'goals'>, locale: Locale): ResponsiveColum
         if (row.monthsToTarget === null) return t('projection.table.notWithin50Years')
         return row.monthsToTarget === 0
           ? t('projection.table.reachedNow')
-          : t('projection.table.reachedInMonths', { count: row.monthsToTarget })
+          : t('projection.table.reachedIn', {
+              duration: formatMonthsDuration(row.monthsToTarget, t),
+            })
       },
     },
   ]

@@ -1,4 +1,5 @@
 import { accountsWithInvestmentHandler } from '../src/mocks/handlers/accounts'
+import { ledgerTradeChipMonthsHandler } from '../src/mocks/handlers/ledger'
 import { expect, expectNoHorizontalOverflow, mockApi, test } from './support'
 
 // F037: the Ledger page at each viewport project (mobile 390, tablet 768, desktop 1280), replacing
@@ -197,6 +198,45 @@ test.describe('ledger', () => {
         expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
       }
       await expectNoHorizontalOverflow(page)
+    }
+  })
+
+  test('a trade chip makes no other row taller and keeps the row actions on one line', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'issue #324 is the full-width desktop table')
+    await mockApi(page, [accountsWithInvestmentHandler, ledgerTradeChipMonthsHandler])
+    const rowsOf = async (month: string) => {
+      await page.goto(`/ledger?month=${month}`)
+      await expect(page.getByText('Groceries', { exact: true }).first()).toBeVisible()
+      // The account, category and product names arrive in later responses.
+      await page.waitForLoadState('networkidle')
+      return page
+        .getByRole('table')
+        .locator('tbody tr')
+        .evaluateAll((rows) =>
+          rows.map((row) => ({
+            hasChip: row.querySelector('.MuiChip-root') !== null,
+            height: Math.round(row.getBoundingClientRect().height),
+            buttonTops: [...row.querySelectorAll('button')].map(
+              (button) => button.getBoundingClientRect().top,
+            ),
+          })),
+        )
+    }
+
+    const plain = await rowsOf('2026-02')
+    const withTrade = await rowsOf('2026-03')
+    await expect(page.locator('.MuiChip-label')).toHaveText('Buy Bitcoin')
+    expect(plain.map((r) => r.hasChip)).toEqual([false, false])
+    expect(withTrade.map((r) => r.hasChip)).toEqual([true, false, false])
+    const tallestPlain = Math.max(...plain.map((r) => r.height))
+    for (const row of withTrade.filter((r) => !r.hasChip)) {
+      expect(row.height, 'height of a row without a chip').toBeLessThanOrEqual(tallestPlain)
+    }
+    for (const { buttonTops } of [...plain, ...withTrade]) {
+      expect(buttonTops).toHaveLength(2)
+      expect(buttonTops[1], 'edit and delete on one line').toBe(buttonTops[0])
     }
   })
 

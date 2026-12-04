@@ -25,12 +25,19 @@
     "ACHIEVED": "Concluída",
     "ARCHIVED": "Arquivada"
   },
+  "duration": {
+    "months_zero": "{{count}} meses",
+    "months_one": "{{count}} mês",
+    "months_other": "{{count}} meses",
+    "years_one": "{{count}} ano",
+    "years_other": "{{count}} anos",
+    "yearsAndMonths": "{{years}} e {{months}}"
+  },
   "statusLine": {
     "onTrack": "No caminho",
     "short": "Faltam {{amount}} até {{date}}",
     "reached": "Alvo atingido",
-    "reachedInMonths_one": "Atingida em {{count}} mês",
-    "reachedInMonths_other": "Atingida em {{count}} meses",
+    "reachedIn": "Atingida em {{duration}}",
     "notWithin50Years": "Não atingida em 50 anos"
   },
   "delete": {
@@ -111,8 +118,7 @@
     },
     "legend": "{{name}} ({{rate}}%)",
     "legendWithDetail": "{{name}} ({{rate}}%) – {{detail}}",
-    "reachedIn_one": "atingida em {{count}} mês",
-    "reachedIn_other": "atingida em {{count}} meses",
+    "reachedIn": "atingida em {{duration}}",
     "alreadyReached": "alvo já atingido",
     "notReached": "não atingida em 50 anos",
     "table": {
@@ -126,8 +132,7 @@
       "surplus": "Sobram {{amount}}",
       "noneNeeded": "Nenhum necessário",
       "reachedNow": "Alvo atingido",
-      "reachedInMonths_one": "Atingida em {{count}} mês",
-      "reachedInMonths_other": "Atingida em {{count}} meses",
+      "reachedIn": "Atingida em {{duration}}",
       "notWithin50Years": "Não atingida em 50 anos",
       "aria": "Projeção por cenário"
     }

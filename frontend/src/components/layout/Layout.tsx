@@ -230,9 +230,17 @@ export function Layout({ children }: PropsWithChildren) {
               <MenuIcon />
             </IconButton>
           )}
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
+          {/* Only the text is the link; the spacer keeps the rest of the bar inert. */}
+          <Typography
+            variant="h6"
+            noWrap
+            component={Link}
+            to="/"
+            sx={{ color: 'inherit', textDecoration: 'none' }}
+          >
             My Finances
           </Typography>
+          <Box sx={{ flexGrow: 1 }} />
           <IconButton
             color="inherit"
             onClick={toggleLocale}

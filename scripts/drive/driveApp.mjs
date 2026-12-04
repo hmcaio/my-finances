@@ -76,7 +76,7 @@ export function watchPage(page) {
 /** Submit the login form (does not wait for the outcome). */
 export async function submitLogin(page, username, password) {
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill(password)
+  await page.getByLabel(/^Password/).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
