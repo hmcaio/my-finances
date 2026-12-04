@@ -1,14 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  Button,
-  DialogActions,
-  DialogTitle,
-  FormControlLabel,
-  Switch,
-  Typography,
-} from '@mui/material'
+import { Box, Button, DialogActions, DialogTitle, FormControlLabel, Switch } from '@mui/material'
 import type { Account } from '../../api/accounts/accounts'
 import {
   useAccounts,
@@ -163,14 +155,11 @@ export function AccountsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('accounts:title')}>
+      <PageHeader title={t('accounts:title')} info={t('accounts:description')}>
         <Button variant="contained" onClick={() => setAddDialogOpen(true)}>
           {t('accounts:addButton')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('accounts:description')}
-      </Typography>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert

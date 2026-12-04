@@ -11,7 +11,6 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup,
-  Typography,
 } from '@mui/material'
 import DownloadIcon from '@mui/icons-material/Download'
 import { useAccounts } from '../../api/accounts/accountsQueries'
@@ -32,6 +31,7 @@ import { ResponsiveFilterBar } from '../../components/layout/ResponsiveFilterBar
 import { useQueryState } from '../../hooks/queryState'
 import { translateKey } from '../../i18n/translate'
 import { PageContainer } from '../../components/layout/PageContainer'
+import { PageHeader } from '../../components/layout/PageHeader'
 
 /**
  * Reports (F030 spec, PRD S6.9), replacing F013's all-entity export: a checkbox list of the
@@ -102,12 +102,7 @@ export function ReportsPage() {
 
   return (
     <PageContainer>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {t('title')}
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('subtitle')}
-      </Typography>
+      <PageHeader title={t('title')} info={t('subtitle')} />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

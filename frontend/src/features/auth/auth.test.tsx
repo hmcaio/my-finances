@@ -35,7 +35,7 @@ async function signIn(
   password = MOCK_PASSWORD,
 ) {
   await user.type(await screen.findByLabelText(/username/i), username)
-  await user.type(screen.getByLabelText(/password/i), password)
+  await user.type(screen.getByLabelText(/^password/i), password)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
@@ -125,6 +125,61 @@ describe('authentication (F036)', () => {
       expect(username).toHaveAttribute('spellcheck', 'false')
     })
 
+    it('reveals and hides the password without submitting, by mouse or keyboard (issue #324)', async () => {
+      signOutMockSession()
+      window.history.pushState({}, '', '/login')
+      const user = userEvent.setup({ delay: null })
+      renderWithQueryClient(<App />)
+      const password = await screen.findByLabelText(/^password/i)
+      await user.type(password, MOCK_PASSWORD)
+      expect(password).toHaveAttribute('type', 'password')
+
+      const show = screen.getByRole('button', { name: 'Show password' })
+      expect(show).toHaveAttribute('aria-pressed', 'false')
+      await user.click(show)
+
+      expect(password).toHaveAttribute('type', 'text')
+      expect(password).toHaveValue(MOCK_PASSWORD)
+      expect(password).toHaveAttribute('autocomplete', 'current-password')
+      expect(password).toHaveAttribute('spellcheck', 'false')
+      // A mouse click leaves the caret where the user was typing.
+      expect(password).toHaveFocus()
+      const hide = screen.getByRole('button', { name: 'Hide password' })
+      expect(hide).toHaveAttribute('aria-pressed', 'true')
+
+      await user.tab()
+      expect(hide).toHaveFocus()
+      await user.keyboard('{Enter}')
+
+      expect(password).toHaveAttribute('type', 'password')
+      expect(screen.getByRole('button', { name: 'Show password' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+      expect(isMockSessionActive()).toBe(false)
+      expect(window.location.pathname).toBe('/login')
+    })
+
+    it('hides a revealed password again on submit', async () => {
+      signOutMockSession()
+      window.history.pushState({}, '', '/login')
+      const user = userEvent.setup({ delay: null })
+      renderWithQueryClient(<App />)
+      await user.click(await screen.findByRole('button', { name: 'Show password' }))
+
+      // A failed sign-in keeps the page, and the typed password, on screen.
+      await signIn(user, MOCK_USERNAME, 'not-the-password')
+
+      expect(await screen.findByText('Incorrect username or password.')).toBeInTheDocument()
+      const password = screen.getByLabelText(/^password/i)
+      expect(password).toHaveAttribute('type', 'password')
+      expect(password).toHaveValue('not-the-password')
+      expect(screen.getByRole('button', { name: 'Show password' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+    })
+
     it('shows one fixed message for wrong credentials and stays on /login', async () => {
       signOutMockSession()
       const user = userEvent.setup({ delay: null })
@@ -155,8 +210,8 @@ describe('authentication (F036)', () => {
       await signIn(user, MOCK_USERNAME, 'wrong')
       await screen.findByText('Incorrect username or password.')
 
-      await user.clear(screen.getByLabelText(/password/i))
-      await user.type(screen.getByLabelText(/password/i), MOCK_PASSWORD)
+      await user.clear(screen.getByLabelText(/^password/i))
+      await user.type(screen.getByLabelText(/^password/i), MOCK_PASSWORD)
       await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
       expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()

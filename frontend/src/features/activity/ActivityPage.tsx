@@ -24,6 +24,7 @@ import { ActivityEntryRow } from './components/ActivityEntryRow'
 import { ActivityFilterBar } from './components/ActivityFilterBar'
 import { groupEntriesByLocalDay } from './lib/groupByDay'
 import { PageContainer } from '../../components/layout/PageContainer'
+import { PageHeader } from '../../components/layout/PageHeader'
 
 const PAGE_SIZE = 20
 
@@ -73,12 +74,7 @@ export function ActivityPage() {
 
   return (
     <PageContainer>
-      <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
-        {t('title')}
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('subtitle')}
-      </Typography>
+      <PageHeader title={t('title')} info={t('subtitle')} />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

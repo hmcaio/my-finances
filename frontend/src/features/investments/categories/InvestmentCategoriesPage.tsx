@@ -20,6 +20,7 @@ import { DataTableBody } from '../../../components/table/DataTableBody'
 import { useQueryState } from '../../../hooks/queryState'
 import { translateSeedName } from '../../../i18n/seedNames'
 import { PageContainer } from '../../../components/layout/PageContainer'
+import { PageHeader } from '../../../components/layout/PageHeader'
 
 /**
  * Read-only expandable list of the two-level investment taxonomy (F008 spec, F034/ADR 0028): every
@@ -56,12 +57,10 @@ export function InvestmentCategoriesPage() {
 
   return (
     <PageContainer>
-      <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
-        {t('investmentCategories:title')}
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('investmentCategories:description')}
-      </Typography>
+      <PageHeader
+        title={t('investmentCategories:title')}
+        info={t('investmentCategories:description')}
+      />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

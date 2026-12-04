@@ -95,7 +95,7 @@ describe('GoalScenarioTable', () => {
       ),
     ).toBeInTheDocument()
     expect(
-      within(screen.getByRole('row', { name: /Base/ })).getByText('Reached in 27 months'),
+      within(screen.getByRole('row', { name: /Base/ })).getByText('Reached in 2 years 3 months'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /Value at/ })).not.toBeInTheDocument()
   })
@@ -138,7 +138,7 @@ describe('GoalScenarioTable', () => {
       // The mock pace: (30000 - 12000) / 500 = 36 months.
       expect(
         within(await screen.findByRole('row', { name: /Current pace/ })).getByText(
-          'Reached in 36 months',
+          'Reached in 3 years',
         ),
       ).toBeInTheDocument()
     })

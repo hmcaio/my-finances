@@ -105,14 +105,11 @@ export function InstitutionsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('institutions:title')}>
+      <PageHeader title={t('institutions:title')} info={t('institutions:description')}>
         <Button variant="contained" onClick={addDialog.show}>
           {t('institutions:addButton')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('institutions:description')}
-      </Typography>
 
       {/* While the add dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert message={addDialog.isOpen ? null : error} onDismiss={() => setError(null)} />

@@ -60,6 +60,38 @@ describe('RecurringTemplatesPage', () => {
     expect(row.getByText('Active')).toBeInTheDocument()
   })
 
+  it('lists templates by day of month, then description, stopped ones last (issue #324)', async () => {
+    const template = (description: string, day: number | null, active = true) => ({
+      ...seedRentRecurringTemplate,
+      id: description,
+      description,
+      active,
+      currentDayOfMonth: day,
+    })
+    server.use(
+      http.get('/api/recurring-templates', () =>
+        HttpResponse.json([
+          template('Old gym', 1, false),
+          template('Salary', 28),
+          template('Water', 5),
+          template('Next year', null),
+          template('Internet', 5),
+        ]),
+      ),
+    )
+    renderWithQueryClient(<RecurringTemplatesPage />)
+    await findRow('Salary', templatesTable())
+
+    const [, ...rows] = templatesTable().getAllByRole('row')
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual([
+      'Internet',
+      'Water',
+      'Salary',
+      'Next year',
+      'Old gym',
+    ])
+  })
+
   it('never offers an investment account in the create form account dropdown', async () => {
     server.use(accountsWithInvestmentHandler)
     const user = userEvent.setup({ delay: null })

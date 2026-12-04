@@ -30,14 +30,11 @@ export function InvestmentSnapshotSheetPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('sheet.title')}>
+      <PageHeader title={t('sheet.title')} info={t('sheet.description')}>
         <Button component={RouterLink} to="/investments" variant="text">
           {t('sheet.backToInvestments')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('sheet.description')}
-      </Typography>
 
       <ErrorAlert message={sheet.error} onDismiss={sheet.dismissError} />
 

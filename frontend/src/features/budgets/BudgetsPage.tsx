@@ -175,14 +175,11 @@ export function BudgetsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('budgets:title')}>
+      <PageHeader title={t('budgets:title')} info={t('budgets:description')}>
         <Button variant="contained" onClick={addDialog.show}>
           {t('budgets:addButton')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('budgets:description')}
-      </Typography>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert

@@ -3,7 +3,7 @@ import { Typography } from '@mui/material'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatMoney } from '../../../i18n/format'
 import { goalStatusLine } from '../lib/goalStatusLine'
-import { formatGoalDate } from '../lib/goalFormat'
+import { formatGoalDate, formatMonthsDuration } from '../lib/goalFormat'
 
 interface GoalStatusLineProps {
   /** The "Target reached" line is left out where the card already carries that badge. */
@@ -17,7 +17,7 @@ interface GoalStatusLineProps {
 
 /**
  * The one base-scenario status line of a goal (PRD S6.17, F039), shared by the goals list and the
- * dashboard card: "On track", "Short by X by <date>", "Reached in N months", "Target reached" or
+ * dashboard card: "On track", "Short by X by <date>", "Reached in <duration>", "Target reached" or
  * "Not reached within 50 years".
  */
 export function GoalStatusLine({ goal, omitReached = false }: GoalStatusLineProps) {
@@ -37,7 +37,7 @@ export function GoalStatusLine({ goal, omitReached = false }: GoalStatusLineProp
       case 'reached':
         return t('statusLine.reached')
       case 'reachedInMonths':
-        return t('statusLine.reachedInMonths', { count: line.months })
+        return t('statusLine.reachedIn', { duration: formatMonthsDuration(line.months, t) })
       case 'notWithin50Years':
         return t('statusLine.notWithin50Years')
     }

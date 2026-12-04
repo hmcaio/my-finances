@@ -9,9 +9,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **F042 — Description Suggestions** — Typing a description in a new expense, income, transfer or recurring template now suggests the ones you used before (ignoring case and accents), and picking one fills its category, account and payment method (From and To for a transfer, vehicle and fuel type for fuel) from the latest use, never the amount or a field you already chose. Description now comes right after Amount in the entry form and first in the recurring template form.
+- The login form has a button that shows or hides the password; signing in hides it again. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
+- The "My Finances" title in the top bar now takes you to the Dashboard. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
+
+### Changed
+
+- A goal's time to target reads in years and months ("2 years 3 months") instead of "27 months". (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
+- The recurring templates table is ordered by day of month, then description, with stopped templates last. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
+- Page descriptions moved from under the title into an (i) button beside it, so lists start higher up. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 
 ### Fixed
 
+- A trade confirmation in the Ledger no longer makes every other row of the month taller by stacking their edit and delete buttons. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - A dividend can be edited from the Ledger again. The dividend category is no longer offered where it always failed: a new Ledger entry and a recurring template. Existing dividend templates cannot be confirmed; stop them and dismiss their pending occurrences. (closes [#321](https://github.com/hmcaio/my-finances/issues/321))
 - The "backups exist only on this machine" warning now also shows for a plain `BACKUP_DIR` folder, which was assumed to be synced. (closes [#314](https://github.com/hmcaio/my-finances/issues/314))
   - Upgrade: if your `BACKUP_DIR` is synced, update `docker-compose.prod.yml` and set `BACKUP_DIR_IS_OFFSITE=1` in `.env`, or you will see the warning.

@@ -63,7 +63,10 @@ describe('InvestmentsPage', () => {
   })
 
   it('points buying and selling at the Ledger, not at the retired Transfers page (F040)', async () => {
+    const user = userEvent.setup({ delay: null })
     renderWithRouter(<InvestmentsPage />)
+
+    await user.click(screen.getByRole('button', { name: 'About this page' }))
 
     expect(
       await screen.findByText(/Buy and sell from a product's page \(or the Ledger\)/),

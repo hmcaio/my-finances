@@ -1,4 +1,7 @@
 {
+  "pageInfo": {
+    "label": "About this page"
+  },
   "language": {
     "switchToEnglish": "Switch to English",
     "switchToPortuguese": "Switch to Portuguese (Brazil)"

@@ -1,0 +1,51 @@
+import { expect, expectNoHorizontalOverflow, test } from './support'
+
+// Issue #324: a page's intro sits behind an (i) button beside its title, not under it. Onboarding
+// (first-run guidance, outside the app shell) keeps its paragraph.
+const ROUTES = [
+  '/ledger',
+  '/fuel',
+  '/accounts',
+  '/budgets',
+  '/recurring',
+  '/investments',
+  '/investments/snapshots',
+  '/goals',
+  '/fii',
+  '/settings/categories',
+  '/settings/institutions',
+  '/settings/vehicles',
+  '/settings/payment-methods',
+  '/settings/investment-categories',
+  '/settings/investment-segments',
+  '/activity',
+  '/reports',
+]
+
+test.describe('page info', () => {
+  for (const route of ROUTES) {
+    test(`${route} keeps its intro behind the (i) button`, async ({ page }) => {
+      await page.goto(route)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const info = page.getByRole('dialog', { name: 'About this page' })
+      await expect(info).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'About this page' }).click()
+
+      await expect(info).toBeVisible()
+      const text = (await info.innerText()).trim()
+      expect(text.length).toBeGreaterThan(20)
+      const box = (await info.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+
+      await page.keyboard.press('Escape')
+
+      await expect(info).toHaveCount(0)
+      // Closed, the text is nowhere on the page.
+      await expect(page.getByText(text, { exact: true })).toHaveCount(0)
+      await page.waitForLoadState('networkidle')
+      await expectNoHorizontalOverflow(page)
+    })
+  }
+})

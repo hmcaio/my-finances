@@ -64,14 +64,11 @@ export function InvestmentsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('title')}>
+      <PageHeader title={t('title')} info={t('description')}>
         <Button component={RouterLink} to="/investments/snapshots" variant="outlined">
           {t('recordSnapshots')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('description')}
-      </Typography>
 
       <Box
         sx={{

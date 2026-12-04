@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { formatDate, formatNumber } from '../../../i18n/format'
 import type { Locale } from '../../../providers/locale/useLocale'
 
@@ -12,6 +13,18 @@ export function formatGoalDate(date: string, locale: Locale): string {
 /** A `YYYY-MM` month as a short month and year ("Nov 2026") in the active locale. */
 export function formatGoalMonth(month: string, locale: Locale): string {
   return formatDate(`${month}-01`, locale, { month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+
+/** A span of whole months in words: "11 months", "2 years", "2 years 3 months". */
+export function formatMonthsDuration(months: number, t: TFunction<'goals'>): string {
+  const years = Math.floor(months / 12)
+  const rest = months % 12
+  const monthsText = t('duration.months', { count: rest })
+  if (years === 0) return monthsText
+  const yearsText = t('duration.years', { count: years })
+  return rest === 0
+    ? yearsText
+    : t('duration.yearsAndMonths', { years: yearsText, months: monthsText })
 }
 
 /** Progress as a percentage with one decimal; it may exceed 100. */

@@ -121,7 +121,7 @@ Set up the repository skeleton and shared conventions every later feature builds
   /settings/payment-methods → F002
   /export               → F013
   ```
-- A shared `Layout` component (MUI `AppBar` + `Drawer` navigation linking to the routes above, plus the dark-mode toggle in the `AppBar`) wraps every route except onboarding.
+- A shared `Layout` component (MUI `AppBar` + `Drawer` navigation linking to the routes above, plus the dark-mode toggle in the `AppBar`) wraps every route except onboarding. The title text in the `AppBar` links to the Dashboard (`/`); the rest of the bar is inert.
 - Onboarding (F011) is not part of the route tree — it's a top-level check in `App.tsx` ("does at least one account exist?") that renders the onboarding screen standalone when false, and the `BrowserRouter` + `Layout` + routes only when true. Keeps the "no accounts yet" case simple (no route guards/redirects to reason about) at the cost of the router not being mounted at all during onboarding — acceptable since onboarding is a one-time, single-screen flow.
 
 ### Typed API client from OpenAPI

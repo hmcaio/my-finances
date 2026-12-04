@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { PageHeader } from './PageHeader'
 
 function renderHeader(props: { sx?: object } = {}) {
@@ -20,7 +21,7 @@ describe('PageHeader', () => {
     expect(row).toContainElement(screen.getByRole('button', { name: 'Add' }))
   })
 
-  it('lays the title and actions out as a centred, space-between row with a 16px gap and 8px below', () => {
+  it('lays the title and actions out as a centred, space-between row with a 16px gap and 24px below', () => {
     const row = renderHeader()
 
     expect(row.tagName).toBe('DIV')
@@ -29,7 +30,7 @@ describe('PageHeader', () => {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: '16px',
-      marginBottom: '8px',
+      marginBottom: '24px',
     })
   })
 
@@ -46,6 +47,39 @@ describe('PageHeader', () => {
       flexWrap: 'nowrap',
       gap: '8px',
     })
+  })
+
+  it('keeps the info text behind an (i) button until it is clicked (issue #324)', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PageHeader title="Accounts" info="What this page is for." />)
+
+    expect(screen.queryByText('What this page is for.')).not.toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'About this page' })
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+
+    await user.hover(button)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(button)
+
+    const popover = screen.getByRole('dialog', { name: 'About this page' })
+    expect(popover).toHaveTextContent('What this page is for.')
+    expect(popover).toHaveAccessibleDescription('What this page is for.')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveAttribute('aria-controls', popover.id)
+
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(button).toHaveFocus()
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('has no (i) button without info', () => {
+    renderHeader()
+
+    expect(screen.queryByRole('button', { name: 'About this page' })).not.toBeInTheDocument()
   })
 
   it('renders without actions', () => {

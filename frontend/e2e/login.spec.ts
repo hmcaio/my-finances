@@ -22,7 +22,7 @@ test.describe('login', () => {
 
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     await expect(page.getByLabel('Username')).toBeVisible()
-    await expect(page.getByLabel('Password')).toBeVisible()
+    await expect(page.getByLabel(/^Password/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/login')
     await expectNoHorizontalOverflow(page)

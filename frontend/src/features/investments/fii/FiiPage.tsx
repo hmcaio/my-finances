@@ -127,14 +127,11 @@ export function FiiPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('title')}>
+      <PageHeader title={t('title')} info={t('description')}>
         <Button variant="contained" onClick={() => setRegisterOpen(true)}>
           {t('registerDividendButton')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {t('description')}
-      </Typography>
 
       {isMobile ? (
         <Box sx={{ mb: 3 }}>

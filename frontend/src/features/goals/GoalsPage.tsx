@@ -83,14 +83,11 @@ export function GoalsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('goals:title')}>
+      <PageHeader title={t('goals:title')} info={t('goals:description')}>
         <Button variant="contained" onClick={() => setFormTarget({})}>
           {t('goals:newGoal')}
         </Button>
       </PageHeader>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
-        {t('goals:description')}
-      </Typography>
 
       {/* While the form is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert message={formTarget ? null : error} onDismiss={() => setError(null)} />

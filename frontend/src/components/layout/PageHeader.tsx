@@ -1,19 +1,28 @@
-import type { ReactNode } from 'react'
-import { Box, Typography, type SxProps, type Theme } from '@mui/material'
+import { useId, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Box, IconButton, Popover, Typography, type SxProps, type Theme } from '@mui/material'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 interface PageHeaderProps {
   /** The page title, rendered as the page's `h1` (in the `h4` style). Already translated. */
   title: ReactNode
+  /** What the page is for, shown by an (i) button beside the title. Already translated. */
+  info?: ReactNode
   /** The page-level actions (an "Add" button, its menu), at the end of the row. */
   children?: ReactNode
   /** Per-site additions, merged after the base row. */
   sx?: SxProps<Theme>
 }
 
-/** The title row of a list page: the `h1` at the start, its actions at the end (wrapping under the
- * title when they do not fit, so a phone never squeezes it), 8px above the description. Pages with
- * only a title and no action keep a plain `Typography`. */
-export function PageHeader({ title, children, sx }: PageHeaderProps) {
+/** The title row of a page: the `h1` (and its (i) button) at the start, its actions at the end
+ * (wrapping under the title when they do not fit, so a phone never squeezes it), 24px above the
+ * content. A page with neither info nor actions keeps a plain `Typography`. */
+export function PageHeader({ title, info, children, sx }: PageHeaderProps) {
+  const heading = (
+    <Typography variant="h4" component="h1">
+      {title}
+    </Typography>
+  )
   return (
     <Box
       sx={[
@@ -23,15 +32,63 @@ export function PageHeader({ title, children, sx }: PageHeaderProps) {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
-          mb: 1,
+          mb: 3,
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
-      <Typography variant="h4" component="h1">
-        {title}
-      </Typography>
+      {info === undefined ? (
+        heading
+      ) : (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+          {heading}
+          <PageInfo>{info}</PageInfo>
+        </Box>
+      )}
       {children}
     </Box>
+  )
+}
+
+/** The (i) button and its popover: opened by a click, not hover, so it works on touch. */
+function PageInfo({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const id = useId()
+  const textId = `${id}-text`
+  const open = anchor !== null
+  const label = t('pageInfo.label')
+
+  return (
+    <>
+      <IconButton
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={(event) => setAnchor(event.currentTarget)}
+      >
+        <InfoOutlinedIcon fontSize="small" />
+      </IconButton>
+      <Popover
+        open={open}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        slotProps={{
+          paper: {
+            id,
+            role: 'dialog',
+            'aria-label': label,
+            'aria-describedby': textId,
+            sx: { p: 2, maxWidth: 'min(360px, calc(100% - 32px))' },
+          },
+        }}
+      >
+        <Typography id={textId} variant="body2">
+          {children}
+        </Typography>
+      </Popover>
+    </>
   )
 }
