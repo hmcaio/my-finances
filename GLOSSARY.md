@@ -75,6 +75,11 @@ _UI (pt-BR)_: Modelo recorrente
 A dated instance a recurring template generated that the user has not yet confirmed. Confirming it creates a transaction.
 _Avoid_: Scheduled transaction, upcoming bill
 
+**Upcoming occurrence**:
+A month of an active recurring template whose day has not come yet, shown in the Ledger's Recurring section. Computed when the page loads, never stored; it becomes a pending occurrence once its day passes.
+_Avoid_: Scheduled transaction, forecast
+_UI (pt-BR)_: Prevista
+
 **Catch-up**:
 Generating a pending occurrence for every missed cycle when the app next runs. There is no scheduler.
 
