@@ -14,7 +14,7 @@ Branch `feature/f042-description-suggestions`. Backend first: the response shape
 ## Phase 2 — Frontend: suggestion list
 - [x] Test first: `utils/descriptionSuggestions` (blank input gives nothing, match anywhere ignoring case and accents, grouping, fill row by selected category, ranking, limit 8, type filtering).
 - [x] Implement it, the API functions, query hooks and MSW handlers.
-- [ ] Test first, then implement `components/inputs/DescriptionAutocomplete.tsx`: typing new text, picking by mouse and keyboard, picking the same row twice, Enter on typed text submits the form without filling, `maxLength`, failed query leaves a working field, Escape inside a dialog.
+- [x] Test first, then implement `components/inputs/DescriptionAutocomplete.tsx`: typing new text, picking by mouse and keyboard, picking the same row twice, Enter on typed text submits the form without filling, `maxLength`, failed query leaves a working field, Escape inside a dialog.
 
 ## Phase 3 — Frontend: forms
 - [ ] Test first: transaction fill rules (replaceable and chosen fields, preset category, "Add and new", type toggle, edit mode, fuel and non-fuel category, closed account).
