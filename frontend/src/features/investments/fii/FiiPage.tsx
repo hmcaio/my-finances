@@ -7,7 +7,7 @@ import { useInvestmentProducts } from '../../../api/investments/products/investm
 import type { InvestmentProductStatus } from '../../../api/investments/products/investmentProducts'
 import { useIsMobile } from '../../../hooks/useBreakpointBand'
 import { useQueryState } from '../../../hooks/queryState'
-import { MonthPicker } from '../../../components/inputs/MonthPicker'
+import { MonthNavigator } from '../../../components/inputs/MonthNavigator'
 import { ResponsiveTable, type ResponsiveColumn } from '../../../components/table/ResponsiveTable'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatMoney, formatNumber } from '../../../i18n/format'
@@ -33,7 +33,7 @@ type FiiTab = 'allocation' | 'dividends'
  * portfolio list (one row per FII, closed holdings hidden by default) with its month/status
  * filters, then two sub-tabs - "Dividends" (default; dividend history - the register-dividend
  * dialog trigger lives in the header, not this tab) and "Allocation Plan" (the target-allocation
- * editor) - mirroring F023's Investments-page layout (charts above tabs). The month picker
+ * editor) - mirroring F023's Investments-page layout (charts above tabs). The month navigator
  * (Addendum: Month Selector) drives the portfolio list and both charts, defaulting to (and clamped
  * to) the current month; the `needsSnapshot` badge is hidden whenever a past month is selected,
  * since it's a "today" concept the backend never recomputes against a past date.
@@ -173,8 +173,8 @@ export function FiiPage() {
         </Grid>
       )}
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mb: 2 }}>
-        <MonthPicker
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 2, mb: 2 }}>
+        <MonthNavigator
           label={t('monthLabel')}
           value={month}
           onChange={setMonth}

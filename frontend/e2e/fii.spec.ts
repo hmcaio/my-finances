@@ -34,10 +34,12 @@ test.describe('fii', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
 
+    // The portfolio month has arrows of its own: take the ones in the dividend history.
+    const history = page.getByRole('tabpanel', { name: 'Dividends' })
     const controls = [
-      page.getByRole('button', { name: 'Previous month' }),
+      history.getByRole('button', { name: 'Previous month' }),
       page.getByLabel('Dividend month'),
-      page.getByRole('button', { name: 'Next month' }),
+      history.getByRole('button', { name: 'Next month' }),
       page.getByRole('combobox', { name: 'Ticker' }),
     ]
     for (const control of controls) {
@@ -52,6 +54,27 @@ test.describe('fii', () => {
     await page.getByRole('button', { name: 'Range' }).click()
     await expect(page.getByLabel('From', { exact: true })).toBeVisible()
     await expect(page.getByLabel('To', { exact: true })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+  })
+
+  // Issue #325: the portfolio month steps with arrows, beside the status filter.
+  test('the portfolio month navigator fits a 360px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto('/fii')
+
+    const controls = [
+      page.getByRole('button', { name: 'Previous month' }).first(),
+      page.getByLabel('Month', { exact: true }),
+      page.getByRole('button', { name: 'Next month' }).first(),
+      page.getByRole('combobox').filter({ hasText: 'Open' }),
+    ]
+    for (const control of controls) {
+      await expect(control).toBeVisible()
+      const box = (await control.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(360)
+    }
+    await page.waitForLoadState('networkidle')
     await expectNoHorizontalOverflow(page)
   })
 

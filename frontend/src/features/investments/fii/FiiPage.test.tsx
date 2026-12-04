@@ -12,7 +12,7 @@ import { seedDividends } from '../../../mocks/handlers/fiiDividends'
 import type { InvestmentCategory } from '../../../api/investments/taxonomy/investmentCategories'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { selectOption } from '../../../test/utils/testUtils'
-import { currentMonth } from '../../../utils/localDate'
+import { currentMonth, shiftMonth } from '../../../utils/localDate'
 import { formatMoney } from '../../../i18n/format'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { FiiPage } from './FiiPage'
@@ -230,6 +230,23 @@ describe('FiiPage', () => {
     renderWithQueryClient(<FiiPage />)
 
     await portfolioTable().findByText('KNRI11')
+    expect(screen.getByLabelText('Month')).toHaveValue(currentMonth())
+  })
+
+  it('steps the portfolio month with the arrows, never past the current month', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<FiiPage />)
+    await portfolioTable().findByText('KNRI11')
+    // The dividend history has arrows too: take the ones around the portfolio's own field.
+    const navigator = within(
+      screen.getByLabelText('Month').closest<HTMLElement>('.MuiFormControl-root')!.parentElement!,
+    )
+    expect(navigator.getByRole('button', { name: 'Next month' })).toBeDisabled()
+
+    await user.click(navigator.getByRole('button', { name: 'Previous month' }))
+    expect(screen.getByLabelText('Month')).toHaveValue(shiftMonth(currentMonth(), -1))
+
+    await user.click(navigator.getByRole('button', { name: 'Next month' }))
     expect(screen.getByLabelText('Month')).toHaveValue(currentMonth())
   })
 

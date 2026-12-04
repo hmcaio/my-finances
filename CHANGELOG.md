@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- FII dividend history now opens on the current month, with the Ledger's month arrows and custom range / all time in place of the two date fields, and the Budgets report month has previous and next arrows. (closes [#325](https://github.com/hmcaio/my-finances/issues/325))
+- FII dividend history now opens on the current month, with the Ledger's month arrows and custom range / all time in place of the two date fields, and the Budgets report month and the FII portfolio month have previous and next arrows. (closes [#325](https://github.com/hmcaio/my-finances/issues/325))
 - A goal's time to target reads in years and months ("2 years 3 months") instead of "27 months". (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - The recurring templates table is ordered by day of month, then description, with stopped templates last. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - Page descriptions moved from under the title into an (i) button beside it, so lists start higher up. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
