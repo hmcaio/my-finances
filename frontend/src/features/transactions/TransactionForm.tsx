@@ -74,7 +74,8 @@ export function TransactionForm({
     [accounts],
   )
 
-  const isFuelCategorySelected = categories?.find((c) => c.id === form.categoryId)?.fuelCategory
+  const selectedCategory = categories?.find((c) => c.id === form.categoryId)
+  const isFuelCategorySelected = selectedCategory?.fuelCategory
   const valid = isTransactionFormValid(form, categories)
 
   async function handleSubmit(another = false) {
@@ -99,6 +100,9 @@ export function TransactionForm({
             kmSinceLastFill: form.kmSinceLastFill ? Number(form.kmSinceLastFill) : undefined,
             odometer: form.odometer ? Number(form.odometer) : undefined,
           }
+        : {}),
+      ...(selectedCategory?.dividendCategory
+        ? { investmentHoldingId: form.investmentHoldingId }
         : {}),
     }
     try {

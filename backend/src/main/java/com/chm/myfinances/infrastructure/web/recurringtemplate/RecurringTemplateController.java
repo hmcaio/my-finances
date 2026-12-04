@@ -69,6 +69,7 @@ public class RecurringTemplateController {
       responseCode = "409",
       description =
           "type: one of urn:my-finances:error:fuel-category-not-allowed, "
+              + "urn:my-finances:error:dividend-category-not-allowed, "
               + "urn:my-finances:error:account-closed, "
               + "urn:my-finances:error:account-type-not-allowed",
       content = @Content(schema = @Schema(implementation = ProblemDetail.class)))

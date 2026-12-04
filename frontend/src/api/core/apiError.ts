@@ -81,6 +81,10 @@ export const PROBLEM_TYPE_MESSAGES: Record<string, string> = {
   'urn:my-finances:error:built-in-category': 'errors:problemType.builtInCategory',
   'urn:my-finances:error:fuel-category': 'errors:problemType.fuelCategory',
   'urn:my-finances:error:dividend-category': 'errors:problemType.dividendCategory',
+  'urn:my-finances:error:dividend-category-not-allowed':
+    'errors:problemType.dividendCategoryNotAllowed',
+  'urn:my-finances:error:investment-holding-category-mismatch':
+    'errors:problemType.investmentHoldingCategoryMismatch',
 
   // Accounts (F003, F008, ADR 0017)
   'urn:my-finances:error:account-name-already-exists':

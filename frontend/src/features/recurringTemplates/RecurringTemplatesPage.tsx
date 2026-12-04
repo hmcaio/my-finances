@@ -99,11 +99,10 @@ export function RecurringTemplatesPage() {
     () => (accounts ?? []).filter((a) => a.type !== 'INVESTMENT'),
     [accounts],
   )
-  // The fuel category takes no recurring templates either (a fill-up's per-occurrence details -
-  // vehicle, liters, price, odometer - have nowhere to live on a template, F024/issue #92), so the
-  // form never offers it.
+  // Nor the fuel or dividend category: a fill-up's details (F024, issue #92) and a dividend's
+  // holding (issue #321) have nowhere to live on a template.
   const templateCategories = useMemo(
-    () => (categories ?? []).filter((c) => !c.fuelCategory),
+    () => (categories ?? []).filter((c) => !c.fuelCategory && !c.dividendCategory),
     [categories],
   )
 

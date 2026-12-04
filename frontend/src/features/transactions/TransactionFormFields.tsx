@@ -47,7 +47,10 @@ export function TransactionFormFields({
   amountInputRef,
 }: TransactionFormFieldsProps) {
   const { t } = useTranslation(['transactions', 'common'])
-  const categoryOptions = type ? categories?.filter((c) => c.type === type) : categories
+  // The dividend category needs a holding, which only a dividend being edited has (issue #321).
+  const categoryOptions = categories?.filter(
+    (c) => (!type || c.type === type) && (!c.dividendCategory || form.investmentHoldingId !== ''),
+  )
   const selectedCategory = categoryOptions?.find((c) => c.id === form.categoryId)
   const isFuelCategory = selectedCategory?.fuelCategory ?? false
 

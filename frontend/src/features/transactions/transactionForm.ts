@@ -18,6 +18,9 @@ export interface TransactionFormValues {
   pricePerLiter: string
   kmSinceLastFill: string
   odometer: string
+  // F026: the holding that paid a dividend. The form has no input for it (dividends are registered
+  // on the FII page); it is carried so that editing one keeps it (issue #321).
+  investmentHoldingId: string
 }
 
 /** Every field F024 added, empty/cleared: what a non-fuel category leaves behind. */
@@ -48,6 +51,7 @@ export function emptyTransactionForm(presetCategoryId = ''): TransactionFormValu
     pricePerLiter: '',
     kmSinceLastFill: '',
     odometer: '',
+    investmentHoldingId: '',
   }
 }
 
@@ -97,5 +101,6 @@ export function formFromTransaction(transaction: Transaction): TransactionFormVa
     kmSinceLastFill:
       transaction.kmSinceLastFill !== null ? String(transaction.kmSinceLastFill) : '',
     odometer: transaction.odometer !== null ? String(transaction.odometer) : '',
+    investmentHoldingId: transaction.investmentHoldingId ?? '',
   }
 }

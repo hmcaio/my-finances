@@ -205,6 +205,23 @@ class RecurringTemplateServiceTest {
   }
 
   @Test
+  void createRejectsTheDividendCategory() {
+    UUID dividendCategoryId =
+        categoryRepository
+            .save(
+                Category.reconstitute(
+                    UUID.randomUUID(), "Dividends", CategoryType.INCOME, false, false, true))
+            .getId();
+
+    assertThatThrownBy(
+            () ->
+                service.create(
+                    dividendCategoryId, accountId, "Dividend", BigDecimal.TEN, 5, YearMonth.now()))
+        .isInstanceOf(DividendCategoryNotAllowedException.class);
+    assertThat(service.findAll()).isEmpty();
+  }
+
+  @Test
   void findByIdOfUnknownIdThrowsNotFound() {
     assertThatThrownBy(() -> service.findById(UUID.randomUUID()))
         .isInstanceOf(RecurringTemplateNotFoundException.class);
