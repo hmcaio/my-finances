@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **F042 — Description Suggestions** — Typing a description in a new expense, income, transfer or recurring template now suggests the ones you used before (ignoring case and accents), and picking one fills its category, account and payment method (From and To for a transfer, vehicle and fuel type for fuel) from the latest use, never the amount or a field you already chose. Description now comes right after Amount in the entry form and first in the recurring template form.
+
 ### Fixed
 
 - A dividend can be edited from the Ledger again. The dividend category is no longer offered where it always failed: a new Ledger entry and a recurring template. Existing dividend templates cannot be confirmed; stop them and dismiss their pending occurrences. (closes [#321](https://github.com/hmcaio/my-finances/issues/321))

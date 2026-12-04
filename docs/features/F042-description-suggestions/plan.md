@@ -24,12 +24,12 @@ Branch `feature/f042-description-suggestions`. Backend first: the response shape
 - [x] Test first: recurring template fill rules and reset on Cancel.
 - [x] Implement them; move description first in `RecurringTemplateCreateFields.tsx`.
 - [x] Update existing unit and e2e tests that find description as a textbox (it becomes a `combobox`) or find selects by position.
-- [ ] `scripts/verify.sh frontend`.
+- [x] `scripts/verify.sh frontend`.
 
 ## Phase 4 — Docs
-- [ ] `GLOSSARY.md` term; `docs/conventions/frontend-components.md` bullet.
-- [ ] `CHANGELOG.md` entry under `[Unreleased]`.
-- [ ] `docs/features/README.md` row verified against what was built, and F042 removed from its "Status" list.
+- [x] `GLOSSARY.md` term; `docs/conventions/frontend-components.md` bullet.
+- [x] `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] `docs/features/README.md` row verified against what was built, and F042 removed from its "Status" list.
 
 ## Verification
 - [ ] Add an expense, then type one letter of its description in a new one -> the row appears with its category; picking it fills category, account and payment method, and amount stays empty.

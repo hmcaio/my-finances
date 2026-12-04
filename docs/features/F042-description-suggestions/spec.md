@@ -35,7 +35,7 @@ Suggestions are read from existing transactions and transfers: no new table, no 
 ## Backend
 
 ### Domain
-- `domain/transaction/TransactionDescriptionSuggestion.java`: record `(String description, UUID categoryId, UUID accountId, UUID paymentMethodId, UUID vehicleId, String fuelType)`; the last two are null outside fuel purchases.
+- `domain/transaction/TransactionDescriptionSuggestion.java`: record `(String description, UUID categoryId, UUID accountId, UUID paymentMethodId, UUID vehicleId, FuelType fuelType)`; the last two are null outside fuel purchases.
 - `domain/transfer/TransferDescriptionSuggestion.java`: record `(String description, UUID fromAccountId, UUID toAccountId)`.
 - `TransactionRepository` and `TransferRepository` each gain `findDescriptionSuggestions()`, newest first (their `Fake*Repository` too).
 
@@ -43,10 +43,11 @@ Suggestions are read from existing transactions and transfers: no new table, no 
 - `application/transaction/TransactionDescriptionSuggestionsQuery` and `application/transfer/TransferDescriptionSuggestionsQuery`: `@Service` read-only query objects over the port method, like `MonthlySpendByCategoryQuery`. No `AuditRecorder` (no write), no new exception, no log line carrying a description.
 
 ### Persistence
-No migration. One native query per `*JpaRepository`, using `unaccent` (ADR 0030) and PostgreSQL `DISTINCT ON`:
+No migration. One native query per `*JpaRepository`, using `unaccent` (ADR 0030) and PostgreSQL `DISTINCT ON`, read into a Spring Data interface projection (quoted camelCase aliases; `uuid` columns map to `UUID` getters, the fuel type is read as text and mapped with `FuelType.valueOf`):
 
 - Transactions: `where investment_holding_id is null`, `distinct on (lower(unaccent(btrim(description))), category_id)`, ordered inside each group by `date desc, created_at desc, id desc`; the outer query orders by `date desc, created_at desc, id desc`.
 - Transfers: `where not exists (select 1 from transfer_trade_lines l where l.transfer_id = t.id)`, `distinct on (lower(unaccent(btrim(description))))`, same ordering.
+- The fold `lower(unaccent(btrim(...)))` is restated by the `Fake*Repository` and by `normalizeDescription`: change the three together.
 
 ### API
 - `GET /api/transactions/description-suggestions`: `200` with a JSON array of the record above, newest first; empty array without history.
@@ -57,11 +58,12 @@ No migration. One native query per `*JpaRepository`, using `unaccent` (ADR 0030)
 
 - `src/api/transactions/transactions.ts`, `transactionsQueries.ts` and the `transfers` pair: HTTP function, `useTransactionDescriptionSuggestions()` / `useTransferDescriptionSuggestions()`, keys under the area's `all`. The global invalidation after a mutation keeps them fresh. MSW handlers for both.
 - `src/utils/descriptionSuggestions.ts` (pure): normalize (trim, lower case, strip diacritics), filter to rows valid for the form, group by normalized description, pick each group's fill row, rank, limit to 8.
-- `src/components/inputs/DescriptionAutocomplete.tsx`: MUI `Autocomplete` with `freeSolo`, `inputValue` bound to the form's description, `value={null}` (so picking the same row twice fires again), a `filterOptions` that returns nothing for a blank input, `maxLength` 150 on the input, and `required`/`autoFocus`/`inputRef` passed through. Fill happens only on `onChange` with reason `selectOption`. While the query is loading or after it fails, the field is a plain text field with no banner.
+- `src/components/inputs/DescriptionAutocomplete.tsx`: MUI `Autocomplete` with `freeSolo`, `inputValue` bound to the form's description, `value={null}` (so picking the same row twice fires again), a `filterOptions` that returns nothing for a blank input, `maxLength` 150 on the input, and `required`/`autoFocus`/`inputRef` passed through, and `disableClearable`. Fill happens only on `onChange` with reason `selectOption`. While the query is loading or after it fails, the field stays the same `Autocomplete` with no options, so it behaves as a plain text field with no banner (swapping in a `TextField` would remount the input under the user's typing).
+- A row's text is the latest spelling, trimmed (the endpoints return it as stored). Recency ranks by the row used for filling.
 - Rows offered per form:
   - Transaction: categories of the entry type (Expense or Income).
   - Recurring template: the form's categories (so no fuel category).
-  - Transfer: all, in plain mode only.
+  - Transfer: all, in plain mode only. The second line is the From and To account names joined with a comma.
 
 ### Fill rules
 A field is replaceable when it is empty or the user did not choose it. A value is filled only if the form offers it (an account closed since, or an investment account, is skipped and the field keeps its value).
@@ -77,8 +79,8 @@ A resulting non-fuel category clears the fuel fields, as choosing it by hand doe
 ### Tracking what the user chose
 - Transaction: `features/ledger/lib/entryDraft.ts` records the fields changed through `patchTransaction`; a suggestion is applied by a separate pure function that records nothing. The record starts with every field in edit mode and with the category when preset, and is emptied by `transactionAdded`.
 - Entry type toggle: whether the account was chosen travels with the account in `EntryCarry` and the transfer seed.
-- Transfer: `features/transfers/lib/transferFormState.ts` and `useTransferForm` record the same for From and To; `transferAdded` seeds count as not chosen.
-- Recurring template: the same in `features/recurringTemplates/recurringTemplateEdit.ts`, reset with the add dialog.
+- Transfer: `features/transfers/lib/transferFormState.ts` (`initialChosen`, `applyTransferSuggestion`) and `useTransferForm` record every field changed through `patch` (only From and To matter); `transferAdded` seeds count as not chosen. `TransferForm` reports `accountChosen` with the carried account (From, or the cash account in trade mode), and `TransferCarry` brings `fromAccountChosen`/`toAccountChosen` back.
+- Recurring template: the same in `features/recurringTemplates/recurringTemplateEdit.ts` (`patchRecurringTemplateForm`, `applyRecurringTemplateSuggestion`); `chosen` lives in the add dialog's draft, so Cancel resets it.
 
 ### Layout
 - `TransactionFormFields.tsx` order: date, amount, description, category, account, payment method, notes, fuel fields.
@@ -100,11 +102,13 @@ No new translated strings: category names go through `translateSeedName`.
 - Managing, hiding or pinning suggestions: fix or delete the entry and the suggestion follows.
 - Suggesting amounts.
 - Editing a recurring template's description (not editable today).
-- The Ledger's failure to add or edit a dividend transaction: issue #321.
 
 ## Open questions
-- unverified - confirm during implementation: a Spring Data interface projection over a native query maps `uuid` columns to `UUID` getters.
-- unverified - confirm during implementation: Escape with the suggestion list open closes only the list, not the surrounding dialog.
+None.
+
+## Resolved during implementation
+- Confirmed: a Spring Data interface projection over the native query maps `uuid` columns to `UUID` getters (the `*DescriptionSuggestionsTest` persistence tests read real Postgres rows through it).
+- Confirmed: Escape with the suggestion list open closes only the list, not the surrounding dialog. MUI's `useAutocomplete` stops the event's propagation while the popup is open; `EntryDialog.test` presses Escape twice (list, then dialog), and the real dialog behaves the same.
 
 ## Dependencies
 F004 and F005 (the entries read), F007 (the template form), F024 (fuel fields), F037 (`unaccent`), F040 (New entry dialog and "Add and new"). Touches their forms without changing what they save.
