@@ -67,7 +67,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         value={filters.action ?? ''}
         onChange={(e) => onChange({ action: (e.target.value || undefined) as AuditAction })}
         aria-label={t('filters.actionAria')}
-        sx={{ minWidth: 140 }}
+        sx={SELECT_MIN_WIDTH}
       >
         <MenuItem value="">{t('filters.allActions')}</MenuItem>
         {ACTIONS.map((action) => (

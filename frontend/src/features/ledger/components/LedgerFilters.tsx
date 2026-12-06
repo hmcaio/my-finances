@@ -7,6 +7,7 @@ import type { Category } from '../../../api/categories/categories'
 import type { PaymentMethod } from '../../../api/paymentMethods/paymentMethods'
 import { MultiSelectFilter } from '../../../components/inputs/MultiSelectFilter'
 import { PeriodControl } from '../../../components/inputs/PeriodControl'
+import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
 import { ResponsiveFilterBar } from '../../../components/layout/ResponsiveFilterBar'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { translateSeedName } from '../../../i18n/seedNames'
@@ -85,7 +86,7 @@ export function LedgerFilters({
           value={view.type}
           onChange={(e) => changeType(e.target.value)}
           aria-label={t('ledger:filters.typeAria')}
-          sx={{ minWidth: 140 }}
+          sx={SELECT_MIN_WIDTH}
         >
           <MenuItem value="">{t('ledger:filters.allTypes')}</MenuItem>
           <MenuItem value="income">{t('ledger:type.income')}</MenuItem>

@@ -15,6 +15,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import type { Account } from '../../../api/accounts/accounts'
 import type { InvestmentHolding } from '../../../api/investments/products/investmentHoldings'
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
+import { SELECT_MIN_WIDTH_WIDE } from '../../../components/layout/layoutSx'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatMoney } from '../../../i18n/format'
 import { netSettlementDirection, type TradeSide } from '../lib/tradeMath'
@@ -77,7 +78,7 @@ export function TradeLinesFields({
           value={holdingOptions.some((h) => h.productId === line.productId) ? line.productId : ''}
           onChange={(e) => lineActions.update(line.key, { productId: e.target.value })}
           aria-label={t('transfers:form.productLabel')}
-          sx={{ minWidth: 180 }}
+          sx={SELECT_MIN_WIDTH_WIDE}
         >
           <MenuItem value="" disabled>
             {`${t('transfers:form.productLabel')} *`}

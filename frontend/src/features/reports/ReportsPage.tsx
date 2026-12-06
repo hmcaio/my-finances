@@ -26,6 +26,7 @@ import {
 import { useDownloadReports } from '../../api/reports/reportsQueries'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
 import { MonthPicker } from '../../components/inputs/MonthPicker'
+import { SELECT_MIN_WIDTH_WIDE } from '../../components/layout/layoutSx'
 import { ResponsiveFilterBar } from '../../components/layout/ResponsiveFilterBar'
 import { useQueryState } from '../../hooks/queryState'
 import { translateKey } from '../../i18n/translate'
@@ -165,7 +166,7 @@ export function ReportsPage() {
               value={filter.accountId ?? ''}
               onChange={(e) => update({ accountId: e.target.value || undefined })}
               aria-label={t('filters.accountAria')}
-              sx={{ minWidth: 180 }}
+              sx={SELECT_MIN_WIDTH_WIDE}
             >
               <MenuItem value="">{t('filters.allAccounts')}</MenuItem>
               {accounts?.map((a) => (
@@ -182,7 +183,7 @@ export function ReportsPage() {
               value={filter.categoryId ?? ''}
               onChange={(e) => update({ categoryId: e.target.value || undefined })}
               aria-label={t('filters.categoryAria')}
-              sx={{ minWidth: 180 }}
+              sx={SELECT_MIN_WIDTH_WIDE}
             >
               <MenuItem value="">{t('filters.allCategories')}</MenuItem>
               {categories?.map((c) => (
@@ -199,7 +200,7 @@ export function ReportsPage() {
               value={filter.vehicleId ?? ''}
               onChange={(e) => update({ vehicleId: e.target.value || undefined })}
               aria-label={t('filters.vehicleAria')}
-              sx={{ minWidth: 180 }}
+              sx={SELECT_MIN_WIDTH_WIDE}
             >
               <MenuItem value="">{t('filters.allVehicles')}</MenuItem>
               {vehicles?.map((v) => (

@@ -31,7 +31,7 @@ import {
 import { OpeningPositionFields } from './OpeningPositionFields'
 import { relevantInvestmentFields } from '../lib/investmentProductFields'
 import { FormDialogContent } from '../../../../components/feedback/FormDialogContent'
-import { FORM_GRID_FULL_ROW } from '../../../../components/layout/layoutSx'
+import { FORM_GRID_FULL_ROW, SELECT_MIN_WIDTH_WIDE } from '../../../../components/layout/layoutSx'
 
 /**
  * What the form collects; an empty `subcategoryId` means "no sub-category", an empty `ticker`
@@ -139,7 +139,7 @@ export function InvestmentProductForm({
         value={categoryId}
         onChange={(e) => changeCategory(e.target.value)}
         aria-label={t('investmentProducts:form.categoryLabel')}
-        sx={dialog ? undefined : { minWidth: 180 }}
+        sx={dialog ? undefined : SELECT_MIN_WIDTH_WIDE}
       >
         <MenuItem value="" disabled>
           {t('investmentProducts:form.categoryLabel')}
@@ -157,7 +157,7 @@ export function InvestmentProductForm({
         onChange={(e) => setSubcategoryId(e.target.value)}
         disabled={!categoryId}
         aria-label={t('investmentProducts:form.subcategoryLabel')}
-        sx={dialog ? undefined : { minWidth: 180 }}
+        sx={dialog ? undefined : SELECT_MIN_WIDTH_WIDE}
       >
         <MenuItem value="">{t('investmentProducts:form.noSubcategoryOption')}</MenuItem>
         {subcategories.map((subcategory) => (
@@ -183,7 +183,7 @@ export function InvestmentProductForm({
           value={segmentId}
           onChange={(e) => setSegmentId(e.target.value)}
           aria-label={t('investmentProducts:form.segmentLabel')}
-          sx={dialog ? undefined : { minWidth: 180 }}
+          sx={dialog ? undefined : SELECT_MIN_WIDTH_WIDE}
         >
           <MenuItem value="">{t('investmentProducts:form.noSegmentOption')}</MenuItem>
           {segments.map((segment) => (
