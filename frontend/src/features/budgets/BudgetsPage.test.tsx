@@ -20,6 +20,7 @@ import { expectLoadStates } from '../../test/contracts/loadStates'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { BudgetsPage } from './BudgetsPage'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
+import { pickerInput, shownAs } from '../../test/utils/pickers'
 
 /** Scopes queries to the budget settings table - the category name also appears in the
  * budget-vs-actual section below it, so an unscoped `getByText` would be ambiguous. */
@@ -340,7 +341,8 @@ describe('BudgetsPage local-time defaults', () => {
   it('defaults the report month to the local month, not the UTC month', async () => {
     renderWithQueryClient(<BudgetsPage />)
 
-    expect(await screen.findByLabelText('Month')).toHaveValue('2026-03')
+    await screen.findByRole('group', { name: 'Month' })
+    expect(pickerInput('Month')).toHaveValue(shownAs('2026-03'))
   })
 
   it('moves the report a month with the arrows (issue #325)', async () => {
@@ -352,17 +354,17 @@ describe('BudgetsPage local-time defaults', () => {
     )
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<BudgetsPage />)
-    await screen.findByLabelText('Month')
+    await screen.findByRole('group', { name: 'Month' })
 
     await user.click(screen.getByRole('button', { name: 'Next month' }))
 
-    expect(screen.getByLabelText('Month')).toHaveValue('2026-04')
+    expect(pickerInput('Month')).toHaveValue(shownAs('2026-04'))
     await waitFor(() => expect(requested).toContain('2026-04'))
 
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
 
-    expect(screen.getByLabelText('Month')).toHaveValue('2026-02')
+    expect(pickerInput('Month')).toHaveValue(shownAs('2026-02'))
     await waitFor(() => expect(requested).toContain('2026-02'))
   })
 })

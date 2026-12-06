@@ -11,9 +11,8 @@ import { BackupStatusBanner } from './components/layout/BackupStatusBanner'
 import { LoadFailedNotice } from './components/feedback/LoadFailedNotice'
 import { fadeInSx } from './components/feedback/fadeIn'
 import { useDelayedFlag } from './hooks/useDelayedFlag'
-import { OnboardingPage } from './features/onboarding/OnboardingPage'
 import { RequireAuth } from './features/auth/RequireAuth'
-import { LoginPage } from './routes/lazyPages'
+import { LoginPage, OnboardingPage } from './routes/lazyPages'
 import { AuthenticatedRoutes } from './routes/AuthenticatedRoutes'
 import { PageErrorBoundary } from './routes/PageErrorBoundary'
 import { RouteFallback } from './routes/RouteFallback'
@@ -79,7 +78,9 @@ function AuthenticatedApp() {
           </PageErrorBoundary>
         </Layout>
       ) : (
-        <OnboardingPage onCompleted={() => setInOnboarding(false)} />
+        <Suspense fallback={<RouteFallback />}>
+          <OnboardingPage onCompleted={() => setInOnboarding(false)} />
+        </Suspense>
       )}
     </>
   )
@@ -90,8 +91,8 @@ function ThemedApp() {
   const theme = useMemo(() => getTheme(mode), [mode])
   return (
     <ThemeProvider theme={theme}>
-      {/* `enableColorScheme` puts `color-scheme: <palette.mode>` on <html>, so native date pickers
-          and scrollbars follow the manual toggle, not only the OS preference. */}
+      {/* `enableColorScheme` puts `color-scheme: <palette.mode>` on <html>, so scrollbars and other
+          browser-drawn controls follow the manual toggle, not only the OS preference. */}
       <CssBaseline enableColorScheme />
       <BrowserRouter>
         <Routes>

@@ -8,7 +8,6 @@ import {
   FormGroup,
   MenuItem,
   Select,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material'
@@ -32,6 +31,7 @@ import { useQueryState } from '../../hooks/queryState'
 import { translateKey } from '../../i18n/translate'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
+import { DateField } from '../../components/inputs/DateField'
 
 /**
  * Reports (F030 spec, PRD S6.9), replacing F013's all-entity export: a checkbox list of the
@@ -125,37 +125,35 @@ export function ReportsPage() {
         <ResponsiveFilterBar activeCount={activeFilterCount} onClear={clearFilters}>
           {activeDimensions.has('dateRange') && (
             <>
-              <TextField
+              <DateField
                 label={t('filters.from')}
-                type="date"
                 size="small"
+                clearable
                 value={filter.dateFrom ?? ''}
-                onChange={(e) => update({ dateFrom: e.target.value || undefined })}
-                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(value) => update({ dateFrom: value || undefined })}
               />
-              <TextField
+              <DateField
                 label={t('filters.to')}
-                type="date"
                 size="small"
+                clearable
                 value={filter.dateTo ?? ''}
-                onChange={(e) => update({ dateTo: e.target.value || undefined })}
-                slotProps={{ inputLabel: { shrink: true } }}
+                onChange={(value) => update({ dateTo: value || undefined })}
               />
             </>
           )}
           {activeDimensions.has('asOfDate') && (
-            <TextField
+            <DateField
               label={t('filters.asOf')}
-              type="date"
               size="small"
+              clearable
               value={filter.asOfDate ?? ''}
-              onChange={(e) => update({ asOfDate: e.target.value || undefined })}
-              slotProps={{ inputLabel: { shrink: true } }}
+              onChange={(value) => update({ asOfDate: value || undefined })}
             />
           )}
           {activeDimensions.has('month') && (
             <MonthPicker
               label={t('filters.month')}
+              clearable
               value={filter.month ?? ''}
               onChange={(value) => update({ month: value || undefined })}
             />

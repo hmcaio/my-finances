@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
@@ -16,6 +16,7 @@ import { currentMonth, shiftMonth } from '../../../utils/localDate'
 import { formatMoney } from '../../../i18n/format'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { FiiPage } from './FiiPage'
+import { pickerField, pickerInput, setPicker, shownAs } from '../../../test/utils/pickers'
 
 /** The month after `currentMonth()`, `YYYY-MM` (handles the December-to-January rollover). */
 function nextMonth(): string {
@@ -230,7 +231,7 @@ describe('FiiPage', () => {
     renderWithQueryClient(<FiiPage />)
 
     await portfolioTable().findByText('KNRI11')
-    expect(screen.getByLabelText('Month')).toHaveValue(currentMonth())
+    expect(pickerInput('Month')).toHaveValue(shownAs(currentMonth()))
   })
 
   it('steps the portfolio month with the arrows, never past the current month', async () => {
@@ -239,24 +240,24 @@ describe('FiiPage', () => {
     await portfolioTable().findByText('KNRI11')
     // The dividend history has arrows too: take the ones around the portfolio's own field.
     const navigator = within(
-      screen.getByLabelText('Month').closest<HTMLElement>('.MuiFormControl-root')!.parentElement!,
+      pickerField('Month').closest<HTMLElement>('.MuiFormControl-root')!.parentElement!,
     )
     expect(navigator.getByRole('button', { name: 'Next month' })).toBeDisabled()
 
     await user.click(navigator.getByRole('button', { name: 'Previous month' }))
-    expect(screen.getByLabelText('Month')).toHaveValue(shiftMonth(currentMonth(), -1))
+    expect(pickerInput('Month')).toHaveValue(shownAs(shiftMonth(currentMonth(), -1)))
 
     await user.click(navigator.getByRole('button', { name: 'Next month' }))
-    expect(screen.getByLabelText('Month')).toHaveValue(currentMonth())
+    expect(pickerInput('Month')).toHaveValue(shownAs(currentMonth()))
   })
 
   it('clamps a future month back to the current month', async () => {
     renderWithQueryClient(<FiiPage />)
     await portfolioTable().findByText('KNRI11')
 
-    fireEvent.change(screen.getByLabelText('Month'), { target: { value: nextMonth() } })
+    setPicker('Month', nextMonth())
 
-    expect(screen.getByLabelText('Month')).toHaveValue(currentMonth())
+    expect(pickerInput('Month')).toHaveValue(shownAs(currentMonth()))
   })
 
   it('hides the needsSnapshot badge once a past month is selected, and shows it again for the current month', async () => {
@@ -268,7 +269,7 @@ describe('FiiPage', () => {
     const plainValue = formatMoney(seedFiiPortfolio[1].currentValue, 'en')
     expect(table.getByText(flaggedValue)).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-01' } })
+    setPicker('Month', '2026-01')
 
     // Wait for the refetch under the new month to land (the table goes through a loading
     // skeleton in between, where neither value is present) before asserting on its result.
@@ -277,7 +278,7 @@ describe('FiiPage', () => {
     })
     expect(portfolioTable().queryByText(flaggedValue)).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Month'), { target: { value: currentMonth() } })
+    setPicker('Month', currentMonth())
 
     await waitFor(() => {
       expect(portfolioTable().getByText(flaggedValue)).toBeInTheDocument()

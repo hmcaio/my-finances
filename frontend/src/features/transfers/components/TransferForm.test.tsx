@@ -14,6 +14,7 @@ import { selectOption } from '../../../test/utils/testUtils'
 import { formatMoney } from '../../../i18n/format'
 import { TransferForm, type TransferFormPreset } from './TransferForm'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
+import { pickerInput, shownAs } from '../../../test/utils/pickers'
 
 const accounts = [...seedAccounts, seedInvestmentAccount]
 const CHECKING = seedAccounts[0].name
@@ -657,7 +658,7 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     expect(screen.getByText('Fields marked * are required')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Description' })).toBeRequired()
     expect(screen.getByRole('spinbutton', { name: 'Amount' })).toBeRequired()
-    expect(screen.getByLabelText(/^Date/)).toBeRequired()
+    expect(pickerInput(/^Date/)).toBeRequired()
     expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(
       'From Account *',
     )
@@ -738,7 +739,7 @@ describe('TransferForm in a New entry dialog (F040)', () => {
       },
     })
 
-    expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-01-14')
+    expect(pickerInput(/^Date/)).toHaveValue(shownAs('2026-01-14'))
     expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(CHECKING)
     expect(screen.getByRole('combobox', { name: 'To Account' })).toHaveTextContent(NUBANK)
     expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(null)

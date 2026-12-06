@@ -22,6 +22,7 @@ import { translateSeedName } from '../../../i18n/seedNames'
 import { today } from '../../../utils/localDate'
 import { nameLookup } from '../../../utils/nameLookup'
 import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
+import { DateField } from '../../../components/inputs/DateField'
 
 interface RegisterDividendDialogProps {
   open: boolean
@@ -167,13 +168,11 @@ export function RegisterDividendDialog({
             onChange={(e) => setAmount(e.target.value)}
             slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
           />
-          <TextField
+          <DateField
             label={t('registerDialog.dateLabel')}
             size="small"
-            type="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={setDate}
           />
           <Select
             size="small"

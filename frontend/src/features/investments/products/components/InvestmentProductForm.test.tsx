@@ -6,6 +6,7 @@ import type { InvestmentSegment } from '../../../../api/investments/taxonomy/inv
 import { renderWithQueryClient } from '../../../../test/utils/renderWithQueryClient'
 import { selectOption } from '../../../../test/utils/testUtils'
 import { InvestmentProductForm, type InvestmentProductFormValues } from './InvestmentProductForm'
+import { pickerInput, shownAs } from '../../../../test/utils/pickers'
 
 const categories: InvestmentCategory[] = [
   {
@@ -159,7 +160,7 @@ describe('InvestmentProductForm opening position section (F038)', () => {
     const { user } = renderForm()
     await user.click(section()!)
 
-    expect(screen.getByLabelText('As of')).toHaveValue('2026-10-29')
+    expect(pickerInput('As of')).toHaveValue(shownAs('2026-10-29'))
   })
 
   it('once started, requires cotas and average price but not the current value', async () => {

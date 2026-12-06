@@ -14,6 +14,7 @@ import { FUEL_TYPES, fuelTypeLabel } from '../../utils/fuelType'
 import { EMPTY_FUEL_FIELDS, type TransactionFormValues } from './transactionForm'
 import { SELECT_MIN_WIDTH } from '../../components/layout/layoutSx'
 import { FORM_GRID_FULL_ROW } from '../../components/layout/layoutSx'
+import { DateField } from '../../components/inputs/DateField'
 
 interface TransactionFormFieldsProps {
   form: TransactionFormValues
@@ -85,14 +86,12 @@ export function TransactionFormFields({
 
   return (
     <>
-      <TextField
+      <DateField
         label={t('transactions:form.dateLabel')}
-        type="date"
         size="small"
         required
         value={form.date}
-        onChange={(e) => onChange({ date: e.target.value })}
-        slotProps={{ inputLabel: { shrink: true } }}
+        onChange={(date) => onChange({ date })}
       />
       <TextField
         label={t('transactions:form.amountLabel')}

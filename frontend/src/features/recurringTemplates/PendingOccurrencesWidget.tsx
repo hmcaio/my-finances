@@ -36,6 +36,7 @@ import { translateSeedName } from '../../i18n/seedNames'
 import { nameLookup } from '../../utils/nameLookup'
 import { FormDialogContent } from '../../components/feedback/FormDialogContent'
 import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
+import { DateField } from '../../components/inputs/DateField'
 
 /**
  * "Upcoming recurring bills" widget (F007 spec, embedded on F012's dashboard and on {@link
@@ -272,13 +273,11 @@ export function PendingOccurrencesWidget() {
               onChange={(e) => setConfirmAmount(e.target.value)}
               slotProps={{ htmlInput: { step: '0.01', min: '0.01' } }}
             />
-            <TextField
+            <DateField
               label={t('recurringTemplates:pending.dateLabel')}
-              type="date"
               size="small"
               value={confirmDate}
-              onChange={(e) => setConfirmDate(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
+              onChange={setConfirmDate}
             />
             <Select
               size="small"

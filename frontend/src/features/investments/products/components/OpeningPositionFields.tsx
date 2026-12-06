@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@mui/material'
 import type { OpeningPositionDraft } from '../lib/openingPositionDraft'
+import { DateField } from '../../../../components/inputs/DateField'
 
 interface OpeningPositionFieldsProps {
   draft: OpeningPositionDraft
@@ -29,13 +30,11 @@ export function OpeningPositionFields({
 
   return (
     <>
-      <TextField
+      <DateField
         label={t('form.openingAsOfLabel')}
-        type="date"
         size="small"
         value={draft.asOfDate}
-        onChange={(e) => set('asOfDate')(e.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
+        onChange={set('asOfDate')}
       />
       <TextField
         label={t('form.openingQuantityLabel')}

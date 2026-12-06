@@ -40,6 +40,7 @@ One file per decision, numbered sequentially, never renumbered or edited to chan
 | [0034](0034-goals-as-allocation-and-deterministic-projection.md) | Model goals and allocation as one aggregate, and project them deterministically from user-entered assumptions | Accepted |
 | [0035](0035-goal-estimates-from-history.md) | Add history-based estimates to goals: a current-pace line and a contribution suggestion | Accepted (amends [0034](0034-goals-as-allocation-and-deterministic-projection.md)) |
 | [0036](0036-git-hooks-via-pre-commit-framework.md) | Run git hooks through the pre-commit framework, adding secret and SAST scanning | Accepted |
+| [0037](0037-mui-x-date-pickers-with-date-fns.md) | Date and month fields are MUI X date pickers over date-fns, with string values at the wrapper boundary | Accepted |
 
 Template:
 ```

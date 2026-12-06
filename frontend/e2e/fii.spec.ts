@@ -38,7 +38,7 @@ test.describe('fii', () => {
     const history = page.getByRole('tabpanel', { name: 'Dividends' })
     const controls = [
       history.getByRole('button', { name: 'Previous month' }),
-      page.getByLabel('Dividend month'),
+      page.getByRole('group', { name: 'Dividend month' }),
       history.getByRole('button', { name: 'Next month' }),
       page.getByRole('combobox', { name: 'Ticker' }),
     ]
@@ -52,8 +52,8 @@ test.describe('fii', () => {
     await expectNoHorizontalOverflow(page)
 
     await page.getByRole('button', { name: 'Range' }).click()
-    await expect(page.getByLabel('From', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('To', { exact: true })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'From', exact: true })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'To', exact: true })).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 
@@ -64,7 +64,7 @@ test.describe('fii', () => {
 
     const controls = [
       page.getByRole('button', { name: 'Previous month' }).first(),
-      page.getByLabel('Month', { exact: true }),
+      page.getByRole('group', { name: 'Month', exact: true }),
       page.getByRole('button', { name: 'Next month' }).first(),
       page.getByRole('combobox').filter({ hasText: 'Open' }),
     ]

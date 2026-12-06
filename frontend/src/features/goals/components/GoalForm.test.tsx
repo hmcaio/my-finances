@@ -9,6 +9,7 @@ import { selectOption } from '../../../test/utils/testUtils'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import type { Goal } from '../../../api/goals/goals'
 import { GoalForm } from './GoalForm'
+import { pickerInput, shownAs, typePicker } from '../../../test/utils/pickers'
 
 function renderForm(goal?: Goal, onClose = vi.fn()) {
   renderWithQueryClient(<GoalForm open goal={goal} onClose={onClose} />)
@@ -96,7 +97,7 @@ describe('GoalForm - create', () => {
     const { user } = renderForm()
     await fillValidCreate(user)
 
-    await user.type(screen.getByLabelText('Target date (optional)'), '2020-01-01')
+    await typePicker(user, 'Target date (optional)', '2020-01-01')
 
     expect(screen.getByText('The target date must be in the future.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled()
@@ -113,7 +114,7 @@ describe('GoalForm - create', () => {
     const { onClose, user } = renderForm()
     await fillValidCreate(user)
     await user.type(screen.getByLabelText('Notes'), 'Summer')
-    await user.type(screen.getByLabelText('Target date (optional)'), '2099-06-15')
+    await typePicker(user, 'Target date (optional)', '2099-06-15')
     await user.clear(screen.getByLabelText('Planned monthly contribution'))
     await user.type(screen.getByLabelText('Planned monthly contribution'), '250.5')
 
@@ -187,7 +188,7 @@ describe('GoalForm - edit', () => {
     expect(screen.getByRole('dialog', { name: 'Edit goal' })).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('Car')
     expect(screen.getByLabelText('Target amount')).toHaveValue(80000)
-    expect(screen.getByLabelText('Target date (optional)')).toHaveValue('2028-11-15')
+    expect(pickerInput('Target date (optional)')).toHaveValue(shownAs('2028-11-15'))
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Active')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
@@ -329,8 +330,7 @@ describe('GoalForm - edit', () => {
   it('rejects a changed target date that is not in the future', async () => {
     const { user } = renderForm(seedGoalCar)
 
-    await user.clear(screen.getByLabelText('Target date (optional)'))
-    await user.type(screen.getByLabelText('Target date (optional)'), '2020-01-01')
+    await typePicker(user, 'Target date (optional)', '2020-01-01')
 
     expect(screen.getByText('The target date must be in the future.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -346,7 +346,7 @@ describe('GoalForm - edit', () => {
     )
     const { user } = renderForm(seedGoalCar)
 
-    await user.clear(screen.getByLabelText('Target date (optional)'))
+    await user.click(screen.getByTitle('Clear'))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(Object.keys(sentBody).length).toBeGreaterThan(0))

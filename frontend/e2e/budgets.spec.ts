@@ -21,10 +21,10 @@ test.describe('budgets', () => {
     await page.goto('/budgets')
     await expect(page.getByText('Groceries').first()).toBeVisible()
 
-    const month = page.getByLabel('Month', { exact: true })
-    const before = await month.inputValue()
+    const month = page.getByRole('group', { name: 'Month', exact: true })
+    const before = await month.locator('input').inputValue()
     await page.getByRole('button', { name: 'Previous month' }).click()
-    await expect(month).not.toHaveValue(before)
+    await expect(month.locator('input')).not.toHaveValue(before)
 
     const next = (await page.getByRole('button', { name: 'Next month' }).boundingBox())!
     expect(next.x + next.width).toBeLessThanOrEqual(360)

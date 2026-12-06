@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../../../components/feedback/ConfirmDialog'
 import { FormDialog } from '../../../../components/feedback/FormDialog'
 import { FormGrid } from '../../../../components/feedback/ResponsiveDialog'
 import { isValidSnapshotInput, type SnapshotActions } from '../hooks/useSnapshotActions'
+import { DateField } from '../../../../components/inputs/DateField'
 
 interface SnapshotDialogsProps {
   actions: SnapshotActions
@@ -42,13 +43,11 @@ export function SnapshotDialogs({ actions, error, onDismissError }: SnapshotDial
         onDismissError={onDismissError}
       >
         <FormGrid>
-          <TextField
+          <DateField
             label={t('detail.snapshotDateLabel')}
-            type="date"
             required
             value={record.form.date}
-            onChange={(e) => record.setForm((prev) => ({ ...prev, date: e.target.value }))}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(date) => record.setForm((prev) => ({ ...prev, date }))}
           />
           <TextField
             label={t('detail.balanceLabel')}

@@ -11,6 +11,7 @@ import { getSnapshot } from '../../../providers/notifications/notificationStore'
 import { renderWithRouter } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { InvestmentSnapshotSheetPage } from './InvestmentSnapshotSheetPage'
+import { pickerInput } from '../../../test/utils/pickers'
 
 const SHEET_URL = '/api/investment-snapshot-sheet'
 
@@ -106,7 +107,8 @@ describe('InvestmentSnapshotSheetPage', () => {
   it('marks the date as required, with the hint', async () => {
     renderSheet()
 
-    expect(await screen.findByLabelText(/^Date/)).toBeRequired()
+    await screen.findByRole('group', { name: /^Date/ })
+    expect(pickerInput(/^Date/)).toBeRequired()
     expect(screen.getByText('Fields marked * are required')).toBeInTheDocument()
   })
 

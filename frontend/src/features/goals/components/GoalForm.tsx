@@ -28,6 +28,7 @@ import { useLocale } from '../../../providers/locale/useLocale'
 import { today } from '../../../utils/localDate'
 import { hasAtMostTwoDecimals } from '../lib/goalFormat'
 import { TargetHelperDialog } from './TargetHelperDialog'
+import { DateField } from '../../../components/inputs/DateField'
 
 /** Bounds of the free-text inputs, matching the backend (`TextFieldConstraints`). */
 const NAME_MAX_LENGTH = 100
@@ -205,12 +206,11 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
               {t('goals:form.suggestTarget')}
             </Button>
           </Box>
-          <TextField
+          <DateField
             label={t('goals:form.targetDate')}
-            type="date"
+            clearable
             value={targetDate}
-            onChange={(e) => setTargetDate(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={setTargetDate}
             error={!dateValid}
             helperText={dateValid ? undefined : t('goals:form.dateMustBeFuture')}
           />

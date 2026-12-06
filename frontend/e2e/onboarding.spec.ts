@@ -28,7 +28,7 @@ test.describe('onboarding', () => {
     await expect(page.getByRole('heading', { name: /welcome/i })).toBeVisible()
 
     const balance = page.getByLabel('Opening Balance', { exact: true })
-    const date = page.getByLabel('Opening Balance Date')
+    const date = page.getByRole('group', { name: 'Opening Balance Date' })
     await expect(balance).toBeVisible()
     await expect(date).toBeVisible()
     const [balanceBox, dateBox] = await Promise.all([balance.boundingBox(), date.boundingBox()])

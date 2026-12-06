@@ -50,6 +50,11 @@ export const InvestmentSegmentsPage = lazyNamed(
   'InvestmentSegmentsPage',
 )
 export const FiiPage = lazyNamed(() => import('../features/investments/fii/FiiPage'), 'FiiPage')
+// Not a route (App.tsx gates it), but lazy so its date field keeps the pickers out of the entry chunk.
+export const OnboardingPage = lazyNamed(
+  () => import('../features/onboarding/OnboardingPage'),
+  'OnboardingPage',
+)
 export const PaymentMethodsPage = lazyNamed(
   () => import('../features/paymentMethods/PaymentMethodsPage'),
   'PaymentMethodsPage',

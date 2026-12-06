@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes, useLocation, useNavigate, type InitialEntry } from 'react-router-dom'
@@ -30,6 +30,7 @@ import { expectLoadStates } from '../../test/contracts/loadStates'
 import { findRow, renderWithRouter, selectOption, toggleOptions } from '../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { LedgerPage } from './LedgerPage'
+import { pickerInput, setPicker, shownAs } from '../../test/utils/pickers'
 
 /** The seeded rows all fall in January 2026: pin the view to it instead of "this month". */
 const JANUARY = '/ledger?month=2026-01'
@@ -114,7 +115,8 @@ describe('LedgerPage', () => {
     it('opens on the current local month', async () => {
       renderLedger('/ledger')
 
-      expect(await screen.findByLabelText('Month')).toHaveValue('2026-03')
+      await screen.findByRole('group', { name: 'Month' })
+      expect(pickerInput('Month')).toHaveValue(shownAs('2026-03'))
       expect(await screen.findByText('No transactions or transfers found.')).toBeInTheDocument()
     })
   })
@@ -128,7 +130,7 @@ describe('LedgerPage', () => {
       await user.click(screen.getByRole('button', { name: 'Next month' }))
 
       expect(url()).toBe('/ledger?month=2026-02')
-      expect(screen.getByLabelText('Month')).toHaveValue('2026-02')
+      expect(pickerInput('Month')).toHaveValue(shownAs('2026-02'))
       expect(await screen.findByText('No transactions or transfers found.')).toBeInTheDocument()
       const summary = screen.getByRole('group', { name: 'Summary of this period' })
       expect(within(summary).getAllByText('0.00')).toHaveLength(3)
@@ -152,7 +154,7 @@ describe('LedgerPage', () => {
       renderLedger()
       await screen.findByText(seedGroceriesTransaction.description)
 
-      fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2031-05' } })
+      setPicker('Month', '2031-05')
 
       expect(url()).toBe('/ledger?month=2031-05')
     })
@@ -160,7 +162,8 @@ describe('LedgerPage', () => {
     it('restores the month from the URL on load', async () => {
       renderLedger('/ledger?month=2026-01&type=expense')
 
-      expect(await screen.findByLabelText('Month')).toHaveValue('2026-01')
+      await screen.findByRole('group', { name: 'Month' })
+      expect(pickerInput('Month')).toHaveValue(shownAs('2026-01'))
       expect(await screen.findByText(seedGroceriesTransaction.description)).toBeInTheDocument()
       expect(screen.queryByText('Monthly salary deposit')).not.toBeInTheDocument()
     })
@@ -168,8 +171,8 @@ describe('LedgerPage', () => {
     it('falls back to the current month for an invalid month', async () => {
       renderLedger('/ledger?month=garbage')
 
-      const value = (await screen.findByLabelText('Month')) as HTMLInputElement
-      expect(value.value).toMatch(/^\d{4}-\d{2}$/)
+      await screen.findByRole('group', { name: 'Month' })
+      expect(pickerInput('Month').value).toMatch(/^[A-Z][a-z]+ \d{4}$/)
     })
   })
 
@@ -182,18 +185,18 @@ describe('LedgerPage', () => {
       await user.click(screen.getByRole('button', { name: 'Range' }))
 
       expect(url()).toBe('/ledger?scope=range&from=2026-01-01&to=2026-01-31')
-      expect(screen.getByLabelText('From')).toHaveValue('2026-01-01')
-      expect(screen.getByLabelText('To')).toHaveValue('2026-01-31')
+      expect(pickerInput('From')).toHaveValue(shownAs('2026-01-01'))
+      expect(pickerInput('To')).toHaveValue(shownAs('2026-01-31'))
       expect(screen.queryByRole('button', { name: 'Next month' })).not.toBeInTheDocument()
 
-      fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-15' } })
+      setPicker('From', '2026-01-15')
       await waitFor(() =>
         expect(screen.queryByText(seedGroceriesTransaction.description)).toBeNull(),
       )
       expect(url()).toBe('/ledger?scope=range&from=2026-01-15&to=2026-01-31')
 
-      fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } })
-      fireEvent.change(screen.getByLabelText('To'), { target: { value: '' } })
+      setPicker('From', '')
+      setPicker('To', '')
 
       expect(url()).toBe('/ledger?scope=range')
       // All time: the August Bitcoin trades appear too, and the summary covers the whole history.
@@ -205,7 +208,7 @@ describe('LedgerPage', () => {
     it('goes back to a month view from the Range toggle', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger('/ledger?scope=range&from=2026-01-10&to=2026-02-10')
-      await screen.findByLabelText('From')
+      await screen.findByRole('group', { name: 'From' })
 
       await user.click(screen.getByRole('button', { name: 'Month' }))
 
@@ -577,7 +580,7 @@ describe('LedgerPage', () => {
       await selectOption(user, 'From Account', openAccounts[0].name)
       await selectOption(user, 'To Account', openAccounts[1].name)
       await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Move to savings')
-      fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-01-15' } })
+      setPicker(/^Date/, '2026-01-15')
       await user.click(screen.getByRole('button', { name: 'Add' }))
 
       expect(await screen.findByText('Move to savings')).toBeInTheDocument()

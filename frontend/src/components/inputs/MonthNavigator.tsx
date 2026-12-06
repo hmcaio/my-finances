@@ -16,8 +16,7 @@ interface MonthNavigatorProps {
 }
 
 /**
- * `‹ month ›` (F037): previous and next buttons around the shared {@link MonthPicker}, whose native
- * month field shows the month in the browser's locale and opens the native chooser on click.
+ * `‹ month ›` (F037): previous and next buttons around the shared {@link MonthPicker}.
  * Unclamped by default: a future month is a valid place to look (recurring items, planned entries).
  */
 export function MonthNavigator({
@@ -41,7 +40,7 @@ export function MonthNavigator({
         value={value}
         clampToCurrentMonth={clampToCurrentMonth}
         onChange={(month) => {
-          // The native field emits '' while it is being cleared or edited into an invalid state.
+          // The picker emits '' while it is being cleared, half typed or invalid.
           if (month) onChange(month)
         }}
       />

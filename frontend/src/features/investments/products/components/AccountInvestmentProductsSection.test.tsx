@@ -10,6 +10,7 @@ import { resolveErrorMessage } from '../../../../test/utils/errorMessages'
 import { findRow, renderWithRouter, selectOption } from '../../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../../test/utils/viewport'
 import { AccountInvestmentProductsSection } from './AccountInvestmentProductsSection'
+import { typePicker } from '../../../../test/utils/pickers'
 
 function renderSection(accountClosed = false) {
   return renderWithRouter(
@@ -155,8 +156,7 @@ describe('AccountInvestmentProductsSection', () => {
     await selectOption(user, 'Category', 'Variable Income', dialog)
     await selectOption(user, 'Sub-category', 'ETFs', dialog)
     await user.click(dialog.getByRole('button', { name: 'Opening position (optional)' }))
-    await user.clear(dialog.getByLabelText('As of'))
-    await user.type(dialog.getByLabelText('As of'), '2026-07-01')
+    await typePicker(user, 'As of', '2026-07-01', dialog)
     await user.type(dialog.getByLabelText('Cotas'), '40')
     await user.type(dialog.getByLabelText('Average price'), '150')
     await user.type(dialog.getByLabelText('Current value (optional)'), '6400')

@@ -10,6 +10,7 @@ import { InstitutionSelect } from '../../institutions/InstitutionSelect'
 import { ACCOUNT_TYPES, accountTypeLabel } from '../lib/accountTypes'
 import { FormDialogContent } from '../../../components/feedback/FormDialogContent'
 import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
+import { DateField } from '../../../components/inputs/DateField'
 
 interface AccountCreateFormProps {
   /** Called with the created account once the backend accepted it. Lists refetch on their own. */
@@ -114,13 +115,11 @@ export function AccountCreateForm({
             onChange={(e) => setOpeningBalance(e.target.value)}
             slotProps={{ htmlInput: { step: '0.01' } }}
           />
-          <TextField
+          <DateField
             label={t('accounts:createForm.openingBalanceDateLabel')}
             size="small"
-            type="date"
             value={openingBalanceDate}
-            onChange={(e) => setOpeningBalanceDate(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={setOpeningBalanceDate}
           />
         </>
       )}
