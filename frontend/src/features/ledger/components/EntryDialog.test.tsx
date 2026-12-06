@@ -139,6 +139,8 @@ describe('EntryDialog', () => {
   })
 
   describe('saving', () => {
+    // Three full create flows in one open dialog (about 25 interactions): 2.4-5.0 s on CI, so the
+    // 5 s default flaked (#346). The length is what the test asserts, so it is not split.
     it('saves a transaction, a transfer and an income in one open dialog, three times', async () => {
       const sent = recordCreates()
       const { user, onClose } = renderDialog()
@@ -194,7 +196,7 @@ describe('EntryDialog', () => {
         amount: 300,
         date: sent[0].body.date,
       })
-    })
+    }, 15_000)
 
     it('Add closes the dialog after one save', async () => {
       const sent = recordCreates()
