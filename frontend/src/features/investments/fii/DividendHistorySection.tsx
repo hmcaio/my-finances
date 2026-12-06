@@ -63,6 +63,8 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
         value={period}
         onChange={(patch) => setPeriod((previous) => ({ ...previous, ...patch }))}
         monthLabel={t('dividendHistory.monthLabel')}
+        previousMonthLabel={t('dividendHistory.previousMonth')}
+        nextMonthLabel={t('dividendHistory.nextMonth')}
       />
       <Box sx={{ display: 'flex', mb: 2 }}>
         <MultiSelectFilter

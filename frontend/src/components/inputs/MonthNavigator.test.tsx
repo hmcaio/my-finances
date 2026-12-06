@@ -25,6 +25,20 @@ describe('MonthNavigator', () => {
     expect(onChange).toHaveBeenNthCalledWith(2, '2026-11')
   })
 
+  it('names the arrows after previousLabel and nextLabel when given', () => {
+    renderWithQueryClient(
+      <MonthNavigator
+        value="2026-10"
+        onChange={() => {}}
+        previousLabel="Earlier"
+        nextLabel="Later"
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Earlier' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Later' })).toBeInTheDocument()
+  })
+
   it('rolls the year over in both directions', async () => {
     const user = userEvent.setup({ delay: null })
     const onChange = vi.fn()

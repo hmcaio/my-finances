@@ -34,12 +34,10 @@ test.describe('fii', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
 
-    // The portfolio month has arrows of its own: take the ones in the dividend history.
-    const history = page.getByRole('tabpanel', { name: 'Dividends' })
     const controls = [
-      history.getByRole('button', { name: 'Previous month' }),
+      page.getByRole('button', { name: 'Previous dividend month' }),
       page.getByRole('group', { name: 'Dividend month' }),
-      history.getByRole('button', { name: 'Next month' }),
+      page.getByRole('button', { name: 'Next dividend month' }),
       page.getByRole('combobox', { name: 'Ticker' }),
     ]
     for (const control of controls) {
@@ -63,9 +61,9 @@ test.describe('fii', () => {
     await page.goto('/fii')
 
     const controls = [
-      page.getByRole('button', { name: 'Previous month' }).first(),
+      page.getByRole('button', { name: 'Previous portfolio month' }),
       page.getByRole('group', { name: 'Month', exact: true }),
-      page.getByRole('button', { name: 'Next month' }).first(),
+      page.getByRole('button', { name: 'Next portfolio month' }),
       page.getByRole('combobox').filter({ hasText: 'Open' }),
     ]
     for (const control of controls) {

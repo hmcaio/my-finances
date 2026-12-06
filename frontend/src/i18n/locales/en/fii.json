@@ -9,6 +9,8 @@
   "plannedAllocationAria": "Planned allocation",
   "plannedEmptyMessage": "No allocation plan set yet.",
   "monthLabel": "Month",
+  "previousMonth": "Previous portfolio month",
+  "nextMonth": "Next portfolio month",
   "statusAria": "Status",
   "statusOpen": "Open",
   "statusClosed": "Closed",
@@ -45,6 +47,8 @@
     "tickersSelected_one": "{{count}} ticker",
     "tickersSelected_other": "{{count}} tickers",
     "monthLabel": "Dividend month",
+    "previousMonth": "Previous dividend month",
+    "nextMonth": "Next dividend month",
     "columns": {
       "date": "Date",
       "ticker": "Ticker",
