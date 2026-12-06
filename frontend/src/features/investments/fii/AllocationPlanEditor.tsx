@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Paper, TextField, Typography } from '@mui/material'
+import { Box, Button, TextField, Typography } from '@mui/material'
 import {
   useCurrentAllocationPlan,
   useSetAllocationPlan,
@@ -8,6 +8,7 @@ import {
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
 import { MonthPicker } from '../../../components/inputs/MonthPicker'
+import { PageSection } from '../../../components/layout/PageSection'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { useAction } from '../../../hooks/useAction'
 import { formatNumber } from '../../../i18n/format'
@@ -72,7 +73,7 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
   const sumIsValid = roundedTotal === 100
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+    <PageSection sx={{ mb: 3 }}>
       <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
         {t('allocationPlan.title')}
       </Typography>
@@ -129,6 +130,6 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
         </Button>
         {saved && <Typography color="success.main">{t('allocationPlan.savedMessage')}</Typography>}
       </Box>
-    </Paper>
+    </PageSection>
   )
 }
