@@ -109,5 +109,22 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { paths: [...rawMediaQueryImports, rawQueryImport] }],
     },
   },
+  {
+    // Layout (issue #340): a flex row or column is a `Stack` (`direction="row"`, `gap` in `sx`),
+    // not a `Box` hand-built with `display: 'flex'`. Tests assert the emitted CSS, so they keep it.
+    files: ['src/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "JSXAttribute[name.name='sx'] :matches(Property[key.name='display'], Property[key.value='display'])[value.value='flex']",
+          message:
+            'Use <Stack> (direction="row" for a row, gap in sx) instead of display: \'flex\' in sx.',
+        },
+      ],
+    },
+  },
   prettierConfig,
 )
