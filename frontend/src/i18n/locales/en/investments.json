@@ -56,11 +56,14 @@
     "statusAll": "All",
     "aria": "Investment products",
     "emptyList": "No products found.",
+    "latestSnapshotLine": "{{account}}: {{balance}} ({{date}})",
+    "noSnapshotLine": "{{account}}: No snapshot",
     "columns": {
       "name": "Name",
       "category": "Category",
       "subcategory": "Sub-category",
-      "status": "Status"
+      "status": "Status",
+      "latestSnapshot": "Latest snapshot"
     }
   }
 }

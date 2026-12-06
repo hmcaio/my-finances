@@ -56,11 +56,14 @@
     "statusAll": "Todos",
     "aria": "Produtos de investimento",
     "emptyList": "Nenhum produto encontrado.",
+    "latestSnapshotLine": "{{account}}: {{balance}} ({{date}})",
+    "noSnapshotLine": "{{account}}: Sem registro",
     "columns": {
       "name": "Nome",
       "category": "Categoria",
       "subcategory": "Subcategoria",
-      "status": "Status"
+      "status": "Status",
+      "latestSnapshot": "Último registro"
     }
   }
 }
