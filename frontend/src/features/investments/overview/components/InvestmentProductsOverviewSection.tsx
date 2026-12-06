@@ -254,7 +254,7 @@ export function InvestmentProductsOverviewSection() {
             updateFilter({ status: e.target.value as InvestmentProductFilter['status'] })
           }
           aria-label={t('productsList.statusFilterAria')}
-          sx={{ minWidth: 140 }}
+          sx={SELECT_MIN_WIDTH}
         >
           <MenuItem value="OPEN">{t('productsList.statusOpen')}</MenuItem>
           <MenuItem value="CLOSED">{t('productsList.statusClosed')}</MenuItem>
