@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Chip, IconButton, Paper, Typography } from '@mui/material'
+import { Box, Chip, IconButton, Paper, Stack, Typography } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import type { LedgerEntry } from '../../../api/ledger/ledger'
@@ -191,15 +191,14 @@ export function LedgerTable({
         variant="outlined"
         sx={{ p: 1.5, borderLeftWidth: 4, borderLeftColor: `${color}.main` }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-          <Typography
-            variant="subtitle1"
-            component="div"
-            sx={{ ...WRAP_ANYWHERE, display: 'flex', gap: 0.75, alignItems: 'flex-start' }}
+        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+          <Stack
+            direction="row"
+            sx={{ ...WRAP_ANYWHERE, typography: 'subtitle1', gap: 0.75, alignItems: 'flex-start' }}
           >
             {typeIcon(entry)}
             <span>{entry.description}</span>
-          </Typography>
+          </Stack>
           <Typography
             variant="subtitle1"
             component="div"
@@ -211,7 +210,7 @@ export function LedgerTable({
           >
             {amountText(entry)}
           </Typography>
-        </Box>
+        </Stack>
         <Typography variant="body2" component="div" color="text.secondary" sx={WRAP_ANYWHERE}>
           {isTransfer
             ? entry.date
@@ -223,7 +222,9 @@ export function LedgerTable({
             : `${lookups.accountName(entry.accountId ?? '')} · ${lookups.paymentMethodName(entry.paymentMethodId ?? '')}`}
         </Typography>
         {rowActions && (
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>{rowActions}</Box>
+          <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 0.5 }}>
+            {rowActions}
+          </Stack>
         )}
       </Paper>
     )
