@@ -10,33 +10,14 @@ import { useDelayedFlag } from '../../../../hooks/useDelayedFlag'
 import { useLocale } from '../../../../providers/locale/useLocale'
 import { formatMoney, formatNumber } from '../../../../i18n/format'
 import { translateSeedName } from '../../../../i18n/seedNames'
-
-// Categorical colors that stay distinguishable on both the light and the dark theme.
-const SLICE_COLORS = [
-  '#1976d2',
-  '#ed6c02',
-  '#2e7d32',
-  '#9c27b0',
-  '#d32f2f',
-  '#0288d1',
-  '#795548',
-  '#607d8b',
-]
-
-/** Screen-reader-only text, the same "Loading…" marker `DataTableBody`'s skeleton carries. */
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-} as const
-
-const SIZE = 200
-const RADIUS = 90
-const INNER_RADIUS = 52
-const CENTER = SIZE / 2
+import {
+  CENTER,
+  INNER_RADIUS,
+  RADIUS,
+  SIZE,
+  SLICE_COLORS,
+  VISUALLY_HIDDEN,
+} from '../lib/donutGeometry'
 
 interface Slice {
   key: string
