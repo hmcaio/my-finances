@@ -30,5 +30,8 @@ afterEach(() => {
   // writing to localStorage directly) would silently flip every later test's LocaleProvider into
   // pt-BR - same class of bug `useColorMode.test.tsx`'s own `localStorage.clear()` guards against.
   localStorage.removeItem('my-finances:locale')
+  // `isolate: false` shares `window` too: a stubbed `matchMedia` left behind makes MUI X pickers
+  // take their touch (modal) variant in every later file. jsdom has none, so remove it.
+  Reflect.deleteProperty(window, 'matchMedia')
 })
 afterAll(() => server.close())
