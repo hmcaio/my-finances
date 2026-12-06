@@ -14,6 +14,7 @@ import { FUEL_TYPES, fuelTypeLabel } from '../../utils/fuelType'
 import { EMPTY_FUEL_FIELDS, type TransactionFormValues } from './transactionForm'
 import { SELECT_MIN_WIDTH } from '../../components/layout/layoutSx'
 import { FORM_GRID_FULL_ROW } from '../../components/layout/layoutSx'
+import { offeredOrEmpty } from '../../utils/selectValue'
 import { DateField } from '../../components/inputs/DateField'
 
 interface TransactionFormFieldsProps {
@@ -140,7 +141,7 @@ export function TransactionFormFields({
         size="small"
         displayEmpty
         required
-        value={form.accountId}
+        value={offeredOrEmpty(accounts, form.accountId)}
         onChange={(e) => onChange({ accountId: e.target.value })}
         aria-label={t('transactions:form.accountAria')}
         sx={SELECT_MIN_WIDTH}
@@ -158,7 +159,7 @@ export function TransactionFormFields({
         size="small"
         displayEmpty
         required
-        value={form.paymentMethodId}
+        value={offeredOrEmpty(paymentMethods, form.paymentMethodId)}
         onChange={(e) => onChange({ paymentMethodId: e.target.value })}
         aria-label={t('transactions:form.paymentMethodAria')}
         sx={SELECT_MIN_WIDTH}

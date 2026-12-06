@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, vi, type MockInstance } from 'vitest'
 import { server } from '../mocks/server'
 import { resetStores } from '../mocks/store'
 import { resetNotifications } from '../providers/notifications/notificationStore'
@@ -35,3 +35,21 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'matchMedia')
 })
 afterAll(() => server.close())
+
+// MUI warns (dev and test only) when a Select holds a value none of its options offers. The forms
+// hold ids through `offeredOrEmpty` (src/utils/selectValue.ts, #347), so a new occurrence fails the
+// test that causes it instead of joining the log noise.
+let warnSpy: MockInstance<typeof console.warn>
+beforeEach(() => {
+  warnSpy = vi.spyOn(console, 'warn')
+})
+afterEach(() => {
+  const found = warnSpy.mock.calls
+    .map(([message]) => String(message))
+    .filter((message) => message.includes('MUI: You have provided an out-of-range value'))
+    .map((message) => message.split('\n')[0])
+  warnSpy.mockRestore()
+  if (found.length > 0) {
+    throw new Error(`Select value with no option (use offeredOrEmpty): ${found.join(' | ')}`)
+  }
+})

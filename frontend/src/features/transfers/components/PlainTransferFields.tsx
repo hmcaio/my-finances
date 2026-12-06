@@ -3,6 +3,7 @@ import { MenuItem, Select, TextField } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import type { FormState } from '../lib/transferFormState'
 import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
+import { offeredOrEmpty } from '../../../utils/selectValue'
 
 interface PlainTransferFieldsProps {
   form: FormState
@@ -14,13 +15,14 @@ interface PlainTransferFieldsProps {
 /** A plain transfer's From/To account pickers and amount. */
 export function PlainTransferFields({ form, patch, cashOptions }: PlainTransferFieldsProps) {
   const { t } = useTranslation(['transfers'])
+  const toOptions = cashOptions.filter((a) => a.id !== form.fromAccountId)
   return (
     <>
       <Select
         size="small"
         displayEmpty
         required
-        value={form.fromAccountId}
+        value={offeredOrEmpty(cashOptions, form.fromAccountId)}
         onChange={(e) => patch({ fromAccountId: e.target.value })}
         aria-label={t('transfers:form.fromAccountLabel')}
         sx={SELECT_MIN_WIDTH}
@@ -38,7 +40,7 @@ export function PlainTransferFields({ form, patch, cashOptions }: PlainTransferF
         size="small"
         displayEmpty
         required
-        value={form.toAccountId}
+        value={offeredOrEmpty(toOptions, form.toAccountId)}
         onChange={(e) => patch({ toAccountId: e.target.value })}
         aria-label={t('transfers:form.toAccountLabel')}
         sx={SELECT_MIN_WIDTH}
@@ -46,13 +48,11 @@ export function PlainTransferFields({ form, patch, cashOptions }: PlainTransferF
         <MenuItem value="" disabled>
           {`${t('transfers:form.toAccountLabel')} *`}
         </MenuItem>
-        {cashOptions
-          .filter((a) => a.id !== form.fromAccountId)
-          .map((a) => (
-            <MenuItem key={a.id} value={a.id}>
-              {a.name}
-            </MenuItem>
-          ))}
+        {toOptions.map((a) => (
+          <MenuItem key={a.id} value={a.id}>
+            {a.name}
+          </MenuItem>
+        ))}
       </Select>
       <TextField
         label={t('transfers:form.amountLabel')}

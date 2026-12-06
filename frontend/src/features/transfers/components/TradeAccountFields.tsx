@@ -3,6 +3,7 @@ import { MenuItem, Select, TextField } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import type { FormState } from '../lib/transferFormState'
 import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
+import { offeredOrEmpty } from '../../../utils/selectValue'
 
 interface TradeAccountFieldsProps {
   form: FormState
@@ -24,13 +25,15 @@ export function TradeAccountFields({
   onInvestmentAccountChange,
 }: TradeAccountFieldsProps) {
   const { t } = useTranslation(['transfers'])
+  const cashChoices = cashOptions.filter((a) => a.id !== form.investmentAccountId)
+  const investmentChoices = investmentAccounts.filter((a) => a.id !== form.cashAccountId)
   return (
     <>
       <Select
         size="small"
         displayEmpty
         required
-        value={form.cashAccountId}
+        value={offeredOrEmpty(cashChoices, form.cashAccountId)}
         onChange={(e) => patch({ cashAccountId: e.target.value })}
         aria-label={t('transfers:form.cashAccountLabel')}
         sx={SELECT_MIN_WIDTH}
@@ -38,19 +41,17 @@ export function TradeAccountFields({
         <MenuItem value="" disabled>
           {`${t('transfers:form.cashAccountLabel')} *`}
         </MenuItem>
-        {cashOptions
-          .filter((a) => a.id !== form.investmentAccountId)
-          .map((a) => (
-            <MenuItem key={a.id} value={a.id}>
-              {a.name}
-            </MenuItem>
-          ))}
+        {cashChoices.map((a) => (
+          <MenuItem key={a.id} value={a.id}>
+            {a.name}
+          </MenuItem>
+        ))}
       </Select>
       <Select
         size="small"
         displayEmpty
         required
-        value={form.investmentAccountId}
+        value={offeredOrEmpty(investmentChoices, form.investmentAccountId)}
         onChange={(e) => onInvestmentAccountChange(e.target.value)}
         aria-label={t('transfers:form.investmentAccountLabel')}
         sx={SELECT_MIN_WIDTH}
@@ -58,13 +59,11 @@ export function TradeAccountFields({
         <MenuItem value="" disabled>
           {`${t('transfers:form.investmentAccountLabel')} *`}
         </MenuItem>
-        {investmentAccounts
-          .filter((a) => a.id !== form.cashAccountId)
-          .map((a) => (
-            <MenuItem key={a.id} value={a.id}>
-              {a.name}
-            </MenuItem>
-          ))}
+        {investmentChoices.map((a) => (
+          <MenuItem key={a.id} value={a.id}>
+            {a.name}
+          </MenuItem>
+        ))}
       </Select>
       <TextField
         label={t('transfers:form.taxesLabel')}

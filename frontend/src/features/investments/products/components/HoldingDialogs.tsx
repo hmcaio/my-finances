@@ -4,6 +4,7 @@ import { Button, DialogActions, DialogTitle, MenuItem, Select, TextField } from 
 import { ConfirmDialog } from '../../../../components/feedback/ConfirmDialog'
 import { FormGrid, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
 import type { HoldingActions } from '../hooks/useHoldingActions'
+import { offeredOrEmpty } from '../../../../utils/selectValue'
 import { FormDialogContent } from '../../../../components/feedback/FormDialogContent'
 
 interface HoldingDialogsProps {
@@ -32,7 +33,7 @@ export function HoldingDialogs({ actions, accountName, banner }: HoldingDialogsP
             <Select
               size="small"
               displayEmpty
-              value={add.accountId}
+              value={offeredOrEmpty(add.availableAccounts, add.accountId)}
               onChange={(e) => add.setAccountId(e.target.value)}
               aria-label={t('investmentProducts:detail.accountLabel')}
             >
