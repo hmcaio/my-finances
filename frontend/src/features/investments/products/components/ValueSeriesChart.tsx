@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Box, Typography, useTheme } from '@mui/material'
+import { Box, Stack, Typography, useTheme } from '@mui/material'
 import { CHART_HEIGHT, CHART_WIDTH, ChartSvg, YGrid } from '../../../../components/charts/ChartSvg'
 import { createYScale } from '../../../../components/charts/chartMath'
 import type { ValueSeriesPoint } from '../../../../api/investments/products/investmentValueSeries'
@@ -132,14 +132,14 @@ export function ValueSeriesChart({ points, label }: ValueSeriesChartProps) {
             ),
         )}
       </ChartSvg>
-      <Box sx={{ display: 'flex', gap: 3, mt: 1, flexWrap: 'wrap' }} aria-hidden="true">
+      <Stack direction="row" sx={{ gap: 3, mt: 1, flexWrap: 'wrap' }} aria-hidden="true">
         <Typography variant="caption" sx={{ color: lineColor }}>
           {t('chart.legendValue')}
         </Typography>
         <Typography variant="caption" sx={{ color: barColor }}>
           {t('chart.legendContributed')}
         </Typography>
-      </Box>
+      </Stack>
     </Box>
   )
 }

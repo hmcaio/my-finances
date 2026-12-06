@@ -5,6 +5,7 @@ import {
   Collapse,
   IconButton,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -105,7 +106,7 @@ export function ActivityEntryRow({ entry, expanded, onToggle }: ActivityEntryRow
   if (isMobile) {
     return (
       <Paper variant="outlined" sx={{ p: 1.5, mb: 1 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle2" sx={WRAP_ANYWHERE}>
               {entry.entityLabel ?? entityTypeLabel(entry.entityType, t)}
@@ -121,7 +122,7 @@ export function ActivityEntryRow({ entry, expanded, onToggle }: ActivityEntryRow
             />
           </Box>
           {expandButton}
-        </Box>
+        </Stack>
         <Collapse in={expanded} unmountOnExit>
           <Box sx={{ mt: 1 }}>
             <DiffTable entry={entry} />

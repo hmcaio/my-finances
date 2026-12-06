@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, TextField, Typography } from '@mui/material'
+import { Button, Stack, TextField, Typography } from '@mui/material'
 import {
   useCurrentAllocationPlan,
   useSetAllocationPlan,
@@ -83,7 +83,7 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 2 }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, mb: 2 }}>
         <MonthPicker
           label={t('allocationPlan.effectiveFromLabel')}
           value={effectiveFrom}
@@ -92,14 +92,14 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
             setSaved(false)
           }}
         />
-      </Box>
+      </Stack>
 
       {fiiProducts.length === 0 ? (
         <Typography color="text.secondary">{t('allocationPlan.emptyProducts')}</Typography>
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2 }}>
+        <Stack sx={{ gap: 1.5, mb: 2 }}>
           {fiiProducts.map((product) => (
-            <Box key={product.id} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Stack key={product.id} direction="row" sx={{ alignItems: 'center', gap: 2 }}>
               <Typography sx={{ minWidth: 140 }}>{product.ticker ?? product.name}</Typography>
               <TextField
                 size="small"
@@ -110,9 +110,9 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
                 slotProps={{ htmlInput: { min: 0, max: 100, step: '0.01' } }}
                 sx={{ width: 140 }}
               />
-            </Box>
+            </Stack>
           ))}
-        </Box>
+        </Stack>
       )}
 
       <Typography sx={{ mb: 2 }} color={sumIsValid ? 'success.main' : 'error.main'}>
@@ -120,7 +120,7 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
         {sumIsValid ? '' : t('allocationPlan.mustSumTo100')}
       </Typography>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
         <Button
           variant="contained"
           disabled={saveAction.pending || !sumIsValid || fiiProducts.length === 0}
@@ -129,7 +129,7 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
           {t('allocationPlan.saveButton')}
         </Button>
         {saved && <Typography color="success.main">{t('allocationPlan.savedMessage')}</Typography>}
-      </Box>
+      </Stack>
     </PageSection>
   )
 }

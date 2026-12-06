@@ -9,6 +9,7 @@ import {
   MenuItem,
   Paper,
   Select,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -215,21 +216,23 @@ export function PendingOccurrencesWidget() {
     const template = templateById(occurrence.templateId)
     return (
       <Paper variant="outlined" sx={{ p: 1.5 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
           <Typography variant="subtitle1" component="div" sx={WRAP_ANYWHERE}>
             {template?.description ?? '—'}
           </Typography>
           <Typography variant="subtitle1" component="div" sx={{ flexShrink: 0, fontWeight: 600 }}>
             {formatMoney(occurrence.amount, locale)}
           </Typography>
-        </Box>
+        </Stack>
         <Typography variant="body2" color="text.secondary" sx={WRAP_ANYWHERE}>
           {occurrence.dueDate} · {template ? categoryName(template.categoryId) : '—'}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={WRAP_ANYWHERE}>
           {template ? accountName(template.accountId) : '—'}
         </Typography>
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>{actions}</Box>
+        <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 0.5 }}>
+          {actions}
+        </Stack>
       </Paper>
     )
   }

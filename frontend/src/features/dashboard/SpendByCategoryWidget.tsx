@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, LinearProgress, Skeleton, Typography } from '@mui/material'
+import { Box, LinearProgress, Skeleton, Stack, Typography } from '@mui/material'
 import { useCategories } from '../../api/categories/categoriesQueries'
 import { useSpendByCategory } from '../../api/transactions/transactionsQueries'
 import { fadeInSx } from '../../components/feedback/fadeIn'
@@ -56,12 +56,12 @@ export function SpendByCategoryWidget() {
     <Box sx={fadeInSx}>
       {spend.map((row) => (
         <Box key={row.categoryId} sx={{ mb: 1.5 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
             <Typography variant="body2">{categoryName(row.categoryId)}</Typography>
             <Typography variant="body2" color="text.secondary">
               {formatMoney(row.total, locale)}
             </Typography>
-          </Box>
+          </Stack>
           <LinearProgress
             variant="determinate"
             value={max > 0 ? (row.total / max) * 100 : 0}

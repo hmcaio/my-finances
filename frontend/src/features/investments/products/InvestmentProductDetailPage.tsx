@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Alert, Box, IconButton, Link as MuiLink, Skeleton, Typography } from '@mui/material'
+import { Alert, Box, IconButton, Link as MuiLink, Skeleton, Stack, Typography } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
@@ -143,8 +143,9 @@ export function InvestmentProductDetailPage() {
 
       {product && (
         <Box sx={fadeInSx}>
-          <Box
-            sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, mb: 1, flexWrap: 'wrap' }}
+          <Stack
+            direction="row"
+            sx={{ alignItems: 'center', gap: 2, mt: 2, mb: 1, flexWrap: 'wrap' }}
           >
             <Typography variant="h4" component="h1" sx={WRAP_ANYWHERE}>
               {product.name}
@@ -165,7 +166,7 @@ export function InvestmentProductDetailPage() {
                 <DeleteIcon fontSize="small" />
               </IconButton>
             )}
-          </Box>
+          </Stack>
           {product.additionalNotes && (
             <Typography color="text.secondary" sx={{ mb: 2, ...WRAP_ANYWHERE }}>
               {product.additionalNotes}

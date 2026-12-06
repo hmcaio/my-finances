@@ -9,6 +9,7 @@ import {
   MenuItem,
   Paper,
   Select,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -272,14 +273,15 @@ export function InvestmentProductsOverviewSection() {
         emptyMessage={t('productsList.emptyList')}
         renderCard={(product) => (
           <Paper variant="outlined" sx={{ p: 1.5 }}>
-            <Box
-              sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}
+            <Stack
+              direction="row"
+              sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}
             >
               <Typography variant="subtitle1" component="div" sx={WRAP_ANYWHERE}>
                 {productLink(product)}
               </Typography>
               {statusChip(product, t)}
-            </Box>
+            </Stack>
             <Typography variant="body2" color="text.secondary">
               {categoryName(product.investmentCategoryId)}
               {product.investmentSubcategoryId

@@ -8,6 +8,7 @@ import {
   DialogTitle,
   Link as MuiLink,
   Paper,
+  Stack,
   Tooltip,
   Typography,
 } from '@mui/material'
@@ -212,12 +213,12 @@ export function AccountInvestmentProductsSection({
     const product = productOf(holding.productId)
     return (
       <Paper variant="outlined" sx={{ p: 1.5 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
           <Typography variant="subtitle1" component="div" sx={WRAP_ANYWHERE}>
             {productLink(holding)}
           </Typography>
           {statusChips(holding)}
-        </Box>
+        </Stack>
         <Typography variant="body2" color="text.secondary" sx={WRAP_ANYWHERE}>
           {product ? categoryName(product.investmentCategoryId) : ''}
           {product?.investmentSubcategoryId
@@ -232,7 +233,9 @@ export function AccountInvestmentProductsSection({
             : t('investmentProducts:section.cardNoSnapshot')}
         </Typography>
         {actions && (
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>{actions}</Box>
+          <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 1 }}>
+            {actions}
+          </Stack>
         )}
       </Paper>
     )
@@ -240,13 +243,13 @@ export function AccountInvestmentProductsSection({
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+      <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 2 }}>
         {!accountClosed && (
           <Button variant="contained" onClick={openAddDialog}>
             {t('investmentProducts:section.addButton')}
           </Button>
         )}
-      </Box>
+      </Stack>
 
       <ErrorAlert message={addDialogOpen ? null : error} onDismiss={() => setError(null)} />
 

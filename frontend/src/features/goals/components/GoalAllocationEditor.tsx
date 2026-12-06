@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, IconButton, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Button, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import type { Goal } from '../../../api/goals/goals'
 import { useGoals, useReplaceGoalAllocations } from '../../../api/goals/goalsQueries'
@@ -166,11 +166,12 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
           const available = row.productId && capacityKnown ? availableOf(row.productId) : null
           const value = Number(row.percentage)
           return (
-            <Box
+            <Stack
               key={row.key}
               role="group"
               aria-label={name}
-              sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}
+              direction="row"
+              sx={{ gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}
             >
               <TextField
                 select
@@ -218,12 +219,12 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
                   </Typography>
                 </Box>
               )}
-            </Box>
+            </Stack>
           )
         })}
       </Box>
 
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
         <Button
           onClick={() => {
             setRows((current) => [...current, { key: nextKey, productId: '', percentage: '' }])
@@ -239,7 +240,7 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
         >
           {t('goals:allocation.save')}
         </Button>
-      </Box>
+      </Stack>
     </Box>
   )
 }

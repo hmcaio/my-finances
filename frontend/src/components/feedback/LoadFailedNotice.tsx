@@ -1,4 +1,4 @@
-import { Box, Button, Typography } from '@mui/material'
+import { Button, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 interface LoadFailedNoticeProps {
@@ -14,11 +14,11 @@ interface LoadFailedNoticeProps {
 export function LoadFailedNotice({ message, onRetry }: LoadFailedNoticeProps) {
   const { t } = useTranslation()
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center', gap: 1 }}>
       <Typography color="text.secondary">{t('loadFailed.message', { error: message })}</Typography>
       <Button size="small" onClick={onRetry}>
         {t('loadFailed.retry')}
       </Button>
-    </Box>
+    </Stack>
   )
 }

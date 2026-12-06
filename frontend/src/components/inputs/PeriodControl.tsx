@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Stack, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { currentMonth, monthRange } from '../../utils/localDate'
 import type { Period } from '../../utils/period'
 import { MonthNavigator } from './MonthNavigator'
@@ -38,7 +38,7 @@ export function PeriodControl({
   }
 
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', mb: 2 }}>
+    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, alignItems: 'center', mb: 2 }}>
       <ToggleButtonGroup
         exclusive
         size="small"
@@ -75,6 +75,6 @@ export function PeriodControl({
           />
         </>
       )}
-    </Box>
+    </Stack>
   )
 }

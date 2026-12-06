@@ -7,6 +7,7 @@ import {
   IconButton,
   InputAdornment,
   Paper,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -74,11 +75,7 @@ export function LoginPage() {
           {t('login.heading')}
         </Typography>
         <ErrorAlert message={error} onDismiss={() => setError(null)} />
-        <Box
-          component="form"
-          onSubmit={(event) => void handleSubmit(event)}
-          sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-        >
+        <Stack component="form" onSubmit={(event) => void handleSubmit(event)} sx={{ gap: 2 }}>
           <TextField
             label={t('login.usernameLabel')}
             value={username}
@@ -132,7 +129,7 @@ export function LoginPage() {
           <Button type="submit" variant="contained" disabled={login.isPending}>
             {login.isPending ? t('login.submitting') : t('login.submit')}
           </Button>
-        </Box>
+        </Stack>
       </Paper>
     </Box>
   )

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Skeleton, Typography } from '@mui/material'
+import { Box, Button, Skeleton, Stack, Typography } from '@mui/material'
 import type { AllocationRow } from '../../../../api/investments/allocation/investmentAllocation'
 import { useInvestmentAllocation } from '../../../../api/investments/allocation/investmentAllocationQueries'
 import { fadeInSx } from '../../../../components/feedback/fadeIn'
@@ -156,14 +156,14 @@ export function InvestmentAllocationChart() {
   return (
     <Box sx={fadeInSx}>
       {drilledCategory && (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 1 }}>
           <Button size="small" onClick={() => setDrilledCategoryId(null)}>
             {t('allocation.allCategories')}
           </Button>
           <Typography variant="subtitle1">{drilledCategoryName}</Typography>
-        </Box>
+        </Stack>
       )}
-      <Box sx={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
         <Box
           component="svg"
           viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -266,7 +266,7 @@ export function InvestmentAllocationChart() {
             )
           })}
         </Box>
-      </Box>
+      </Stack>
       {anyStale && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
           {t('allocation.staleFootnote')}

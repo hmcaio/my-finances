@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { TFunction } from 'i18next'
-import { Box, Chip, Paper, Typography } from '@mui/material'
+import { Chip, Paper, Stack, Typography } from '@mui/material'
 import type { RecurringTemplate } from '../../api/recurringTemplates/recurringTemplates'
 import type { ResponsiveColumn } from '../../components/table/ResponsiveTable'
 import type { Locale } from '../../providers/locale/useLocale'
@@ -126,12 +126,12 @@ export function renderRecurringTemplateCard(
 ) {
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
         <Typography variant="subtitle1" component="div" sx={WRAP_ANYWHERE}>
           {template.description}
         </Typography>
         {statusChip(template, t)}
-      </Box>
+      </Stack>
       <Typography variant="body2" color="text.secondary" sx={WRAP_ANYWHERE}>
         {categoryName(template.categoryId)} · {accountName(template.accountId)}
       </Typography>
@@ -141,7 +141,11 @@ export function renderRecurringTemplateCard(
           : t('recurringTemplates:noCapYet')}{' '}
         · {t('recurringTemplates:dayPrefix')} {template.currentDayOfMonth ?? '—'}
       </Typography>
-      {actions && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>{actions}</Box>}
+      {actions && (
+        <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 1 }}>
+          {actions}
+        </Stack>
+      )}
     </Paper>
   )
 }

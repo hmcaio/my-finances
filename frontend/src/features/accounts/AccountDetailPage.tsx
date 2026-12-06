@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Alert, Box, Chip, Link as MuiLink, Skeleton, Typography } from '@mui/material'
+import { Alert, Box, Chip, Link as MuiLink, Skeleton, Stack, Typography } from '@mui/material'
 import { useAccount } from '../../api/accounts/accountsQueries'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import { useInstitutions } from '../../api/institutions/institutionsQueries'
@@ -63,8 +63,9 @@ export function AccountDetailPage() {
 
       {account && institutions && (
         <Box sx={fadeInSx}>
-          <Box
-            sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 2, mb: 1 }}
+          <Stack
+            direction="row"
+            sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 2, mb: 1 }}
           >
             <Typography variant="h4" component="h1" sx={WRAP_ANYWHERE}>
               {account.name}
@@ -74,7 +75,7 @@ export function AccountDetailPage() {
             ) : (
               <Chip label={t('accounts:status.open')} color="success" />
             )}
-          </Box>
+          </Stack>
           <Typography color="text.secondary" sx={{ mb: 3, ...WRAP_ANYWHERE }}>
             {institutionName(account.institutionId)} &middot; {accountTypeLabel(account.type, t)}
           </Typography>
@@ -130,10 +131,10 @@ function AccountDetailSkeleton() {
   const { t } = useTranslation('accounts')
   return (
     <Box role="status" aria-label={t('detail.loading')}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, mb: 1 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 2, mt: 2, mb: 1 }}>
         <Skeleton variant="text" width={240} sx={{ typography: 'h4', maxWidth: '60%' }} />
         <Skeleton variant="rounded" width={60} height={32} />
-      </Box>
+      </Stack>
       <Skeleton variant="text" width={200} sx={{ mb: 3 }} />
 
       <PageSection sx={{ mb: 3, maxWidth: 480 }}>

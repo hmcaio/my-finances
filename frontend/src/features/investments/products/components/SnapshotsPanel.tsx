@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import {
-  Box,
   Button,
   IconButton,
+  Stack,
   Table,
   TableCell,
   TableContainer,
@@ -57,20 +57,15 @@ export function SnapshotsPanel({
   const { locale } = useLocale()
   return (
     <PageSection sx={{ mb: 3 }}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
-          mb: 2,
-        }}
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}
       >
         <Typography variant="h6">{t('detail.snapshotsTitle')}</Typography>
         <Button variant="contained" onClick={onRecord}>
           {t('detail.recordSnapshotButton')}
         </Button>
-      </Box>
+      </Stack>
       <TableContainer>
         <Table size="small" aria-label={t('detail.snapshotHistoryAria')}>
           <TableHead>

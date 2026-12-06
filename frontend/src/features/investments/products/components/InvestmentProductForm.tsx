@@ -4,11 +4,11 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
-  Box,
   Button,
   DialogActions,
   MenuItem,
   Select,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -274,10 +274,10 @@ export function InvestmentProductForm({
   }
 
   return (
-    <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+    <Stack direction="row" sx={{ gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
       {fields}
       {submitButton}
       {cancelButton}
-    </Box>
+    </Stack>
   )
 }

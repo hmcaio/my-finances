@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Box, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import { CHART_HEIGHT, CHART_WIDTH, ChartSvg, YGrid } from '../../components/charts/ChartSvg'
 import { createDayScale, createYScale } from '../../components/charts/chartMath'
 
@@ -145,13 +145,13 @@ export function FuelTimeSeriesChart({
         })}
       </ChartSvg>
       {series.length > 1 && (
-        <Box sx={{ display: 'flex', gap: 3, mt: 1, flexWrap: 'wrap' }} aria-hidden="true">
+        <Stack direction="row" sx={{ gap: 3, mt: 1, flexWrap: 'wrap' }} aria-hidden="true">
           {series.map((s) => (
             <Typography key={s.label} variant="caption" sx={{ color: s.color }}>
               &#9679; {s.label}
             </Typography>
           ))}
-        </Box>
+        </Stack>
       )}
     </Box>
   )

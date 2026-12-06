@@ -1,6 +1,6 @@
 import type { FormEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, DialogActions, Typography } from '@mui/material'
+import { Button, DialogActions, Stack, Typography } from '@mui/material'
 import { FormDialogContent } from './FormDialogContent'
 
 interface FormDialogSectionsProps {
@@ -74,13 +74,13 @@ export function FormDialogPane({ onSubmit, ...sections }: FormDialogPaneProps) {
     if (sections.canSubmit && !sections.busy) onSubmit()
   }
   return (
-    <Box
+    <Stack
       component="form"
       noValidate
       onSubmit={handleSubmit}
-      sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}
+      sx={{ flex: '1 1 auto', minHeight: 0 }}
     >
       <FormDialogSections {...sections} />
-    </Box>
+    </Stack>
   )
 }

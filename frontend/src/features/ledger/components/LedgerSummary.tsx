@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Box, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import type { LedgerSummary as LedgerSummaryData } from '../../../api/ledger/ledger'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatMoney } from '../../../i18n/format'
@@ -28,16 +28,11 @@ export function LedgerSummary({ summary }: LedgerSummaryProps) {
   ]
 
   return (
-    <Box
+    <Stack
       role="group"
       aria-label={t('summary.aria')}
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        columnGap: { xs: 2, sm: 4 },
-        rowGap: 0.5,
-        mb: 2,
-      }}
+      direction="row"
+      sx={{ flexWrap: 'wrap', columnGap: { xs: 2, sm: 4 }, rowGap: 0.5, mb: 2 }}
     >
       {items.map((item) => (
         <Box key={item.key} sx={{ minWidth: 0 }}>
@@ -58,6 +53,6 @@ export function LedgerSummary({ summary }: LedgerSummaryProps) {
           </Typography>
         </Box>
       ))}
-    </Box>
+    </Stack>
   )
 }

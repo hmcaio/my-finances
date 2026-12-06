@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Box, Button, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import { defaultErrorMessage } from '../../../api/core/apiError'
 import { useInvestmentHoldingsByAccount } from '../../../api/investments/products/investmentHoldingsQueries'
@@ -163,9 +163,9 @@ export function TransferForm({
     return dialog ? (
       <FormGrid columns={columns}>{children}</FormGrid>
     ) : (
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         {children}
-      </Box>
+      </Stack>
     )
   }
 
@@ -261,10 +261,10 @@ export function TransferForm({
     <Box>
       {body}
 
-      <Box sx={{ mt: 2, display: 'flex', gap: 2 }}>
+      <Stack direction="row" sx={{ mt: 2, gap: 2 }}>
         {submitButton}
         {cancelButton}
-      </Box>
+      </Stack>
     </Box>
   )
 }

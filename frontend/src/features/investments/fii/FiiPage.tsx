@@ -1,6 +1,6 @@
 import { useMemo, useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Grid, MenuItem, Select, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Button, Grid, MenuItem, Select, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useInvestmentCategories } from '../../../api/investments/taxonomy/investmentCategoriesQueries'
 import { useFiiPortfolio } from '../../../api/investments/fii/fiiPortfolioQueries'
 import { useInvestmentProducts } from '../../../api/investments/products/investmentProductsQueries'
@@ -173,7 +173,7 @@ export function FiiPage() {
         </Grid>
       )}
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 2, mb: 2 }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', gap: 2, mb: 2 }}>
         <MonthNavigator
           label={t('monthLabel')}
           previousLabel={t('previousMonth')}
@@ -192,7 +192,7 @@ export function FiiPage() {
           <MenuItem value="CLOSED">{t('statusClosed')}</MenuItem>
           <MenuItem value="ALL">{t('statusAll')}</MenuItem>
         </Select>
-      </Box>
+      </Stack>
 
       <ResponsiveTable
         columns={columns}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Skeleton, Typography } from '@mui/material'
+import { Box, Skeleton, Stack, Typography } from '@mui/material'
 import type {
   AllocationGrouping,
   AllocationRow,
@@ -119,7 +119,7 @@ export function FlatAllocationDonutChart({
 
   return (
     <Box sx={fadeInSx}>
-      <Box sx={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
         <Box
           component="svg"
           viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -185,7 +185,7 @@ export function FlatAllocationDonutChart({
             )
           })}
         </Box>
-      </Box>
+      </Stack>
       {anyStale && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
           {staleFootnote}

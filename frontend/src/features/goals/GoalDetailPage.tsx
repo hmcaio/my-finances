@@ -9,6 +9,7 @@ import {
   LinearProgress,
   Link as MuiLink,
   Skeleton,
+  Stack,
   Typography,
 } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
@@ -99,7 +100,7 @@ function GoalSummary({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
   const rate = (value: number) => formatNumber(value, locale, Number.isInteger(value) ? 0 : 2)
   return (
     <PageSection sx={{ mt: 2, mb: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="h4" component="h1" sx={{ ...WRAP_ANYWHERE, flexGrow: 1 }}>
           {goal.name}
         </Typography>
@@ -110,7 +111,7 @@ function GoalSummary({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
         <Button startIcon={<EditIcon />} onClick={onEdit}>
           {t('detail.edit')}
         </Button>
-      </Box>
+      </Stack>
       {goal.notes && (
         <Typography color="text.secondary" sx={WRAP_ANYWHERE}>
           {goal.notes}

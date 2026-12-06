@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   Box,
   Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -83,11 +84,11 @@ export function ActivityPage() {
       {state.loadError ? (
         <LoadFailedNotice message={state.loadError} onRetry={retry} />
       ) : showSkeleton ? (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Stack sx={{ gap: 1 }}>
           {[0, 1, 2, 3].map((row) => (
             <Skeleton key={row} variant="rounded" height={56} />
           ))}
-        </Box>
+        </Stack>
       ) : entries && entries.length === 0 ? (
         <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
           {t('noActivity')}

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import {
-  Box,
   Button,
   Chip,
   IconButton,
+  Stack,
   Table,
   TableCell,
   TableContainer,
@@ -51,20 +51,15 @@ export function HoldingsPanel({
   const { locale } = useLocale()
   return (
     <PageSection sx={{ mb: 3 }}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
-          mb: 2,
-        }}
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}
       >
         <Typography variant="h6">{t('detail.holdingsTitle')}</Typography>
         <Button variant="outlined" size="small" disabled={addDisabled} onClick={onAdd}>
           {t('detail.addHoldingButton')}
         </Button>
-      </Box>
+      </Stack>
       <TableContainer>
         <Table size="small" aria-label={t('detail.holdingsTitle')}>
           <TableHead>

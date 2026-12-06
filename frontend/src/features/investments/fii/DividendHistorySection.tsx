@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Box,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -66,7 +67,7 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
         previousMonthLabel={t('dividendHistory.previousMonth')}
         nextMonthLabel={t('dividendHistory.nextMonth')}
       />
-      <Box sx={{ display: 'flex', mb: 2 }}>
+      <Stack direction="row" sx={{ mb: 2 }}>
         <MultiSelectFilter
           options={fiiProducts.map((p) => ({ value: p.id, label: p.ticker ?? p.name }))}
           value={productIds}
@@ -75,7 +76,7 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
           allLabel={t('dividendHistory.allTickers')}
           countLabel={(count) => t('dividendHistory.tickersSelected', { count })}
         />
-      </Box>
+      </Stack>
 
       <TableContainer sx={{ mb: 3 }}>
         <Table size="small">
@@ -105,7 +106,7 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
         </Table>
       </TableContainer>
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 4 }}>
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
             {t('dividendHistory.totalsByTickerTitle')}
@@ -136,7 +137,7 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
             </TableBody>
           </Table>
         </Box>
-      </Box>
+      </Stack>
     </PageSection>
   )
 }
