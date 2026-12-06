@@ -11,6 +11,9 @@ interface MonthNavigatorProps {
   onChange: (month: string) => void
   /** The picker's label; defaults to the translated "Month". */
   label?: string
+  /** Names of the arrow buttons; default to the translated "Previous month" / "Next month". */
+  previousLabel?: string
+  nextLabel?: string
   /** Stop at the current month (see {@link MonthPicker}): the next button is disabled there. */
   clampToCurrentMonth?: boolean
 }
@@ -23,6 +26,8 @@ export function MonthNavigator({
   value,
   onChange,
   label,
+  previousLabel,
+  nextLabel,
   clampToCurrentMonth = false,
 }: MonthNavigatorProps) {
   const { t } = useTranslation()
@@ -30,7 +35,7 @@ export function MonthNavigator({
     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
       <IconButton
         size="small"
-        aria-label={t('monthNavigator.previous')}
+        aria-label={previousLabel ?? t('monthNavigator.previous')}
         onClick={() => onChange(shiftMonth(value, -1))}
       >
         <ChevronLeftIcon />
@@ -46,7 +51,7 @@ export function MonthNavigator({
       />
       <IconButton
         size="small"
-        aria-label={t('monthNavigator.next')}
+        aria-label={nextLabel ?? t('monthNavigator.next')}
         disabled={clampToCurrentMonth && value >= currentMonth()}
         onClick={() => onChange(shiftMonth(value, 1))}
       >

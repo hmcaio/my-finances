@@ -73,7 +73,7 @@ describe('DividendHistorySection (issue #325)', () => {
     expect(screen.queryByText(february.date)).not.toBeInTheDocument()
     expect(lastListRequest()).toEqual({ from: '2026-01-01', to: '2026-01-31', productIds: [] })
 
-    await user.click(screen.getByRole('button', { name: 'Next month' }))
+    await user.click(screen.getByRole('button', { name: 'Next dividend month' }))
 
     expect(monthField()).toHaveValue(shownAs('2026-02'))
     expect(await screen.findByText(february.date)).toBeInTheDocument()
@@ -81,8 +81,8 @@ describe('DividendHistorySection (issue #325)', () => {
     expect(lastListRequest()).toEqual({ from: '2026-02-01', to: '2026-02-28', productIds: [] })
     await waitFor(() => expect(totalsRequests.at(-1)!.get('from')).toBe('2026-02-01'))
 
-    await user.click(screen.getByRole('button', { name: 'Previous month' }))
-    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+    await user.click(screen.getByRole('button', { name: 'Previous dividend month' }))
+    await user.click(screen.getByRole('button', { name: 'Previous dividend month' }))
 
     expect(monthField()).toHaveValue(shownAs('2025-12'))
     expect(await screen.findByText('No dividends in this period.')).toBeInTheDocument()

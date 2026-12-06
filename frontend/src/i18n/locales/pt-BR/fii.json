@@ -9,6 +9,8 @@
   "plannedAllocationAria": "Alocação planejada",
   "plannedEmptyMessage": "Nenhum plano de alocação definido ainda.",
   "monthLabel": "Mês",
+  "previousMonth": "Mês anterior da carteira",
+  "nextMonth": "Próximo mês da carteira",
   "statusAria": "Status",
   "statusOpen": "Aberto",
   "statusClosed": "Encerrado",
@@ -45,6 +47,8 @@
     "tickersSelected_one": "{{count}} ticker",
     "tickersSelected_other": "{{count}} tickers",
     "monthLabel": "Mês dos dividendos",
+    "previousMonth": "Mês anterior dos dividendos",
+    "nextMonth": "Próximo mês dos dividendos",
     "columns": {
       "date": "Data",
       "ticker": "Ticker",

@@ -10,13 +10,22 @@ interface PeriodControlProps {
   onChange: (patch: Partial<Period>) => void
   /** The month field's label, when the page already has another "Month". */
   monthLabel?: string
+  /** Names of the month arrows, when the page already has another pair. */
+  previousMonthLabel?: string
+  nextMonthLabel?: string
 }
 
 /**
  * A Month/Range toggle with the `‹ month ›` navigator or from/to dates (F037). Switching to Range
  * starts from the shown month; switching back opens the month of `from`.
  */
-export function PeriodControl({ value, onChange, monthLabel }: PeriodControlProps) {
+export function PeriodControl({
+  value,
+  onChange,
+  monthLabel,
+  previousMonthLabel,
+  nextMonthLabel,
+}: PeriodControlProps) {
   const { t } = useTranslation()
 
   function changeScope(scope: Period['scope'] | null) {
@@ -44,6 +53,8 @@ export function PeriodControl({ value, onChange, monthLabel }: PeriodControlProp
         <MonthNavigator
           value={value.month}
           label={monthLabel}
+          previousLabel={previousMonthLabel}
+          nextLabel={nextMonthLabel}
           onChange={(month) => onChange({ month })}
         />
       ) : (

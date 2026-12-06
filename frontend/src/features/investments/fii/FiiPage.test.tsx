@@ -16,7 +16,7 @@ import { currentMonth, shiftMonth } from '../../../utils/localDate'
 import { formatMoney } from '../../../i18n/format'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { FiiPage } from './FiiPage'
-import { pickerField, pickerInput, setPicker, shownAs } from '../../../test/utils/pickers'
+import { pickerInput, setPicker, shownAs } from '../../../test/utils/pickers'
 
 /** The month after `currentMonth()`, `YYYY-MM` (handles the December-to-January rollover). */
 function nextMonth(): string {
@@ -234,20 +234,32 @@ describe('FiiPage', () => {
     expect(pickerInput('Month')).toHaveValue(shownAs(currentMonth()))
   })
 
+  it('names each pair of month arrows after the month it moves', async () => {
+    renderWithQueryClient(<FiiPage />)
+    await portfolioTable().findByText('KNRI11')
+    await screen.findByRole('tabpanel', { name: 'Dividends' })
+
+    for (const name of [
+      'Previous portfolio month',
+      'Next portfolio month',
+      'Previous dividend month',
+      'Next dividend month',
+    ]) {
+      expect(screen.getAllByRole('button', { name }), name).toHaveLength(1)
+    }
+  })
+
   it('steps the portfolio month with the arrows, never past the current month', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<FiiPage />)
     await portfolioTable().findByText('KNRI11')
-    // The dividend history has arrows too: take the ones around the portfolio's own field.
-    const navigator = within(
-      pickerField('Month').closest<HTMLElement>('.MuiFormControl-root')!.parentElement!,
-    )
-    expect(navigator.getByRole('button', { name: 'Next month' })).toBeDisabled()
+    const next = screen.getByRole('button', { name: 'Next portfolio month' })
+    expect(next).toBeDisabled()
 
-    await user.click(navigator.getByRole('button', { name: 'Previous month' }))
+    await user.click(screen.getByRole('button', { name: 'Previous portfolio month' }))
     expect(pickerInput('Month')).toHaveValue(shownAs(shiftMonth(currentMonth(), -1)))
 
-    await user.click(navigator.getByRole('button', { name: 'Next month' }))
+    await user.click(next)
     expect(pickerInput('Month')).toHaveValue(shownAs(currentMonth()))
   })
 

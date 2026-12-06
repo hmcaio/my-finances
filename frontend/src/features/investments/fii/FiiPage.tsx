@@ -176,6 +176,8 @@ export function FiiPage() {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 2, mb: 2 }}>
         <MonthNavigator
           label={t('monthLabel')}
+          previousLabel={t('previousMonth')}
+          nextLabel={t('nextMonth')}
           value={month}
           onChange={setMonth}
           clampToCurrentMonth

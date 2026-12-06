@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- On the FII page, the two pairs of month arrows are named for what they move ("Previous portfolio month", "Previous dividend month"), so a screen reader no longer announces four identical buttons. (closes [#333](https://github.com/hmcaio/my-finances/issues/333))
 - The Activity Log's "To" date filter no longer shows the next day after you pick a day, in time zones west of UTC. (closes [#326](https://github.com/hmcaio/my-finances/issues/326))
 - A trade confirmation in the Ledger no longer makes every other row of the month taller by stacking their edit and delete buttons. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - A dividend can be edited from the Ledger again. The dividend category is no longer offered where it always failed: a new Ledger entry and a recurring template. Existing dividend templates cannot be confirmed; stop them and dismiss their pending occurrences. (closes [#321](https://github.com/hmcaio/my-finances/issues/321))
