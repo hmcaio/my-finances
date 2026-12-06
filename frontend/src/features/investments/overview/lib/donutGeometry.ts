@@ -1,9 +1,9 @@
 /**
- * Pure SVG donut-chart geometry shared by the three allocation charts (F023): the existing
- * category chart (`InvestmentAllocationChart`, unchanged) keeps its own copy since it predates this
- * file and its behavior/tests must not move; the two new flat charts (`InvestmentSubcategory
- * AllocationChart`, `InvestmentAccountAllocationChart`) both import from here instead of a third
- * copy. No chart library (`docs/conventions/frontend-charts.md`) - hand-drawn SVG.
+ * Pure SVG donut-chart geometry shared by the three allocation charts (F023): the palette and size
+ * constants are used by all of them; the category chart (`InvestmentAllocationChart`) keeps only
+ * its own `pointOnCircle`/`segmentPath` since it predates this file and its tests must not move;
+ * the two flat charts (`InvestmentSubcategoryAllocationChart`, `InvestmentAccountAllocationChart`)
+ * use these. No chart library (`docs/conventions/frontend-charts.md`) - hand-drawn SVG.
  */
 
 // Categorical colors that stay distinguishable on both the light and the dark theme.
