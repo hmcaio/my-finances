@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Box,
   Button,
   DialogActions,
   DialogTitle,
   FormControlLabel,
   FormHelperText,
   MenuItem,
+  Stack,
   Switch,
   TextField,
 } from '@mui/material'
@@ -187,7 +187,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             minRows={2}
             sx={FORM_GRID_FULL_ROW}
           />
-          <Box sx={{ ...FORM_GRID_FULL_ROW, display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+          <Stack direction="row" sx={{ ...FORM_GRID_FULL_ROW, gap: 1, alignItems: 'flex-start' }}>
             <TextField
               label={t('goals:form.targetAmount')}
               type="number"
@@ -205,7 +205,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             <Button sx={{ mt: 1, whiteSpace: 'normal' }} onClick={() => setHelperOpen(true)}>
               {t('goals:form.suggestTarget')}
             </Button>
-          </Box>
+          </Stack>
           <DateField
             label={t('goals:form.targetDate')}
             clearable
@@ -214,7 +214,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             error={!dateValid}
             helperText={dateValid ? undefined : t('goals:form.dateMustBeFuture')}
           />
-          <Box sx={{ ...FORM_GRID_FULL_ROW, display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+          <Stack direction="row" sx={{ ...FORM_GRID_FULL_ROW, gap: 1, alignItems: 'flex-start' }}>
             <TextField
               label={t('goals:form.plannedMonthlyContribution')}
               type="number"
@@ -248,7 +248,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
                 {t('goals:contribution.suggest')}
               </Button>
             )}
-          </Box>
+          </Stack>
           <TextField
             label={t('goals:form.returnPessimistic')}
             type="number"

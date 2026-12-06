@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, Chip, Link as MuiLink, Paper, Typography } from '@mui/material'
+import { Chip, Link as MuiLink, Paper, Stack, Typography } from '@mui/material'
 import type { TradeConfirmationLineRecord } from '../../../../api/investments/products/tradeConfirmationLines'
 import {
   ResponsiveTable,
@@ -79,12 +79,12 @@ export function TradesPanel({ lines, state }: TradesPanelProps) {
   function renderTradeCard(trade: TradeRow) {
     return (
       <Paper variant="outlined" sx={{ p: 1.5 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
           <Typography variant="subtitle1" component="div">
             {trade.date}
           </Typography>
           <Chip label={sideLabel(trade.side)} size="small" />
-        </Box>
+        </Stack>
         <Typography variant="body2" color="text.secondary">
           {t('detail.tradeCardLine', {
             quantity: trade.quantity,

@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { Box, Skeleton, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
+import {
+  Box,
+  Skeleton,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+  useTheme,
+} from '@mui/material'
 import type {
   Goal,
   GoalPace,
@@ -172,23 +180,25 @@ function GoalTimeline({ goal, availableWidth }: { goal: Goal; availableWidth: nu
         t={t}
         locale={locale}
       />
-      <Box
+      <Stack
         component="ul"
-        sx={{ listStyle: 'none', m: 0, mt: 1, p: 0, display: 'flex', flexWrap: 'wrap', gap: 2 }}
+        direction="row"
+        sx={{ listStyle: 'none', m: 0, mt: 1, p: 0, flexWrap: 'wrap', gap: 2 }}
       >
         {history.length > 0 && (
-          <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Stack component="li" direction="row" sx={{ alignItems: 'center', gap: 1 }}>
             <svg width="24" height="8" aria-hidden="true">
               <line x1="0" x2="24" y1="4" y2="4" stroke={historyColor} strokeWidth={2} />
             </svg>
             <Typography variant="body2">{t('timeline.historyLegend')}</Typography>
-          </Box>
+          </Stack>
         )}
         {projection.scenarios.map((scenario) => (
-          <Box
+          <Stack
             component="li"
             key={scenario.scenario}
-            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+            direction="row"
+            sx={{ alignItems: 'center', gap: 1 }}
           >
             <svg width="24" height="8" aria-hidden="true">
               <line
@@ -202,10 +212,10 @@ function GoalTimeline({ goal, availableWidth }: { goal: Goal; availableWidth: nu
               />
             </svg>
             <Typography variant="body2">{legendText(scenario, dateless, t, locale)}</Typography>
-          </Box>
+          </Stack>
         ))}
         {projection.pace && (
-          <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Stack component="li" direction="row" sx={{ alignItems: 'center', gap: 1 }}>
             <svg width="24" height="8" aria-hidden="true">
               <line
                 x1="0"
@@ -220,9 +230,9 @@ function GoalTimeline({ goal, availableWidth }: { goal: Goal; availableWidth: nu
             <Typography variant="body2">
               {t('pace.legend', { amount: signedMoney(projection.pace.monthlyPace, locale) })}
             </Typography>
-          </Box>
+          </Stack>
         )}
-      </Box>
+      </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
         {projection.latestSnapshotDate
           ? t('projection.captionWithSnapshot', {

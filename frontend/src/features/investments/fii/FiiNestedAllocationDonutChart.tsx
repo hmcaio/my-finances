@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Box, Skeleton, Typography } from '@mui/material'
+import { Box, Skeleton, Stack, Typography } from '@mui/material'
 import type { FiiAllocationBasis } from '../../../api/investments/fii/fiiAllocation'
 import { useFiiAllocation } from '../../../api/investments/fii/fiiAllocationQueries'
 import { fadeInSx } from '../../../components/feedback/fadeIn'
@@ -116,7 +116,7 @@ export function FiiNestedAllocationDonutChart({
 
   return (
     <Box sx={fadeInSx}>
-      <Box sx={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
         <Box
           component="svg"
           viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -178,7 +178,7 @@ export function FiiNestedAllocationDonutChart({
           >
             {drawnSegments.map((segment) => (
               <Box component="li" key={segment.key} sx={{ py: 0.25 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', px: 1 }}>
+                <Stack direction="row" sx={{ alignItems: 'center', px: 1 }}>
                   <Box
                     component="span"
                     aria-hidden="true"
@@ -197,7 +197,7 @@ export function FiiNestedAllocationDonutChart({
                   <Typography component="span" color="text.secondary">
                     {formatNumber(segment.percentage, locale, 1)}%
                   </Typography>
-                </Box>
+                </Stack>
                 <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, pl: 3 }}>
                   {segment.tickers.map((ticker) => (
                     <Box component="li" key={ticker.key} sx={{ py: 0.25, px: 1 }}>
@@ -226,7 +226,7 @@ export function FiiNestedAllocationDonutChart({
             ))}
           </Box>
         )}
-      </Box>
+      </Stack>
     </Box>
   )
 }

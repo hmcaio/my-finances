@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, IconButton, Popover, Typography, type SxProps, type Theme } from '@mui/material'
+import { IconButton, Popover, Stack, Typography, type SxProps, type Theme } from '@mui/material'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 interface PageHeaderProps {
@@ -24,10 +24,10 @@ export function PageHeader({ title, info, children, sx }: PageHeaderProps) {
     </Typography>
   )
   return (
-    <Box
+    <Stack
+      direction="row"
       sx={[
         {
-          display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -40,13 +40,13 @@ export function PageHeader({ title, info, children, sx }: PageHeaderProps) {
       {info === undefined ? (
         heading
       ) : (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, minWidth: 0 }}>
           {heading}
           <PageInfo>{info}</PageInfo>
-        </Box>
+        </Stack>
       )}
       {children}
-    </Box>
+    </Stack>
   )
 }
 

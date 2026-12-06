@@ -144,7 +144,7 @@ export function CategorySuggestionsStep({ onError, onCompleted }: CategorySugges
       <Typography variant="subtitle2" gutterBottom>
         {t('onboarding:addCustomHeading')}
       </Typography>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', mb: 1 }}>
+      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', mb: 1 }}>
         <TextField
           label={t('common:actions.name')}
           size="small"
@@ -167,19 +167,15 @@ export function CategorySuggestionsStep({ onError, onCompleted }: CategorySugges
         <Button onClick={addCustomEntry} disabled={!customName.trim()}>
           {t('onboarding:addCustomButton')}
         </Button>
-      </Box>
+      </Stack>
 
       {customEntries.length > 0 && (
         <Stack sx={{ mb: 2 }}>
           {customEntries.map((entry) => (
-            <Box
+            <Stack
               key={entry.id}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                justifyContent: 'space-between',
-              }}
+              direction="row"
+              sx={{ alignItems: 'center', gap: 1, justifyContent: 'space-between' }}
             >
               <Typography>
                 {entry.name} (
@@ -195,7 +191,7 @@ export function CategorySuggestionsStep({ onError, onCompleted }: CategorySugges
               >
                 <DeleteIcon fontSize="small" />
               </IconButton>
-            </Box>
+            </Stack>
           ))}
         </Stack>
       )}

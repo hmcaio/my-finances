@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, Chip, Typography } from '@mui/material'
+import { Chip, Stack, Typography } from '@mui/material'
 import { useProductGoalAllocations } from '../../../../api/goals/goalsQueries'
 import { formatNumber } from '../../../../i18n/format'
 import { useLocale } from '../../../../providers/locale/useLocale'
@@ -18,7 +18,7 @@ export function ProductGoalAllocations({ productId }: { productId: string }) {
 
   if (!allocations || allocations.length === 0) return null
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+    <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
       <Typography color="text.secondary">{t('detail.allocatedTo')}</Typography>
       {allocations.map((allocation) => (
         <Chip
@@ -37,6 +37,6 @@ export function ProductGoalAllocations({ productId }: { productId: string }) {
           })}
         />
       ))}
-    </Box>
+    </Stack>
   )
 }

@@ -14,6 +14,7 @@ import {
   ListItemButton,
   ListItemText,
   ListSubheader,
+  Stack,
   Toolbar,
   Typography,
   type Theme,
@@ -213,7 +214,7 @@ export function Layout({ children }: PropsWithChildren) {
   )
 
   return (
-    <Box sx={{ display: 'flex' }}>
+    <Stack direction="row">
       <Box component="a" href={`#${MAIN_CONTENT_ID}`} onClick={skipToContent} sx={SKIP_LINK_SX}>
         {t('nav.skipToContent')}
       </Box>
@@ -314,6 +315,6 @@ export function Layout({ children }: PropsWithChildren) {
         {children}
       </Box>
       <NotificationHost />
-    </Box>
+    </Stack>
   )
 }

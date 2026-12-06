@@ -11,6 +11,7 @@ import {
   Link as MuiLink,
   Paper,
   Skeleton,
+  Stack,
   Switch,
   Typography,
 } from '@mui/material'
@@ -173,7 +174,7 @@ function GoalCard({ goal, locale, toggling, onToggle, onEdit, onDelete }: GoalCa
   const archived = goal.status === 'ARCHIVED'
   return (
     <Paper component="li" variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="h6" component="h2" sx={{ ...WRAP_ANYWHERE, flexGrow: 1 }}>
           <MuiLink component={RouterLink} to={`/goals/${goal.id}`} underline="hover">
             {goal.name}
@@ -193,7 +194,7 @@ function GoalCard({ goal, locale, toggling, onToggle, onEdit, onDelete }: GoalCa
         >
           <DeleteIcon fontSize="small" />
         </IconButton>
-      </Box>
+      </Stack>
       {goal.notes && (
         <Typography color="text.secondary" sx={WRAP_ANYWHERE}>
           {goal.notes}

@@ -5,6 +5,7 @@ import {
   LinearProgress,
   Paper,
   Skeleton,
+  Stack,
   Typography,
   type SxProps,
   type Theme,
@@ -70,14 +71,9 @@ export function BudgetVsActualReport({ month, sx }: BudgetVsActualReportProps) {
               line.cap !== null && line.cap > 0 ? Math.min(100, (line.actual / line.cap) * 100) : 0
             return (
               <Box key={line.categoryId} sx={{ mb: 2 }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    gap: 1,
-                    mb: 0.5,
-                  }}
+                <Stack
+                  direction="row"
+                  sx={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 1, mb: 0.5 }}
                 >
                   <Typography variant="body2" sx={WRAP_ANYWHERE}>
                     {categoryName(line.categoryId)}
@@ -96,7 +92,7 @@ export function BudgetVsActualReport({ month, sx }: BudgetVsActualReportProps) {
                     })}
                     {overCap && t('budgets:report.overBudgetSuffix')}
                   </Typography>
-                </Box>
+                </Stack>
                 <LinearProgress
                   variant="determinate"
                   value={progress}
@@ -121,10 +117,10 @@ function BudgetReportSkeleton() {
     <Box role="status" aria-label={t('report.loadingAria')}>
       {[0, 1, 2].map((line) => (
         <Box key={line} sx={{ mb: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
             <Skeleton variant="text" width="25%" sx={{ typography: 'body2' }} />
             <Skeleton variant="text" width="15%" sx={{ typography: 'body2' }} />
-          </Box>
+          </Stack>
           <Skeleton variant="rounded" height={4} />
         </Box>
       ))}

@@ -5,6 +5,7 @@ import {
   Collapse,
   IconButton,
   Paper,
+  Stack,
   Table,
   TableCell,
   TableContainer,
@@ -102,17 +103,10 @@ export function ResponsiveTable<T>({
             {resolvedEmptyMessage}
           </Typography>
         ) : (
-          <Box
+          <Stack
             component="ul"
             aria-label={ariaLabel}
-            sx={{
-              listStyle: 'none',
-              m: 0,
-              p: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 1.5,
-            }}
+            sx={{ listStyle: 'none', m: 0, p: 0, gap: 1.5 }}
           >
             {rows?.map((row) => {
               const rowActions = actions?.(row)
@@ -126,7 +120,7 @@ export function ResponsiveTable<T>({
                 </li>
               )
             })}
-          </Box>
+          </Stack>
         )}
       </Box>
     )
@@ -277,7 +271,11 @@ function GenericCard<T>({
         </Typography>
       ))}
       {fields.length > 0 && <FieldList columns={fields} row={row} sx={{ mt: 1 }} />}
-      {actions && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>{actions}</Box>}
+      {actions && (
+        <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 1 }}>
+          {actions}
+        </Stack>
+      )}
     </Paper>
   )
 }

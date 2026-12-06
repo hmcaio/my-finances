@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Paper, Typography, type SxProps, type Theme } from '@mui/material'
+import { Box, Paper, Stack, Typography, type SxProps, type Theme } from '@mui/material'
 import { currentMonth } from '../../utils/localDate'
 import { BudgetVsActualReport } from '../budgets/BudgetVsActualReport'
 import { InvestmentAllocationChart } from '../investments/overview/components/InvestmentAllocationChart'
@@ -21,16 +21,12 @@ function Section({
   children,
 }: PropsWithChildren<{ title: string; sx?: SxProps<Theme> }>) {
   return (
-    <Box
-      component="section"
-      aria-label={title}
-      sx={[{ display: 'flex', flexDirection: 'column' }, ...(Array.isArray(sx) ? sx : [sx])]}
-    >
+    <Stack component="section" aria-label={title} sx={sx}>
       <Typography variant="h5" component="h2" gutterBottom>
         {title}
       </Typography>
       {children}
-    </Box>
+    </Stack>
   )
 }
 

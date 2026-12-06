@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Chip, Tooltip, Typography } from '@mui/material'
+import { Button, Chip, Stack, Tooltip, Typography } from '@mui/material'
 import type { InvestmentHolding } from '../../../../api/investments/products/investmentHoldings'
 import { useLocale } from '../../../../providers/locale/useLocale'
 import { formatMoney } from '../../../../i18n/format'
@@ -24,7 +24,7 @@ export function CurrentValueCard({
   const { locale } = useLocale()
   return (
     <PageSection>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
         <Typography variant="overline" color="text.secondary">
           {t('detail.currentValue')} {accountName ? `(${accountName})` : ''}
         </Typography>
@@ -38,7 +38,7 @@ export function CurrentValueCard({
             <Chip label={t('detail.needsSnapshotChip')} size="small" color="warning" />
           </Tooltip>
         )}
-      </Box>
+      </Stack>
       <Typography variant="h3" sx={{ mb: 1, mt: 1 }}>
         {holding.latestSnapshot ? formatMoney(holding.latestSnapshot.balance, locale) : '-'}
       </Typography>
@@ -47,14 +47,14 @@ export function CurrentValueCard({
           ? t('detail.latestSnapshotLine', { date: holding.latestSnapshot.date })
           : t('detail.noSnapshotYet')}
       </Typography>
-      <Box sx={{ display: 'flex', gap: 2 }}>
+      <Stack direction="row" sx={{ gap: 2 }}>
         <Button variant="contained" disabled={!canTrade} onClick={() => onTrade('buy')}>
           {t('detail.buyButton')}
         </Button>
         <Button variant="outlined" disabled={!canTrade} onClick={() => onTrade('sell')}>
           {t('detail.sellButton')}
         </Button>
-      </Box>
+      </Stack>
     </PageSection>
   )
 }

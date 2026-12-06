@@ -1,10 +1,10 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Box,
   Chip,
   IconButton,
   Paper,
+  Stack,
   Table,
   TableCell,
   TableContainer,
@@ -89,7 +89,7 @@ export function InvestmentCategoriesPage() {
                   <Fragment key={category.id}>
                     <TableRow>
                       <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
                           <IconButton
                             size="small"
                             aria-label={t(
@@ -108,7 +108,7 @@ export function InvestmentCategoriesPage() {
                             )}
                           </IconButton>
                           {translateSeedName('investmentCategories', category.name, t)}
-                        </Box>
+                        </Stack>
                       </TableCell>
                       <TableCell>
                         <Chip

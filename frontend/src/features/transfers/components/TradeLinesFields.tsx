@@ -7,6 +7,7 @@ import {
   IconButton,
   MenuItem,
   Select,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -67,9 +68,10 @@ export function TradeLinesFields({
     const hasDuplicateResultingBalance =
       line.resultingBalance.trim() !== '' && duplicateResultingBalanceIds.has(line.productId)
     return (
-      <Box
+      <Stack
         key={line.key}
-        sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', mb: 1 }}
+        direction="row"
+        sx={{ gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', mb: 1 }}
       >
         <Select
           size="small"
@@ -151,7 +153,7 @@ export function TradeLinesFields({
             <DeleteIcon fontSize="small" />
           </IconButton>
         )}
-      </Box>
+      </Stack>
     )
   })
 

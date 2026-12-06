@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Menu, MenuItem } from '@mui/material'
+import { Alert, Box, Button, Menu, MenuItem, Stack } from '@mui/material'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import type { LedgerEntry } from '../../api/ledger/ledger'
 import { useLedger } from '../../api/ledger/ledgerQueries'
@@ -220,11 +220,11 @@ export function LedgerPage() {
           emptyMessage={searching ? t('ledger:empty.noMatches') : t('ledger:empty.noEntries')}
         />
         {showSearchAllTime && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1 }}>
+          <Stack direction="row" sx={{ justifyContent: 'center', mt: 1 }}>
             <Button onClick={() => updateView({ scope: 'range', from: '', to: '' })}>
               {t('ledger:empty.searchAllTime')}
             </Button>
-          </Box>
+          </Stack>
         )}
       </Box>
 

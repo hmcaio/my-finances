@@ -1,4 +1,4 @@
-import { Box, Button, IconButton, Typography } from '@mui/material'
+import { Button, IconButton, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
@@ -38,14 +38,9 @@ export function PaginationControls({ pageInfo, onPageChange, sx }: PaginationCon
     // Below sm (F021): icon buttons either side of the label, spread across the row so each is an
     // easy touch target. There is no page-size selector in this component to hide.
     return (
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          mt: 2,
-          ...sx,
-        }}
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 2, ...sx }}
       >
         <IconButton
           aria-label={t('pagination.previous')}
@@ -62,11 +57,11 @@ export function PaginationControls({ pageInfo, onPageChange, sx }: PaginationCon
         >
           <ChevronRightIcon />
         </IconButton>
-      </Box>
+      </Stack>
     )
   }
   return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mt: 2, ...sx }}>
+    <Stack direction="row" sx={{ gap: 1, alignItems: 'center', mt: 2, ...sx }}>
       <Button
         size="small"
         disabled={pageInfo.number <= 0}
@@ -82,6 +77,6 @@ export function PaginationControls({ pageInfo, onPageChange, sx }: PaginationCon
       >
         {t('pagination.next')}
       </Button>
-    </Box>
+    </Stack>
   )
 }

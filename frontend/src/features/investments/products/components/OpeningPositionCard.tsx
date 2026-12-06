@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, IconButton, Skeleton, Typography } from '@mui/material'
+import { Box, Button, IconButton, Skeleton, Stack, Typography } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import type { InvestmentHolding } from '../../../../api/investments/products/investmentHoldings'
@@ -77,7 +77,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
 
   return (
     <PageSection>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="overline" color="text.secondary" sx={{ flexGrow: 1 }}>
           {t('investmentProducts:openingPosition.title')}
         </Typography>
@@ -102,7 +102,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
             </IconButton>
           </>
         )}
-      </Box>
+      </Stack>
 
       <ErrorAlert message={dialogOpen ? null : error} onDismiss={() => setError(null)} />
 
@@ -179,13 +179,13 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+    <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
       <Typography component="dt" variant="body2" color="text.secondary">
         {label}
       </Typography>
       <Typography component="dd" variant="body1" sx={{ m: 0, textAlign: 'right' }}>
         {value}
       </Typography>
-    </Box>
+    </Stack>
   )
 }

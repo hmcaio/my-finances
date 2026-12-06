@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, Link as MuiLink } from '@mui/material'
+import { Box, Link as MuiLink, Stack } from '@mui/material'
 import { useLedger } from '../../../api/ledger/ledgerQueries'
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
 import { MonthNavigator } from '../../../components/inputs/MonthNavigator'
@@ -43,9 +43,9 @@ export function AccountLedger({ accountId }: AccountLedgerProps) {
     <Box>
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
-      <Box
+      <Stack
+        direction="row"
         sx={{
-          display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -61,7 +61,7 @@ export function AccountLedger({ accountId }: AccountLedgerProps) {
         >
           {t('ledger:accountSection.viewInLedger')}
         </MuiLink>
-      </Box>
+      </Stack>
 
       <LedgerSummary summary={ledger?.summary} />
 

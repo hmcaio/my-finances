@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Box, Button, DialogActions, DialogContent, DialogTitle } from '@mui/material'
+import { Badge, Box, Button, DialogActions, DialogContent, DialogTitle, Stack } from '@mui/material'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import { useIsMobile } from '../../hooks/useBreakpointBand'
 import { ResponsiveDialog } from '../feedback/ResponsiveDialog'
@@ -28,12 +28,12 @@ export function ResponsiveFilterBar({ children, activeCount, onClear }: Responsi
 
   if (!isMobile) {
     return (
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', mb: 2 }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, alignItems: 'center', mb: 2 }}>
         {children}
         {onClear && activeCount > 0 && (
           <Button onClick={onClear}>{t('filterBar.clearFilters')}</Button>
         )}
-      </Box>
+      </Stack>
     )
   }
 
@@ -58,7 +58,7 @@ export function ResponsiveFilterBar({ children, activeCount, onClear }: Responsi
       <ResponsiveDialog open={open} onClose={() => setOpen(false)}>
         <DialogTitle>{t('filterBar.filters')}</DialogTitle>
         <DialogContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>{children}</Box>
+          <Stack sx={{ gap: 2, pt: 1 }}>{children}</Stack>
         </DialogContent>
         <DialogActions>
           {onClear && (

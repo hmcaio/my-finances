@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, DialogActions, MenuItem, Select, TextField } from '@mui/material'
+import { Button, DialogActions, MenuItem, Select, Stack, TextField } from '@mui/material'
 import type { Account, AccountType } from '../../../api/accounts/accounts'
 import { useCreateAccount } from '../../../api/accounts/accountsQueries'
 import { defaultErrorMessage } from '../../../api/core/apiError'
@@ -155,16 +155,9 @@ export function AccountCreateForm({
   }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        alignItems: { xs: 'stretch', sm: 'flex-start' },
-      }}
-    >
+    <Stack sx={{ gap: 2, alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
       <FormGrid>{fields}</FormGrid>
       {submitButton}
-    </Box>
+    </Stack>
   )
 }

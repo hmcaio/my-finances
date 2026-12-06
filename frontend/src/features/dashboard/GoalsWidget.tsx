@@ -1,6 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, LinearProgress, Link as MuiLink, Paper, Skeleton, Typography } from '@mui/material'
+import {
+  Box,
+  LinearProgress,
+  Link as MuiLink,
+  Paper,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material'
 import { useGoalDashboard } from '../../api/goals/goalsQueries'
 import { fadeInSx } from '../../components/feedback/fadeIn'
 import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
@@ -59,7 +67,7 @@ export function GoalsWidget() {
                   >
                     {goal.name}
                   </MuiLink>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, my: 0.5 }}>
+                  <Stack direction="row" sx={{ alignItems: 'center', gap: 1, my: 0.5 }}>
                     <LinearProgress
                       variant="determinate"
                       value={barValue(goal.progressPercent)}
@@ -70,7 +78,7 @@ export function GoalsWidget() {
                     <Typography variant="body2">
                       {formatProgress(goal.progressPercent, locale)}%
                     </Typography>
-                  </Box>
+                  </Stack>
                   <GoalStatusLine goal={goal} />
                 </li>
               ))}
