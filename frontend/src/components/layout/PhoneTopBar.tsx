@@ -1,0 +1,41 @@
+import { useTranslation } from 'react-i18next'
+import { Stack, Typography } from '@mui/material'
+import { APP_NAME } from '../brand/Logo'
+import { HEADING_FONT } from '../../theme'
+import { BrandLink } from './BrandLink'
+import type { NavItem } from './navItems'
+import { TOP_BAR_HEIGHT } from './layoutSx'
+
+/** The phone's header: the logo and where you are (a detail page shows its parent's name). */
+export function PhoneTopBar({ activeItem }: { activeItem: NavItem | undefined }) {
+  const { t } = useTranslation()
+
+  return (
+    <Stack
+      component="header"
+      direction="row"
+      sx={{
+        position: 'sticky',
+        top: 0,
+        zIndex: (theme) => theme.zIndex.appBar,
+        height: TOP_BAR_HEIGHT,
+        flexShrink: 0,
+        alignItems: 'center',
+        gap: 1.25,
+        px: 2,
+        bgcolor: 'background.default',
+        borderBottom: 1,
+        borderColor: 'divider',
+      }}
+    >
+      <BrandLink size={28} />
+      {/* Not a heading: each page keeps its own h1. */}
+      <Typography
+        noWrap
+        sx={{ fontFamily: HEADING_FONT, fontWeight: 700, fontSize: '1.0625rem', minWidth: 0 }}
+      >
+        {activeItem ? t(activeItem.labelKey) : APP_NAME}
+      </Typography>
+    </Stack>
+  )
+}

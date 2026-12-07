@@ -4,7 +4,9 @@
   },
   "language": {
     "switchToEnglish": "Switch to English",
-    "switchToPortuguese": "Switch to Portuguese (Brazil)"
+    "switchToPortuguese": "Switch to Portuguese (Brazil)",
+    "english": "English",
+    "portuguese": "Português"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -33,14 +35,19 @@
       "invest": "Invest",
       "track": "Track"
     },
-    "settings": "Settings"
+    "settings": "Settings",
+    "main": "Main",
+    "home": "Home",
+    "more": "More"
   },
   "layout": {
     "logout": "Log out",
     "openNavigation": "Open navigation",
     "toggleDarkMode": "Toggle dark mode",
     "switchToLightMode": "Switch to light mode",
-    "switchToDarkMode": "Switch to dark mode"
+    "switchToDarkMode": "Switch to dark mode",
+    "lightMode": "Light mode",
+    "darkMode": "Dark mode"
   },
   "pagination": {
     "previous": "Previous",

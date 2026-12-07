@@ -1,17 +1,47 @@
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, useLocation } from 'react-router-dom'
+import { http, HttpResponse } from 'msw'
 import { ThemeProvider } from '@mui/material/styles'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { server } from '../../mocks/server'
+import { isMockSessionActive } from '../../mocks/handlers/auth'
+import { seedBackupStatusUnknown } from '../../mocks/handlers/backupStatus'
 import { createTestQueryClient } from '../../test/utils/renderWithQueryClient'
+import { emittedCss, emotionClass } from '../../test/utils/emittedCss'
 import { getTheme } from '../../theme'
 import { ColorModeProvider } from '../../providers/colorMode/ColorModeProvider'
 import { LocaleProvider } from '../../providers/locale/LocaleProvider'
 import { restoreViewport, setViewportWidth } from '../../test/utils/viewport'
 import { publish } from '../../providers/notifications/notificationStore'
 import { Layout } from './Layout'
+
+const DESKTOP = 1440
+const TABLET = 834
+const PHONE = 390
+
+const EVERY_BAND = [
+  ['desktop', DESKTOP],
+  ['tablet', TABLET],
+  ['phone', PHONE],
+] as const
+
+const ALL_DESTINATIONS = [
+  ['Dashboard', '/'],
+  ['Ledger', '/ledger'],
+  ['Accounts', '/accounts'],
+  ['Budgets', '/budgets'],
+  ['Recurring', '/recurring'],
+  ['Goals', '/goals'],
+  ['Investments', '/investments'],
+  ['FII Portfolio', '/fii'],
+  ['Fuel', '/fuel'],
+  ['Reports', '/reports'],
+  ['Activity', '/activity'],
+  ['Settings', '/settings'],
+]
 
 function CurrentPath() {
   return <p data-testid="path">{useLocation().pathname}</p>
@@ -36,25 +66,243 @@ function renderLayout({
   )
 }
 
+const mainNav = () => screen.getByRole('navigation', { name: 'Main' })
+
+/** The names of the current items, so a test also proves there is only one. */
+const currentItems = (scope: HTMLElement) =>
+  Array.from(scope.querySelectorAll('[aria-current="page"]')).map(
+    (item) => item.getAttribute('aria-label') ?? item.textContent,
+  )
+
+function expectFooterActions(scope: HTMLElement) {
+  for (const name of ['Switch to Portuguese (Brazil)', 'Toggle dark mode', 'Log out']) {
+    expect(within(scope).getByRole('button', { name })).toBeVisible()
+  }
+}
+
+async function openMore(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'More' }))
+  return screen.findByRole('dialog', { name: 'More' })
+}
+
+const moreClosed = () =>
+  waitFor(() => expect(screen.queryByRole('dialog', { name: 'More' })).not.toBeInTheDocument())
+
 describe('Layout', () => {
   afterEach(() => {
     restoreViewport()
+    localStorage.clear()
   })
 
-  it('renders the notification host once, so a published message shows on every page (F040)', () => {
-    setViewportWidth(1280)
-    renderLayout()
+  describe('on desktop (lg and up)', () => {
+    it('renders the sidebar with its group headings and every destination', () => {
+      setViewportWidth(DESKTOP)
+      renderLayout()
 
-    act(() => publish('Transaction saved'))
+      const nav = within(mainNav())
+      for (const heading of ['Overview', 'Plan', 'Invest', 'Track']) {
+        expect(nav.getByText(heading)).toBeVisible()
+      }
+      for (const [name, href] of ALL_DESTINATIONS) {
+        expect(nav.getByRole('link', { name })).toHaveAttribute('href', href)
+      }
+      expect(nav.getByRole('list', { name: 'Plan' })).toContainElement(
+        nav.getByRole('link', { name: 'Budgets' }),
+      )
+    })
 
-    expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(screen.getByRole('status')).toHaveTextContent('Transaction saved')
+    it('puts the footer actions in the sidebar and renders no top bar or tab bar', () => {
+      setViewportWidth(DESKTOP)
+      renderLayout()
+
+      expectFooterActions(mainNav())
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
+    })
   })
 
-  it.each([
-    ['desktop', 1280],
-    ['mobile', 390],
-  ])(
+  describe('on tablet (sm to lg)', () => {
+    it.each([600, TABLET, 1199])('renders the rail of icons at %ipx, each labelled', (width) => {
+      setViewportWidth(width)
+      renderLayout()
+
+      const nav = within(mainNav())
+      for (const [name, href] of ALL_DESTINATIONS) {
+        const link = nav.getByRole('link', { name })
+        expect(link).toHaveAttribute('aria-label', name)
+        expect(link).toHaveAttribute('href', href)
+        expect(link).toHaveTextContent('')
+      }
+      expect(nav.queryByText('Overview')).not.toBeInTheDocument()
+      expectFooterActions(mainNav())
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
+    })
+
+    // The focus tooltip needs `:focus-visible`, which jsdom lacks: e2e/shell.spec.ts covers it.
+    it('shows an item label as a tooltip on hover', async () => {
+      setViewportWidth(TABLET)
+      const user = userEvent.setup({ delay: null })
+      renderLayout()
+
+      await user.hover(screen.getByRole('link', { name: 'Budgets' }))
+
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Budgets')
+    })
+  })
+
+  describe('on a phone (below sm)', () => {
+    it.each([
+      ['/budgets', 'Budgets'],
+      ['/', 'Dashboard'],
+      ['/accounts/42', 'Accounts'],
+      ['/investment-products/7', 'Investments'],
+    ])('shows the top bar of %s titled %s', (path, title) => {
+      setViewportWidth(PHONE)
+      renderLayout({ path })
+
+      expect(screen.getByRole('banner')).toHaveTextContent(title)
+    })
+
+    it('has a tab bar with Home, Ledger, Investments and More, and no other destination', () => {
+      setViewportWidth(PHONE)
+      renderLayout()
+
+      const nav = within(mainNav())
+      expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
+        'Home',
+        'Ledger',
+        'Investments',
+      ])
+      expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+      expect(nav.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByRole('link', { name: 'Accounts' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
+    })
+
+    it('opens More with the other destinations and the three actions', async () => {
+      setViewportWidth(PHONE)
+      const user = userEvent.setup({ delay: null })
+      renderLayout()
+
+      const sheet = within(await openMore(user))
+
+      expect(sheet.getAllByRole('link').map((link) => link.textContent)).toEqual([
+        'Accounts',
+        'Budgets',
+        'Recurring',
+        'Goals',
+        'FII Portfolio',
+        'Fuel',
+        'Reports',
+        'Activity',
+        'Settings',
+      ])
+      for (const name of ['Português', 'Dark mode', 'Log out']) {
+        expect(sheet.getByRole('button', { name })).toBeVisible()
+      }
+    })
+
+    it('closes More when a destination is followed', async () => {
+      setViewportWidth(PHONE)
+      const user = userEvent.setup({ delay: null })
+      renderLayout({ pageContent: <CurrentPath /> })
+      const sheet = within(await openMore(user))
+
+      await user.click(sheet.getByRole('link', { name: 'Accounts' }))
+
+      await moreClosed()
+      expect(screen.getByTestId('path')).toHaveTextContent('/accounts')
+    })
+
+    it('closes More on the tile of the page already shown', async () => {
+      setViewportWidth(PHONE)
+      const user = userEvent.setup({ delay: null })
+      renderLayout({ path: '/budgets' })
+      const sheet = within(await openMore(user))
+
+      await user.click(sheet.getByRole('link', { name: 'Budgets' }))
+
+      await moreClosed()
+    })
+
+    it('closes More on Escape', async () => {
+      setViewportWidth(PHONE)
+      const user = userEvent.setup({ delay: null })
+      renderLayout()
+      await openMore(user)
+
+      await user.keyboard('{Escape}')
+
+      await moreClosed()
+    })
+
+    it('stays closed when in-page navigation returns to the path More was opened from', async () => {
+      setViewportWidth(PHONE)
+      const user = userEvent.setup({ delay: null })
+      renderLayout({ pageContent: <Link to="/">Go home</Link> })
+      const sheet = within(await openMore(user))
+      await user.click(sheet.getByRole('link', { name: 'Accounts' }))
+      await moreClosed()
+
+      await user.click(screen.getByRole('link', { name: 'Go home' }))
+
+      expect(screen.queryByRole('dialog', { name: 'More' })).not.toBeInTheDocument()
+    })
+
+    it('switches colour mode and language and logs out from More', async () => {
+      setViewportWidth(PHONE)
+      const user = userEvent.setup({ delay: null })
+      renderLayout()
+      const sheet = within(await openMore(user))
+
+      await user.click(sheet.getByRole('button', { name: 'Dark mode' }))
+      expect(sheet.getByRole('button', { name: 'Light mode' })).toBeVisible()
+
+      await user.click(sheet.getByRole('button', { name: 'Português' }))
+      expect(sheet.getByRole('button', { name: 'English' })).toBeVisible()
+
+      await user.click(sheet.getByRole('button', { name: 'Sair' }))
+      await waitFor(() => expect(isMockSessionActive()).toBe(false))
+    })
+  })
+
+  describe('the active item', () => {
+    it.each([
+      [DESKTOP, '/accounts/42', 'Accounts'],
+      [DESKTOP, '/investments/snapshots', 'Investments'],
+      [DESKTOP, '/goals/3', 'Goals'],
+      [DESKTOP, '/settings/vehicles', 'Settings'],
+      [TABLET, '/investment-products/7', 'Investments'],
+      [PHONE, '/', 'Home'],
+      [PHONE, '/ledger', 'Ledger'],
+    ])('is the only current one at %ipx on %s: %s', (width, path, name) => {
+      setViewportWidth(width)
+      renderLayout({ path })
+
+      expect(currentItems(mainNav())).toEqual([name])
+    })
+
+    it('marks More, and its tile inside, for a destination off the tab bar', async () => {
+      setViewportWidth(PHONE)
+      const user = userEvent.setup({ delay: null })
+      renderLayout({ path: '/budgets' })
+      expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'true')
+
+      const sheet = await openMore(user)
+
+      expect(currentItems(sheet)).toEqual(['Budgets'])
+    })
+
+    it('does not mark More on a tab bar destination', () => {
+      setViewportWidth(PHONE)
+      renderLayout({ path: '/ledger' })
+
+      expect(screen.getByRole('button', { name: 'More' })).not.toHaveAttribute('aria-current')
+    })
+  })
+
+  it.each(EVERY_BAND)(
     'makes a skip link the first tab stop on %s and moves focus to the main region (F040)',
     async (_name, width) => {
       setViewportWidth(width)
@@ -76,181 +324,79 @@ describe('Layout', () => {
     },
   )
 
-  it.each([
-    ['desktop', 1280],
-    ['mobile', 390],
-  ])(
-    'links the title text, and not the empty bar, to the dashboard on %s (issue #324)',
-    async (_name, width) => {
-      setViewportWidth(width)
-      const user = userEvent.setup({ delay: null })
-      renderLayout({ path: '/ledger', pageContent: <CurrentPath /> })
-
-      const title = screen.getByRole('link', { name: 'My Finances' })
-      expect(title).toHaveAttribute('href', '/')
-      // The spacer takes the free width, so the link is no wider than its text.
-      expect(title).not.toHaveStyle({ flexGrow: '1' })
-      expect(title.nextElementSibling).toHaveStyle({ flexGrow: '1' })
-      expect(title.nextElementSibling).toBeEmptyDOMElement()
-
-      await user.click(title)
-
-      expect(screen.getByTestId('path')).toHaveTextContent(/^\/$/)
-    },
-  )
-
-  it('shows a permanent drawer and no hamburger on desktop', () => {
-    setViewportWidth(1280)
-    renderLayout()
-
-    expect(screen.getByRole('link', { name: 'Ledger' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
-    expect(document.querySelector('.MuiDrawer-docked')).toBeInTheDocument()
-  })
-
-  it.each([
-    ['tablet', 768],
-    ['mobile', 390],
-    ['just below lg', 1199],
-  ])('hides the nav behind a hamburger on %s', async (_name, width) => {
+  it.each(EVERY_BAND)('links the logo to the dashboard on %s (issue #324)', async (_n, width) => {
     setViewportWidth(width)
     const user = userEvent.setup({ delay: null })
-    renderLayout()
+    renderLayout({ path: '/ledger', pageContent: <CurrentPath /> })
 
-    expect(document.querySelector('.MuiDrawer-docked')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Ledger' })).not.toBeInTheDocument()
+    const brand = screen.getByRole('link', { name: 'My Finances' })
+    expect(brand).toHaveAttribute('href', '/')
 
-    await user.click(screen.getByRole('button', { name: 'Open navigation' }))
+    await user.click(brand)
 
-    expect(await screen.findByRole('link', { name: 'Ledger' })).toBeVisible()
+    expect(screen.getByTestId('path')).toHaveTextContent(/^\/$/)
   })
 
-  it('links the Goals page in the main nav (F039)', () => {
-    setViewportWidth(1280)
-    renderLayout()
-
-    expect(screen.getByRole('link', { name: 'Goals' })).toHaveAttribute('href', '/goals')
-  })
-
-  it('closes the temporary drawer when a nav link is followed', async () => {
-    setViewportWidth(390)
-    const user = userEvent.setup({ delay: null })
-    renderLayout()
-    await user.click(screen.getByRole('button', { name: 'Open navigation' }))
-
-    await user.click(await screen.findByRole('link', { name: 'Accounts' }))
-
-    await waitFor(() =>
-      expect(screen.queryByRole('link', { name: 'Accounts' })).not.toBeInTheDocument(),
-    )
-  })
-
-  it('stays closed when in-page navigation returns to the pathname the drawer was opened from', async () => {
-    setViewportWidth(390)
-    const user = userEvent.setup({ delay: null })
-    renderLayout({ pageContent: <Link to="/">Go home</Link> })
-
-    // Opened while on "/" (the initial route), then navigated away via the drawer link — the
-    // drawer correctly closes because the pathname changed.
-    await user.click(screen.getByRole('button', { name: 'Open navigation' }))
-    await user.click(await screen.findByRole('link', { name: 'Accounts' }))
-    await waitFor(() =>
-      expect(screen.queryByRole('link', { name: 'Accounts' })).not.toBeInTheDocument(),
-    )
-
-    // Page-level navigation (not the hamburger) back to "/" — the exact pathname the drawer was
-    // last opened from. It must stay closed: nothing was clicked to open it.
-    await user.click(screen.getByRole('link', { name: 'Go home' }))
-
-    expect(screen.queryByRole('link', { name: 'Ledger' })).not.toBeInTheDocument()
-  })
-
-  it('keeps the dark-mode toggle reachable at every size', () => {
-    for (const width of [390, 768, 1280]) {
-      setViewportWidth(width)
-      const { unmount } = renderLayout()
-      expect(screen.getByRole('button', { name: 'Toggle dark mode' })).toBeVisible()
-      unmount()
-    }
-  })
-
-  it('toggles the language and reflects it in the button label/aria-label', async () => {
-    setViewportWidth(1280)
+  it('toggles the language and reflects it in the button label', async () => {
+    setViewportWidth(DESKTOP)
     const user = userEvent.setup({ delay: null })
     renderLayout()
 
-    // jsdom's default navigator.language is en-US, so the initial guess is English and the
-    // button shows the language it would switch TO (same convention as the dark-mode icon).
+    // jsdom's default navigator.language is en-US, so the button shows the language it switches TO.
     const toggle = screen.getByRole('button', { name: 'Switch to Portuguese (Brazil)' })
     expect(toggle).toHaveTextContent('PT')
 
     await user.click(toggle)
 
-    // The label is now rendered in the language just switched TO (pt-BR), same as the button
-    // text itself: this is the toggle's "switch away from here" aria-label, now in Portuguese.
     expect(screen.getByRole('button', { name: 'Mudar para inglês' })).toHaveTextContent('EN')
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toHaveTextContent('Planejar')
   })
 
-  it('groups the settings pages under a Settings subheader and keeps Reports as a normal item', () => {
-    setViewportWidth(1280)
+  it.each(EVERY_BAND)('renders the notification host once on %s (F040)', (_name, width) => {
+    setViewportWidth(width)
     renderLayout()
 
-    expect(screen.getByText('Settings')).toBeVisible()
-    for (const label of ['Categories', 'Institutions', 'Vehicles', 'Reports']) {
-      expect(screen.getByRole('link', { name: label })).toBeVisible()
-    }
+    act(() => publish('Transaction saved'))
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status')).toHaveTextContent('Transaction saved')
   })
 
-  it('styles the Settings label as a section heading, not a disabled-looking item (F040)', () => {
-    setViewportWidth(1280)
-    renderLayout()
-
-    expect(screen.getByText('Settings')).toHaveStyle({
-      fontWeight: '700',
-      textTransform: 'uppercase',
-    })
-  })
-
-  it('renders the "System values" nav group collapsed by default (F034/ADR 0028)', () => {
-    setViewportWidth(1280)
-    renderLayout()
-
-    expect(screen.getByRole('button', { name: 'System values' })).toBeVisible()
-    for (const label of ['Payment Methods', 'Investment Categories', 'Investment Segments']) {
-      expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument()
-    }
-  })
-
-  it('expands and collapses the "System values" nav group on click', async () => {
-    setViewportWidth(1280)
-    const user = userEvent.setup({ delay: null })
-    renderLayout()
-
-    await user.click(screen.getByRole('button', { name: 'System values' }))
-
-    for (const label of ['Payment Methods', 'Investment Categories', 'Investment Segments']) {
-      expect(await screen.findByRole('link', { name: label })).toBeVisible()
-    }
-    expect(screen.getByRole('link', { name: 'Payment Methods' })).toHaveAttribute(
-      'href',
-      '/settings/payment-methods',
+  it('shows the backup banner after the navigation and above the page (F018)', async () => {
+    server.use(
+      http.get('/api/backup-status', () =>
+        HttpResponse.json({ ...seedBackupStatusUnknown, state: 'OK', localOnly: true }),
+      ),
     )
+    setViewportWidth(DESKTOP)
+    renderLayout()
 
-    await user.click(screen.getByRole('button', { name: 'System values' }))
+    const banner = await screen.findByRole('alert')
 
-    await waitFor(() =>
-      expect(screen.queryByRole('link', { name: 'Payment Methods' })).not.toBeInTheDocument(),
+    expect(mainNav().compareDocumentPosition(banner)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(banner.compareDocumentPosition(screen.getByRole('main'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
     )
   })
 
   it('pads the content with 16px below sm and 24px from sm up, capped at 1600px', () => {
-    setViewportWidth(390)
-    const mobile = renderLayout()
-    expect(screen.getByRole('main')).toHaveStyle({ padding: '16px', maxWidth: '1600px' })
-    mobile.unmount()
-
-    setViewportWidth(768)
-    renderLayout()
+    setViewportWidth(TABLET)
+    const tablet = renderLayout()
     expect(screen.getByRole('main')).toHaveStyle({ padding: '24px', maxWidth: '1600px' })
+    tablet.unmount()
+
+    setViewportWidth(PHONE)
+    renderLayout()
+    expect(screen.getByRole('main')).toHaveStyle({ paddingTop: '16px', paddingLeft: '16px' })
+  })
+
+  it('keeps the end of the page clear of the tab bar on a phone', () => {
+    setViewportWidth(PHONE)
+    renderLayout()
+
+    const main = emotionClass(screen.getByRole('main'))
+    expect(emittedCss()).toMatch(
+      new RegExp(`\\.${main}\\{[^}]*padding-bottom:calc\\(16px \\+ calc\\(64px \\+ env`),
+    )
   })
 })

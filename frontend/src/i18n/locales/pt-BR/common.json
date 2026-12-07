@@ -4,7 +4,9 @@
   },
   "language": {
     "switchToEnglish": "Mudar para inglês",
-    "switchToPortuguese": "Mudar para português (Brasil)"
+    "switchToPortuguese": "Mudar para português (Brasil)",
+    "english": "English",
+    "portuguese": "Português"
   },
   "nav": {
     "dashboard": "Painel",
@@ -33,14 +35,19 @@
       "invest": "Investir",
       "track": "Acompanhar"
     },
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "main": "Principal",
+    "home": "Início",
+    "more": "Mais"
   },
   "layout": {
     "logout": "Sair",
     "openNavigation": "Abrir navegação",
     "toggleDarkMode": "Alternar modo escuro",
     "switchToLightMode": "Mudar para modo claro",
-    "switchToDarkMode": "Mudar para modo escuro"
+    "switchToDarkMode": "Mudar para modo escuro",
+    "lightMode": "Modo claro",
+    "darkMode": "Modo escuro"
   },
   "pagination": {
     "previous": "Anterior",

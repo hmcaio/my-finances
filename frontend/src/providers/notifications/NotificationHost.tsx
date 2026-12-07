@@ -1,15 +1,15 @@
 import { useEffect, useState, useSyncExternalStore, type SyntheticEvent } from 'react'
 import { Alert, Portal, Snackbar, type SnackbarCloseReason } from '@mui/material'
-import { DRAWER_WIDTH } from '../../components/layout/layoutSx'
+import { RAIL_WIDTH, SIDEBAR_WIDTH, TAB_BAR_OFFSET } from '../../components/layout/layoutSx'
 import { useIsMobile } from '../../hooks/useBreakpointBand'
 import { getSnapshot, subscribe } from './notificationStore'
 
 const AUTO_HIDE_MS = 4000
 
-/** Over the app bar and above the page, so nothing a tap needs is under it. */
-const PHONE_SX = { pointerEvents: 'none' } as const
-/** From `lg` the permanent drawer takes the left edge: start beside it, not over its last items. */
-const DESKTOP_SX = { left: { lg: DRAWER_WIDTH + 24 } } as const
+/** Above the tab bar, letting taps through to whatever it overlaps. */
+const PHONE_SX = { pointerEvents: 'none', bottom: `calc(8px + ${TAB_BAR_OFFSET})` } as const
+/** The rail (from `sm`) or the sidebar (from `lg`) takes the left edge: start beside it. */
+const WIDE_SX = { left: { sm: RAIL_WIDTH + 24, lg: SIDEBAR_WIDTH + 24 } } as const
 
 /**
  * A `body` child of its own that the toast portals into, kept out of MUI's aria-hidden (F040).
@@ -38,10 +38,8 @@ function useAnnouncementHost(): HTMLElement {
 
 /**
  * Renders the store's current message as a success toast (F040); `Layout` mounts it once. On a
- * phone it sits at the top, over the app bar and above the page content: a full-screen dialog's
- * actions are at the bottom and the page's own "Add" button is under the header, so neither is
- * covered by anything that takes a tap (`pointerEvents: 'none'`). From `sm` up it is bottom start,
- * beside the drawer from `lg`.
+ * phone it sits above the tab bar and takes no taps (`pointerEvents: 'none'`); from `sm` up it is
+ * bottom start, beside the rail or the sidebar, so it covers no navigation (F044).
  * A second message replaces the first (the `key` remounts the Snackbar, restarting the timer).
  * It is portalled into `useAnnouncementHost`'s element, so it is announced even while a dialog is
  * open.
@@ -68,12 +66,8 @@ export function NotificationHost() {
         open={closedId !== notification.id}
         autoHideDuration={AUTO_HIDE_MS}
         onClose={handleClose}
-        anchorOrigin={
-          isMobile
-            ? { vertical: 'top', horizontal: 'center' }
-            : { vertical: 'bottom', horizontal: 'left' }
-        }
-        sx={isMobile ? PHONE_SX : DESKTOP_SX}
+        anchorOrigin={{ vertical: 'bottom', horizontal: isMobile ? 'center' : 'left' }}
+        sx={isMobile ? PHONE_SX : WIDE_SX}
       >
         <Alert severity="success" variant="filled" role="status" sx={{ width: '100%' }}>
           {notification.message}

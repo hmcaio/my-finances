@@ -128,6 +128,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
 ]
 
+const TAB_BAR_KEYS: ReadonlySet<NavKey> = new Set(['dashboard', 'ledger', 'investments'])
+
+export const TAB_BAR_ITEMS = NAV_ITEMS.filter((item) => TAB_BAR_KEYS.has(item.key))
+
+/** What the phone's More sheet holds: everything the tab bar does not. */
+export const MORE_ITEMS = NAV_ITEMS.filter((item) => !TAB_BAR_KEYS.has(item.key))
+
 /** Detail routes that live outside their parent's path. */
 const PATH_ALIASES: Record<string, string> = { '/investment-products': '/investments' }
 
