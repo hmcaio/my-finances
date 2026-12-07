@@ -5,8 +5,8 @@
 Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first, so every later step is checked against the final look; then the shell, which F045 and F046 build on; Settings, sign-in and onboarding last, since nothing else depends on them.
 
 ## Phase 0 — Decision record
-- [ ] Write `docs/adr/0039-navigation-sidebar-rail-and-phone-tab-bar.md`, add its row to `docs/adr/README.md` and note the amendment in ADR 0019's status (done with this spec).
-- [ ] Update `docs/PRD.md` §6.18 Navigation & Appearance (done with this spec).
+- [x] Write `docs/adr/0039-navigation-sidebar-rail-and-phone-tab-bar.md`, add its row to `docs/adr/README.md` and note the amendment in ADR 0019's status (done with this spec).
+- [x] Update `docs/PRD.md` §6.18 Navigation & Appearance (done with this spec).
 
 ## Phase 1 — Frontend: brand, theme and fonts
 - [ ] Add `@fontsource-variable/inter` and `@fontsource-variable/manrope`; import both in `src/main.tsx`.
