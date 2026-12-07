@@ -88,7 +88,7 @@ export function LedgerFilters({
         placeholder={t('ledger:filters.searchPlaceholder')}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        sx={{ flex: '1 1 300px', minWidth: 0 }}
+        sx={{ flex: '1 1 250px', minWidth: 0 }}
         slotProps={{
           htmlInput: {
             maxLength: MAX_SEARCH_LENGTH,
