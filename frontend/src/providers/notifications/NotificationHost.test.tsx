@@ -107,7 +107,9 @@ describe('NotificationHost', () => {
 
     const css = emittedCss().replace(/\s+/g, '')
     expect(css).toMatch(
-      new RegExp(`@media\\(min-width:${minWidth}px\\)\\{[^}]*left:${width + 24}px`),
+      new RegExp(
+        `@media\\(min-width:${minWidth}px\\)\\{[^}]*left:calc\\(${width + 24}px\\+env\\(safe-area-inset-left,0px\\)\\)`,
+      ),
     )
   })
 

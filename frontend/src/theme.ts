@@ -104,6 +104,19 @@ export function getTheme(mode: PaletteMode): Theme {
         },
       },
       MuiTableCell: { styleOverrides: { root: TABULAR_NUMS } },
+      // A full-screen dialog's buttons stay above the home indicator (`viewport-fit=cover`).
+      MuiDialog: {
+        styleOverrides: {
+          paper: {
+            variants: [
+              {
+                props: { fullScreen: true },
+                style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
+              },
+            ],
+          },
+        },
+      },
       // The expandable tablet row (`ResponsiveTable`) slides open with Collapse.
       MuiCollapse: {
         styleOverrides: {

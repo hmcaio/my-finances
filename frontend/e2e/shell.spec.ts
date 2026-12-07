@@ -1,5 +1,5 @@
 import { expect, expectNavMode, expectNoHorizontalOverflow, test } from './support'
-import type { Page, TestInfo } from '@playwright/test'
+import type { Locator, Page, TestInfo } from '@playwright/test'
 
 // F044 / ADR 0039: a sidebar from lg (1200), an icon rail from sm (600), a tab bar below.
 const SHAPE = { desktop: 'sidebar', tablet: 'rail', mobile: 'tabbar' } as const
@@ -92,6 +92,52 @@ test.describe('shell', () => {
     await page.getByRole('menuitem', { name: 'New transaction' }).click()
 
     await expect(page.getByRole('dialog')).toContainText('New entry')
+  })
+
+  test('keeps everything clear of the safe areas', async ({ page }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile'
+    // A phone upright (home indicator) or, wider, held sideways (notch on a side).
+    const insets = mobile
+      ? { top: 0, right: 0, bottom: 34, left: 0 }
+      : { top: 0, right: 47, bottom: 21, left: 47 }
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets })
+    const { width, height } = page.viewportSize()!
+    const box = async (locator: Locator) => (await locator.boundingBox())!
+    const bottomOf = async (locator: Locator) => {
+      const { y, height } = await box(locator)
+      return y + height
+    }
+
+    await openDashboard(page)
+
+    // Without it a real device reports every inset as 0.
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      'content',
+      /viewport-fit=cover/,
+    )
+    if (!mobile) {
+      expect((await box(nav(page))).x).toBe(insets.left)
+      const main = await box(page.getByRole('main'))
+      expect(main.x + main.width).toBeLessThanOrEqual(width - insets.right)
+      // A short window scrolls the navigation; its end is what must clear the indicator.
+      await nav(page).evaluate((el) => {
+        el.scrollTop = el.scrollHeight
+      })
+      expect(
+        await bottomOf(nav(page).getByRole('button', { name: 'Log out' })),
+      ).toBeLessThanOrEqual(height - insets.bottom)
+      return
+    }
+    const more = nav(page).getByRole('button', { name: 'More' })
+    expect(await bottomOf(more)).toBeLessThanOrEqual(height - insets.bottom)
+
+    await page.goto('/ledger')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'New transaction' }).click()
+    const add = page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true })
+
+    await expect.poll(() => bottomOf(add)).toBeLessThanOrEqual(height - insets.bottom)
   })
 
   test.describe('sidebar', () => {

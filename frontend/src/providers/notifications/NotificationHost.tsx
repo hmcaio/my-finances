@@ -9,7 +9,8 @@ const AUTO_HIDE_MS = 4000
 /** Above the tab bar, letting taps through to whatever it overlaps. */
 const PHONE_SX = { pointerEvents: 'none', bottom: `calc(8px + ${TAB_BAR_OFFSET})` } as const
 /** The rail (from `sm`) or the sidebar (from `lg`) takes the left edge: start beside it. */
-const WIDE_SX = { left: { sm: RAIL_WIDTH + 24, lg: SIDEBAR_WIDTH + 24 } } as const
+const beside = (width: number) => `calc(${width + 24}px + env(safe-area-inset-left, 0px))`
+const WIDE_SX = { left: { sm: beside(RAIL_WIDTH), lg: beside(SIDEBAR_WIDTH) } } as const
 
 /**
  * A `body` child of its own that the toast portals into, kept out of MUI's aria-hidden (F040).
