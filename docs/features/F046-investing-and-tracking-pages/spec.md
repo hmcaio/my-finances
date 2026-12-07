@@ -3,7 +3,7 @@
 ## Summary
 The third slice of the UI redesign (F044-F046): Investments, FII portfolio, Goals, Fuel, Reports and Activity, rebuilt on F044's theme and shell. Investments gets a total value tile and a value-over-time chart; the FII page replaces its four pies with totals and actual-vs-planned bars and puts holdings, dividends and the allocation plan in tabs; goals become cards with a progress ring and a projection band; Fuel gets per-vehicle statistics tiles and its charts become tabs; Reports become selectable cards with a Generate bar that stays in view; Activity becomes a timeline grouped by day.
 
-New figures come from the backend ([ADR 0038](../../adr/0038-backend-computes-derived-figures.md)): the investment value series summed over products, FII portfolio totals, the FII actual-minus-planned difference (today computed in `FiiAllocationComparison`) and fuel statistics. Implements PRD §6.6, §6.9, §6.11, §6.13, §6.17 (updated with the F044-F046 specs). Design source: the mocks for this slice are in [`mocks/`](mocks/).
+New figures come from the backend ([ADR 0038](../../adr/0038-backend-computes-derived-figures.md)): the investment value series summed over products, FII portfolio totals, the FII actual-minus-planned difference (today computed in `FiiAllocationComparison`) and fuel statistics. Implements PRD §6.6, §6.9, §6.11, §6.13, §6.17 (updated with the F044-F046 specs). Design source: the mocks in [`mocks/`](mocks/). Where they differ from the original design canvas, the mocks win.
 
 Product surface: three new endpoints, one breaking response change (for this frontend only), six redesigned pages. No migration.
 

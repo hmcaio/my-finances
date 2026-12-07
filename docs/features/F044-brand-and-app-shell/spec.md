@@ -3,7 +3,7 @@
 ## Summary
 The first of three slices of the UI redesign (F044-F046). It gives the app a logo, a teal and gold theme, self-hosted fonts and a new shell: a grouped sidebar on desktop, an icon rail on tablets and a bottom tab bar on phones, one Settings page with tabs, a centred sign-in card and a restyled onboarding. Every page picks up the theme and the shell; page bodies are redesigned in F045 and F046.
 
-Implements [ADR 0039](../../adr/0039-navigation-sidebar-rail-and-phone-tab-bar.md) (navigation, amending [ADR 0019](../../adr/0019-responsive-layout-strategy.md)) and PRD §6.18. Design source: the mocks for this slice are in [`mocks/`](mocks/) (shell with the phone More sheet, Settings, sign-in, onboarding, and light-mode renders of the F045 Dashboard and F046 Investments mocks), with shared assets in [`../_mocks/`](../_mocks/README.md).
+Implements [ADR 0039](../../adr/0039-navigation-sidebar-rail-and-phone-tab-bar.md) (navigation, amending [ADR 0019](../../adr/0019-responsive-layout-strategy.md)) and PRD §6.18. Design source: the mocks in [`mocks/`](mocks/) (the shell with the phone More sheet, Settings, sign-in, onboarding, and light-mode renders of the F045 Dashboard and F046 Investments mocks; shared assets in [`../_mocks/`](../_mocks/README.md)). Where they differ from the original design canvas, the mocks win.
 
 Frontend only: no backend change.
 

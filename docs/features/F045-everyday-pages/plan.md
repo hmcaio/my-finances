@@ -27,7 +27,7 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [ ] API modules and query hooks for net worth `change`, ledger summary, `dayTotals`, account totals, the budget report and spend-by-category shapes; MSW handlers and fixtures (no previous net worth, previous `0`, a ledger day cut by the cap, a budget over its cap, a budget with no cap yet). Existing consumers compile against the new shapes.
 
 ## Phase 3 — Frontend: Ledger and New entry
-- [ ] Test first, `LedgerTable` / `AccountLedger`: rows grouped under day headers in date order; header shows the day's net from `dayTotals`; a transfers-only day has no total; transfer rows show "from → to"; phone viewport renders cards.
+- [ ] Test first, `LedgerTable` / `AccountLedger`: rows grouped under day headers in date order; header shows the day's net from `dayTotals`; a transfers-only day has no total; transfer rows show "from → to"; one card per day, header above it; the phone viewport shows the same rows, no table.
 - [ ] Implement the day groups (one card per day, header above it), the row layout, the `LedgerFilters` row (search, type chips, filter buttons), the `LedgerSummary` card.
 - [ ] Test first, `EntryDialog`: field order starts with Amount; the type control switches forms; a suggestion shows what it fills and fills it; notes hidden behind "+ Add notes" for a new entry and shown when editing an entry with notes; existing save and validation tests pass.
 - [ ] Implement the dialog changes, and the single "New entry" header button on `LedgerPage` (opens on Expense; preset category hand-off still works; visible on phones).

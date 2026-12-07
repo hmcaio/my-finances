@@ -14,6 +14,7 @@ The redesign (F044) regroups the navigation. Using the app on a phone shows that
 - **Phone (below `sm`): a bottom tab bar** with Home, Ledger, Investments and More, plus a slim top bar with the logo and the page title. **More** opens a sheet with every other destination and the language, colour mode and log out actions. The overflow menu ADR 0019 objected to is accepted here, because the three fixed destinations cover most visits and More replaces the hamburger one-for-one.
 - **New entry stays on the Ledger.** The shell has no add action of its own, at any width; the Ledger's New entry button (F040) is the place to add an entry.
 - **Settings is one page with tabs** (Categories, Institutions, Vehicles, System values, Preferences). Each tab has its own URL (`/settings/<tab>`); the three read-only System values lists share one tab, and their old URLs redirect to it.
+- **Day-grouped lists are row lists at every width.** The Ledger, the account page's ledger and Activity show one card per day, its date header above the card, holding one row per entry (icon, two lines of text, amount on the right). The same rows serve phones, so these lists do not use `ResponsiveTable`; F043's Recurring section on the Ledger uses the same rows in its own card.
 - The breakpoint bands stay those of ADR 0019 (`useBreakpointBand()`); only what `Layout` renders in each band changes.
 
 ## Alternatives considered
@@ -24,8 +25,8 @@ The redesign (F044) regroups the navigation. Using the app on a phone shows that
 - **Keeping the Settings items in the sidebar.** Six rarely used items in the main navigation was the reason for F034's collapsible System values group; one Settings entry with tabs removes the need for it.
 
 ## Consequences
-- ADR 0019's "Nav" bullet and its "bottom navigation bar" alternative are superseded; its breakpoints, cards-over-tables rule, shared primitives and geometry-only e2e stay as they are.
+- ADR 0019's "Nav" bullet and its "bottom navigation bar" alternative are superseded, and its rule that every list page uses `ResponsiveTable` no longer covers the day-grouped lists above; its breakpoints, cards-over-tables rule, shared primitives and geometry-only e2e stay as they are.
 - `Layout` renders three navigation shapes instead of two, and the Playwright shell spec checks the right one per viewport project.
 - The success toast's position (beside the permanent drawer from `lg`, at the top on phones) is re-checked against the tab bar and rail.
-- More is a second level on phones: anything not in the four tabs is two taps away there, as before.
+- More is a second level on phones: anything not among the three fixed destinations is two taps away there, as before.
 - F034's collapsible "System values" nav group is removed; the lists stay browsable on the Settings page.
