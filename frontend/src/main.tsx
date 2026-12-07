@@ -1,6 +1,8 @@
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/manrope'
 import './index.css'
 import './i18n/i18n'
 import App from './App'

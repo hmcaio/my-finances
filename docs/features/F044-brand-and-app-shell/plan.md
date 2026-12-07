@@ -9,7 +9,7 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [x] Update `docs/PRD.md` §6.18 Navigation & Appearance (done with this spec).
 
 ## Phase 1 — Frontend: brand, theme and fonts
-- [ ] Add `@fontsource-variable/inter` and `@fontsource-variable/manrope`; import both in `src/main.tsx`.
+- [x] Add `@fontsource-variable/inter` and `@fontsource-variable/manrope`; import both in `src/main.tsx`.
 - [ ] Test first, `src/theme.test.ts`: light and dark primary, background, paper and error colours; h1-h4 use `'Manrope Variable'`, body uses `'Inter Variable'`; `tabular-nums` on body and table cells; the existing coarse-pointer and reduced-motion overrides still present.
 - [ ] Implement `src/theme.ts`.
 - [ ] Test first, `Logo`: accessible name "My Finances" by default, `aria-hidden` when decorative, `mono` variant draws no tile.
