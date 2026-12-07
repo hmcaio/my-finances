@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Menu, MenuItem, Stack } from '@mui/material'
+import { Alert, Box, Button, Menu, MenuItem, Stack, Typography } from '@mui/material'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import type { LedgerEntry } from '../../api/ledger/ledger'
 import { useLedger } from '../../api/ledger/ledgerQueries'
@@ -9,6 +9,7 @@ import { useDeleteTransaction, useTransaction } from '../../api/transactions/tra
 import { useDeleteTransfer, useTransfer } from '../../api/transfers/transfersQueries'
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
+import { PeriodControl } from '../../components/inputs/PeriodControl'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useAction } from '../../hooks/useAction'
 import { EntryDialog } from './components/EntryDialog'
@@ -146,37 +147,43 @@ export function LedgerPage() {
   return (
     <PageContainer>
       <PageHeader title={t('ledger:title')} info={t('ledger:description')}>
-        <Button
-          variant="contained"
-          endIcon={<ArrowDropDownIcon />}
-          aria-haspopup="menu"
-          aria-expanded={addMenuAnchor !== null}
-          onClick={(event) => setAddMenuAnchor(event.currentTarget)}
+        <Stack
+          direction="row"
+          sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}
         >
-          {t('ledger:addButton')}
-        </Button>
-        <Menu
-          anchorEl={addMenuAnchor}
-          open={addMenuAnchor !== null}
-          onClose={() => setAddMenuAnchor(null)}
-        >
-          <MenuItem
-            onClick={() => {
-              setAddMenuAnchor(null)
-              setNewEntry({ type: 'EXPENSE' })
-            }}
+          <PeriodControl value={view} onChange={updateView} sx={{ mb: 0 }} />
+          <Button
+            variant="contained"
+            endIcon={<ArrowDropDownIcon />}
+            aria-haspopup="menu"
+            aria-expanded={addMenuAnchor !== null}
+            onClick={(event) => setAddMenuAnchor(event.currentTarget)}
           >
-            {t('ledger:newTransaction')}
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setAddMenuAnchor(null)
-              setNewEntry({ type: 'TRANSFER' })
-            }}
+            {t('ledger:addButton')}
+          </Button>
+          <Menu
+            anchorEl={addMenuAnchor}
+            open={addMenuAnchor !== null}
+            onClose={() => setAddMenuAnchor(null)}
           >
-            {t('ledger:newTransfer')}
-          </MenuItem>
-        </Menu>
+            <MenuItem
+              onClick={() => {
+                setAddMenuAnchor(null)
+                setNewEntry({ type: 'EXPENSE' })
+              }}
+            >
+              {t('ledger:newTransaction')}
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setAddMenuAnchor(null)
+                setNewEntry({ type: 'TRANSFER' })
+              }}
+            >
+              {t('ledger:newTransfer')}
+            </MenuItem>
+          </Menu>
+        </Stack>
       </PageHeader>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
@@ -188,6 +195,8 @@ export function LedgerPage() {
         }}
       />
 
+      <LedgerSummary summary={ledger?.summary} />
+
       <LedgerFilters
         view={view}
         onChange={updateView}
@@ -195,8 +204,6 @@ export function LedgerPage() {
         categories={categories}
         paymentMethods={paymentMethods}
       />
-
-      <LedgerSummary summary={ledger?.summary} />
 
       {ledger?.truncated && (
         <Alert severity="info" sx={{ mb: 2 }}>
@@ -207,6 +214,7 @@ export function LedgerPage() {
       <Box sx={{ mb: 2 }}>
         <LedgerTable
           entries={ledger?.entries}
+          dayTotals={ledger?.dayTotals}
           state={tableState}
           onRetry={retry}
           lookups={lookups}
@@ -225,6 +233,11 @@ export function LedgerPage() {
               {t('ledger:empty.searchAllTime')}
             </Button>
           </Stack>
+        )}
+        {(ledger?.entries.length ?? 0) > 0 && (
+          <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 3 }}>
+            {t('ledger:day.footnote')}
+          </Typography>
         )}
       </Box>
 

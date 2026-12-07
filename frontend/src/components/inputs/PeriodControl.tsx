@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Stack, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Stack, ToggleButton, ToggleButtonGroup, type SxProps, type Theme } from '@mui/material'
 import { currentMonth, monthRange } from '../../utils/localDate'
 import type { Period } from '../../utils/period'
 import { MonthNavigator } from './MonthNavigator'
@@ -13,6 +13,8 @@ interface PeriodControlProps {
   /** Names of the month arrows, when the page already has another pair. */
   previousMonthLabel?: string
   nextMonthLabel?: string
+  /** Per-site additions, merged after the base row. */
+  sx?: SxProps<Theme>
 }
 
 /**
@@ -25,6 +27,7 @@ export function PeriodControl({
   monthLabel,
   previousMonthLabel,
   nextMonthLabel,
+  sx,
 }: PeriodControlProps) {
   const { t } = useTranslation()
 
@@ -38,7 +41,13 @@ export function PeriodControl({
   }
 
   return (
-    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, alignItems: 'center', mb: 2 }}>
+    <Stack
+      direction="row"
+      sx={[
+        { flexWrap: 'wrap', gap: 2, alignItems: 'center', mb: 2 },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
       <ToggleButtonGroup
         exclusive
         size="small"

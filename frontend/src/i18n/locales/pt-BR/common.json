@@ -64,7 +64,8 @@
     "filters": "Filtros",
     "filtersActive": "Filtros, {{count}} ativos",
     "clearFilters": "Limpar filtros",
-    "done": "Concluído"
+    "done": "Concluído",
+    "all": "Todos"
   },
   "monthNavigator": {
     "label": "Mês",

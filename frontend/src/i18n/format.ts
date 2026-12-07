@@ -17,6 +17,12 @@ export function formatMoney(amount: number, locale: Locale): string {
   }).format(amount)
 }
 
+/** Money with its sign spelled out and set apart ("+ 1.00", "− 1.00"); zero carries none. */
+export function formatSignedMoney(amount: number, locale: Locale): string {
+  const sign = amount > 0 ? '+ ' : amount < 0 ? '− ' : ''
+  return `${sign}${formatMoney(Math.abs(amount), locale)}`
+}
+
 /** A plain number at a fixed decimal precision (2 money-equivalent, 3 liters, 1 odometer/km, ...). */
 export function formatNumber(value: number, locale: Locale, fractionDigits: number): string {
   return new Intl.NumberFormat(locale, {

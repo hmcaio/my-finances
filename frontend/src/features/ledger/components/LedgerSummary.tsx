@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { Box, Stack, Typography } from '@mui/material'
+import { Box, Paper, Typography } from '@mui/material'
 import type { LedgerSummary as LedgerSummaryData } from '../../../api/ledger/ledger'
 import { useLocale } from '../../../providers/locale/useLocale'
-import { formatMoney } from '../../../i18n/format'
+import { formatSignedMoney } from '../../../i18n/format'
 import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
+import { FIGURE_SX, OVERLINE_SX } from '../../../components/display/figureSx'
 
 interface LedgerSummaryProps {
   /** `undefined` until the first Ledger response has arrived. */
@@ -11,48 +12,63 @@ interface LedgerSummaryProps {
 }
 
 /**
- * Income, expense and net for the whole filtered scope (F037), as three labelled figures. They
- * come from the backend over every match, not from the visible rows, so they stay right when the
- * list is truncated. Transfers are excluded (PRD S5.5). Wraps on a phone instead of scrolling.
+ * Income, expense and net for the whole filtered scope (F037), as one card split in three (F045).
+ * They come from the backend over every match, not from the visible rows, so they stay right when
+ * the list is truncated. Transfers are excluded (PRD S5.5). The cells stack on a phone.
  */
 export function LedgerSummary({ summary }: LedgerSummaryProps) {
   const { t } = useTranslation('ledger')
   const { locale } = useLocale()
   const figure = (value: number | undefined) =>
-    value === undefined ? '—' : formatMoney(value, locale)
+    value === undefined ? '—' : formatSignedMoney(value, locale)
 
   const items = [
-    { key: 'income', label: t('summary.income'), value: summary?.income, color: 'success.main' },
-    { key: 'expense', label: t('summary.expense'), value: summary?.expense, color: 'error.main' },
-    { key: 'net', label: t('summary.net'), value: summary?.net, color: 'text.primary' },
-  ]
+    { key: 'income', value: summary?.income, color: 'primary.main' },
+    // Spent money reads with a minus; the API's expense is the amount.
+    { key: 'expense', value: summary && -summary.expense, color: 'error.main' },
+    { key: 'net', value: summary?.net, color: 'text.primary', note: t('summary.noTransfers') },
+  ] as const
 
   return (
-    <Stack
+    <Paper
+      variant="outlined"
       role="group"
       aria-label={t('summary.aria')}
-      direction="row"
-      sx={{ flexWrap: 'wrap', columnGap: { xs: 2, sm: 4 }, rowGap: 0.5, mb: 2 }}
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
+        overflow: 'hidden',
+        mb: 3,
+      }}
     >
       {items.map((item) => (
-        <Box key={item.key} sx={{ minWidth: 0 }}>
-          <Typography
-            variant="overline"
-            color="text.secondary"
-            component="div"
-            sx={{ lineHeight: 1.5 }}
-          >
-            {item.label}
+        <Box
+          key={item.key}
+          sx={{
+            minWidth: 0,
+            px: 2.5,
+            py: 2,
+            borderColor: 'divider',
+            borderStyle: 'solid',
+            borderWidth: 0,
+            borderTopWidth: { xs: 1, sm: 0 },
+            borderLeftWidth: { xs: 0, sm: 1 },
+            '&:first-of-type': { borderWidth: 0 },
+          }}
+        >
+          <Typography component="div" sx={OVERLINE_SX}>
+            {t(`summary.${item.key}`)}
           </Typography>
-          <Typography
-            variant="h6"
-            component="div"
-            sx={{ color: item.color, fontWeight: 600, ...WRAP_ANYWHERE }}
-          >
+          <Typography component="div" sx={{ ...FIGURE_SX, color: item.color, ...WRAP_ANYWHERE }}>
             {figure(item.value)}
           </Typography>
+          {'note' in item && (
+            <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
+              {item.note}
+            </Typography>
+          )}
         </Box>
       ))}
-    </Stack>
+    </Paper>
   )
 }

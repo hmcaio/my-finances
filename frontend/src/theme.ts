@@ -5,6 +5,11 @@ import {
   type Theme,
 } from '@mui/material/styles'
 
+export type Tone = 'teal' | 'rust' | 'blue' | 'gold' | 'violet' | 'grey'
+
+/** A tinted background and the text that reads on it (avatars, chips). */
+type Tones = Record<Tone, { background: string; text: string }>
+
 declare module '@mui/material/styles' {
   interface Palette {
     /** A surface one step up from paper (the More sheet's tiles). */
@@ -12,11 +17,13 @@ declare module '@mui/material/styles' {
     /** A faint wash of the brand colour behind a selected tile or chip. */
     brandSoft: string
     navSelected: { background: string; text: string }
+    tones: Tones
   }
   interface PaletteOptions {
     raised?: string
     brandSoft?: string
     navSelected?: { background: string; text: string }
+    tones?: Tones
   }
 }
 
@@ -35,6 +42,14 @@ const PALETTES: Record<PaletteMode, PaletteOptions> = {
     raised: '#F2F4F7',
     brandSoft: '#E6F6F4',
     navSelected: { background: '#E6F6F4', text: '#0F766E' },
+    tones: {
+      teal: { background: '#E6F6F4', text: '#0F766E' },
+      rust: { background: '#FFF1EB', text: '#B93815' },
+      blue: { background: '#EFF4FF', text: '#1D4ED8' },
+      gold: { background: '#FEF3C7', text: '#92400E' },
+      violet: { background: '#F4F3FF', text: '#5925DC' },
+      grey: { background: '#F2F4F7', text: '#475467' },
+    },
   },
   dark: {
     primary: { main: '#2DD4BF', contrastText: '#042F2E' },
@@ -45,6 +60,14 @@ const PALETTES: Record<PaletteMode, PaletteOptions> = {
     raised: '#16233A',
     brandSoft: '#0F2A2A',
     navSelected: { background: '#16233A', text: '#F2F4F7' },
+    tones: {
+      teal: { background: '#0F2A2A', text: '#2DD4BF' },
+      rust: { background: '#4A1D12', text: '#FDA29B' },
+      blue: { background: '#1E3A5F', text: '#93C5FD' },
+      gold: { background: '#3F2E0B', text: '#FCD34D' },
+      violet: { background: '#2E1F5E', text: '#C4B5FD' },
+      grey: { background: '#16233A', text: '#98A2B3' },
+    },
   },
 }
 

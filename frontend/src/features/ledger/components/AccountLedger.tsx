@@ -66,9 +66,10 @@ export function AccountLedger({ accountId }: AccountLedgerProps) {
       <LedgerSummary summary={ledger?.summary} />
 
       <LedgerTable
-        embedded
+        headingLevel="h3"
         aria-label={t('ledger:accountSection.aria')}
         entries={ledger?.entries}
+        dayTotals={ledger?.dayTotals}
         state={tableState}
         onRetry={retry}
         lookups={lookups}

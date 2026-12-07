@@ -44,14 +44,28 @@ describe('AccountLedger', () => {
     expect(pickerInput('Month')).toHaveValue(shownAs('2026-01'))
   })
 
+  it("groups the month's rows under day headers with the day's net", async () => {
+    renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
+    await screen.findByText(seedGroceriesTransaction.description)
+
+    const days = screen.getAllByRole('region')
+    expect(days.length).toBeGreaterThan(0)
+    for (const region of days) {
+      expect(within(region).getByRole('heading', { level: 3 })).toBeInTheDocument()
+    }
+    const grocery = screen.getByText(seedGroceriesTransaction.description).closest('section')
+    expect(grocery?.querySelector('[data-day-net]')).toHaveTextContent('− 42.50')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
   it('shows the income, expense and net of the month', async () => {
     renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
     await screen.findByText(seedGroceriesTransaction.description)
 
     const summary = screen.getByRole('group', { name: 'Summary of this period' })
-    expect(within(summary).getAllByText('3,000.00')).toHaveLength(1)
-    expect(within(summary).getByText('42.50')).toBeInTheDocument()
-    expect(within(summary).getByText('2,957.50')).toBeInTheDocument()
+    expect(within(summary).getByText('+ 3,000.00')).toBeInTheDocument()
+    expect(within(summary).getByText('− 42.50')).toBeInTheDocument()
+    expect(within(summary).getByText('+ 2,957.50')).toBeInTheDocument()
   })
 
   it('steps through months in local state, re-requesting for the new month', async () => {

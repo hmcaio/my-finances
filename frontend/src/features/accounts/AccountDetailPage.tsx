@@ -114,12 +114,13 @@ export function AccountDetailPage() {
             </PageSection>
           )}
 
-          <PageSection>
-            <Typography variant="h6" gutterBottom>
+          {/* No outlined frame: the day cards inside are the frames (F045). */}
+          <Box component="section">
+            <Typography variant="h6" component="h2" gutterBottom>
               {t('accounts:detail.ledger')}
             </Typography>
             <AccountLedger accountId={account.id} />
-          </PageSection>
+          </Box>
         </Box>
       )}
     </PageContainer>
