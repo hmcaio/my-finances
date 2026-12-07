@@ -9,8 +9,8 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Update `docs/PRD.md` §6.2, §6.4, §6.5, §6.8, §6.16, §7.2 and `GLOSSARY.md` (Account group) (done with this spec).
 
 ## Phase 1 — Backend: figures
-- [ ] Test first, `NetWorthQuery.changeAsOf` (fixed `Clock`): `comparedTo` is the previous month's last day (also across a year boundary); amount and percent for a rise and a fall; previous value negative gives a percent with the sign of the change; previous value `0` gives `percent` null; `comparedTo` before the series starts gives `null`; percent rounded `HALF_UP` to one decimal.
-- [ ] Implement `NetWorthChange` and `changeAsOf`; `NetWorthResponse` on `GET /api/net-worth`; controller test for the three cases.
+- [x] Test first, `NetWorthQuery.changeAsOf` (fixed `Clock`): `comparedTo` is the previous month's last day (also across a year boundary); amount and percent for a rise and a fall; previous value negative gives a percent with the sign of the change; previous value `0` gives `percent` null; `comparedTo` before the series starts gives `null`; percent rounded `HALF_UP` to one decimal.
+- [x] Implement `NetWorthChange` and `changeAsOf`; `NetWorthResponse` on `GET /api/net-worth`; controller test for the three cases.
 - [ ] Test first, `LedgerQuery.summary` equals `find(...).summary()` for the same filter (type, account, category, payment method, search); and `dayTotals`: one per returned date with a transaction, newest first; transfers excluded; a date with only transfers absent; a date cut by the 1,000 cap totals all of its transactions in scope.
 - [ ] `TransactionRepository.sumAmountByDateAndType` (port, adapter, adapter test); `LedgerDayTotal`; `LedgerQuery.summary` and `dayTotals`; statement-count test (1 and 30 days, same count).
 - [ ] REST: `GET /api/ledger/summary` (`200`, the ledger's `400`s), `dayTotals` on `GET /api/ledger`; controller tests.

@@ -33,11 +33,11 @@ public class NetWorthController {
 
   /** {@code GET /api/net-worth?asOf=}: {@code asOf} ({@code yyyy-MM-dd}) defaults to today. */
   @GetMapping
-  public NetWorthPointResponse netWorth(
+  public NetWorthResponse netWorth(
       @RequestParam(name = "asOf", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate asOf) {
-    return NetWorthPointResponse.from(
-        netWorthQuery.asOf(asOf != null ? asOf : LocalDate.now(clock)));
+    LocalDate date = asOf != null ? asOf : LocalDate.now(clock);
+    return NetWorthResponse.from(netWorthQuery.asOf(date), netWorthQuery.changeAsOf(date));
   }
 
   /**
