@@ -54,14 +54,14 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
-- [ ] On the dev seed, open the Dashboard: the tiles match the Ledger's summary for this month; the net worth change matches net worth now minus net worth at last month's end (check both on `/api/net-worth?asOf=`).
-- [ ] On a fresh database with one account created this month: the net worth tile shows no change line.
-- [ ] Open the Ledger for a month: day headers show each day's net; a day with only a card payment shows no total; switching the type chip to Income narrows rows and summary together.
-- [ ] Add 1,001 entries on one month (seed script) and open it: the list is truncated, the last day's header still shows the whole day's total, and `GET /api/ledger/summary` equals the summary tiles.
-- [ ] Press New entry: Amount has focus first; type part of an old description, pick the suggestion: the fields named in its caption fill.
-- [ ] Accounts: group totals and net worth match the Dashboard; "Show closed" adds the Closed section; Close from the ⋮ menu asks for confirmation as before.
-- [ ] Budgets: push a category over its cap: the "Over budget" chip appears and "Left" goes negative in the overview.
-- [ ] Recurring: the pending block confirms and dismisses; the strip marks each template's day and today.
-- [ ] Reports → Budgets and spending CSV for the month: same columns and values as before the change.
-- [ ] Desktop, tablet and phone widths in dark mode: pages match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; the Dashboard in light mode matches F044's `mocks/dashboard-light-*.png`.
+- [x] On the dev seed, open the Dashboard: the tiles match the Ledger's summary for this month; the net worth change matches net worth now minus net worth at last month's end (check both on `/api/net-worth?asOf=`).
+- [x] On a fresh database with one account created this month: the net worth tile shows no change line.
+- [x] Open the Ledger for a month: day headers show each day's net; a day with only a card payment shows no total; switching the type chip to Income narrows rows and summary together.
+- [x] Add 1,001 entries on one month (seed script) and open it: the list is truncated, the last day's header still shows the whole day's total, and `GET /api/ledger/summary` equals the summary tiles.
+- [x] Press New entry: Amount has focus first; type part of an old description, pick the suggestion: the fields named in its caption fill.
+- [x] Accounts: group totals and net worth match the Dashboard; "Show closed" adds the Closed section; Close from the ⋮ menu asks for confirmation as before.
+- [x] Budgets: push a category over its cap: the "Over budget" chip appears and "Left" goes negative in the overview.
+- [x] Recurring: the pending block confirms and dismisses; the strip marks each template's day and today.
+- [x] Reports → Budgets and spending CSV for the month: same columns and values as before the change.
+- [x] Desktop, tablet and phone widths in dark mode: pages match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; the Dashboard in light mode matches F044's `mocks/dashboard-light-*.png`.
 - [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
