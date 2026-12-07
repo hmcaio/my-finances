@@ -2,21 +2,21 @@
   "title": "Dashboard",
   "sections": {
     "spendByCategory": "Spend by category",
-    "budgetVsActual": "Budget vs. actual",
-    "accountBalances": "Account balances",
-    "investmentAllocation": "Investment allocation",
-    "netWorth": "Net worth"
+    "budgets": "Budgets",
+    "accounts": "Accounts",
+    "investmentAllocation": "Investment allocation"
   },
   "accountBalances": {
     "loadingAria": "Loading account balances",
     "emptyList": "No accounts yet.",
-    "owedSuffix": " owed"
+    "owedSuffix": " owed",
+    "all": "All"
   },
   "spendByCategory": {
     "loadingAria": "Loading spend by category",
     "emptyList": "Nothing spent this month yet.",
-    "totalLabel": "Total {{total}}",
-    "spendAriaSuffix": " spend"
+    "total": "Total",
+    "spendAria": "{{category}} spend"
   },
   "tiles": {
     "aria": "Key figures",
@@ -30,5 +30,8 @@
     "down": "Down",
     "transfersNotCounted": "Transfers not counted",
     "review": "Review recurring →"
+  },
+  "budgets": {
+    "budgeted": "{{amount}} budgeted"
   }
 }

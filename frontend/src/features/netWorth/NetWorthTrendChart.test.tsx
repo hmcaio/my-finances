@@ -33,18 +33,19 @@ describe('NetWorthTrendChart', () => {
 
     const chart = await screen.findByRole('img', { name: 'Net worth by month' })
     expect(chart.querySelectorAll('circle')).toHaveLength(seedNetWorthTrend.length)
-    expect(chart.querySelectorAll('path[d^="M"]')).toHaveLength(1)
+    expect(chart.querySelectorAll('path[data-line]')).toHaveLength(1)
+    expect(chart.querySelectorAll('path[data-area]')).toHaveLength(1)
     expect(screen.getByText('2026-07-31: net worth 900.00', { exact: false })).toBeInTheDocument()
   })
 
-  it('summarizes the latest point as assets plus investments minus liabilities', async () => {
+  it("gives the latest point's assets, investments and liabilities under the chart", async () => {
     renderWithQueryClient(<NetWorthTrendChart />)
+    await screen.findByRole('img', { name: 'Net worth by month' })
 
-    expect(
-      await screen.findByText(
-        'As of 2026-08-31: net worth 1,700.00 = assets 1,000.00 + investments 800.00 - liabilities 100.00',
-      ),
-    ).toBeInTheDocument()
+    const card = screen.getByRole('region', { name: 'Net worth' })
+    expect(card).toHaveTextContent('Assets 1,000.00')
+    expect(card).toHaveTextContent('Investments 800.00')
+    expect(card).toHaveTextContent('Liabilities 100.00')
   })
 
   it('requests the monthly series first and every change after the toggle', async () => {
@@ -75,7 +76,7 @@ describe('NetWorthTrendChart', () => {
 
     const chart = await screen.findByRole('img', { name: 'Net worth at every change' })
     // M + (horizontal, vertical) per later point: 1 + 2 * 2 commands.
-    const commands = chart.querySelector('path[d^="M"]')?.getAttribute('d')?.match(/[ML]/g)
+    const commands = chart.querySelector('path[data-line]')?.getAttribute('d')?.match(/[ML]/g)
     expect(commands).toHaveLength(1 + 2 * (seedNetWorthTrend.length - 1))
   })
 
@@ -108,7 +109,8 @@ describe('NetWorthTrendChart', () => {
 
     renderWithQueryClient(<NetWorthTrendChart />)
 
-    expect(await screen.findByText(/net worth -20.00 = assets 60.00/)).toBeInTheDocument()
+    const chart = await screen.findByRole('img', { name: 'Net worth by month' })
+    expect(chart).toHaveTextContent('-80-60-40-200')
   })
 
   describe('width (F040)', () => {
@@ -158,7 +160,7 @@ describe('NetWorthTrendChart', () => {
       render: () => renderWithQueryClient(<NetWorthTrendChart />),
       url: '/api/net-worth/trend',
       successBody: seedNetWorthTrend,
-      loadedText: /As of 2026-08-31/,
+      loadedText: 'Assets',
     })
   })
 })

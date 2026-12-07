@@ -6,15 +6,6 @@
     "typeAria": "Tipo de lançamento"
   },
   "aria": "Lançamentos",
-  "columns": {
-    "date": "Data",
-    "type": "Tipo",
-    "description": "Descrição",
-    "category": "Categoria",
-    "account": "Conta",
-    "paymentMethod": "Forma de Pagamento",
-    "amount": "Valor"
-  },
   "type": {
     "income": "Receita",
     "expense": "Despesa",

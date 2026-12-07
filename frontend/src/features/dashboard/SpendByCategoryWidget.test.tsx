@@ -25,7 +25,9 @@ describe('SpendByCategoryWidget', () => {
     expect(await screen.findByText('Groceries')).toBeInTheDocument()
     expect(screen.getByText('100.00')).toBeInTheDocument()
     expect(screen.getByText('25.50')).toBeInTheDocument()
-    expect(screen.getByText('Total 126.00')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Spend by category' })).toHaveTextContent(
+      'Total 126.00',
+    )
   })
 
   it('shows an empty state when nothing was spent this month', async () => {

@@ -8,5 +8,10 @@
   "chartAriaMonth": "Net worth by month",
   "chartAriaChange": "Net worth at every change",
   "tooltip": "{{date}}: net worth {{netWorth}} (assets {{assets}}, investments {{investments}}, liabilities {{liabilities}})",
-  "summary": "As of {{date}}: net worth {{netWorth}} = assets {{assets}} + investments {{investments}} - liabilities {{liabilities}}"
+  "title": "Net worth",
+  "legend": {
+    "assets": "Assets",
+    "investments": "Investments",
+    "liabilities": "Liabilities"
+  }
 }

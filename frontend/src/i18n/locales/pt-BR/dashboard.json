@@ -2,21 +2,21 @@
   "title": "Painel",
   "sections": {
     "spendByCategory": "Gastos por categoria",
-    "budgetVsActual": "Orçado vs. realizado",
-    "accountBalances": "Saldos das contas",
-    "investmentAllocation": "Alocação de investimentos",
-    "netWorth": "Patrimônio líquido"
+    "budgets": "Orçamentos",
+    "accounts": "Contas",
+    "investmentAllocation": "Alocação de investimentos"
   },
   "accountBalances": {
     "loadingAria": "Carregando saldos das contas",
     "emptyList": "Nenhuma conta ainda.",
-    "owedSuffix": " devido"
+    "owedSuffix": " devido",
+    "all": "Todas"
   },
   "spendByCategory": {
     "loadingAria": "Carregando gastos por categoria",
     "emptyList": "Nada gasto este mês ainda.",
-    "totalLabel": "Total {{total}}",
-    "spendAriaSuffix": " gasto"
+    "total": "Total",
+    "spendAria": "{{category}} gasto"
   },
   "tiles": {
     "aria": "Principais números",
@@ -30,5 +30,8 @@
     "down": "Queda",
     "transfersNotCounted": "Transferências não contam",
     "review": "Revisar recorrentes →"
+  },
+  "budgets": {
+    "budgeted": "{{amount}} orçado"
   }
 }

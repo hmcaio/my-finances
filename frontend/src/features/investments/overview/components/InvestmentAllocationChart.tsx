@@ -18,6 +18,10 @@ import {
   SLICE_COLORS,
   VISUALLY_HIDDEN,
 } from '../lib/donutGeometry'
+import { FIGURE_SX } from '../../../../components/display/figureSx'
+
+const COMPACT_SIZE = 132
+const COMPACT_INNER_RADIUS = 66
 
 interface Slice {
   key: string
@@ -34,21 +38,22 @@ function pointOnCircle(angle: number, radius: number): [number, number] {
 }
 
 /** The SVG path of a donut segment from `start` to `end` (radians, clockwise from 12 o'clock). */
-function segmentPath(start: number, end: number): string {
+function segmentPath(start: number, end: number, innerRadius: number): string {
   // A full circle can't be one arc: split it in two halves.
   if (end - start >= Math.PI * 2 - 1e-6) {
-    return `${segmentPath(start, start + Math.PI)} ${segmentPath(start + Math.PI, start + Math.PI * 2 - 1e-4)}`
+    const middle = start + Math.PI
+    return `${segmentPath(start, middle, innerRadius)} ${segmentPath(middle, start + Math.PI * 2 - 1e-4, innerRadius)}`
   }
   const large = end - start > Math.PI ? 1 : 0
   const [x1, y1] = pointOnCircle(start, RADIUS)
   const [x2, y2] = pointOnCircle(end, RADIUS)
-  const [x3, y3] = pointOnCircle(end, INNER_RADIUS)
-  const [x4, y4] = pointOnCircle(start, INNER_RADIUS)
+  const [x3, y3] = pointOnCircle(end, innerRadius)
+  const [x4, y4] = pointOnCircle(start, innerRadius)
   return [
     `M${x1},${y1}`,
     `A${RADIUS},${RADIUS} 0 ${large} 1 ${x2},${y2}`,
     `L${x3},${y3}`,
-    `A${INNER_RADIUS},${INNER_RADIUS} 0 ${large} 0 ${x4},${y4}`,
+    `A${innerRadius},${innerRadius} 0 ${large} 0 ${x4},${y4}`,
     'Z',
   ].join(' ')
 }
@@ -63,12 +68,15 @@ function segmentPath(start: number, end: number): string {
  * Both groupings are fetched up front - a category's total equals the sum of its sub-category rows
  * - so drilling in is instant. Hand-drawn SVG donut, no chart dependency.
  *
+ * `compact` is the dashboard card (F045): a smaller, thinner ring, the total beside it instead of
+ * inside it, and percentages alone in the legend (each amount stays in its slice's tooltip).
+ *
  * Responsive (F021): the fixed 200px donut plus its legend already sit in a `flexWrap` row, so the
  * legend drops below the donut on a narrow phone rather than overflowing; the one real fix is a
  * legend category button's `white-space: normal` override, since MUI's `Button` otherwise forces
  * `nowrap` and a long category name would push the row wider than the screen.
  */
-export function InvestmentAllocationChart() {
+export function InvestmentAllocationChart({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation('investments')
   const { locale } = useLocale()
   const categoryQuery = useInvestmentAllocation({ groupBy: 'CATEGORY' })
@@ -153,6 +161,9 @@ export function InvestmentAllocationChart() {
     ? translateSeedName('investmentCategories', drilledCategory.categoryName, t)
     : ''
 
+  const size = compact ? COMPACT_SIZE : SIZE
+  const innerRadius = compact ? COMPACT_INNER_RADIUS : INNER_RADIUS
+
   return (
     <Box sx={fadeInSx}>
       {drilledCategory && (
@@ -163,7 +174,10 @@ export function InvestmentAllocationChart() {
           <Typography variant="subtitle1">{drilledCategoryName}</Typography>
         </Stack>
       )}
-      <Stack direction="row" sx={{ gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Stack
+        direction="row"
+        sx={{ gap: compact ? 2.5 : 4, alignItems: 'center', flexWrap: 'wrap' }}
+      >
         <Box
           component="svg"
           viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -173,14 +187,14 @@ export function InvestmentAllocationChart() {
               ? t('allocation.subcategoryOfAria', { category: drilledCategoryName })
               : t('allocation.categoryAria')
           }
-          sx={{ width: SIZE, height: SIZE, flexShrink: 0 }}
+          sx={{ width: size, height: size, flexShrink: 0 }}
         >
           {arcs.map(({ slice, start, end }) => {
             const percentage = formatNumber((slice.value / total) * 100, locale, 1)
             return (
               <path
                 key={slice.key}
-                d={segmentPath(start, end)}
+                d={segmentPath(start, end, innerRadius)}
                 fill={slice.color}
                 stroke="none"
                 onClick={
@@ -198,73 +212,92 @@ export function InvestmentAllocationChart() {
               </path>
             )
           })}
-          <text
-            x={CENTER}
-            y={CENTER}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontSize="14"
-            fill="currentColor"
-          >
-            {formatMoney(total, locale)}
-          </text>
+          {!compact && (
+            <text
+              x={CENTER}
+              y={CENTER}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fontSize="14"
+              fill="currentColor"
+            >
+              {formatMoney(total, locale)}
+            </text>
+          )}
         </Box>
 
-        <Box
-          component="ul"
-          aria-label={t('allocation.legendAria')}
-          sx={{ listStyle: 'none', p: 0, m: 0 }}
-        >
-          {slices.map((slice) => {
-            const percentage = formatNumber(total > 0 ? (slice.value / total) * 100 : 0, locale, 1)
-            const content = (
-              <>
-                <Box
-                  component="span"
-                  aria-hidden="true"
-                  sx={{
-                    display: 'inline-block',
-                    width: 12,
-                    height: 12,
-                    borderRadius: '50%',
-                    bgcolor: slice.color,
-                    mr: 1,
-                  }}
-                />
-                <Typography component="span" sx={{ mr: 2 }}>
-                  {slice.label}
-                  {slice.needsSnapshot ? '*' : ''}
-                </Typography>
-                <Typography component="span" color="text.secondary">
-                  {formatMoney(slice.value, locale)} ({percentage}%)
-                </Typography>
-              </>
-            )
-            return (
-              <Box component="li" key={slice.key} sx={{ py: 0.25 }}>
-                {slice.categoryId ? (
-                  <Button
-                    size="small"
-                    color="inherit"
+        <Box>
+          {compact && (
+            <Typography sx={{ ...FIGURE_SX, fontSize: 20, mb: 0.5 }}>
+              {formatMoney(total, locale)}
+            </Typography>
+          )}
+          <Box
+            component="ul"
+            aria-label={t('allocation.legendAria')}
+            sx={{ listStyle: 'none', p: 0, m: 0 }}
+          >
+            {slices.map((slice) => {
+              const percentage = formatNumber(
+                total > 0 ? (slice.value / total) * 100 : 0,
+                locale,
+                1,
+              )
+              const content = (
+                <>
+                  <Box
+                    component="span"
+                    aria-hidden="true"
                     sx={{
-                      textTransform: 'none',
-                      justifyContent: 'flex-start',
-                      // MUI's Button defaults to `white-space: nowrap`, which would force this
-                      // row wider than a phone screen for a long category name (F021).
-                      whiteSpace: 'normal',
-                      textAlign: 'left',
+                      display: 'inline-block',
+                      width: 12,
+                      height: 12,
+                      borderRadius: compact ? '3px' : '50%',
+                      bgcolor: slice.color,
+                      mr: 1,
                     }}
-                    aria-label={t('allocation.showSubcategoriesAria', { label: slice.label })}
-                    onClick={() => setDrilledCategoryId(slice.categoryId)}
-                  >
-                    {content}
-                  </Button>
-                ) : (
-                  <Box sx={{ px: 1, py: 0.5 }}>{content}</Box>
-                )}
-              </Box>
-            )
-          })}
+                  />
+                  <Typography component="span" sx={{ mr: compact ? 0.75 : 2 }}>
+                    {slice.label}
+                    {slice.needsSnapshot ? '*' : ''}
+                  </Typography>
+                  {compact ? (
+                    <Typography component="span" sx={{ fontWeight: 700 }}>
+                      {percentage}%
+                    </Typography>
+                  ) : (
+                    <Typography component="span" color="text.secondary">
+                      {formatMoney(slice.value, locale)} ({percentage}%)
+                    </Typography>
+                  )}
+                </>
+              )
+              return (
+                <Box component="li" key={slice.key} sx={{ py: 0.25 }}>
+                  {slice.categoryId ? (
+                    <Button
+                      size="small"
+                      color="inherit"
+                      sx={{
+                        textTransform: 'none',
+                        justifyContent: 'flex-start',
+                        // MUI's Button defaults to `white-space: nowrap`, which would force this
+                        // row wider than a phone screen for a long category name (F021).
+                        whiteSpace: 'normal',
+                        textAlign: 'left',
+                      }}
+                      aria-label={t('allocation.showSubcategoriesAria', { label: slice.label })}
+                      onClick={() => setDrilledCategoryId(slice.categoryId)}
+                    >
+                      {content}
+                    </Button>
+                  ) : (
+                    <Box sx={{ px: 1, py: 0.5 }}>{content}</Box>
+                  )}
+                </Box>
+              )
+            })}
+          </Box>
         </Box>
       </Stack>
       {anyStale && (

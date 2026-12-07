@@ -6,15 +6,6 @@
     "typeAria": "Entry type"
   },
   "aria": "Ledger",
-  "columns": {
-    "date": "Date",
-    "type": "Type",
-    "description": "Description",
-    "category": "Category",
-    "account": "Account",
-    "paymentMethod": "Payment Method",
-    "amount": "Amount"
-  },
   "type": {
     "income": "Income",
     "expense": "Expense",

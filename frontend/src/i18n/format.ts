@@ -31,6 +31,11 @@ export function formatNumber(value: number, locale: Locale, fractionDigits: numb
   }).format(value)
 }
 
+/** A short axis figure: "40k" / "40 mil". */
+export function formatCompactNumber(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, { notation: 'compact' }).format(value).replace(/K$/, 'k')
+}
+
 /**
  * A quantity of units (cotas, shares, coins): as many decimals as it has, up to the 8 the backend
  * stores (F038), none padded - `40` stays `40`, `0.12345678` keeps all eight.

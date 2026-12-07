@@ -9,3 +9,24 @@ export const NEUTRAL_BUTTON = {
   color: 'inherit',
   sx: { borderColor: 'divider', bgcolor: 'background.paper' },
 } as const
+
+/** A segmented control: the options in one raised track, the chosen one lifted out of it. */
+export const SEGMENTED_SX = {
+  bgcolor: 'raised',
+  p: 0.5,
+  borderRadius: '10px',
+  '& .MuiToggleButton-root': {
+    border: 0,
+    borderRadius: '8px !important',
+    px: 1.5,
+    py: 0.25,
+    fontSize: 13,
+    textTransform: 'none',
+    fontWeight: 600,
+    color: 'text.secondary',
+  },
+  '& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover': {
+    bgcolor: 'background.paper',
+    color: 'text.primary',
+  },
+} as const

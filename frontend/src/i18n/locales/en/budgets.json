@@ -17,7 +17,6 @@
     "body": "Budgeting stops from the current month: this category no longer appears in the budget-vs-actual report from now on. Past months keep the cap they had. You can resume it later from the row's \"Resume budget\" action; the months in between stay without a budget.",
     "confirmLabel": "Stop budget"
   },
-  "reportTitle": "Budget vs. actual",
   "monthLabel": "Month",
   "report": {
     "emptyMonth": "No active budgets for this month.",

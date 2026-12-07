@@ -1,15 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  IconButton,
-  Paper,
-  Skeleton,
-  Stack,
-  Typography,
-  type SxProps,
-  type Theme,
-} from '@mui/material'
+import { Box, IconButton, Paper, Skeleton, Stack, Typography } from '@mui/material'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import type { BudgetReportLine } from '../../api/budgets/budgets'
 import { useBudgetReport } from '../../api/budgets/budgetsQueries'
@@ -55,8 +46,8 @@ interface BudgetVsActualReportProps {
   month: string
   /** Gives every line an edit button. */
   onEdit?: (line: BudgetReportLine) => void
-  /** Extra styling for the report's outlined card (the dashboard stretches it to its row). */
-  sx?: SxProps<Theme>
+  /** Inside a card of the caller's (the dashboard): no frame, and the lines stay stacked. */
+  embedded?: boolean
 }
 
 /**
@@ -64,7 +55,7 @@ interface BudgetVsActualReportProps {
  * the budgets page and the dashboard. Fetches its own data; what is left and whether a line is over
  * come from the backend (ADR 0038).
  */
-export function BudgetVsActualReport({ month, onEdit, sx }: BudgetVsActualReportProps) {
+export function BudgetVsActualReport({ month, onEdit, embedded }: BudgetVsActualReportProps) {
   const { t } = useTranslation(['budgets', 'common'])
   const { locale } = useLocale()
   const categoriesQuery = useCategories()
@@ -84,9 +75,11 @@ export function BudgetVsActualReport({ month, onEdit, sx }: BudgetVsActualReport
   const editable = onEdit !== undefined
 
   return (
-    <Paper
-      variant="outlined"
-      sx={[{ px: 2.5, py: 1, containerType: 'inline-size' }, ...(Array.isArray(sx) ? sx : [sx])]}
+    <Box
+      component={embedded ? 'div' : Paper}
+      {...(!embedded && { variant: 'outlined' })}
+      // Only a query container is ever wide enough for the columns: without one the lines stack.
+      sx={embedded ? undefined : { px: 2.5, py: 1, containerType: 'inline-size' }}
       aria-busy={view.loading}
     >
       {showSkeleton && <BudgetReportSkeleton />}
@@ -94,7 +87,7 @@ export function BudgetVsActualReport({ month, onEdit, sx }: BudgetVsActualReport
       {report !== undefined && categories !== undefined && (
         <Box sx={fadeInSx}>
           {report.lines.length === 0 ? (
-            <Typography sx={{ py: 1.5, color: 'text.secondary' }}>
+            <Typography sx={{ py: embedded ? 0 : 1.5, color: 'text.secondary' }}>
               {t('budgets:report.emptyMonth')}
             </Typography>
           ) : (
@@ -127,10 +120,10 @@ export function BudgetVsActualReport({ month, onEdit, sx }: BudgetVsActualReport
                       key={line.categoryId}
                       sx={{
                         ...rowSx(editable),
-                        py: 1.75,
-                        borderTop: 1,
+                        py: embedded ? 0.875 : 1.75,
+                        borderTop: embedded ? 0 : 1,
                         borderColor: 'divider',
-                        '&:first-of-type': { borderTop: 0 },
+                        '&:first-of-type': { borderTop: 0, ...(embedded && { pt: 0 }) },
                         [WIDE]: {
                           ...rowSx(editable)[WIDE],
                           '&:first-of-type': { borderTop: 1, borderColor: 'divider' },
@@ -196,7 +189,7 @@ export function BudgetVsActualReport({ month, onEdit, sx }: BudgetVsActualReport
           )}
         </Box>
       )}
-    </Paper>
+    </Box>
   )
 }
 

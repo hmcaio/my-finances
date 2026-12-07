@@ -1,28 +1,22 @@
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  Link as MuiLink,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-  Typography,
-} from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
+import { Box, Button, Link as MuiLink, Skeleton, Stack, Typography } from '@mui/material'
 import { useAccounts } from '../../api/accounts/accountsQueries'
+import { InitialsAvatar } from '../../components/display/InitialsAvatar'
+import { TitledCard } from '../../components/display/TitledCard'
 import { fadeInSx } from '../../components/feedback/fadeIn'
 import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
+import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { useLocale } from '../../providers/locale/useLocale'
 import { formatMoney } from '../../i18n/format'
-import { accountTypeLabel } from '../accounts/lib/accountTypes'
+import { useLocale } from '../../providers/locale/useLocale'
+import { initials } from '../../utils/initials'
+import { ACCOUNT_TYPE_TONES, accountTypeLabel } from '../accounts/lib/accountTypes'
 
 /**
- * Balances of every open account (F012 spec, from F003's account list), each linking to its detail
- * page. A credit card's figure is the amount owed, as on the accounts page. A prop-less widget that
- * fetches its own data on mount (`docs/conventions/frontend-data-loading.md`, embedded widgets).
+ * Balances of every open account (F012 spec), one flat list, each linking to its detail page; a
+ * credit card's figure is the amount owed, as on the accounts page. Fetches its own data.
  */
 export function AccountBalancesWidget() {
   const { t } = useTranslation(['dashboard', 'accounts'])
@@ -32,39 +26,89 @@ export function AccountBalancesWidget() {
   const { loading, loadError, reload } = useQueryState(accountsQuery)
   const showSkeleton = useDelayedFlag(loading)
 
-  if (loadError) return <LoadFailedNotice message={loadError} onRetry={reload} />
-  if (accounts === undefined) {
-    return showSkeleton ? (
-      <Box role="status" aria-label={t('dashboard:accountBalances.loadingAria')}>
-        {[0, 1, 2].map((row) => (
-          <Skeleton key={row} variant="text" sx={{ typography: 'body2' }} />
-        ))}
-      </Box>
-    ) : null
-  }
-  if (accounts.length === 0)
+  function body() {
+    if (loadError) return <LoadFailedNotice message={loadError} onRetry={reload} />
+    if (accounts === undefined) {
+      return showSkeleton ? (
+        <Box role="status" aria-label={t('dashboard:accountBalances.loadingAria')}>
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} variant="text" sx={{ typography: 'body2' }} />
+          ))}
+        </Box>
+      ) : null
+    }
+    if (accounts.length === 0) {
+      return (
+        <Typography sx={{ color: 'text.secondary' }}>
+          {t('dashboard:accountBalances.emptyList')}
+        </Typography>
+      )
+    }
     return (
-      <Typography color="text.secondary">{t('dashboard:accountBalances.emptyList')}</Typography>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, ...fadeInSx }}>
+        {accounts.map((account) => {
+          const owed = account.type === 'CREDIT_CARD'
+          return (
+            <Stack
+              component="li"
+              direction="row"
+              key={account.id}
+              sx={{
+                alignItems: 'center',
+                gap: 1.5,
+                py: 1.5,
+                borderTop: 1,
+                borderColor: 'divider',
+                '&:first-of-type': { borderTop: 0, pt: 0 },
+              }}
+            >
+              <InitialsAvatar
+                text={initials(account.name)}
+                tone={ACCOUNT_TYPE_TONES[account.type]}
+              />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <MuiLink
+                  component={RouterLink}
+                  to={`/accounts/${account.id}`}
+                  underline="hover"
+                  variant="body2"
+                  sx={{
+                    display: 'block',
+                    color: 'text.primary',
+                    fontWeight: 600,
+                    ...WRAP_ANYWHERE,
+                  }}
+                >
+                  {account.name}
+                </MuiLink>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  {accountTypeLabel(account.type, t)}
+                </Typography>
+              </Box>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, color: owed ? 'error.main' : 'text.primary' }}
+              >
+                {formatMoney(account.balance, locale)}
+                {owed && t('dashboard:accountBalances.owedSuffix')}
+              </Typography>
+            </Stack>
+          )
+        })}
+      </Box>
     )
+  }
 
   return (
-    <Table size="small" sx={fadeInSx}>
-      <TableBody>
-        {accounts.map((account) => (
-          <TableRow key={account.id}>
-            <TableCell>
-              <MuiLink component={RouterLink} to={`/accounts/${account.id}`} underline="hover">
-                {account.name}
-              </MuiLink>
-            </TableCell>
-            <TableCell>{accountTypeLabel(account.type, t)}</TableCell>
-            <TableCell align="right">
-              {formatMoney(account.balance, locale)}
-              {account.type === 'CREDIT_CARD' && t('dashboard:accountBalances.owedSuffix')}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <TitledCard
+      title={t('dashboard:sections.accounts')}
+      action={
+        <Button component={RouterLink} to="/accounts" size="small">
+          {t('dashboard:accountBalances.all')}
+        </Button>
+      }
+    >
+      {body()}
+    </TitledCard>
   )
 }

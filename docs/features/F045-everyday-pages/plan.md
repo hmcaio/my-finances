@@ -43,8 +43,8 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 
 ## Phase 5 — Frontend: Dashboard
 - [x] Test first, `KeyFigureTiles`: net worth with "▲ amount (+x%) vs Month"; amount only when `percent` null; no change line when `change` null; income, expense and net from `/ledger/summary`; waiting count from the pending list and its link to `/recurring`.
-- [ ] Implement `KeyFigureTiles`, `BudgetsWidget`, the widget order, `SpendByCategoryWidget` reading `total`.
-- [ ] i18n keys in `en` and `pt-BR`.
+- [x] Implement `KeyFigureTiles`, `BudgetsWidget`, the widget order, `SpendByCategoryWidget` reading `total`.
+- [x] i18n keys in `en` and `pt-BR`.
 - [ ] e2e: `dashboard`, `ledger`, `accounts`, `budgets`, `recurring` specs.
 - [ ] `scripts/verify.sh frontend e2e`.
 

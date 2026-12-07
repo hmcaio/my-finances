@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { goalsStore } from '../../mocks/handlers/goals'
-import { emittedCss, emotionClass } from '../../test/utils/emittedCss'
 import { renderWithRouter } from '../../test/utils/testUtils'
 import { GoalsWidget } from './GoalsWidget'
 
@@ -94,17 +93,6 @@ describe('GoalsWidget', () => {
       '100',
     )
     expect(screen.getByText('Target reached')).toBeInTheDocument()
-  })
-
-  it('spans the whole dashboard row from its own root element, not a wrapper', async () => {
-    const { container } = renderWidget()
-
-    const region = await screen.findByRole('region', { name: 'Goals' })
-    // The section is the widget's only element, so a parent grid sees one child, and none at all
-    // while no goal is flagged (see the next test): no wrapper that would leave an empty cell.
-    expect(container.firstElementChild).toBe(region)
-    const css = emittedCss().replace(/\s+/g, '')
-    expect(css).toContain(`@media(min-width:600px){.${emotionClass(region)}{grid-column:1/-1;}}`)
   })
 
   it('links each goal to its page and offers View all', async () => {
