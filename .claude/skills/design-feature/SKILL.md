@@ -54,6 +54,10 @@ Read a finished feature's spec only for the sections the new feature shares with
 
 Match each section's level of specificity (file paths, package names, exact migration/table shapes, exact REST verbs/paths) — a spec vague about *where* code goes is far less useful to whoever runs `implement-feature` against it later.
 
+### Mocks
+
+A design with visual mocks (pages, layouts, a logo): read [`MOCKS.md`](MOCKS.md) before writing the first mock.
+
 ### Verify library claims
 
 Before the first spec, ADR or PRD sentence is written, list **every** claim the design makes about how a library, framework or tool behaves — each statement of the form "X can/cannot/does/requires Y" about a dependency, a framework option, a Docker/compose/Gradle/npm feature (a Spring Security setting, an axios option, a Flyway rule). Give each claim one disposition:
@@ -70,6 +74,10 @@ Write, in this order:
 4. `docs/features/README.md`'s table (one row per new feature, in id order), its "Status" list (add each new feature: documented, not built) and, if the feature introduces a new cross-cutting convention, the "Cross-cutting conventions" section below it.
 
 Phase 3 is done when `grep -nE '<!--|FXXX|NNNN' docs/features/<FXXX>-*/*.md` is empty and the summary above, with its claim list, has gone to the user.
+
+### Change requests
+
+When the user changes a settled decision after the docs are written, the old decision still sits wherever it was restated. Grep for its terms (names, labels, counts, example figures, e.g. "four tabs", "New entry") in `docs/PRD.md`, `GLOSSARY.md`, `docs/adr/`, the specs and plans of this feature and of every feature it cross-links, and their `mocks/*.html`. Done when every hit is updated, or is intentional history (an Alternatives entry, a superseded note).
 
 ## 4. Ship
 
