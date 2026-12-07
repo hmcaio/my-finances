@@ -17,7 +17,7 @@ const renderWidget = (variant?: 'block') =>
   renderWithRouter(<PendingOccurrencesWidget variant={variant} />)
 
 async function findPending(description: string) {
-  const list = await screen.findByRole('list', { name: 'Upcoming bills' })
+  const list = await screen.findByRole('list', { name: 'Waiting to confirm' })
   await within(list).findByText(description)
   const items = within(list).getAllByRole('listitem')
   return within(items.find((item) => within(item).queryByText(description))!)
@@ -38,7 +38,7 @@ describe('PendingOccurrencesWidget', () => {
       row.getByText(`Due Mar 5 · ${seedGroceriesCategory.name} · ${seedCheckingAccount.name}`),
     ).toBeInTheDocument()
     expect(row.getByText('− 1,500.00')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Upcoming bills' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Waiting to confirm' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Recurring' })).toHaveAttribute('href', '/recurring')
   })
 
@@ -53,7 +53,7 @@ describe('PendingOccurrencesWidget', () => {
     )
     renderWidget()
 
-    const list = await screen.findByRole('list', { name: 'Upcoming bills' })
+    const list = await screen.findByRole('list', { name: 'Waiting to confirm' })
     await within(list).findAllByText('Rent')
     expect(
       within(list)

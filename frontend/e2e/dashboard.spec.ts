@@ -4,13 +4,13 @@ import { expect, expectNoHorizontalOverflow, mockApi, test } from './support'
 
 // The Dashboard (F045) at each viewport project (mobile 390, tablet 768, desktop 1280): the
 // key-figure tiles, a widget grid of three columns from `lg` and one below, then the goals card
-// (only while a goal is flagged) and the upcoming bills, each across the whole width.
+// (only while a goal is flagged) and the waiting occurrences, each across the whole width.
 test.describe('dashboard', () => {
   const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
   async function boxes(page: Page) {
     const box = async (name: string) => (await region(page, name).boundingBox())!
-    const [tiles, netWorth, accounts, spend, budgets, allocation, bills] = await Promise.all(
+    const [tiles, netWorth, accounts, spend, budgets, allocation, waiting] = await Promise.all(
       [
         'Key figures',
         'Net worth',
@@ -18,16 +18,16 @@ test.describe('dashboard', () => {
         'Spend by category',
         'Budgets',
         'Investment allocation',
-        'Upcoming bills',
+        'Waiting to confirm',
       ].map(box),
     )
-    return { tiles, netWorth, accounts, spend, budgets, allocation, bills }
+    return { tiles, netWorth, accounts, spend, budgets, allocation, waiting }
   }
 
   async function open(page: Page) {
     await page.goto('/')
     await expect(region(page, 'Net worth').getByRole('img')).toBeVisible()
-    await expect(region(page, 'Upcoming bills').getByText('Rent')).toBeVisible()
+    await expect(region(page, 'Waiting to confirm').getByText('Rent')).toBeVisible()
     await page.waitForLoadState('networkidle')
   }
 
@@ -73,7 +73,7 @@ test.describe('dashboard', () => {
 
   test('the widget grid has three columns on desktop and one below', async ({ page }, testInfo) => {
     await open(page)
-    const { tiles, netWorth, accounts, spend, budgets, allocation, bills } = await boxes(page)
+    const { tiles, netWorth, accounts, spend, budgets, allocation, waiting } = await boxes(page)
     const goals = (await region(page, 'Goals').boundingBox())!
 
     expect(netWorth.y).toBeGreaterThan(tiles.y + tiles.height)
@@ -87,9 +87,9 @@ test.describe('dashboard', () => {
       expect(sameHeight(budgets, allocation), 'budgets vs allocation height').toBe(true)
       expect(goals.y).toBeGreaterThan(allocation.y + allocation.height)
       expect(goals.width).toBeCloseTo(tiles.width, 0)
-      expect(bills.y).toBeGreaterThan(goals.y + goals.height)
+      expect(waiting.y).toBeGreaterThan(goals.y + goals.height)
     } else {
-      const stack = [netWorth, accounts, spend, budgets, allocation, goals, bills]
+      const stack = [netWorth, accounts, spend, budgets, allocation, goals, waiting]
       for (let i = 1; i < stack.length; i++) {
         expect(stack[i].y, `section ${i} below section ${i - 1}`).toBeGreaterThan(
           stack[i - 1].y + stack[i - 1].height - 1,
@@ -121,9 +121,9 @@ test.describe('dashboard', () => {
     await open(page)
 
     await expect(region(page, 'Goals')).toHaveCount(0)
-    const { allocation, bills } = await boxes(page)
-    // Just the page gap between the grid and the bills (24px, 16 on a phone).
-    expect(bills.y - (allocation.y + allocation.height)).toBeLessThan(30)
+    const { allocation, waiting } = await boxes(page)
+    // Just the page gap between the grid and the waiting (24px, 16 on a phone).
+    expect(waiting.y - (allocation.y + allocation.height)).toBeLessThan(30)
     await expectNoHorizontalOverflow(page)
   })
 

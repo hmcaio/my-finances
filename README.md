@@ -8,7 +8,7 @@ A personal finance manager, built for exactly one user, running on exactly one t
 
 Manual entry only. There's no bank sync, because there's no server to sync to: the app runs on-demand on your own machine and shuts down when you're not using it.
 
-![The dashboard in dark mode: key figures (net worth, the month's income, expense and net, occurrences waiting), the net worth trend, accounts, spend by category, budgets, investment allocation, goals and upcoming bills, with demo data](docs/images/dashboard.png)
+![The dashboard in dark mode: key figures (net worth, the month's income, expense and net, occurrences waiting), the net worth trend, accounts, spend by category, budgets, investment allocation, goals and the occurrences to confirm, with demo data](docs/images/dashboard.png)
 
 **Contents**
 

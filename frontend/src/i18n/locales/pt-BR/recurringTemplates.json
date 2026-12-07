@@ -27,8 +27,8 @@
   "dayOfMonthLabel": "Dia do mês",
   "editDialogTitle": "Editar valor e dia",
   "pending": {
-    "title": "Próximas contas",
-    "aria": "Próximas contas",
+    "title": "Aguardando confirmação",
+    "aria": "Aguardando confirmação",
     "emptyList": "Nada pendente no momento.",
     "confirmAria": "Confirmar ocorrência",
     "dismissAria": "Descartar ocorrência",

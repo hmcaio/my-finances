@@ -20,7 +20,7 @@ function renderDashboard() {
 }
 
 async function findPending(description: string) {
-  const list = await screen.findByRole('list', { name: 'Upcoming bills' })
+  const list = await screen.findByRole('list', { name: 'Waiting to confirm' })
   const text = await within(list).findByText(description)
   return within(text.closest('li')!)
 }
@@ -53,7 +53,7 @@ describe('DashboardPage', () => {
     const goals = await screen.findByRole('region', { name: 'Goals' })
     expect(await within(goals).findByRole('link', { name: 'Car' })).toBeInTheDocument()
 
-    expect(screen.getByRole('heading', { name: 'Upcoming bills' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Waiting to confirm' })).toBeInTheDocument()
     expect(await findPending('Rent')).toBeDefined()
   })
 
@@ -109,7 +109,7 @@ describe('DashboardPage', () => {
     const names = (elements: Element[]) =>
       elements.map((element) => element.querySelector('h2')?.textContent)
 
-    it('orders the tiles, the five widgets, goals and the upcoming bills', async () => {
+    it('orders the tiles, the five widgets, goals and the waiting occurrences', async () => {
       renderDashboard()
       const goals = await screen.findByRole('region', { name: 'Goals' })
 
@@ -121,11 +121,11 @@ describe('DashboardPage', () => {
         'Investment allocation',
       ])
       const tiles = screen.getByRole('region', { name: 'Key figures' })
-      const bills = screen.getByRole('region', { name: 'Upcoming bills' })
+      const waiting = screen.getByRole('region', { name: 'Waiting to confirm' })
       for (const [before, after] of [
         [tiles, grid()],
         [grid(), goals],
-        [goals, bills],
+        [goals, waiting],
       ]) {
         expect(before.compareDocumentPosition(after)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
       }
@@ -148,8 +148,8 @@ describe('DashboardPage', () => {
       await new Promise((resolve) => setTimeout(resolve, 200))
 
       expect(screen.queryByRole('region', { name: 'Goals' })).not.toBeInTheDocument()
-      const bills = screen.getByRole('region', { name: 'Upcoming bills' })
-      expect(bills.previousElementSibling).toBe(grid())
+      const waiting = screen.getByRole('region', { name: 'Waiting to confirm' })
+      expect(waiting.previousElementSibling).toBe(grid())
     })
   })
 })

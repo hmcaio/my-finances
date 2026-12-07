@@ -30,7 +30,7 @@ import { PendingOccurrenceRow } from './components/PendingOccurrenceRow'
 
 interface PendingOccurrencesWidgetProps {
   /**
-   * `card` (the dashboard): "Upcoming bills" with a link to Recurring. `block` (the Recurring page):
+   * `card` (the dashboard): "Waiting to confirm" with a link to Recurring. `block` (the Recurring page):
    * the count of what is waiting, gold-edged, and absent when nothing is.
    */
   variant?: 'card' | 'block'

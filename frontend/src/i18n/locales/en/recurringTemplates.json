@@ -27,8 +27,8 @@
   "dayOfMonthLabel": "Day of month",
   "editDialogTitle": "Edit amount and day",
   "pending": {
-    "title": "Upcoming bills",
-    "aria": "Upcoming bills",
+    "title": "Waiting to confirm",
+    "aria": "Waiting to confirm",
     "emptyList": "Nothing pending right now.",
     "confirmAria": "Confirm occurrence",
     "dismissAria": "Dismiss occurrence",

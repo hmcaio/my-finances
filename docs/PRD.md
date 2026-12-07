@@ -386,7 +386,7 @@ See [ADR 0034](adr/0034-goals-as-allocation-and-deterministic-projection.md).
 - The label field suggests transaction descriptions the same way (§6.1), filling category and account.
 - Edit a template → creates a new version, effective going forward only.
 - Stop a template: toggle `active` to false — no new pending occurrences; existing history preserved. Reactivate by toggling back to true.
-- View/confirm pending occurrences (surfaced on the dashboard as "upcoming bills").
+- View/confirm pending occurrences (surfaced on the dashboard as "Waiting to confirm").
 - Confirming an occurrence creates a linked transaction; user may adjust the amount/date/account at confirmation time without creating a new template version (one-off variance on an otherwise-recurring bill).
 - The Ledger's Recurring section (§6.16) is a second place to confirm or dismiss a pending occurrence, for the month it is due in.
 - The Recurring page lists pending occurrences first (Confirm / Dismiss), then a strip of the current month's days marking the due day of each active template (income and bills told apart by a symbol as well as colour, today outlined), then the templates.
@@ -416,7 +416,7 @@ See [ADR 0034](adr/0034-goals-as-allocation-and-deterministic-projection.md).
 - Investment allocation by category, drilling into sub-categories (pie/bar chart, from latest product snapshots).
 - Upcoming recurring bills (pending occurrences awaiting confirmation).
 - Key figures, in a row of tiles above everything else: net worth with its change since the end of the previous month (an amount, plus a percentage of the absolute previous value; no percentage when there is no previous value or it was 0); the current month's income, expense and net (transfers excluded, as in the Ledger summary, §6.16); and the number of pending occurrences waiting to be confirmed, linking to the Recurring page.
-- Layout: the key-figure tiles; then the net worth chart beside the account balances; then spend by category, budget vs actual and investment allocation; then the goals card (only while a goal is flagged, §6.17) and upcoming bills, each across the full width. The widgets stack in the same order on narrower screens; on a phone the net worth tile comes first and income and expense sit side by side, with the month's net under them.
+- Layout: the key-figure tiles; then the net worth chart beside the account balances; then spend by category, budget vs actual and investment allocation; then the goals card (only while a goal is flagged, §6.17) and the occurrences waiting to confirm, each across the full width. The widgets stack in the same order on narrower screens; on a phone the net worth tile comes first and income and expense sit side by side, with the month's net under them.
 - Goals (§6.17): the goals the user flagged "show on dashboard", each with a progress ring and one status line; hidden when none is flagged.
 
 ### 6.9 Reports

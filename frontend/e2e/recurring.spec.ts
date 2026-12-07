@@ -54,7 +54,7 @@ test.describe('recurring templates', () => {
   test('puts Dismiss and Confirm on their own line on a phone only', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/recurring')
-    const row = page.getByRole('list', { name: 'Upcoming bills' }).getByRole('listitem')
+    const row = page.getByRole('list', { name: 'Waiting to confirm' }).getByRole('listitem')
     const title = (await row.getByText('Rent').boundingBox())!
     const confirm = (await row.getByRole('button', { name: 'Confirm occurrence' }).boundingBox())!
 
