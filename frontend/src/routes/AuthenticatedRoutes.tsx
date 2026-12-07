@@ -17,7 +17,7 @@ import {
   ReportsPage,
   SettingsPage,
 } from './lazyPages'
-import { TransactionsRedirect, TransfersRedirect } from './LegacyRedirects'
+import { SystemValuesRedirect, TransactionsRedirect, TransfersRedirect } from './LegacyRedirects'
 
 /**
  * The route table behind the login. A new route is one `lazyNamed` line in `lazyPages.ts` plus
@@ -44,6 +44,18 @@ export function AuthenticatedRoutes() {
       <Route path="/fii" element={<FiiPage />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/settings/:tab" element={<SettingsPage />} />
+      <Route
+        path="/settings/payment-methods"
+        element={<SystemValuesRedirect list="payment-methods" />}
+      />
+      <Route
+        path="/settings/investment-categories"
+        element={<SystemValuesRedirect list="investment-categories" />}
+      />
+      <Route
+        path="/settings/investment-segments"
+        element={<SystemValuesRedirect list="investment-segments" />}
+      />
       <Route path="/reports" element={<ReportsPage />} />
       <Route path="/activity" element={<ActivityPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
