@@ -8,10 +8,11 @@ import { translateSeedName } from '../../i18n/seedNames'
  * migration-seeded content (Debit Card, Credit Card, PIX, Cash) with no create/rename/delete
  * affordance anywhere - the backend's write endpoints were removed outright.
  */
-export function PaymentMethodsPage() {
+export function PaymentMethodsPage({ embedded }: { embedded?: boolean }) {
   const { t } = useTranslation('paymentMethods')
   return (
     <ReadOnlyNameListPage
+      embedded={embedded}
       title={t('title')}
       description={t('description')}
       emptyText={t('emptyList')}

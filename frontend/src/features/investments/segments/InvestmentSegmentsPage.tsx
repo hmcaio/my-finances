@@ -8,10 +8,11 @@ import { translateSeedName } from '../../../i18n/seedNames'
  * migration-seeded content (the B3 FII sectors) with no create/rename/delete affordance
  * anywhere - the backend's write endpoints were removed outright.
  */
-export function InvestmentSegmentsPage() {
+export function InvestmentSegmentsPage({ embedded }: { embedded?: boolean }) {
   const { t } = useTranslation('investmentSegments')
   return (
     <ReadOnlyNameListPage
+      embedded={embedded}
       title={t('title')}
       description={t('description')}
       emptyText={t('emptyList')}

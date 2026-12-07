@@ -11,7 +11,7 @@ import { PhoneTopBar } from './PhoneTopBar'
 import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
 import { activeNavItem } from './navItems'
-import { TAB_BAR_OFFSET, TOP_BAR_HEIGHT } from './layoutSx'
+import { TAB_BAR_OFFSET, TOP_BAR_HEIGHT, VISUALLY_HIDDEN_SX } from './layoutSx'
 
 const MAIN_CONTENT_ID = 'main-content'
 
@@ -20,18 +20,9 @@ const PHONE_SCROLL_STYLES = {
   html: { scrollPaddingTop: TOP_BAR_HEIGHT, scrollPaddingBottom: TAB_BAR_OFFSET },
 }
 
-/** Hidden until it takes keyboard focus, then drawn above the shell (F040). The clip-based
- * hiding keeps it a real tab stop; `1px`, not a bare number, because `width: 1` means 100%. */
+/** Hidden until it takes keyboard focus, then drawn above the shell (F040). */
 const SKIP_LINK_SX = (theme: Theme) => ({
-  '&:not(:focus)': {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap',
-  },
+  '&:not(:focus)': VISUALLY_HIDDEN_SX,
   '&:focus': {
     position: 'fixed',
     top: theme.spacing(1),

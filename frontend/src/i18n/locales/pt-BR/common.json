@@ -40,6 +40,21 @@
     "lightMode": "Modo claro",
     "darkMode": "Modo escuro"
   },
+  "settings": {
+    "tabs": {
+      "categories": "Categorias",
+      "institutions": "Instituições",
+      "vehicles": "Veículos",
+      "systemValues": "Valores do sistema",
+      "preferences": "Preferências"
+    },
+    "preferences": {
+      "language": "Idioma",
+      "colorMode": "Modo de cor",
+      "light": "Claro",
+      "dark": "Escuro"
+    }
+  },
   "pagination": {
     "previous": "Anterior",
     "next": "Próxima",

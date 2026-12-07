@@ -59,7 +59,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
  * never reflows, so the row's own text field is exactly as usable on a phone as on desktop and a
  * mobile edit dialog would add a surface for no benefit.
  */
-export function CategoriesPage() {
+export function CategoriesPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation(['categories', 'common'])
   const [error, setError] = useState<string | null>(null)
   const categoriesQuery = useCategories()
@@ -122,8 +122,12 @@ export function CategoriesPage() {
   }
 
   return (
-    <PageContainer>
-      <PageHeader title={t('categories:title')} info={t('categories:description')}>
+    <PageContainer embedded={embedded}>
+      <PageHeader
+        title={t('categories:title')}
+        heading={embedded ? 'none' : 'h1'}
+        info={t('categories:description')}
+      >
         <Button variant="contained" onClick={addDialog.show}>
           {t('categories:addButton')}
         </Button>

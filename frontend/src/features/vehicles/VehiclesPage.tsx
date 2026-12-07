@@ -39,7 +39,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
  * Responsive (F021): Name is the only data column, so per the spec's 1-2-column rule this stays a
  * plain table at every size, same reasoning as `PaymentMethodsPage`.
  */
-export function VehiclesPage() {
+export function VehiclesPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation(['vehicles', 'common'])
   const [error, setError] = useState<string | null>(null)
   const vehiclesQuery = useVehicles()
@@ -95,8 +95,12 @@ export function VehiclesPage() {
   }
 
   return (
-    <PageContainer>
-      <PageHeader title={t('vehicles:title')} info={t('vehicles:description')}>
+    <PageContainer embedded={embedded}>
+      <PageHeader
+        title={t('vehicles:title')}
+        heading={embedded ? 'none' : 'h1'}
+        info={t('vehicles:description')}
+      >
         <Button variant="contained" onClick={addDialog.show}>
           {t('vehicles:addButton')}
         </Button>

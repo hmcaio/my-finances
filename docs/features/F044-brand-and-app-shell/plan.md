@@ -25,8 +25,8 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [x] `scripts/verify.sh frontend`.
 
 ## Phase 3 — Frontend: Settings, sign-in, onboarding
-- [ ] Test first, `SettingsPage`: each `/settings/<tab>` URL selects its tab and renders its list; `/settings` redirects to Categories; arrow keys move between tabs; the System values tab shows the three lists; Preferences changes language and colour mode.
-- [ ] Implement `src/features/settings/SettingsPage.tsx`, the `embedded` prop on the six list pages, the routes in `lazyPages.ts` / `AuthenticatedRoutes.tsx`.
+- [x] Test first, `SettingsPage`: each `/settings/<tab>` URL selects its tab and renders its list; `/settings` redirects to Categories; arrow keys move between tabs; the System values tab shows the three lists; Preferences changes language and colour mode.
+- [x] Implement `src/features/settings/SettingsPage.tsx`, the `embedded` prop on the six list pages, the routes in `lazyPages.ts` / `AuthenticatedRoutes.tsx`.
 - [ ] Test first, `LegacyRedirects`: the three old System values URLs land on `/settings/system-values` with their anchor.
 - [ ] Implement the redirects.
 - [ ] Restyle `LoginPage` and `OnboardingPage` / `CategorySuggestionsStep`; their tests pass with updated selectors only.

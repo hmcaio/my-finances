@@ -47,7 +47,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
  * table never reflows into cards, so the row's own text field is already just as usable on a phone
  * as on desktop.
  */
-export function InstitutionsPage() {
+export function InstitutionsPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation(['institutions', 'common'])
   const [error, setError] = useState<string | null>(null)
   const institutionsQuery = useInstitutions()
@@ -104,8 +104,12 @@ export function InstitutionsPage() {
   }
 
   return (
-    <PageContainer>
-      <PageHeader title={t('institutions:title')} info={t('institutions:description')}>
+    <PageContainer embedded={embedded}>
+      <PageHeader
+        title={t('institutions:title')}
+        heading={embedded ? 'none' : 'h1'}
+        info={t('institutions:description')}
+      >
         <Button variant="contained" onClick={addDialog.show}>
           {t('institutions:addButton')}
         </Button>

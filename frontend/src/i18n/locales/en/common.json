@@ -40,6 +40,21 @@
     "lightMode": "Light mode",
     "darkMode": "Dark mode"
   },
+  "settings": {
+    "tabs": {
+      "categories": "Categories",
+      "institutions": "Institutions",
+      "vehicles": "Vehicles",
+      "systemValues": "System values",
+      "preferences": "Preferences"
+    },
+    "preferences": {
+      "language": "Language",
+      "colorMode": "Colour mode",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
   "pagination": {
     "previous": "Previous",
     "next": "Next",

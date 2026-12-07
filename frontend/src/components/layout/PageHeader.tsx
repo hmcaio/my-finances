@@ -6,6 +6,9 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 interface PageHeaderProps {
   /** The page title, rendered as the page's `h1` (in the `h4` style). Already translated. */
   title: ReactNode
+  /** For a list embedded in another page (F044): `h2` makes the title a section heading, `none`
+   * drops it (a tab already names the list). The (i) button and the actions stay. */
+  heading?: 'h1' | 'h2' | 'none'
   /** What the page is for, shown by an (i) button beside the title. Already translated. */
   info?: ReactNode
   /** The page-level actions (an "Add" button, its menu), at the end of the row. */
@@ -17,9 +20,9 @@ interface PageHeaderProps {
 /** The title row of a page: the `h1` (and its (i) button) at the start, its actions at the end
  * (wrapping under the title when they do not fit, so a phone never squeezes it), 24px above the
  * content. A page with neither info nor actions keeps a plain `Typography`. */
-export function PageHeader({ title, info, children, sx }: PageHeaderProps) {
-  const heading = (
-    <Typography variant="h4" component="h1">
+export function PageHeader({ title, heading = 'h1', info, children, sx }: PageHeaderProps) {
+  const titleElement = heading !== 'none' && (
+    <Typography variant={heading === 'h1' ? 'h4' : 'h6'} component={heading}>
       {title}
     </Typography>
   )
@@ -32,16 +35,16 @@ export function PageHeader({ title, info, children, sx }: PageHeaderProps) {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
-          mb: 3,
+          mb: heading === 'h1' ? 3 : 2,
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
       {info === undefined ? (
-        heading
+        titleElement
       ) : (
         <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, minWidth: 0 }}>
-          {heading}
+          {titleElement}
           <PageInfo>{info}</PageInfo>
         </Stack>
       )}

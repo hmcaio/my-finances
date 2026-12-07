@@ -31,6 +31,8 @@ interface ReadOnlyNameListPageProps {
   >
   /** Turns a stored name into the text shown (the seed-name translation of that taxonomy). */
   displayName: (name: string) => string
+  /** Rendered as a section of another page (F044): an `h2`, and no padding or frame of its own. */
+  embedded?: boolean
 }
 
 /**
@@ -48,6 +50,7 @@ export function ReadOnlyNameListPage({
   emptyText,
   query,
   displayName,
+  embedded = false,
 }: ReadOnlyNameListPageProps) {
   const { t } = useTranslation('common')
   const [error, setError] = useState<string | null>(null)
@@ -61,12 +64,13 @@ export function ReadOnlyNameListPage({
   }
 
   return (
-    <PageContainer>
-      <PageHeader title={title} info={description} />
+    <PageContainer embedded={embedded}>
+      <PageHeader title={title} heading={embedded ? 'h2' : 'h1'} info={description} />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
-      <Paper variant="outlined" sx={{ mb: 3 }}>
+      {/* Embedded, the surrounding section already draws the frame. */}
+      <Paper {...(embedded ? { elevation: 0 } : { variant: 'outlined', sx: { mb: 3 } })}>
         <TableContainer>
           <Table size="small">
             <TableHead>

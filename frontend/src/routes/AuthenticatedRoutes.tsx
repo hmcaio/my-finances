@@ -4,23 +4,18 @@ import {
   AccountsPage,
   ActivityPage,
   BudgetsPage,
-  CategoriesPage,
   DashboardPage,
   FiiPage,
   FuelPage,
   GoalDetailPage,
   GoalsPage,
-  InstitutionsPage,
-  InvestmentCategoriesPage,
   InvestmentProductDetailPage,
   InvestmentSnapshotSheetPage,
-  InvestmentSegmentsPage,
   InvestmentsPage,
   LedgerPage,
-  PaymentMethodsPage,
   RecurringTemplatesPage,
   ReportsPage,
-  VehiclesPage,
+  SettingsPage,
 } from './lazyPages'
 import { TransactionsRedirect, TransfersRedirect } from './LegacyRedirects'
 
@@ -47,12 +42,8 @@ export function AuthenticatedRoutes() {
       <Route path="/goals" element={<GoalsPage />} />
       <Route path="/goals/:id" element={<GoalDetailPage />} />
       <Route path="/fii" element={<FiiPage />} />
-      <Route path="/settings/categories" element={<CategoriesPage />} />
-      <Route path="/settings/institutions" element={<InstitutionsPage />} />
-      <Route path="/settings/investment-categories" element={<InvestmentCategoriesPage />} />
-      <Route path="/settings/investment-segments" element={<InvestmentSegmentsPage />} />
-      <Route path="/settings/payment-methods" element={<PaymentMethodsPage />} />
-      <Route path="/settings/vehicles" element={<VehiclesPage />} />
+      <Route path="/settings" element={<SettingsPage />} />
+      <Route path="/settings/:tab" element={<SettingsPage />} />
       <Route path="/reports" element={<ReportsPage />} />
       <Route path="/activity" element={<ActivityPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

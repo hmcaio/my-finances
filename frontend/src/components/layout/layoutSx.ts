@@ -4,6 +4,18 @@
 /** Padding of an outlined page section: tighter on phones (F021). `PageSection` applies it. */
 export const SECTION_PADDING = { xs: 2, sm: 3 }
 
+/** Off screen but still in the accessibility tree and the tab order. `1px`, not a bare number,
+ * because `width: 1` means 100%. */
+export const VISUALLY_HIDDEN_SX = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const
+
 /** Long unbroken text (a description, a name) wraps at any point instead of widening its container,
  * which would overflow a 360px viewport. Spread it to add more: `{ ...WRAP_ANYWHERE, mb: 2 }`. */
 export const WRAP_ANYWHERE = { overflowWrap: 'anywhere' } as const
