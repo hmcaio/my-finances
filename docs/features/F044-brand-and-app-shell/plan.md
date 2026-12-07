@@ -16,13 +16,11 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [ ] Implement `src/components/brand/Logo.tsx`; replace `public/favicon.svg`; add `public/apple-touch-icon.png` (180 x 180, opaque) and the `index.html` `apple-touch-icon` and `theme-color` tags.
 - [ ] `scripts/verify.sh frontend`.
 
-## Phase 2 — Frontend: shell and New entry
+## Phase 2 — Frontend: shell
 - [ ] Test first, `navItems.ts`: groups and order; `activeNavItem` for `/`, `/ledger?month=…`, `/accounts/42`, `/investments/snapshots`, `/investment-products/7`, `/goals/3`, `/settings/vehicles`.
 - [ ] Implement `src/components/layout/navItems.ts` and the width constants in `layoutSx.ts`.
 - [ ] Test first, `Layout`: desktop band renders the sidebar with group headings and footer actions and no top bar; tablet band renders the rail with an `aria-label` per item; phone band renders the top bar with the page title and the tab bar; More opens the sheet with the other destinations and closes on navigation and Escape; the active item carries `aria-current="page"`.
 - [ ] Implement `Sidebar`, `NavRail`, `TabBar`, `MoreSheet`, `PhoneTopBar`, `NavFooterActions` and the new `Layout`; move the toast offsets.
-- [ ] Test first, `NewEntryProvider`: `open()` shows the dialog on Expense, `open({ type: 'INCOME' })` on Income, a preset category reaches the form, closing unmounts the dialog, saving shows the success toast and leaves the route unchanged.
-- [ ] Implement `src/providers/newEntry/` and mount it in `App.tsx`; add the button to `PageHeader` (`sm` and up) and wire the centre tab; switch `LedgerPage`'s add button and preset hand-off to `useNewEntry()`; `LedgerPage` tests pass.
 - [ ] i18n keys in `common` (en, pt-BR); remove the System values nav keys.
 - [ ] `scripts/verify.sh frontend`.
 
@@ -32,19 +30,19 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [ ] Test first, `LegacyRedirects`: the three old System values URLs land on `/settings/system-values` with their anchor.
 - [ ] Implement the redirects.
 - [ ] Restyle `LoginPage` and `OnboardingPage` / `CategorySuggestionsStep`; their tests pass with updated selectors only.
-- [ ] e2e: `shell.spec.ts` (per viewport project: the right navigation shape, New entry from the Dashboard), `settings.spec.ts` (tab URLs, redirects), `login.spec.ts`, `onboarding.spec.ts`.
+- [ ] e2e: `shell.spec.ts` (per viewport project: the right navigation shape; no add action outside the Ledger), `settings.spec.ts` (tab URLs, redirects), `login.spec.ts`, `onboarding.spec.ts`.
 - [ ] `scripts/verify.sh frontend e2e`.
 
 ## Phase 4 — Docs
-- [ ] `docs/conventions/frontend-structure.md`: `providers/newEntry`, `components/brand`, the Settings page tabs.
+- [ ] `docs/conventions/frontend-structure.md`: `components/brand`, the Settings page tabs.
 - [ ] `docs/features/README.md` row verified against what was built, and F044 removed from its "Status" list.
 - [ ] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
 - [ ] Desktop (1440px), dark mode: the grouped sidebar with the logo, the active item highlighted, footer with language, colour mode and log out; no top bar. Matches `mocks/shell-desktop.png`.
 - [ ] Tablet (834px): the icon rail; hovering or focusing an item shows its label; matches `mocks/shell-tablet.png`.
-- [ ] Phone (390px): top bar with the page title, tab bar with Home, Ledger, New entry, Investments, More; More opens the sheet with the rest and the three actions; matches `mocks/shell-mobile.png`.
-- [ ] From the Dashboard, the Budgets page and an account page, press New entry, add an expense: the toast shows and the page stays where it was.
+- [ ] Phone (390px): top bar with the page title, tab bar with Home, Ledger, Investments, More; More opens the sheet with the rest and the three actions; matches `mocks/shell-mobile.png`.
+- [ ] Dashboard, Budgets and an account page show no New entry button at any width; the Ledger's own add button still opens the dialog.
 - [ ] Open `/accounts/<id>`: Accounts is highlighted. Open `/investments/snapshots`: Investments is highlighted.
 - [ ] Open `/settings`: lands on Categories. Open `/settings/payment-methods`: lands on System values with payment methods in view. Browser back returns to the previous tab.
 - [ ] Switch to light mode and Portuguese from Preferences: the whole app follows, and the choice survives a reload.

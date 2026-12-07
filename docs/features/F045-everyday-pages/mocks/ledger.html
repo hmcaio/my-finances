@@ -8,18 +8,18 @@
 </head>
 <body data-active="Ledger">
 <main>
-  <div class="page-head"><h1>Ledger</h1><span class="month-nav"><button class="icon-btn" aria-label="Previous month">‹</button>December 2026<button class="icon-btn" aria-label="Next month">›</button></span></div>
+  <div class="page-head"><h1>Ledger</h1><span class="month-nav"><button class="icon-btn" aria-label="Previous month">‹</button>December 2026<button class="icon-btn" aria-label="Next month">›</button></span><a class="btn primary" href="#" data-icon="plus">New entry</a></div>
 
-  <section class="tiles" aria-label="Month summary">
-    <div class="tile"><span class="k">Income</span><span class="v pos">+ 8,500.00</span></div>
-    <div class="tile"><span class="k">Expenses</span><span class="v neg">− 954.72</span></div>
-    <div class="tile"><span class="k">Net</span><span class="v">+ 7,545.28</span><span class="n">Transfers not counted</span></div>
+  <section class="strip" aria-label="Month summary">
+    <div><span class="k">Income</span><span class="v pos">+ 8,500.00</span></div>
+    <div><span class="k">Expenses</span><span class="v neg">− 954.72</span></div>
+    <div><span class="k">Net</span><span class="v">+ 7,545.28</span></div>
   </section>
 
   <div class="chips">
+    <label class="search" data-icon="search"><span>Search description or notes</span></label>
     <span class="filter-chip on" aria-pressed="true">All</span><span class="filter-chip">Expenses</span><span class="filter-chip">Income</span><span class="filter-chip">Transfers</span>
-    <span class="grow" style="flex:1"></span>
-    <span class="filter-chip">Account: All ▾</span><span class="filter-chip">Category: All ▾</span><span class="filter-chip hide-sm">Search</span>
+    <span class="filter-chip">Account: All ▾</span><span class="filter-chip">Category: All ▾</span>
   </div>
 
   <section class="card" style="gap:0;padding-top:6px">

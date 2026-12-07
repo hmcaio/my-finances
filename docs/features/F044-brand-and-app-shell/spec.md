@@ -1,15 +1,15 @@
 # F044 — Brand and App Shell
 
 ## Summary
-The first of three slices of the UI redesign (F044-F046). It gives the app a logo, a teal and gold theme, self-hosted fonts and a new shell: a grouped sidebar on desktop, an icon rail on tablets and a bottom tab bar on phones, an app-wide **New entry** action, one Settings page with tabs, a centred sign-in card and a restyled onboarding. Every page picks up the theme and the shell; page bodies are redesigned in F045 and F046.
+The first of three slices of the UI redesign (F044-F046). It gives the app a logo, a teal and gold theme, self-hosted fonts and a new shell: a grouped sidebar on desktop, an icon rail on tablets and a bottom tab bar on phones, one Settings page with tabs, a centred sign-in card and a restyled onboarding. Every page picks up the theme and the shell; page bodies are redesigned in F045 and F046.
 
 Implements [ADR 0039](../../adr/0039-navigation-sidebar-rail-and-phone-tab-bar.md) (navigation, amending [ADR 0019](../../adr/0019-responsive-layout-strategy.md)) and PRD §6.18. Design source: the mocks for this slice are in [`mocks/`](mocks/) (shell with the phone More sheet, Settings, sign-in, onboarding, and light-mode renders of the F045 Dashboard and F046 Investments mocks), with shared assets in [`../_mocks/`](../_mocks/README.md).
 
 Frontend only: no backend change.
 
 ## Scope
-- Frontend: `Logo` component, `favicon.svg` and `apple-touch-icon.png`, the theme in `src/theme.ts`, Inter and Manrope fonts from `@fontsource-variable`, the three navigation shapes in `Layout`, a `NewEntryProvider` that opens the F040 dialog from anywhere, `SettingsPage` with five tabs and redirects for the old Settings URLs, the sign-in card, the onboarding restyle, i18n (en, pt-BR), unit and e2e tests.
-- Docs: ADR 0039 (written with this spec), PRD §6.18, `docs/conventions/frontend-structure.md` (the new provider and the Settings page), `docs/features/README.md`.
+- Frontend: `Logo` component, `favicon.svg` and `apple-touch-icon.png`, the theme in `src/theme.ts`, Inter and Manrope fonts from `@fontsource-variable`, the three navigation shapes in `Layout`, `SettingsPage` with five tabs and redirects for the old Settings URLs, the sign-in card, the onboarding restyle, i18n (en, pt-BR), unit and e2e tests.
+- Docs: ADR 0039 (written with this spec), PRD §6.18, `docs/conventions/frontend-structure.md` (`components/brand` and the Settings page), `docs/features/README.md`.
 - Out of scope: see [Non-goals](#non-goals).
 
 ## Decisions
@@ -28,12 +28,11 @@ See ADR 0039 for the navigation rationale. Implementation-level decisions not al
 | Layout widths: sidebar 248px, rail 72px, tab bar 64px plus `env(safe-area-inset-bottom)`; the page content gets matching padding so nothing hides under a fixed bar. `DRAWER_WIDTH` in `layoutSx.ts` becomes `SIDEBAR_WIDTH` and gains `RAIL_WIDTH` and `TAB_BAR_HEIGHT`. | Fixed numbers let `PageContainer` and the success toast position themselves without measuring. |
 | The phone top bar (56px) shows the logo mark and the current page title, read from the active nav item (a detail page shows its parent's label). It does not scroll away. | The title replaces the AppBar's job on the smallest screens; a scroll-away bar would add a scroll listener for 56px. |
 | More is a bottom `Drawer` (`anchor="bottom"`, `variant="temporary"`) with the remaining destinations as a 3-column grid of icon tiles, then language, colour mode and log out. It closes on navigation and on Escape. | A sheet rises from the tab bar the user just tapped. The tiles fit nine destinations without scrolling on a 390px phone. |
-| New entry: `src/providers/newEntry/NewEntryProvider.tsx` and `useNewEntry()` → `{ open(options?: { type?, presetCategoryId? }) }`. The provider renders the F040 `EntryDialog` (expense by default) when open, loaded with `lazyNamed(() => import('../../features/ledger/components/EntryDialog'), 'EntryDialog')` inside its own `Suspense`. On `sm` and up, `PageHeader` ends its actions with a "New entry" button (primary, `AddIcon`), so it sits in the same place on every page; the phone tab bar's centre tab calls `open()` instead. `LedgerPage`'s own add button and its `presetCategoryId` hand-off call `useNewEntry().open(...)` instead of mounting a second dialog; edit dialogs stay on the page. | One dialog instance for the whole app, so Ledger and the global action cannot drift. Lazy-loading keeps the dialog's form code out of the shell chunk (issue #94). A provider in `src/providers` matches the other app-wide contexts; importing a feature component from there is allowed by the ESLint layering rule, which restricts only HTTP functions. |
 | Settings: `src/features/settings/SettingsPage.tsx` with MUI `Tabs` (scrollable on phones): Categories, Institutions, Vehicles, System values, Preferences. Routes `/settings/categories`, `/settings/institutions`, `/settings/vehicles`, `/settings/system-values`, `/settings/preferences`; `/settings` redirects to `/settings/categories`. Each tab's body is the existing page component rendered without its own `PageHeader` (an `embedded` prop). | A tab per URL keeps deep links and the browser back button working. Reusing the pages keeps their tests and behaviour. |
 | System values tab: the three read-only lists (payment methods, investment categories, investment segments) as three `PageSection`s on one tab. `/settings/payment-methods`, `/settings/investment-categories` and `/settings/investment-segments` redirect to `/settings/system-values#<list>` in `LegacyRedirects.tsx`. | They are short, read-only, and rarely opened (ADR 0028); one tab replaces F034's collapsible nav group. Old bookmarks keep working. |
 | Preferences tab: language (English / Português) and colour mode (Light / Dark) as radio groups, wired to `useLocale` and `useColorMode`. | The same two settings as the footer, in a place a new user looks for them. No new preference is stored. |
 | Sign in: a centred card (max width 400px) with the logo lockup above the form, on the page background; language and colour mode links under the card. No side panel. | The canvas Login board. Fewer elements before the first field. |
-| Onboarding: the same centred card style with a two-step indicator (Account, Categories); the category step shows suggestions as toggle chips grouped Expense / Income, preselected as today, and the finish button states the count ("Finish · 8 categories"). Behaviour, suggestions and requests unchanged. | Restyle only; the F011 / F035 flow stays. |
+| Onboarding: the logo, then a two-step indicator (Account, Categories) centred under it, then the step's card; the category step shows suggestions as toggle chips grouped Expense / Income, preselected as today, and the finish button states the count ("Finish · 8 categories"). Behaviour, suggestions and requests unchanged. | Restyle only; the F011 / F035 flow stays. |
 | Toast position: from `lg`, bottom-left beside the sidebar; on tablet, bottom-left beside the rail; on phones, above the tab bar. | ADR 0039 consequence: the toast must not cover the tab bar or the rail. |
 
 ## Frontend
@@ -46,19 +45,16 @@ See ADR 0039 for the navigation rationale. Implementation-level decisions not al
 - `src/components/layout/navItems.ts`: the list and `activeNavItem(pathname)` (+ test for the matching rule above).
 - `src/components/layout/Layout.tsx`: renders `Sidebar` (`lg`+), `NavRail` (`sm`-`lg`) or `PhoneTopBar` + `TabBar` (below `sm`) from `useBreakpointBand()`; the AppBar, hamburger and temporary drawer go. New siblings in `src/components/layout/`: `Sidebar.tsx`, `NavRail.tsx`, `TabBar.tsx`, `MoreSheet.tsx`, `PhoneTopBar.tsx`, `NavFooterActions.tsx` (language, colour mode, log out). The skip link to `#main-content` and `BackupStatusBanner` stay. `Layout.test.tsx` covers each band's shape, the active item, More opening and closing, and the footer actions.
 - `src/components/layout/layoutSx.ts`: the width constants above; `PageContainer` uses them.
-- `src/components/layout/PageHeader.tsx`: the New entry button from `sm` up (+ test: present on tablet and desktop, absent on phones where the tab bar has it).
-- `src/providers/newEntry/NewEntryProvider.tsx`, `useNewEntry.ts` (+ test: `open()` shows the dialog as Expense, `open({ type: 'INCOME' })` as Income, closing unmounts it). Mounted in `App.tsx` inside the authenticated tree.
-- `src/features/ledger/LedgerPage.tsx`: its add button and preset hand-off use `useNewEntry()`; its edit dialogs unchanged.
 - `src/features/settings/SettingsPage.tsx` (+ test: tab per URL, `/settings` → categories, keyboard tab navigation). `CategoriesPage`, `InstitutionsPage`, `VehiclesPage` and the three read-only list pages gain an `embedded` prop that drops their `PageHeader`.
 - `src/routes/lazyPages.ts`, `AuthenticatedRoutes.tsx`: `/settings` and `/settings/:tab` to `SettingsPage`; the six old Settings routes go. `LegacyRedirects.tsx` (+ test): the three system-value redirects.
 - `src/features/auth/LoginPage.tsx`, `src/features/onboarding/OnboardingPage.tsx` and `CategorySuggestionsStep.tsx`: restyle per the Decisions table; existing tests pass, with selectors updated only where the markup changed.
-- i18n `common` namespace in `en` and `pt-BR`: `nav.group.overview|plan|invest|track` ("Overview" / "Visão geral", "Plan" / "Planejar", "Invest" / "Investir", "Track" / "Acompanhar"), `nav.newEntry`, `nav.more`, `nav.home`, `nav.settings`, `settings.tabs.*`, `settings.preferences.*`; the System values group keys go. The locale parity test covers them.
-- e2e: `e2e/shell.spec.ts` checks the sidebar on the desktop project, the rail on tablet and the tab bar plus More on the phone project, and that New entry opens the dialog from the Dashboard on each; `e2e/settings.spec.ts` follows the tab URLs and the three redirects; `e2e/login.spec.ts` and `e2e/onboarding.spec.ts` updated for the new markup.
+- i18n `common` namespace in `en` and `pt-BR`: `nav.group.overview|plan|invest|track` ("Overview" / "Visão geral", "Plan" / "Planejar", "Invest" / "Investir", "Track" / "Acompanhar"), `nav.more`, `nav.home`, `nav.settings`, `settings.tabs.*`, `settings.preferences.*`; the System values group keys go. The locale parity test covers them.
+- e2e: `e2e/shell.spec.ts` checks the sidebar on the desktop project, the rail on tablet and the tab bar (Home, Ledger, Investments, More) plus the More sheet on the phone project; `e2e/settings.spec.ts` follows the tab URLs and the three redirects; `e2e/login.spec.ts` and `e2e/onboarding.spec.ts` updated for the new markup.
 
 ## Docs
 - [ADR 0039](../../adr/0039-navigation-sidebar-rail-and-phone-tab-bar.md) and its row in `docs/adr/README.md`; ADR 0019's status notes the amendment (written with this spec).
 - `docs/PRD.md` §6.18 Navigation & Appearance (written with this spec).
-- `docs/conventions/frontend-structure.md`: `newEntry/` in the providers list; `src/components/brand`; the Settings page hosting the settings lists as tabs.
+- `docs/conventions/frontend-structure.md`: `src/components/brand`; the Settings page hosting the settings lists as tabs.
 - `docs/features/README.md`: row and "Status" list.
 - CHANGELOG: entry ships with the implementing PR (root CLAUDE.md).
 
@@ -69,6 +65,7 @@ See ADR 0039 for the navigation rationale. Implementation-level decisions not al
 - Changing the CSP.
 - New preferences (currency, date format, first day of week).
 - Pages without a mock (account detail, product detail, goal detail, snapshot sheet, other dialogs) get the theme and shell only.
+- An add action in the shell (a header button on every page or a tab bar slot): adding stays on the Ledger's New entry button (ADR 0039).
 
 ## Open questions
 - unverified - confirm during implementation: iOS Safari ignores an SVG favicon and falls back to the apple-touch-icon for tab icons and bookmarks.

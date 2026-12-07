@@ -22,6 +22,7 @@
     moon: p('M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'),
     out: p('M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10'),
     plus: p('M12 5v14M5 12h14'),
+    search: '<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>' + p('M16 16l4.5 4.5'),
     more: p('M5 12h.01M12 12h.01M19 12h.01'),
   };
   const icon = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>`;
@@ -47,17 +48,14 @@
   const rail = `<nav class="rail" aria-label="Main">${logo(36)}<div class="sep"></div>${groups
     .map(([, items], gi) => items.map(([i, l]) => `<a class="nav-item" href="#" title="${l}" aria-label="${l}"${cur(l)}>${icon(i)}</a>`).join('') + (gi < groups.length - 1 ? '<div class="sep"></div>' : ''))
     .join('')}<div style="margin-top:auto">${foot}</div></nav>`;
-  const tabs = [['home', 'Home', 'Dashboard'], ['list', 'Ledger', 'Ledger'], ['plus', 'New entry', ''], ['trend', 'Investments', 'Investments'], ['more', 'More', '']];
+  const tabs = [['home', 'Home', 'Dashboard'], ['list', 'Ledger', 'Ledger'], ['trend', 'Investments', 'Investments'], ['more', 'More', '']];
   const inTabs = ['Dashboard', 'Ledger', 'Investments'].includes(active);
   const tabbar = `<nav class="tabbar" aria-label="Main">${tabs
-    .map(([i, l, k]) => i === 'plus'
-      ? `<a class="tab" href="#" aria-label="New entry"><span class="plus">${icon('plus')}</span></a>`
-      : `<a class="tab" href="#"${(k && k === active) || (l === 'More' && !inTabs) ? ' aria-current="page"' : ''}>${icon(i)}${l}</a>`).join('')}</nav>`;
+    .map(([i, l, k]) => `<a class="tab" href="#"${(k && k === active) || (l === 'More' && !inTabs) ? ' aria-current="page"' : ''}>${icon(i)}${l}</a>`).join('')}</nav>`;
   const topbar = `<header class="topbar">${logo(28)}<span class="title">${body.dataset.title || active}</span></header>`;
 
   const main = document.querySelector('main');
-  const head = main.querySelector('.page-head');
-  if (head && body.dataset.noNewEntry === undefined) head.insertAdjacentHTML('beforeend', `<a class="btn primary new-entry" href="#">${icon('plus')}New entry</a>`);
+  main.querySelectorAll('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
   const app = document.createElement('div');
   app.className = 'app';
   app.innerHTML = sidebar + rail;

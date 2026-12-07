@@ -6,17 +6,25 @@
 <title>Activity (F046 mock)</title>
 <link rel="stylesheet" href="../../_mocks/mocks.css">
 <style>
-.tl .row { align-items: flex-start; }
-.time { width: 48px; flex: none; color: var(--muted); font-size: 13px; padding-top: 2px; }
-.diff { margin-top: 8px; border-radius: 10px; background: var(--raised); padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
-.diff .from { color: var(--muted); text-decoration: line-through; }
+.day { display: flex; flex-direction: column; gap: 10px; }
+.day > .k { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.day .card { padding: 0; gap: 0; overflow: hidden; }
+.entry { display: flex; flex-direction: column; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); }
+.entry:first-child { border-top: 0; }
+.entry .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.time { width: 44px; color: var(--faint); font-size: 13px; }
+.origin { margin-left: auto; }
+.diff { margin-left: 56px; display: grid; grid-template-columns: 140px auto 24px 1fr; gap: 6px 12px; padding: 10px 14px; border-radius: 10px; background: var(--bg); font-size: 13px; }
+.diff .from { color: var(--bad); text-decoration: line-through; }
+.diff .to { color: var(--brand); font-weight: 600; }
+@media (max-width: 599px) { .diff { margin-left: 0; grid-template-columns: auto auto 16px 1fr; } }
 </style>
 </head>
 <body data-active="Activity">
 <main>
   <div class="page-head"><h1>Activity</h1><span class="sub">Every saved change, newest first: what changed, when, and whether you or the app did it.</span></div>
   <div class="chips"><span class="filter-chip">Last 7 days ▾</span><span class="filter-chip">All entity types ▾</span><span class="filter-chip">All actions ▾</span><span class="filter-chip">You and the app ▾</span></div>
-  <section class="card tl" style="gap:0;padding-top:6px" id="tl"></section>
+  <div id="tl" style="display:flex;flex-direction:column;gap:20px"></div>
   <div class="chips" style="justify-content:center"><a class="btn" href="#">Load older</a></div>
 </main>
 <script>
@@ -32,8 +40,8 @@
       ['21:02', 'bad', 'Delete', 'Transaction', 'Duplicate coffee', 'You'],
     ]],
   ];
-  document.getElementById('tl').innerHTML = days.map(([label, items]) => `<div class="day-head"><span>${label}</span></div><div class="rows">${items.map(([t, c, a, type, lab, who, diff]) => `
-    <div class="row"><span class="time">${t}</span><div class="grow"><div class="chips"><span class="chip ${c}">${a}</span><span class="muted small">${type}</span><b>${lab}</b></div>${diff ? `<div class="diff">${diff.map(([f, x, y]) => `<span class="muted">${f}</span><span><span class="from">${x}</span> → <b>${y}</b></span>`).join('')}</div>` : ''}</div><span class="chip plain">${who}</span></div>`).join('')}</div>`).join('');
+  document.getElementById('tl').innerHTML = days.map(([label, items]) => `<section class="day" aria-label="${label}"><span class="k">${label}</span><div class="card">${items.map(([t, c, a, type, lab, who, diff]) => `
+    <div class="entry"><div class="line"><span class="time">${t}</span><span class="chip ${c}">${a}</span><span><span class="muted">${type}</span> · <b>${lab}</b></span><span class="chip plain origin">${who}</span></div>${diff ? `<div class="diff">${diff.map(([f, x, y]) => `<span class="muted">${f}</span><span class="from">${x}</span><span class="faint">→</span><span class="to">${y}</span>`).join('')}</div>` : ''}</div>`).join('')}</div></section>`).join('');
 </script>
 <script src="../../_mocks/shell.js"></script>
 </body>
