@@ -65,8 +65,9 @@ describe('authentication (F036)', () => {
 
       await signIn(user)
 
+      // The shell plus a lazy page can outlast the 1s default on a loaded machine.
       expect(
-        await screen.findByRole('switch', { name: 'Show closed accounts' }),
+        await screen.findByRole('switch', { name: 'Show closed accounts' }, { timeout: 4000 }),
       ).toBeInTheDocument()
       expect(window.location.pathname).toBe('/accounts')
     })
@@ -215,6 +216,34 @@ describe('authentication (F036)', () => {
       await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
       expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    })
+  })
+
+  describe('sign-in card (F044)', () => {
+    it('shows the logo lockup above the form and no navigation', async () => {
+      signOutMockSession()
+      renderWithQueryClient(<App />)
+      await screen.findByRole('heading', { name: 'Sign in' })
+
+      const brand = screen.getByRole('heading', { level: 1, name: 'My Finances' })
+      expect(brand.previousElementSibling?.tagName).toBe('svg')
+      expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    })
+
+    it('switches language and colour mode from under the card', async () => {
+      signOutMockSession()
+      const user = userEvent.setup({ delay: null })
+      renderWithQueryClient(<App />)
+      await screen.findByRole('heading', { name: 'Sign in' })
+
+      await user.click(screen.getByRole('button', { name: 'Dark mode' }))
+      expect(screen.getByRole('button', { name: 'Light mode' })).toBeInTheDocument()
+      expect(localStorage.getItem('my-finances:color-mode')).toBe('dark')
+
+      await user.click(screen.getByRole('button', { name: 'Português' }))
+      expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'English' })).toBeInTheDocument()
+      localStorage.clear()
     })
   })
 

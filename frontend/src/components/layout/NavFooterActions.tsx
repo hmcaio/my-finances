@@ -75,7 +75,7 @@ export function NavFooterActions({ variant }: { variant: 'row' | 'column' | 'she
           {isDark ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />}
         </IconButton>
       </Tooltip>
-      <Tooltip title={t('layout.logout')} placement={placement}>
+      <Tooltip title={t('layout.logout')} placement={placement} describeChild>
         {/* A disabled button fires no events for the tooltip, so the span carries them. */}
         <Stack component="span" sx={{ ml: variant === 'row' ? 'auto' : 0 }}>
           <IconButton
