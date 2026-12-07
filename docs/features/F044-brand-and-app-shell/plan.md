@@ -39,14 +39,14 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
-- [ ] Desktop (1440px), dark mode: the grouped sidebar with the logo, the active item highlighted, footer with language, colour mode and log out; no top bar. Matches `mocks/shell-desktop.png`.
-- [ ] Tablet (834px): the icon rail; hovering or focusing an item shows its label; matches `mocks/shell-tablet.png`.
-- [ ] Phone (390px): top bar with the page title, tab bar with Home, Ledger, Investments, More; More opens the sheet with the rest and the three actions; matches `mocks/shell-mobile.png`.
-- [ ] Dashboard, Budgets and an account page show no New entry button at any width; the Ledger's own add button still opens the dialog.
-- [ ] Open `/accounts/<id>`: Accounts is highlighted. Open `/investments/snapshots`: Investments is highlighted.
-- [ ] Open `/settings`: lands on Categories. Open `/settings/payment-methods`: lands on System values with payment methods in view. Browser back returns to the previous tab.
-- [ ] Switch to light mode and Portuguese from Preferences: the whole app follows, and the choice survives a reload.
-- [ ] Log out: the sign-in card shows the logo and no side panel. Sign in again.
-- [ ] Network panel: the fonts load from the app's own origin, no request to a third party; no CSP violation in the console.
-- [ ] Add the app to an iPhone home screen (or check `/apple-touch-icon.png` serves a 180 x 180 PNG): the teal tile icon.
-- [ ] `scripts/verify.sh frontend e2e` all green.
+- [x] Desktop (1440px), dark mode: the grouped sidebar with the logo, the active item highlighted, footer with language, colour mode and log out; no top bar. Matches `mocks/shell-desktop.png`.
+- [x] Tablet (834px): the icon rail; hovering or focusing an item shows its label; matches `mocks/shell-tablet.png`.
+- [x] Phone (390px): top bar with the page title, tab bar with Home, Ledger, Investments, More; More opens the sheet with the rest and the three actions; matches `mocks/shell-mobile.png`.
+- [x] Dashboard, Budgets and an account page show no New entry button at any width; the Ledger's own add button still opens the dialog.
+- [x] Open `/accounts/<id>`: Accounts is highlighted. Open `/investments/snapshots`: Investments is highlighted.
+- [x] Open `/settings`: lands on Categories. Open `/settings/payment-methods`: lands on System values with payment methods in view. Browser back returns to the previous tab.
+- [x] Switch to light mode and Portuguese from Preferences: the whole app follows, and the choice survives a reload.
+- [x] Log out: the sign-in card shows the logo and no side panel. Sign in again.
+- [x] Network panel: the fonts load from the app's own origin, no request to a third party; no CSP violation in the console. (On the prod stack: only nginx sends the CSP.)
+- [x] Add the app to an iPhone home screen (or check `/apple-touch-icon.png` serves a 180 x 180 PNG): the teal tile icon. (Checked as the served file; no iPhone.)
+- [x] `scripts/verify.sh frontend e2e` all green.
