@@ -25,6 +25,16 @@ public class MonthlySpendByCategoryQuery {
     this.transactionRepository = transactionRepository;
   }
 
+  /** {@link #forMonth} with the month's total. */
+  public MonthlySpend withTotal(YearMonth month) {
+    List<CategorySpend> lines = forMonth(month);
+    BigDecimal total =
+        lines.stream()
+            .map(CategorySpend::total)
+            .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+    return new MonthlySpend(lines, total);
+  }
+
   /** One row per category with spending in {@code month}, largest total first. */
   public List<CategorySpend> forMonth(YearMonth month) {
     Map<UUID, BigDecimal> totals =

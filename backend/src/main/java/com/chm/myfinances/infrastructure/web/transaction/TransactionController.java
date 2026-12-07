@@ -64,14 +64,12 @@ public class TransactionController {
 
   /**
    * Expense total per category for {@code month} ({@code YYYY-MM}), largest first (F012's dashboard
-   * widget).
+   * widget), and the month's total (F045).
    */
   @GetMapping("/spend-by-category")
-  public List<CategorySpendResponse> spendByCategory(
+  public MonthlySpendResponse spendByCategory(
       @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
-    return monthlySpendByCategoryQuery.forMonth(month).stream()
-        .map(CategorySpendResponse::from)
-        .toList();
+    return MonthlySpendResponse.from(monthlySpendByCategoryQuery.withTotal(month));
   }
 
   /**

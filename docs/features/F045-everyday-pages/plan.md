@@ -18,8 +18,8 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Implement `AccountGroup`, `AccountGroupTotalsQuery`; `GET /api/accounts/totals` declared before `/{id}`; controller test.
 - [x] Test first, `BudgetReportQuery.reportFor`: `remaining` and `overBudget` per line (under, equal, over cap); a line with a null cap gets `remaining` null and `overBudget` false and is left out of `totals`; stopped budgets absent as today; `forMonth` unchanged.
 - [x] Implement `reportFor`, `BudgetReport`, `BudgetReportTotals`; `GET /api/budgets/report` returns `{ lines, totals }`; controller test.
-- [ ] Test first, `MonthlySpendByCategoryQuery.withTotal`: total equals the lines' `BigDecimal` sum, `0.00` for a month with no spend.
-- [ ] Implement `withTotal`; `GET /api/transactions/spend-by-category` returns `{ lines, total }`; controller test.
+- [x] Test first, `MonthlySpendByCategoryQuery.withTotal`: total equals the lines' `BigDecimal` sum, `0.00` for a month with no spend.
+- [x] Implement `withTotal`; `GET /api/transactions/spend-by-category` returns `{ lines, total }`; controller test.
 - [ ] Regenerate `frontend/src/api/generated/schema.ts`.
 - [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 

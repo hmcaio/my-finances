@@ -61,6 +61,22 @@ class MonthlySpendByCategoryQueryTest {
     assertThat(query.forMonth(YearMonth.of(2026, 3))).isEmpty();
   }
 
+  @Test
+  void theTotalIsTheSumOfTheLines() {
+    expense(groceriesId, LocalDate.of(2026, 3, 5), "0.10");
+    expense(diningId, LocalDate.of(2026, 3, 10), "0.20");
+
+    MonthlySpend spend = query.withTotal(YearMonth.of(2026, 3));
+
+    assertThat(spend.lines()).isEqualTo(query.forMonth(YearMonth.of(2026, 3)));
+    assertThat(spend.total()).isEqualTo(new BigDecimal("0.30"));
+  }
+
+  @Test
+  void theTotalOfAMonthWithNoSpendIsZeroWithTwoDecimals() {
+    assertThat(query.withTotal(YearMonth.of(2026, 3)).total()).isEqualTo(new BigDecimal("0.00"));
+  }
+
   private void expense(UUID categoryId, LocalDate date, String amount) {
     transactionRepository.save(
         TransactionMother.expense()
