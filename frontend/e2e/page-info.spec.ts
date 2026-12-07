@@ -15,14 +15,28 @@ const ROUTES = [
   '/settings/categories',
   '/settings/institutions',
   '/settings/vehicles',
-  '/settings/payment-methods',
-  '/settings/investment-categories',
-  '/settings/investment-segments',
   '/activity',
   '/reports',
 ]
 
 test.describe('page info', () => {
+  test('/settings/system-values keeps each list intro behind its own (i) button', async ({
+    page,
+  }) => {
+    await page.goto('/settings/system-values')
+    const info = page.getByRole('dialog', { name: 'About this page' })
+
+    for (const name of ['Payment Methods', 'Investment categories', 'Investment segments']) {
+      await page
+        .getByRole('region', { name })
+        .getByRole('button', { name: 'About this page' })
+        .click()
+      expect((await info.innerText()).trim().length).toBeGreaterThan(20)
+      await page.keyboard.press('Escape')
+      await expect(info).toHaveCount(0)
+    }
+  })
+
   for (const route of ROUTES) {
     test(`${route} keeps its intro behind the (i) button`, async ({ page }) => {
       await page.goto(route)

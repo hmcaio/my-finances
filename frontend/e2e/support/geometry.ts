@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
+export type NavMode = 'sidebar' | 'rail' | 'tabbar'
+
 /** Fails when the page scrolls sideways: the document is wider than the viewport. */
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({
@@ -10,15 +12,10 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 }
 
 /**
- * Asserts which MUI Drawer variant the layout shows. A permanent drawer is always in the DOM
- * (`.MuiDrawer-docked`); a temporary one is a modal that only exists while open, so it is
- * detected by the absence of the docked drawer.
+ * Asserts which of the shell's navigation shapes (ADR 0039) is on screen, and that it is the only
+ * one: each carries `data-nav`.
  */
-export async function expectNavMode(page: Page, mode: 'permanent' | 'temporary'): Promise<void> {
-  const docked = page.locator('.MuiDrawer-docked')
-  if (mode === 'permanent') {
-    await expect(docked).toBeVisible()
-  } else {
-    await expect(docked).toHaveCount(0)
-  }
+export async function expectNavMode(page: Page, mode: NavMode): Promise<void> {
+  await expect(page.locator(`[data-nav="${mode}"]`)).toBeVisible()
+  await expect(page.locator('[data-nav]')).toHaveCount(1)
 }

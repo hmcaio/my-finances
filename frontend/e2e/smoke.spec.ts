@@ -12,11 +12,14 @@ test.describe('smoke', () => {
 
     await page.goto('/')
 
-    await expect(page.getByText('My Finances', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'My Finances' })).toBeVisible()
     if (testInfo.project.name === 'desktop') {
       await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible()
     }
-    await expect(page.getByRole('button', { name: 'Toggle dark mode' })).toBeVisible()
+    // On a phone the toggle is inside the More sheet.
+    if (testInfo.project.name !== 'mobile') {
+      await expect(page.getByRole('button', { name: 'Toggle dark mode' })).toBeVisible()
+    }
     // The dashboard fires its widget requests; wait for them to settle before judging the page.
     await page.waitForLoadState('networkidle')
 

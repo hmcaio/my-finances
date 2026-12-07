@@ -30,7 +30,7 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [x] Test first, `LegacyRedirects`: the three old System values URLs land on `/settings/system-values` with their anchor.
 - [x] Implement the redirects.
 - [x] Restyle `LoginPage` and `OnboardingPage` / `CategorySuggestionsStep`; their tests pass with updated selectors only.
-- [ ] e2e: `shell.spec.ts` (per viewport project: the right navigation shape; no add action outside the Ledger), `settings.spec.ts` (tab URLs, redirects), `login.spec.ts`, `onboarding.spec.ts`.
+- [x] e2e: `shell.spec.ts` (per viewport project: the right navigation shape; no add action outside the Ledger), `settings.spec.ts` (tab URLs, redirects), `login.spec.ts`, `onboarding.spec.ts`.
 - [ ] `scripts/verify.sh frontend e2e`.
 
 ## Phase 4 — Docs

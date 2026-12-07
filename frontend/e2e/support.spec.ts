@@ -30,16 +30,15 @@ test.describe('expectNoHorizontalOverflow', () => {
 })
 
 test.describe('expectNavMode', () => {
-  test('permanent matches a docked drawer only', async ({ page }) => {
-    await openFixture(page, '<div class="MuiDrawer-docked">nav</div>')
-    await expectNavMode(page, 'permanent')
-    await expect(expectNavMode(page, 'temporary')).rejects.toThrow()
+  test('matches the one shape on the page only', async ({ page }) => {
+    await openFixture(page, '<nav data-nav="rail">nav</nav>')
+    await expectNavMode(page, 'rail')
+    await expect(expectNavMode(page, 'sidebar')).rejects.toThrow()
   })
 
-  test('temporary matches the absence of a docked drawer only', async ({ page }) => {
-    await openFixture(page, '<div>no docked nav</div>')
-    await expectNavMode(page, 'temporary')
-    await expect(expectNavMode(page, 'permanent')).rejects.toThrow()
+  test('fails when a second shape is there too', async ({ page }) => {
+    await openFixture(page, '<nav data-nav="rail">a</nav><nav data-nav="tabbar">b</nav>')
+    await expect(expectNavMode(page, 'rail')).rejects.toThrow()
   })
 })
 
