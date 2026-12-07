@@ -5,7 +5,7 @@ import type { Account } from '../../../api/accounts/accounts'
 import { defaultErrorMessage } from '../../../api/core/apiError'
 import { useInvestmentHoldingsByAccount } from '../../../api/investments/products/investmentHoldingsQueries'
 import { useInvestmentProducts } from '../../../api/investments/products/investmentProductsQueries'
-import type { Transfer } from '../../../api/transfers/transfers'
+import type { Transfer, TransferDescriptionSuggestion } from '../../../api/transfers/transfers'
 import {
   useCreateTransfer,
   useEditTransfer,
@@ -23,9 +23,10 @@ import {
 } from '../lib/transferFormState'
 import { isTransferFormValid } from '../lib/transferValidation'
 import { TradeLinesFields } from './TradeLinesFields'
-import { PlainTransferFields } from './PlainTransferFields'
+import { PlainAmountField, PlainTransferFields } from './PlainTransferFields'
 import { TradeAccountFields } from './TradeAccountFields'
-import { TransferCommonFields } from './TransferCommonFields'
+import { TransferDateField, TransferDescriptionField } from './TransferCommonFields'
+import { NotesField } from '../../../components/inputs/NotesField'
 import { useTransferForm } from '../hooks/useTransferForm'
 import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
 
@@ -66,14 +67,16 @@ interface TransferFormProps {
   dialog?: boolean
   /** Dialog mode: shown above the fields (the caller's error banner), so a save error is visible. */
   banner?: ReactNode
-  /** Dialog mode: focuses Description when the form mounts, the first field a user must fill. */
-  autoFocusDescription?: boolean
+  /** Focuses the first field (Amount; Description on a trade confirmation) when it mounts. */
+  autoFocusFirstField?: boolean
   /**
-   * Focuses Description from an effect on mount (F040, after "Add and new" remounted the form).
-   * Explicit, unlike `autoFocusDescription`, which does not stick on open under the Vite dev
-   * server (`docs/conventions/frontend-components.md`).
+   * The same from an effect on mount (F040, after "Add and new" remounted the form). Explicit,
+   * unlike `autoFocusFirstField`, which does not stick on open under the Vite dev server
+   * (`docs/conventions/frontend-components.md`).
    */
-  focusDescriptionOnMount?: boolean
+  focusFirstFieldOnMount?: boolean
+  /** Hides the notes behind "+ Add notes" unless the transfer has them (the New entry dialog). */
+  collapseNotes?: boolean
 }
 
 /**
@@ -97,18 +100,27 @@ export function TransferForm({
   onCancel,
   dialog = false,
   banner,
-  autoFocusDescription = false,
-  focusDescriptionOnMount = false,
+  autoFocusFirstField = false,
+  focusFirstFieldOnMount = false,
+  collapseNotes = false,
 }: TransferFormProps) {
   const { t } = useTranslation(['transfers', 'common'])
-  const { form, chosen, patch, applySuggestion, setMode, setInvestmentAccountId, lineActions } =
-    useTransferForm(accounts, editing, preset, carry)
+  const {
+    form,
+    chosen,
+    patch,
+    applySuggestion,
+    suggestionFills,
+    setMode,
+    setInvestmentAccountId,
+    lineActions,
+  } = useTransferForm(accounts, editing, preset, carry)
   const [saving, setSaving] = useState(false)
-  const descriptionInputRef = useRef<HTMLInputElement>(null)
+  const firstInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (focusDescriptionOnMount) descriptionInputRef.current?.focus()
-  }, [focusDescriptionOnMount])
+    if (focusFirstFieldOnMount) firstInputRef.current?.focus()
+  }, [focusFirstFieldOnMount])
 
   const reportedField = form.mode === 'plain' ? 'fromAccountId' : 'cashAccountId'
   const reportedAccountId = form[reportedField]
@@ -135,6 +147,14 @@ export function TransferForm({
   const editMutation = useEditTransfer()
   const suggestions = useTransferDescriptionSuggestions().data
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? ''
+
+  function caption(row: TransferDescriptionSuggestion) {
+    const fills = suggestionFills(row)
+    const names = [fills.fromAccountId, fills.toAccountId]
+      .filter(Boolean)
+      .map((id) => accountName(id!))
+    return names.length > 0 ? t('common:suggestion.fills', { values: names.join(' · ') }) : ''
+  }
 
   const formValid = isTransferFormValid(form)
 
@@ -169,6 +189,30 @@ export function TransferForm({
     )
   }
 
+  const trade = form.mode === 'trade'
+  const description = (
+    <TransferDescriptionField
+      form={form}
+      patch={patch}
+      wide={wide}
+      inputRef={trade ? firstInputRef : undefined}
+      autoFocus={trade && autoFocusFirstField}
+      // Trade confirmations are neither suggested nor offered suggestions.
+      suggestions={trade ? undefined : suggestions}
+      caption={caption}
+      onPickSuggestion={applySuggestion}
+    />
+  )
+  const notes = (
+    <NotesField
+      collapsible={collapseNotes}
+      label={t('transfers:form.additionalNotesLabel')}
+      value={form.additionalNotes}
+      onChange={(additionalNotes) => patch({ additionalNotes })}
+      sx={wide}
+    />
+  )
+
   const body = (
     <>
       <ToggleButtonGroup
@@ -184,21 +228,24 @@ export function TransferForm({
       </ToggleButtonGroup>
 
       {fieldRow(
-        <>
-          <TransferCommonFields
-            form={form}
-            patch={patch}
-            wide={wide}
-            descriptionInputRef={descriptionInputRef}
-            autoFocusDescription={autoFocusDescription}
-            // Trade confirmations are neither suggested nor offered suggestions.
-            suggestions={form.mode === 'plain' ? suggestions : undefined}
-            accountName={accountName}
-            onPickSuggestion={applySuggestion}
-          />
-          {form.mode === 'plain' ? (
+        form.mode === 'plain' ? (
+          <>
+            <PlainAmountField
+              form={form}
+              patch={patch}
+              inputRef={firstInputRef}
+              autoFocus={autoFocusFirstField}
+            />
+            {description}
+            <TransferDateField form={form} patch={patch} />
             <PlainTransferFields form={form} patch={patch} cashOptions={cashOptions} />
-          ) : (
+            {notes}
+          </>
+        ) : (
+          <>
+            <TransferDateField form={form} patch={patch} />
+            {description}
+            {notes}
             <TradeAccountFields
               form={form}
               patch={patch}
@@ -206,8 +253,8 @@ export function TransferForm({
               investmentAccounts={investmentAccounts}
               onInvestmentAccountChange={setInvestmentAccountId}
             />
-          )}
-        </>,
+          </>
+        ),
       )}
 
       {form.mode === 'trade' && (

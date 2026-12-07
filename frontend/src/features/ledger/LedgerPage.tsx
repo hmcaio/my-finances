@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Menu, MenuItem, Stack, Typography } from '@mui/material'
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
+import { Alert, Box, Button, Stack, Typography } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import type { LedgerEntry } from '../../api/ledger/ledger'
 import { useLedger } from '../../api/ledger/ledgerQueries'
 import { useDeleteTransaction, useTransaction } from '../../api/transactions/transactionsQueries'
@@ -47,10 +47,10 @@ const readPresetCategoryId = (state: unknown) =>
  * pages. The whole view (period, filters, search) lives in the URL query string so a link or
  * refresh restores it; the list loads whole, capped at 1,000 rows with a notice.
  *
- * <p>Create, edit and delete go through the existing transaction and transfer endpoints: a split
- * "Add" menu opens the New entry dialog (F040) on Expense or on Transfer, and a row's edit button
- * fetches the full record by id (a ledger row carries only the list columns) and opens the same
- * dialog with the type fixed. `?focus={transferId}` (the product page's "View confirmation" link)
+ * <p>Create, edit and delete go through the existing transaction and transfer endpoints: "New
+ * entry" opens the New entry dialog (F040) on Expense, whose toggle reaches Income and Transfer,
+ * and a row's Edit fetches the full record by id (a ledger row carries only the list columns) and
+ * opens the same dialog with the type fixed. `?focus={transferId}` (the product page's "View confirmation" link)
  * opens that transfer the same way, whatever the current period; `location.state.presetCategoryId`
  * (the Fuel page's "add fill-up") opens the dialog on Expense with that category chosen.
  */
@@ -94,7 +94,6 @@ export function LedgerPage() {
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<LedgerEntry | null>(null)
   const deleteAction = useAction(setError)
-  const [addMenuAnchor, setAddMenuAnchor] = useState<HTMLElement | null>(null)
 
   // `?focus={transferId}` opens that transfer for editing, then drops only the `focus` key.
   useFocusParam(view.focus, (id) => setEditTarget({ kind: 'transfer', id }))
@@ -154,35 +153,11 @@ export function LedgerPage() {
           <PeriodControl value={view} onChange={updateView} sx={{ mb: 0 }} />
           <Button
             variant="contained"
-            endIcon={<ArrowDropDownIcon />}
-            aria-haspopup="menu"
-            aria-expanded={addMenuAnchor !== null}
-            onClick={(event) => setAddMenuAnchor(event.currentTarget)}
+            startIcon={<AddIcon />}
+            onClick={() => setNewEntry({ type: 'EXPENSE' })}
           >
-            {t('ledger:addButton')}
+            {t('ledger:newEntry')}
           </Button>
-          <Menu
-            anchorEl={addMenuAnchor}
-            open={addMenuAnchor !== null}
-            onClose={() => setAddMenuAnchor(null)}
-          >
-            <MenuItem
-              onClick={() => {
-                setAddMenuAnchor(null)
-                setNewEntry({ type: 'EXPENSE' })
-              }}
-            >
-              {t('ledger:newTransaction')}
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                setAddMenuAnchor(null)
-                setNewEntry({ type: 'TRANSFER' })
-              }}
-            >
-              {t('ledger:newTransfer')}
-            </MenuItem>
-          </Menu>
         </Stack>
       </PageHeader>
 

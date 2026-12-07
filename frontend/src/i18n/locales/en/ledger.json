@@ -1,9 +1,6 @@
 {
   "title": "Ledger",
   "description": "Every income, expense and transfer in one list, newest first. Pick a month or a custom range, and filter or search within it.",
-  "addButton": "Add",
-  "newTransaction": "New transaction",
-  "newTransfer": "New transfer",
   "entry": {
     "title": "New entry",
     "typeAria": "Entry type"
@@ -77,5 +74,6 @@
     "expense": "Expenses",
     "income": "Income",
     "transfer": "Transfers"
-  }
+  },
+  "newEntry": "New entry"
 }

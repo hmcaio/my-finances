@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next'
 import type { Account } from '../../api/accounts/accounts'
 import type { Category, CategoryType } from '../../api/categories/categories'
 import type { PaymentMethod } from '../../api/paymentMethods/paymentMethods'
-import type { TransactionDescriptionSuggestion } from '../../api/transactions/transactions'
+import type {
+  FuelType,
+  TransactionDescriptionSuggestion,
+} from '../../api/transactions/transactions'
 import type { Vehicle } from '../../api/vehicles/vehicles'
 import { DescriptionAutocomplete } from '../../components/inputs/DescriptionAutocomplete'
 import type { DescriptionSuggestion } from '../../utils/descriptionSuggestions'
@@ -16,6 +19,8 @@ import { SELECT_MIN_WIDTH } from '../../components/layout/layoutSx'
 import { FORM_GRID_FULL_ROW } from '../../components/layout/layoutSx'
 import { offeredOrEmpty } from '../../utils/selectValue'
 import { DateField } from '../../components/inputs/DateField'
+import { NotesField } from '../../components/inputs/NotesField'
+import { BIG_AMOUNT_SX } from '../../components/inputs/amountSx'
 
 interface TransactionFormFieldsProps {
   form: TransactionFormValues
@@ -37,13 +42,19 @@ interface TransactionFormFieldsProps {
     suggestion: DescriptionSuggestion<TransactionDescriptionSuggestion>,
     offer: TransactionOffer,
   ) => void
+  /** F045: what a pick of a row would fill, for its caption. */
+  suggestionFills?: (
+    row: TransactionDescriptionSuggestion,
+    offer: TransactionOffer,
+  ) => Partial<TransactionFormValues>
+  /** Changes when the form starts a new entry, to hide the notes again. */
+  entryNumber?: number
 }
 
 /**
- * The transaction inputs, shared by the inline form (tablet/desktop) and the full-screen dialog
- * (mobile), so both surfaces have the same fields, limits and labels (F021 row-edit pattern). It
- * renders the fields only: the parent supplies the layout (a wrapping flex row inline, a
- * `FormGrid` in the dialog, where the two long text fields span the full width) and the buttons.
+ * The transaction inputs, in the order the user fills them (F045): Amount, Description, Date,
+ * Account, Payment method, Category, then the fuel fields and the notes. It renders the fields
+ * only: the parent supplies the `FormGrid` (Amount, Description and notes span it) and buttons.
  *
  * <p>F024 (ADR 0021): selecting the fuel category reveals vehicle/fuel type/liters/price-per-liter
  * (mandatory) and km-since-last-fill/odometer (optional); selecting any other category clears them
@@ -60,6 +71,8 @@ export function TransactionFormFields({
   amountInputRef,
   suggestions,
   onPickSuggestion,
+  suggestionFills,
+  entryNumber = 0,
 }: TransactionFormFieldsProps) {
   const { t } = useTranslation(['transactions', 'common'])
   // The dividend category needs a holding, which only a dividend being edited has (issue #321).
@@ -80,6 +93,20 @@ export function TransactionFormFields({
     vehicleIds: vehicles?.map((v) => v.id) ?? [],
   }
 
+  /** "Fills Groceries · Main Checking · Debit card", or nothing when a pick fills no field. */
+  function caption(row: TransactionDescriptionSuggestion): string {
+    const fills = suggestionFills?.(row, offer) ?? {}
+    const paymentMethod = paymentMethods?.find((p) => p.id === fills.paymentMethodId)
+    const values = [
+      fills.categoryId && categoryName(fills.categoryId),
+      accounts.find((a) => a.id === fills.accountId)?.name,
+      paymentMethod && translateSeedName('paymentMethods', paymentMethod.name, t),
+      vehicles?.find((v) => v.id === fills.vehicleId)?.name,
+      fills.fuelType && fuelTypeLabel(fills.fuelType as FuelType),
+    ].filter(Boolean)
+    return values.length > 0 ? t('common:suggestion.fills', { values: values.join(' · ') }) : ''
+  }
+
   function handleCategoryChange(categoryId: string) {
     const category = categories?.find((c) => c.id === categoryId)
     onChange(category?.fuelCategory ? { categoryId } : { categoryId, ...EMPTY_FUEL_FIELDS })
@@ -87,23 +114,16 @@ export function TransactionFormFields({
 
   return (
     <>
-      <DateField
-        label={t('transactions:form.dateLabel')}
-        size="small"
-        required
-        value={form.date}
-        onChange={(date) => onChange({ date })}
-      />
       <TextField
         label={t('transactions:form.amountLabel')}
         type="number"
-        size="small"
         required
         autoFocus
         inputRef={amountInputRef}
         value={form.amount}
         onChange={(e) => onChange({ amount: e.target.value })}
         slotProps={{ htmlInput: { step: '0.01', min: '0.01' } }}
+        sx={BIG_AMOUNT_SX}
       />
       <DescriptionAutocomplete
         label={t('transactions:form.descriptionLabel')}
@@ -113,30 +133,17 @@ export function TransactionFormFields({
         rows={suggestions}
         isValid={(row) => offer.categories.some((c) => c.id === row.categoryId)}
         isPreferred={(row) => row.categoryId === form.categoryId}
-        secondaryText={(row) => categoryName(row.categoryId)}
+        secondaryText={caption}
         onPick={(suggestion) => onPickSuggestion?.(suggestion, offer)}
         sx={FORM_GRID_FULL_ROW}
       />
-      <Select
+      <DateField
+        label={t('transactions:form.dateLabel')}
         size="small"
-        displayEmpty
         required
-        // A preset category (the Fuel page's "add fill-up") can arrive before the list has loaded;
-        // showing it only once its option exists avoids MUI's out-of-range warning.
-        value={selectedCategory ? form.categoryId : ''}
-        onChange={(e) => handleCategoryChange(e.target.value)}
-        aria-label={t('transactions:form.categoryAria')}
-        sx={SELECT_MIN_WIDTH}
-      >
-        <MenuItem value="" disabled>
-          {`${t('transactions:form.categoryPlaceholder')} *`}
-        </MenuItem>
-        {categoryOptions?.map((c) => (
-          <MenuItem key={c.id} value={c.id}>
-            {translateSeedName('categories', c.name, t)}
-          </MenuItem>
-        ))}
-      </Select>
+        value={form.date}
+        onChange={(date) => onChange({ date })}
+      />
       <Select
         size="small"
         displayEmpty
@@ -173,14 +180,26 @@ export function TransactionFormFields({
           </MenuItem>
         ))}
       </Select>
-      <TextField
-        label={t('transactions:form.additionalNotesLabel')}
+      <Select
         size="small"
-        value={form.additionalNotes}
-        onChange={(e) => onChange({ additionalNotes: e.target.value })}
-        slotProps={{ htmlInput: { maxLength: 500 } }}
-        sx={FORM_GRID_FULL_ROW}
-      />
+        displayEmpty
+        required
+        // A preset category (the Fuel page's "add fill-up") can arrive before the list has loaded;
+        // showing it only once its option exists avoids MUI's out-of-range warning.
+        value={selectedCategory ? form.categoryId : ''}
+        onChange={(e) => handleCategoryChange(e.target.value)}
+        aria-label={t('transactions:form.categoryAria')}
+        sx={SELECT_MIN_WIDTH}
+      >
+        <MenuItem value="" disabled>
+          {`${t('transactions:form.categoryPlaceholder')} *`}
+        </MenuItem>
+        {categoryOptions?.map((c) => (
+          <MenuItem key={c.id} value={c.id}>
+            {translateSeedName('categories', c.name, t)}
+          </MenuItem>
+        ))}
+      </Select>
       {isFuelCategory && (
         <>
           <Select
@@ -256,6 +275,14 @@ export function TransactionFormFields({
           />
         </>
       )}
+      <NotesField
+        key={entryNumber}
+        collapsible
+        label={t('transactions:form.additionalNotesLabel')}
+        value={form.additionalNotes}
+        onChange={(additionalNotes) => onChange({ additionalNotes })}
+        sx={FORM_GRID_FULL_ROW}
+      />
     </>
   )
 }

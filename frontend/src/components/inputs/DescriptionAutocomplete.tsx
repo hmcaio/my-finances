@@ -16,7 +16,7 @@ interface DescriptionAutocompleteProps<
   onChange: (description: string) => void
   /** The endpoint's rows, newest first; `undefined` while loading or after a failure. */
   rows: readonly R[] | undefined
-  /** The second line of a row: what a pick will do (a category, or "From, To"). */
+  /** The second line of a row: what a pick will do. Empty shows no second line. */
   secondaryText: (row: R) => string
   /** An explicit pick of a row, the only thing that fills other fields. */
   onPick: (suggestion: DescriptionSuggestion<R>) => void
@@ -65,16 +65,23 @@ export function DescriptionAutocomplete<R extends { description: string }>({
       options={suggestions}
       filterOptions={(options, state) => (state.inputValue.trim() === '' ? [] : options)}
       getOptionLabel={(option) => (typeof option === 'string' ? option : option.description)}
-      renderOption={({ key, ...props }, option) => (
-        <Box component="li" key={key} {...props}>
-          <Box>
-            <Typography variant="body2">{option.description}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              {secondaryText(option.row)}
-            </Typography>
+      renderOption={({ key, ...props }, option) => {
+        const secondary = secondaryText(option.row)
+        return (
+          <Box component="li" key={key} {...props}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {option.description}
+              </Typography>
+              {secondary && (
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  {secondary}
+                </Typography>
+              )}
+            </Box>
           </Box>
-        </Box>
-      )}
+        )
+      }}
       sx={sx}
       renderInput={(params) => (
         <TextField

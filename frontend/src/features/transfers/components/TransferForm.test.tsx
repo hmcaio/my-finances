@@ -772,16 +772,16 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     expect(carried).toHaveBeenLastCalledWith(expect.objectContaining({ accountChosen: false }))
   })
 
-  it('focuses the description on mount when asked to (after Add and new)', () => {
-    renderDialogForm({ focusDescriptionOnMount: true })
+  it('focuses the amount on mount when asked to (after Add and new)', () => {
+    renderDialogForm({ focusFirstFieldOnMount: true })
 
-    expect(screen.getByRole('combobox', { name: 'Description' })).toHaveFocus()
+    expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveFocus()
   })
 
   it('leaves focus alone otherwise', () => {
     renderDialogForm()
 
-    expect(screen.getByRole('combobox', { name: 'Description' })).not.toHaveFocus()
+    expect(screen.getByRole('spinbutton', { name: 'Amount' })).not.toHaveFocus()
   })
 })
 
@@ -795,7 +795,7 @@ describe('TransferForm description suggestions (F042)', () => {
 
     await user.type(field(), 'card')
     const option = await screen.findByRole('option', { name: /Credit card payment/ })
-    expect(option).toHaveTextContent(`${CHECKING}, ${NUBANK_NAME}`)
+    expect(option).toHaveTextContent(`Fills ${CHECKING} · ${NUBANK_NAME}`)
     await user.click(option)
 
     expect(field()).toHaveValue('Credit card payment')

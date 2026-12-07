@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@mui/material'
 import { useAccounts } from '../../api/accounts/accountsQueries'
@@ -28,6 +28,8 @@ interface TransactionFormProps {
   form: TransactionFormValues
   onChange: (patch: Partial<TransactionFormValues>) => void
   /** F042: applies a picked description suggestion to the draft (`useEntryDraft`). */
+  /** F045: what a pick would fill, for the suggestion's caption. */
+  suggestionFills?: ComponentProps<typeof TransactionFormFields>['suggestionFills']
   onPickSuggestion: (
     suggestion: DescriptionSuggestion<TransactionDescriptionSuggestion>,
     offer: TransactionOffer,
@@ -61,6 +63,7 @@ export function TransactionForm({
   form,
   onChange,
   onPickSuggestion,
+  suggestionFills,
   type,
   editing,
   banner,
@@ -78,6 +81,7 @@ export function TransactionForm({
   const createMutation = useCreateTransaction()
   const editMutation = useEditTransaction()
   const [saving, setSaving] = useState(false)
+  const [entryNumber, setEntryNumber] = useState(0)
   const amountInputRef = useRef<HTMLInputElement>(null)
 
   // An investment account takes no transactions (money moves through transfers, F008), and a
@@ -132,6 +136,7 @@ export function TransactionForm({
     if (another) {
       setSaving(false)
       onAddAnother?.()
+      setEntryNumber((n) => n + 1)
       // An explicit focus call, not `autoFocus`: the form stays mounted, and the field keeps
       // its place under the Vite dev server too.
       amountInputRef.current?.focus()
@@ -169,6 +174,8 @@ export function TransactionForm({
           amountInputRef={amountInputRef}
           suggestions={suggestions}
           onPickSuggestion={onPickSuggestion}
+          suggestionFills={suggestionFills}
+          entryNumber={entryNumber}
         />
       </FormGrid>
     </FormDialogPane>

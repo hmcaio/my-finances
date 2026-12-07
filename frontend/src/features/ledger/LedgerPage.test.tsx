@@ -599,24 +599,32 @@ describe('LedgerPage', () => {
       await user.click(screen.getByRole('button', { name: 'Add' }))
     }
 
-    it('offers a split Add menu with New transaction and New transfer', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderLedger()
-      await screen.findByText(seedGroceriesTransaction.description)
+    it.each([VIEWPORT.mobile, VIEWPORT.desktop])(
+      'has one New entry button, opening on Expense, at %i px',
+      async (width) => {
+        setViewportWidth(width)
+        const user = userEvent.setup({ delay: null })
+        renderLedger()
+        await screen.findByText(seedGroceriesTransaction.description)
+        expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
+        await user.click(screen.getByRole('button', { name: 'New entry' }))
 
-      expect(await screen.findByRole('menuitem', { name: 'New transaction' })).toBeInTheDocument()
-      expect(screen.getByRole('menuitem', { name: 'New transfer' })).toBeInTheDocument()
-    })
+        const dialog = await screen.findByRole('dialog')
+        expect(within(dialog).getByRole('button', { name: 'Expense' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        )
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      },
+    )
 
     it('creates a transaction through the New transaction dialog', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger('/ledger?month=2026-01')
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transaction' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       expect(await screen.findByRole('heading', { name: 'New entry' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Expense' })).toHaveAttribute(
         'aria-pressed',
@@ -635,9 +643,9 @@ describe('LedgerPage', () => {
       renderLedger('/ledger?month=2026-01')
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transfer' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Transfer' }))
       expect(within(dialog).getByRole('heading', { name: 'New entry' })).toBeInTheDocument()
       expect(within(dialog).getByRole('button', { name: 'Transfer' })).toHaveAttribute(
         'aria-pressed',
@@ -661,8 +669,7 @@ describe('LedgerPage', () => {
       renderLedger()
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transaction' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       await fillAndSubmitTransaction(user)
 
       const dialog = screen.getByRole('dialog')
@@ -698,8 +705,7 @@ describe('LedgerPage', () => {
       renderLedger()
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transaction' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       expect(screen.queryByRole('combobox', { name: 'Vehicle' })).not.toBeInTheDocument()
       await selectOption(user, 'Category', seedFuelCategory.name)
 

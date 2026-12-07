@@ -102,7 +102,8 @@
     "localOnly": "Os backups existem apenas nesta máquina - defina BACKUP_DIR para uma pasta sincronizada e BACKUP_DIR_IS_OFFSITE=1, ou configure o rclone para uma cópia fora da máquina."
   },
   "form": {
-    "requiredHint": "Campos marcados com * são obrigatórios"
+    "requiredHint": "Campos marcados com * são obrigatórios",
+    "addNotes": "Adicionar notas"
   },
   "actions": {
     "cancel": "Cancelar",
@@ -113,7 +114,8 @@
     "addAndNew": "Adicionar e novo",
     "edit": "Editar",
     "name": "Nome",
-    "actions": "Ações"
+    "actions": "Ações",
+    "close": "Fechar"
   },
   "seedNames": {
     "categories": {
@@ -204,5 +206,8 @@
       "desenvolvimento": "Desenvolvimento",
       "outros": "Outros"
     }
+  },
+  "suggestion": {
+    "fills": "Preenche {{values}}"
   }
 }

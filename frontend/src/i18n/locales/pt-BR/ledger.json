@@ -1,9 +1,6 @@
 {
   "title": "Lançamentos",
   "description": "Todas as receitas, despesas e transferências em uma só lista, da mais recente para a mais antiga. Escolha um mês ou um período e filtre ou pesquise dentro dele.",
-  "addButton": "Adicionar",
-  "newTransaction": "Nova transação",
-  "newTransfer": "Nova transferência",
   "entry": {
     "title": "Novo lançamento",
     "typeAria": "Tipo de lançamento"
@@ -77,5 +74,6 @@
     "expense": "Despesas",
     "income": "Receitas",
     "transfer": "Transferências"
-  }
+  },
+  "newEntry": "Novo lançamento"
 }

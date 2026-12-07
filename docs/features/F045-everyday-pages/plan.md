@@ -29,8 +29,8 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 ## Phase 3 — Frontend: Ledger and New entry
 - [x] Test first, `LedgerTable` / `AccountLedger`: rows grouped under day headers in date order; header shows the day's net from `dayTotals`; a transfers-only day has no total; transfer rows show "from → to"; one card per day, header above it; the phone viewport shows the same rows, no table.
 - [x] Implement the day groups (one card per day, header above it), the row layout, the `LedgerFilters` row (search, type chips, filter buttons), the `LedgerSummary` card.
-- [ ] Test first, `EntryDialog`: field order starts with Amount; the type control switches forms; a suggestion shows what it fills and fills it; notes hidden behind "+ Add notes" for a new entry and shown when editing an entry with notes; existing save and validation tests pass.
-- [ ] Implement the dialog changes, and the single "New entry" header button on `LedgerPage` (opens on Expense; preset category hand-off still works; visible on phones).
+- [x] Test first, `EntryDialog`: field order starts with Amount; the type control switches forms; a suggestion shows what it fills and fills it; notes hidden behind "+ Add notes" for a new entry and shown when editing an entry with notes; existing save and validation tests pass.
+- [x] Implement the dialog changes, and the single "New entry" header button on `LedgerPage` (opens on Expense; preset category hand-off still works; visible on phones).
 
 ## Phase 4 — Frontend: Accounts, Budgets, Recurring
 - [ ] Test first, `AccountsPage`: totals strip from `/accounts/totals` and net worth from `/net-worth`; one section per group with its accounts; "Show closed" adds the muted Closed section; the ⋮ menu offers Edit, Close, Delete; the card links to the account page.

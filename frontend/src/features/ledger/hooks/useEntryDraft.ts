@@ -14,6 +14,7 @@ import {
   reportCarry,
   switchEntryType,
   transactionAdded,
+  transactionSuggestionFills,
   transferAdded,
   type EntryCarry,
   type EntryType,
@@ -86,6 +87,8 @@ export function useEntryDraft({
     switchType,
     patchTransaction: patch,
     applySuggestion,
+    suggestionFills: (row: TransactionDescriptionSuggestion, offer: TransactionOffer) =>
+      transactionSuggestionFills(draft, row, offer),
     reportCarry: report,
     transactionAdded: afterTransactionAdded,
     transferAdded: afterTransferAdded,
