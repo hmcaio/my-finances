@@ -88,8 +88,7 @@ test.describe('shell', () => {
   test("still adds an entry from the Ledger's own button", async ({ page }) => {
     await page.goto('/ledger')
 
-    await page.getByRole('button', { name: 'Add', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'New transaction' }).click()
+    await page.getByRole('button', { name: 'New entry' }).click()
 
     await expect(page.getByRole('dialog')).toContainText('New entry')
   })
@@ -133,8 +132,7 @@ test.describe('shell', () => {
     expect(await bottomOf(more)).toBeLessThanOrEqual(height - insets.bottom)
 
     await page.goto('/ledger')
-    await page.getByRole('button', { name: 'Add', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'New transaction' }).click()
+    await page.getByRole('button', { name: 'New entry' }).click()
     const add = page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true })
 
     await expect.poll(() => bottomOf(add)).toBeLessThanOrEqual(height - insets.bottom)
