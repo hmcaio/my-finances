@@ -28,3 +28,12 @@ Colours: tile `#0F766E`, ring `#FFFFFF` (the 30% slice at 55% opacity), gold `#F
 | <img src="concepts/c4-nested.svg" width="48" alt=""> | C4 · Nested | Round 3: variations of C | An outer allocation ring with an inner gold progress arc: portfolio and goals together, like the FII nested donut. | Not chosen |
 
 C was picked from rounds 1 and 2; round 3 tried four variations of it. The final mark keeps C's three slices, re-cut to 50 / 30 / 20 with straight gaps. The in-between attempts (gaps aligned to the axes, radial cuts at 50 / 30 / 20) were edited in place on the design canvas and not kept.
+
+## Artboards
+
+The four logo boards from the design canvas, rendered at their canvas size (1440 px wide):
+
+- [Round 1 and foundations](artboards/round-1-and-foundations.png): concepts A to D, plus colour, type and money semantics.
+- [Round 2](artboards/round-2.png): concepts E to L.
+- [Round 3](artboards/round-3-c-variations.png): C1 to C4.
+- [Final](artboards/final.png): the chosen mark.
