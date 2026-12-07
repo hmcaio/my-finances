@@ -18,6 +18,7 @@ import {
   getAccount,
   getAccountCount,
   getAccounts,
+  getAccountTotals,
 } from './accounts'
 
 describe('accounts API client', () => {
@@ -31,6 +32,15 @@ describe('accounts API client', () => {
     const accounts = await getAccounts(true)
 
     expect(accounts).toEqual(seedAccounts)
+  })
+
+  it('getAccountTotals sums per account group, closed accounts only on request', async () => {
+    await expect(getAccountTotals()).resolves.toEqual({
+      cashAndBank: 1000,
+      creditCardsOwed: 200,
+      investments: 0,
+    })
+    expect((await getAccountTotals(true)).cashAndBank).toBe(1500)
   })
 
   it('getAccountCount counts every account, closed and investment ones included', async () => {

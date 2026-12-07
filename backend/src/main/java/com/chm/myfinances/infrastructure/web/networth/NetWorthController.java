@@ -46,6 +46,8 @@ public class NetWorthController {
    * before {@code to}; {@code granularity} to {@code CHANGE_DATE}.
    */
   @GetMapping("/trend")
+  // Without it the 400 below leaves the 200 and its schema out of the OpenAPI document.
+  @ApiResponse(responseCode = "200", description = "The series, oldest first")
   @ApiResponse(
       responseCode = "400",
       description = "type: urn:my-finances:error:invalid-net-worth-range",

@@ -20,7 +20,7 @@ describe('BudgetVsActualReport', () => {
     server.use(
       http.get('/api/budgets/report', ({ request }) => {
         months.push(new URL(request.url).searchParams.get('month'))
-        return HttpResponse.json([])
+        return HttpResponse.json({ lines: [], totals: { cap: 0, actual: 0, remaining: 0 } })
       }),
     )
     const user = userEvent.setup({ delay: null })

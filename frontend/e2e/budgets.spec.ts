@@ -105,7 +105,9 @@ test.describe('budgets', () => {
   test('shows an empty state without overflow', async ({ page }) => {
     await mockApi(page, [
       http.get('/api/budgets', () => HttpResponse.json([])),
-      http.get('/api/budgets/report', () => HttpResponse.json([])),
+      http.get('/api/budgets/report', () =>
+        HttpResponse.json({ lines: [], totals: { cap: 0, actual: 0, remaining: 0 } }),
+      ),
     ])
     await page.goto('/budgets')
 

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { getSnapshot } from '../../providers/notifications/notificationStore'
 import {
-  seedCategorySpend,
+  seedMonthlySpend,
   seedGroceriesTransaction,
   transactionClosedAccountConflictHandler,
 } from '../../mocks/handlers/transactions'
@@ -44,7 +44,7 @@ describe('transactions hooks', () => {
   it('loads the spend per category', async () => {
     const { result } = renderHookWithQueryClient(() => useSpendByCategory('2026-01'))
 
-    await waitFor(() => expect(result.current.data).toEqual(seedCategorySpend))
+    await waitFor(() => expect(result.current.data).toEqual(seedMonthlySpend))
   })
 
   it('refetches the ledger after a create and a delete', async () => {

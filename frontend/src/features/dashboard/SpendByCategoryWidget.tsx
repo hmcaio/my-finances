@@ -24,6 +24,7 @@ export function SpendByCategoryWidget() {
   const { locale } = useLocale()
   const spendQuery = useSpendByCategory(currentMonth())
   const spend = spendQuery.data
+  const lines = spend?.lines ?? []
   const spendState = useQueryState(spendQuery)
   const categoriesQuery = useCategories()
   const categories = categoriesQuery.data
@@ -46,15 +47,14 @@ export function SpendByCategoryWidget() {
       </Box>
     ) : null
   }
-  if (spend.length === 0) {
+  if (lines.length === 0) {
     return <Typography color="text.secondary">{t('spendByCategory.emptyList')}</Typography>
   }
 
-  const max = Math.max(...spend.map((row) => row.total))
-  const total = spend.reduce((sum, row) => sum + row.total, 0)
+  const max = Math.max(...lines.map((row) => row.total))
   return (
     <Box sx={fadeInSx}>
-      {spend.map((row) => (
+      {lines.map((row) => (
         <Box key={row.categoryId} sx={{ mb: 1.5 }}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
             <Typography variant="body2">{categoryName(row.categoryId)}</Typography>
@@ -70,7 +70,7 @@ export function SpendByCategoryWidget() {
         </Box>
       ))}
       <Typography variant="body2" sx={{ fontWeight: 'bold', textAlign: 'right' }}>
-        {t('spendByCategory.totalLabel', { total: formatMoney(total, locale) })}
+        {t('spendByCategory.totalLabel', { total: formatMoney(spend.total, locale) })}
       </Typography>
     </Box>
   )

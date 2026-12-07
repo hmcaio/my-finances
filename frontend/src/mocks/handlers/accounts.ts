@@ -107,7 +107,21 @@ export const accountsHandlers = [
     return HttpResponse.json(visible)
   }),
 
-  // Registered before `/:id`, which would otherwise match "count" as an id.
+  // These two are registered before `/:id`, which would otherwise match them as ids.
+  http.get(`${ACCOUNTS_URL}/totals`, ({ request }) => {
+    const includeClosed = new URL(request.url).searchParams.get('includeClosed') === 'true'
+    const sum = (...types: AccountType[]) =>
+      accounts
+        .list()
+        .filter((a) => types.includes(a.type) && (includeClosed || !a.closed))
+        .reduce((total, a) => total + a.balance, 0)
+    return HttpResponse.json({
+      cashAndBank: sum('CHECKING', 'SAVINGS', 'CASH_WALLET'),
+      creditCardsOwed: sum('CREDIT_CARD'),
+      investments: sum('INVESTMENT'),
+    })
+  }),
+
   http.get(`${ACCOUNTS_URL}/count`, () => HttpResponse.json({ count: accounts.list().length })),
 
   http.get(`${ACCOUNTS_URL}/:id`, ({ params }) => {

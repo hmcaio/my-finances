@@ -72,10 +72,15 @@ export interface CategorySpend {
   total: number
 }
 
-/** Expense total per category for `month` (`YYYY-MM`), largest first. */
-export async function getSpendByCategory(month: string): Promise<CategorySpend[]> {
+export interface MonthlySpend {
+  lines: CategorySpend[]
+  total: number
+}
+
+/** Expense total per category for `month` (`YYYY-MM`), largest first, and the month's total. */
+export async function getSpendByCategory(month: string): Promise<MonthlySpend> {
   return unwrap(
-    apiClient.get<CategorySpend[]>('/transactions/spend-by-category', { params: { month } }),
+    apiClient.get<MonthlySpend>('/transactions/spend-by-category', { params: { month } }),
   )
 }
 

@@ -1770,6 +1770,14 @@ export interface components {
             investments?: number;
             change?: components["schemas"]["NetWorthChangeResponse"];
         };
+        NetWorthPointResponse: {
+            /** Format: date */
+            date?: string;
+            netWorth?: number;
+            assets?: number;
+            liabilities?: number;
+            investments?: number;
+        };
         LedgerDayTotalResponse: {
             /** Format: date */
             date?: string;
@@ -4767,6 +4775,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description The series, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetWorthPointResponse"][];
+                };
+            };
             /** @description type: urn:my-finances:error:invalid-net-worth-range */
             400: {
                 headers: {

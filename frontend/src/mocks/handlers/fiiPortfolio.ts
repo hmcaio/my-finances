@@ -7,7 +7,7 @@ const PORTFOLIO_URL = '/api/fii/portfolio'
 /**
  * Seed data returned by the default `GET /api/fii/portfolio` handler below (F026, ADR 0023). Not
  * derived from the other investment stores (unlike the real backend) - a hand-picked fixture is
- * simpler for the FII page's own tests, same spirit as `seedCategorySpend`.
+ * simpler for the FII page's own tests, same spirit as `seedMonthlySpend`.
  */
 export const seedFiiPortfolio: FiiPortfolioRow[] = [
   {

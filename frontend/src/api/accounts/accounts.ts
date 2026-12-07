@@ -23,6 +23,13 @@ export interface AccountCount {
   count: number
 }
 
+/** Current balances per account group (GLOSSARY.md); `creditCardsOwed` is positive. */
+export interface AccountGroupTotals {
+  cashAndBank: number
+  creditCardsOwed: number
+  investments: number
+}
+
 export type CreateAccountRequest = components['schemas']['CreateAccountRequest']
 export type UpdateAccountRequest = components['schemas']['UpdateAccountRequest']
 
@@ -33,6 +40,12 @@ export type UpdateAccountRequest = components['schemas']['UpdateAccountRequest']
  */
 export async function getAccounts(includeClosed = false): Promise<Account[]> {
   return unwrap(apiClient.get<Account[]>('/accounts', { params: { includeClosed } }))
+}
+
+export async function getAccountTotals(includeClosed = false): Promise<AccountGroupTotals> {
+  return unwrap(
+    apiClient.get<AccountGroupTotals>('/accounts/totals', { params: { includeClosed } }),
+  )
 }
 
 /**

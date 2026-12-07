@@ -4,6 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { server } from '../../mocks/server'
+import { seedMonthlySpend } from '../../mocks/handlers/transactions'
 import { seedDebitCardPaymentMethod } from '../../mocks/handlers/paymentMethods'
 import { goalsStore } from '../../mocks/handlers/goals'
 import { emittedCss, emotionClass } from '../../test/utils/emittedCss'
@@ -57,8 +58,8 @@ describe('DashboardPage', () => {
         spendRequests += 1
         return HttpResponse.json(
           spendRequests === 1
-            ? [{ categoryId: 'cat-1', total: 42.5 }]
-            : [{ categoryId: 'cat-1', total: 1692.5 }],
+            ? { lines: [{ categoryId: 'cat-1', total: 42.5 }], total: 42.5 }
+            : { lines: [{ categoryId: 'cat-1', total: 1692.5 }], total: 1692.5 },
         )
       }),
     )
@@ -82,7 +83,7 @@ describe('DashboardPage', () => {
     server.use(
       http.get('/api/transactions/spend-by-category', () => {
         spendRequests += 1
-        return HttpResponse.json([{ categoryId: 'cat-1', total: 42.5 }])
+        return HttpResponse.json(seedMonthlySpend)
       }),
     )
     renderDashboard()

@@ -62,10 +62,10 @@ export function BudgetVsActualReport({ month, sx }: BudgetVsActualReportProps) {
       {view.loadError && <LoadFailedNotice message={view.loadError} onRetry={view.reload} />}
       {report !== undefined && categories !== undefined && (
         <Box sx={fadeInSx}>
-          {report.length === 0 && (
+          {report.lines.length === 0 && (
             <Typography color="text.secondary">{t('budgets:report.emptyMonth')}</Typography>
           )}
-          {report.map((line) => {
+          {report.lines.map((line) => {
             const overCap = line.cap !== null && line.actual > line.cap
             const progress =
               line.cap !== null && line.cap > 0 ? Math.min(100, (line.actual / line.cap) * 100) : 0

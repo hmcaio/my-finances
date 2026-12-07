@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { http } from 'msw'
 import { server } from '../../mocks/server'
-import { LEDGER_MAX_ENTRIES } from '../../mocks/handlers/ledger'
+import { ledgerDayCutByCapHandler, LEDGER_MAX_ENTRIES } from '../../mocks/handlers/ledger'
 import {
   seedBitcoinBuyTransfer,
   seedBitcoinSellTransfer,
@@ -15,7 +15,7 @@ import {
 } from '../../mocks/handlers/transactions'
 import { ApiError } from '../core/apiError'
 import { createTransaction } from '../transactions/transactions'
-import { getLedger } from './ledger'
+import { getLedger, getLedgerSummary } from './ledger'
 
 describe('getLedger (the mocked GET /api/ledger)', () => {
   it('interleaves transactions and transfers newest first with flat entries', async () => {
@@ -54,6 +54,24 @@ describe('getLedger (the mocked GET /api/ledger)', () => {
       .filter((t) => t.type === 'EXPENSE')
       .reduce((s, t) => s + t.amount, 0)
     expect(ledger.summary).toEqual({ income, expense, net: income - expense })
+  })
+
+  it('has a total per day with a transaction, and the same summary on its own', async () => {
+    const january = { dateFrom: '2026-01-01', dateTo: '2026-01-31' }
+
+    const ledger = await getLedger(january)
+
+    expect(ledger.dayTotals.map((day) => day.date)).toEqual(['2026-01-20', '2026-01-05'])
+    await expect(getLedgerSummary(january)).resolves.toEqual(ledger.summary)
+  })
+
+  it('can total more for a day than its loaded rows, when the cap cut it', async () => {
+    server.use(ledgerDayCutByCapHandler)
+
+    const ledger = await getLedger()
+
+    expect(ledger.entries.map((e) => e.amount)).toEqual([10])
+    expect(ledger.dayTotals[0].expense).toBe(80)
   })
 
   it('carries the trade lines of a trade confirmation', async () => {

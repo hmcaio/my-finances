@@ -219,7 +219,11 @@ describe('BudgetsPage', () => {
 
   it('stops a budget after confirming, keeping past months and hiding it from the picker', async () => {
     // Once stopped the backend omits the line from the current month's report.
-    server.use(http.get('/api/budgets/report', () => HttpResponse.json([])))
+    server.use(
+      http.get('/api/budgets/report', () =>
+        HttpResponse.json({ lines: [], totals: { cap: 0, actual: 0, remaining: 0 } }),
+      ),
+    )
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<BudgetsPage />)
     const row = await findRow(seedGroceriesCategory.name, settingsTable())
@@ -301,7 +305,7 @@ describe('BudgetsPage', () => {
     server.use(
       http.get('/api/budgets/report', async () => {
         await delay(400)
-        return HttpResponse.json([])
+        return HttpResponse.json({ lines: [], totals: { cap: 0, actual: 0, remaining: 0 } })
       }),
     )
     renderWithQueryClient(<BudgetsPage />)

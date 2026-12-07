@@ -507,10 +507,12 @@ describe('LedgerPage', () => {
               fromAccountId: null,
               toAccountId: null,
               tradeLines: [],
+              liters: null,
             },
           ],
           summary: { income: 0, expense: 5000, net: -5000 },
           truncated: true,
+          dayTotals: [{ date: '2026-01-05', income: 0, expense: 5000, net: -5000 }],
         }),
       ),
     )
