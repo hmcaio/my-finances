@@ -17,8 +17,8 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [x] `scripts/verify.sh frontend`.
 
 ## Phase 2 — Frontend: shell
-- [ ] Test first, `navItems.ts`: groups and order; `activeNavItem` for `/`, `/ledger?month=…`, `/accounts/42`, `/investments/snapshots`, `/investment-products/7`, `/goals/3`, `/settings/vehicles`.
-- [ ] Implement `src/components/layout/navItems.ts` and the width constants in `layoutSx.ts`.
+- [x] Test first, `navItems.ts`: groups and order; `activeNavItem` for `/`, `/ledger?month=…`, `/accounts/42`, `/investments/snapshots`, `/investment-products/7`, `/goals/3`, `/settings/vehicles`.
+- [x] Implement `src/components/layout/navItems.ts` and the width constants in `layoutSx.ts`.
 - [ ] Test first, `Layout`: desktop band renders the sidebar with group headings and footer actions and no top bar; tablet band renders the rail with an `aria-label` per item; phone band renders the top bar with the page title and the tab bar; More opens the sheet with the other destinations and closes on navigation and Escape; the active item carries `aria-current="page"`.
 - [ ] Implement `Sidebar`, `NavRail`, `TabBar`, `MoreSheet`, `PhoneTopBar`, `NavFooterActions` and the new `Layout`; move the toast offsets.
 - [ ] i18n keys in `common` (en, pt-BR); remove the System values nav keys.

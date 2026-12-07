@@ -21,3 +21,12 @@ export const FORM_GRID_FULL_ROW = { gridColumn: '1 / -1' } as const
 /** Width of `Layout`'s navigation drawer; the permanent one (from `lg`) takes this much of the
  * left edge, so anything anchored to the start of the viewport clears it (the success toast). */
 export const DRAWER_WIDTH = 240
+
+/** The shell's fixed sizes (F044, ADR 0039), so the page and the toast clear them without measuring:
+ * the sidebar (from `lg`), the icon rail (`sm` to `lg`), and below `sm` the top and tab bars. The tab
+ * bar grows by `env(safe-area-inset-bottom)`. */
+export const SIDEBAR_WIDTH = 248
+export const RAIL_WIDTH = 72
+export const TOP_BAR_HEIGHT = 56
+export const TAB_BAR_HEIGHT = 64
+export const TAB_BAR_OFFSET = `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))`
