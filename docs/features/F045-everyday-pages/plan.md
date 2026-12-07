@@ -42,7 +42,7 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Implement the Recurring changes.
 
 ## Phase 5 — Frontend: Dashboard
-- [ ] Test first, `KeyFigureTiles`: net worth with "▲ amount (+x%) vs Month"; amount only when `percent` null; no change line when `change` null; income, expense and net from `/ledger/summary`; waiting count from the pending list and its link to `/recurring`.
+- [x] Test first, `KeyFigureTiles`: net worth with "▲ amount (+x%) vs Month"; amount only when `percent` null; no change line when `change` null; income, expense and net from `/ledger/summary`; waiting count from the pending list and its link to `/recurring`.
 - [ ] Implement `KeyFigureTiles`, `BudgetsWidget`, the widget order, `SpendByCategoryWidget` reading `total`.
 - [ ] i18n keys in `en` and `pt-BR`.
 - [ ] e2e: `dashboard`, `ledger`, `accounts`, `budgets`, `recurring` specs.

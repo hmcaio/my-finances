@@ -17,5 +17,18 @@
     "emptyList": "Nada gasto este mês ainda.",
     "totalLabel": "Total {{total}}",
     "spendAriaSuffix": " gasto"
+  },
+  "tiles": {
+    "aria": "Principais números",
+    "netWorth": "Patrimônio líquido",
+    "income": "Receitas do mês",
+    "expense": "Despesas do mês",
+    "net": "Saldo do mês",
+    "waiting": "Aguardando confirmação",
+    "versus": "vs {{month}}",
+    "up": "Alta",
+    "down": "Queda",
+    "transfersNotCounted": "Transferências não contam",
+    "review": "Revisar recorrentes →"
   }
 }

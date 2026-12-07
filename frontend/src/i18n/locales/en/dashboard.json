@@ -17,5 +17,18 @@
     "emptyList": "Nothing spent this month yet.",
     "totalLabel": "Total {{total}}",
     "spendAriaSuffix": " spend"
+  },
+  "tiles": {
+    "aria": "Key figures",
+    "netWorth": "Net worth",
+    "income": "Income this month",
+    "expense": "Expense this month",
+    "net": "Net this month",
+    "waiting": "Waiting to confirm",
+    "versus": "vs {{month}}",
+    "up": "Up",
+    "down": "Down",
+    "transfersNotCounted": "Transfers not counted",
+    "review": "Review recurring →"
   }
 }
