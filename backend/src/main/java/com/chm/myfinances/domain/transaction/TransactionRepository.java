@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +40,13 @@ public interface TransactionRepository {
    * absent from the map; callers default it to {@link BigDecimal#ZERO}.
    */
   Map<CategoryType, BigDecimal> sumAmountByType(TransactionFilter filter);
+
+  /**
+   * {@link #sumAmountByType} per day, over the given {@code dates} only - backs the Ledger's day
+   * totals (F045). A date or type with no matching rows is absent.
+   */
+  Map<LocalDate, Map<CategoryType, BigDecimal>> sumAmountByDateAndType(
+      TransactionFilter filter, Set<LocalDate> dates);
 
   /**
    * Every transaction posted to {@code accountId} on or before {@code asOfDate}, for {@code

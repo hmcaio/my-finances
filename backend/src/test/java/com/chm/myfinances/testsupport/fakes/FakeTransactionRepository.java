@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
@@ -87,6 +88,20 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
             Collectors.groupingBy(
                 Transaction::getType,
                 Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
+  }
+
+  @Override
+  public Map<LocalDate, Map<CategoryType, BigDecimal>> sumAmountByDateAndType(
+      TransactionFilter filter, Set<LocalDate> dates) {
+    return findAll(filter, Pageable.unpaged()).stream()
+        .filter(t -> dates.contains(t.getDate()))
+        .collect(
+            Collectors.groupingBy(
+                Transaction::getDate,
+                Collectors.groupingBy(
+                    Transaction::getType,
+                    Collectors.reducing(
+                        BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add))));
   }
 
   @Override

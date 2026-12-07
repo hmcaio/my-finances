@@ -39,7 +39,7 @@ See ADR 0038 for why every figure comes from the backend. Implementation-level d
 
 ### Application
 - `application/networth/NetWorthQuery.java`: new `NetWorthChange changeAsOf(LocalDate asOf)` returning `null` per the Decisions table; record `application/networth/NetWorthChange(LocalDate comparedTo, BigDecimal amount, BigDecimal percent)`. Reuses `asOf(date)` for both dates in the same read-only transaction.
-- `application/ledger/LedgerQuery.java`: new `LedgerSummary summary(LedgerFilter filter)` (the existing `sumAmountByType` path, no rows loaded); `find` fills `Ledger.dayTotals` (`List<LedgerDayTotal>`) after the cut, from the dates of the returned transaction entries, with one grouped aggregate. With F043's split, computed before the split. New record `application/ledger/LedgerDayTotal(LocalDate date, BigDecimal income, BigDecimal expense, BigDecimal net)`.
+- `application/ledger/LedgerQuery.java`: new `LedgerSummary summary(LedgerFilter filter)` (the existing `sumAmountByType` path, no rows loaded); `find` fills `Ledger.dayTotals` (`List<LedgerDayTotal>`) after the cut, from the dates of the returned entries, with one grouped aggregate. With F043's split, computed before the split. New record `application/ledger/LedgerDayTotal(LocalDate date, BigDecimal income, BigDecimal expense, BigDecimal net)`.
 - `application/account/AccountGroupTotalsQuery.java` (new): `AccountGroupTotals totals(boolean includeClosed)` from `AccountBalanceQuery` and the holdings' latest snapshot values; record `AccountGroupTotals(BigDecimal cashAndBank, BigDecimal creditCardsOwed, BigDecimal investments)`. Group from `AccountType` (`CHECKING`, `SAVINGS`, `CASH_WALLET` → cash and bank; `CREDIT_CARD`; `INVESTMENT`) in one static method `AccountGroup.of(AccountType)` (`domain/account/AccountGroup.java`, enum).
 - `application/budget/BudgetReportQuery.java`: new `BudgetReport reportFor(YearMonth month)` returning `BudgetReport(List<BudgetReportLine> lines, BudgetReportTotals totals)`; `BudgetReportLine` gains `remaining` and `overBudget`. `forMonth` keeps its signature, since `application/report/BudgetsReportGenerator` also reads it.
 - `application/transaction/MonthlySpendByCategoryQuery.java`: new `MonthlySpend withTotal(YearMonth month)` returning `MonthlySpend(List<CategorySpend> lines, BigDecimal total)`, `total` summed in `BigDecimal`. `forMonth` keeps its signature for its other callers (`EmergencyFundSuggestionQuery`).
@@ -89,7 +89,7 @@ See ADR 0038 for why every figure comes from the backend. Implementation-level d
 - Redesigning the account page beyond its ledger's day groups, and the product and goal detail pages: they get F044's theme and shell only.
 
 ## Open questions
-- How `NetWorthQuery` decides that no account existed at `comparedTo` (the earliest account's opening date or the earliest trend point); pick the one the trend already uses.
+- Resolved: `change` is `null` when the `CHANGE_DATE` series has no point on or before `comparedTo` (opening and closing dates, transactions, transfers, snapshots), so an investment-only user gets a comparison from their first snapshot. An entry back-dated before every opening date therefore starts the series earlier, with a previous value of `0`.
 - Whether the Dashboard's Accounts widget should group by account group like the Accounts page or stay a flat list; flat in the Dashboard mock.
 
 ## Dependencies

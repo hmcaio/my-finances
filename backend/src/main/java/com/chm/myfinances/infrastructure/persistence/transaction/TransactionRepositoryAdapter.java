@@ -18,9 +18,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
@@ -140,6 +142,35 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
     Map<CategoryType, BigDecimal> totals = new EnumMap<>(CategoryType.class);
     for (Tuple row : entityManager.createQuery(query).getResultList()) {
       totals.put(row.get("type", CategoryType.class), row.get("total", BigDecimal.class));
+    }
+    return totals;
+  }
+
+  @Override
+  public Map<LocalDate, Map<CategoryType, BigDecimal>> sumAmountByDateAndType(
+      TransactionFilter filter, Set<LocalDate> dates) {
+    if (dates.isEmpty()) {
+      return Map.of();
+    }
+    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+    CriteriaQuery<Tuple> query = criteriaBuilder.createTupleQuery();
+    Root<TransactionJpaEntity> root = query.from(TransactionJpaEntity.class);
+    query
+        .multiselect(
+            root.<LocalDate>get("date").alias("date"),
+            root.<CategoryType>get("type").alias("type"),
+            criteriaBuilder.sum(root.<BigDecimal>get("amount")).alias("total"))
+        .where(
+            criteriaBuilder.and(
+                toSpecification(filter).toPredicate(root, query, criteriaBuilder),
+                root.get("date").in(dates)))
+        .groupBy(root.get("date"), root.get("type"));
+    Map<LocalDate, Map<CategoryType, BigDecimal>> totals = new HashMap<>();
+    for (Tuple row : entityManager.createQuery(query).getResultList()) {
+      totals
+          .computeIfAbsent(
+              row.get("date", LocalDate.class), date -> new EnumMap<>(CategoryType.class))
+          .put(row.get("type", CategoryType.class), row.get("total", BigDecimal.class));
     }
     return totals;
   }
