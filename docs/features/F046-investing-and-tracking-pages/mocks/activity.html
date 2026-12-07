@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity (F046 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.tl .row { align-items: flex-start; }
+.time { width: 48px; flex: none; color: var(--muted); font-size: 13px; padding-top: 2px; }
+.diff { margin-top: 8px; border-radius: 10px; background: var(--raised); padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.diff .from { color: var(--muted); text-decoration: line-through; }
+</style>
+</head>
+<body data-active="Activity">
+<main>
+  <div class="page-head"><h1>Activity</h1><span class="sub">Every saved change, newest first: what changed, when, and whether you or the app did it.</span></div>
+  <div class="chips"><span class="filter-chip">Last 7 days ▾</span><span class="filter-chip">All entity types ▾</span><span class="filter-chip">All actions ▾</span><span class="filter-chip">You and the app ▾</span></div>
+  <section class="card tl" style="gap:0;padding-top:6px" id="tl"></section>
+  <div class="chips" style="justify-content:center"><a class="btn" href="#">Load older</a></div>
+</main>
+<script>
+  const days = [
+    ['Today · Sunday, December 6', [
+      ['19:42', 'info', 'Update', 'Budget', 'Groceries', 'You', [['Monthly cap', '700.00', '750.00']]],
+      ['19:30', 'ok', 'Create', 'Transaction', 'Supermarket', 'You'],
+      ['19:28', 'ok', 'Create', 'Transfer', 'Pay credit card', 'You'],
+      ['08:00', 'warn', 'Generated', 'Recurring template', 'Rent, Dec 5', 'App'],
+    ]],
+    ['Friday, December 4', [
+      ['21:15', 'info', 'Update', 'Transaction', 'Electricity bill', 'You', [['Amount', '158.40', '185.40'], ['Category', 'Housing', 'Utilities']]],
+      ['21:02', 'bad', 'Delete', 'Transaction', 'Duplicate coffee', 'You'],
+    ]],
+  ];
+  document.getElementById('tl').innerHTML = days.map(([label, items]) => `<div class="day-head"><span>${label}</span></div><div class="rows">${items.map(([t, c, a, type, lab, who, diff]) => `
+    <div class="row"><span class="time">${t}</span><div class="grow"><div class="chips"><span class="chip ${c}">${a}</span><span class="muted small">${type}</span><b>${lab}</b></div>${diff ? `<div class="diff">${diff.map(([f, x, y]) => `<span class="muted">${f}</span><span><span class="from">${x}</span> → <b>${y}</b></span>`).join('')}</div>` : ''}</div><span class="chip plain">${who}</span></div>`).join('')}</div>`).join('');
+</script>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

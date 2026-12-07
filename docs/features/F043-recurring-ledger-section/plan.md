@@ -1,11 +1,11 @@
 # F043 — Action Plan
 
-**Depends on**: F037, F007, F012 (all built). No ADR.
+**Depends on**: F037, F007, F012 (all built). No ADR. Can land before or after F045; see the spec's Dependencies for what changes with the order.
 
 Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field and the `recurring` block must exist before the frontend has anything to consume. PRD §6.5 / §6.16 and `GLOSSARY.md` were updated with the spec.
 
 ## Phase 1 — Backend: template id on entries
-- [ ] Test first: `LedgerQuery.find` returns `recurringTemplateIdByVersionId` covering every confirmed-from-template transaction; a hand-entered transaction and a transfer resolve to no template; a version of a stopped template still resolves. With `splitRecurring`, those transactions are in `recurringConfirmed` (date ascending) and not in `entries`, while `summary` and `truncated` equal the unsplit result; without it nothing moves.
+- [ ] Test first: `LedgerQuery.find` returns `recurringTemplateIdByVersionId` covering every confirmed-from-template transaction; a hand-entered transaction and a transfer resolve to no template; a version of a stopped template still resolves. With `splitRecurring`, those transactions are in `recurringConfirmed` (date ascending) and not in `entries`, while `summary`, `truncated` and (if F045 has landed) `dayTotals` equal the unsplit result; without it nothing moves.
 - [ ] `RecurringTemplateVersionRepository.findAllByIds` (port + adapter + adapter test); `Ledger` gains the map and `recurringConfirmed`; `LedgerQuery` resolves the map in one call and splits on request.
 - [ ] `LedgerEntryResponse.recurringTemplateId`; controller test for a confirmed occurrence's row and a plain row.
 
@@ -20,7 +20,7 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 - [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 3 — Frontend
-- [ ] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`; its existing tests pass unchanged.
+- [ ] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F045 already did; its existing tests pass unchanged.
 - [ ] API: `recurring` param, `recurringTemplateId` and the block in `src/api/ledger/ledger.ts` / `ledgerQueries.ts`; MSW handler and fixtures (a month with all three kinds; one with none).
 - [ ] Test first, `RecurringSection`: rows in date order with status chips; header counts and net totals; confirmed rows edit / delete, pending rows confirm / dismiss, upcoming rows no action; collapse toggle with `aria-expanded`; hidden when empty.
 - [ ] Implement `src/features/ledger/components/RecurringSection.tsx`.

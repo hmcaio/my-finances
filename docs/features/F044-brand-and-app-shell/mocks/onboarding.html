@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding, categories step (F044 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+body { min-height: 100vh; display: flex; justify-content: center; padding: 40px 16px; }
+.wrap { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 20px; }
+.lock { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.steps { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.steps .n { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+.steps .done { background: var(--brand); color: var(--brand-ink); }
+.steps .cur { border: 2px solid var(--brand); color: var(--brand); }
+.steps .line { flex: 1; height: 2px; background: var(--brand); max-width: 80px; }
+.pick { height: 38px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+.pick.on { border: 2px solid var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 600; padding: 0 13px; }
+.foot { display: flex; gap: 10px; justify-content: flex-end; }
+</style>
+</head>
+<body data-bare>
+<div class="wrap">
+  <div class="lock" id="lock"><span class="brand-word">My Finances</span></div>
+  <section class="card" style="padding:28px;gap:18px">
+    <div class="steps"><span class="n done">✓</span>Account<span class="line"></span><span class="n cur">2</span>Categories</div>
+    <div><h1 style="font-size:24px">Pick your categories</h1><p class="muted" style="margin-top:6px">Common ones are already selected. Tap to remove any you don't want; you can change them later in Settings.</p></div>
+    <h2 class="small muted" style="font-family:inherit;text-transform:uppercase;letter-spacing:.06em">Expenses</h2>
+    <div class="chips" id="exp"></div>
+    <h2 class="small muted" style="font-family:inherit;text-transform:uppercase;letter-spacing:.06em">Income</h2>
+    <div class="chips" id="inc"></div>
+    <div class="fields-2" style="grid-template-columns:1fr auto auto"><div class="input">Add your own…</div><div class="input">Expense ▾</div><a class="btn" href="#" style="height:44px">Add</a></div>
+    <div class="foot"><a class="btn" href="#">Back</a><a class="btn primary" href="#">Finish · 8 categories</a></div>
+  </section>
+</div>
+<script src="../../_mocks/shell.js"></script>
+<script>
+  document.getElementById('lock').insertAdjacentHTML('afterbegin', window.mockLogo(36));
+  const pick = ([n, on]) => `<span class="pick${on ? ' on' : ''}" role="checkbox" aria-checked="${on}">${on ? '✓' : '+'} ${n}</span>`;
+  document.getElementById('exp').innerHTML = [['Groceries', 1], ['Housing', 1], ['Transport', 1], ['Utilities', 1], ['Dining', 1], ['Health', 1], ['Leisure', 0], ['Education', 0], ['Pets', 0]].map(pick).join('');
+  document.getElementById('inc').innerHTML = [['Salary', 1], ['Freelance', 1], ['Gifts', 0]].map(pick).join('');
+</script>
+</body>
+</html>
