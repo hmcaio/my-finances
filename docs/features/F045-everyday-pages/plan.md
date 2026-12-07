@@ -21,7 +21,7 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Test first, `MonthlySpendByCategoryQuery.withTotal`: total equals the lines' `BigDecimal` sum, `0.00` for a month with no spend.
 - [x] Implement `withTotal`; `GET /api/transactions/spend-by-category` returns `{ lines, total }`; controller test.
 - [x] Regenerate `frontend/src/api/generated/schema.ts`.
-- [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
+- [x] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 2 — Frontend: API layer
 - [ ] API modules and query hooks for net worth `change`, ledger summary, `dayTotals`, account totals, the budget report and spend-by-category shapes; MSW handlers and fixtures (no previous net worth, previous `0`, a ledger day cut by the cap, a budget over its cap, a budget with no cap yet). Existing consumers compile against the new shapes.
