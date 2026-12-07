@@ -16,8 +16,8 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] REST: `GET /api/ledger/summary` (`200`, the ledger's `400`s), `dayTotals` on `GET /api/ledger`; controller tests.
 - [x] Test first, `AccountGroup.of` for every `AccountType`; `AccountGroupTotalsQuery`: sums per group, credit card owed as positive, investments at latest snapshot values, closed accounts only with `includeClosed`.
 - [x] Implement `AccountGroup`, `AccountGroupTotalsQuery`; `GET /api/accounts/totals` declared before `/{id}`; controller test.
-- [ ] Test first, `BudgetReportQuery.reportFor`: `remaining` and `overBudget` per line (under, equal, over cap); a line with a null cap gets `remaining` null and `overBudget` false and is left out of `totals`; stopped budgets absent as today; `forMonth` unchanged.
-- [ ] Implement `reportFor`, `BudgetReport`, `BudgetReportTotals`; `GET /api/budgets/report` returns `{ lines, totals }`; controller test.
+- [x] Test first, `BudgetReportQuery.reportFor`: `remaining` and `overBudget` per line (under, equal, over cap); a line with a null cap gets `remaining` null and `overBudget` false and is left out of `totals`; stopped budgets absent as today; `forMonth` unchanged.
+- [x] Implement `reportFor`, `BudgetReport`, `BudgetReportTotals`; `GET /api/budgets/report` returns `{ lines, totals }`; controller test.
 - [ ] Test first, `MonthlySpendByCategoryQuery.withTotal`: total equals the lines' `BigDecimal` sum, `0.00` for a month with no spend.
 - [ ] Implement `withTotal`; `GET /api/transactions/spend-by-category` returns `{ lines, total }`; controller test.
 - [ ] Regenerate `frontend/src/api/generated/schema.ts`.

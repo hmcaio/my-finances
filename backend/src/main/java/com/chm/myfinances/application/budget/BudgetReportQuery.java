@@ -45,6 +45,20 @@ public class BudgetReportQuery {
         .toList();
   }
 
+  /** {@link #forMonth} with its totals, which only the lines that have a cap count in. */
+  public BudgetReport reportFor(YearMonth month) {
+    List<BudgetReportLine> lines = forMonth(month);
+    BigDecimal cap = BigDecimal.ZERO.setScale(2);
+    BigDecimal actual = BigDecimal.ZERO.setScale(2);
+    for (BudgetReportLine line : lines) {
+      if (line.cap() != null) {
+        cap = cap.add(line.cap());
+        actual = actual.add(line.actual());
+      }
+    }
+    return new BudgetReport(lines, new BudgetReportTotals(cap, actual, cap.subtract(actual)));
+  }
+
   /**
    * Empty when the budget is stopped as of {@code month} (its effective version is a tombstone).
    */
@@ -55,7 +69,7 @@ public class BudgetReportQuery {
     }
     BigDecimal cap = effective.map(BudgetVersion::getMonthlyCap).orElse(null);
     BigDecimal actual = sumActualExpenses(budget.getCategoryId(), month);
-    return Optional.of(new BudgetReportLine(budget.getCategoryId(), cap, actual));
+    return Optional.of(BudgetReportLine.of(budget.getCategoryId(), cap, actual));
   }
 
   /**
