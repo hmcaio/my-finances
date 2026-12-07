@@ -13,6 +13,8 @@
   "addCustomHeading": "Adicione as suas",
   "customCategoryTypeLabel": "Tipo da categoria",
   "addCustomButton": "Adicionar",
-  "finishButton": "Concluir",
+  "finishButton_zero": "Concluir",
+  "finishButton_one": "Concluir · {{count}} categoria",
+  "finishButton_other": "Concluir · {{count}} categorias",
   "removeCustomCategory": "Remover {{name}}"
 }

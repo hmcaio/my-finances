@@ -1,3 +1,6 @@
+import { describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
 import {
   seedCivicVehicle,
   seedCorollaVehicle,
@@ -27,4 +30,18 @@ describeSettingsPageOnly('VehiclesPage', {
   },
   maxLength: VEHICLE_NAME_MAX_LENGTH,
   loadStates: { url: '/api/vehicles', successBody: seedVehicles },
+})
+
+describe('VehiclesPage footnote', () => {
+  it('says what the list is for below it, with no help button (F044)', () => {
+    renderWithQueryClient(<VehiclesPage />)
+
+    expect(
+      screen.getByText(
+        'Which car a fuel purchase belongs to - a plain label, not a valued asset (net worth is unaffected).',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'About this page' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  })
 })

@@ -40,4 +40,21 @@ test.describe('onboarding', () => {
     }
     await expectNoHorizontalOverflow(page)
   })
+
+  test('offers the suggested categories as chips and counts them on Finish', async ({ page }) => {
+    await mockApi(page, [http.get('/api/accounts/count', () => HttpResponse.json({ count: 0 }))])
+    await page.goto('/')
+    await page.getByLabel('Name', { exact: true }).fill('Main checking')
+    await page.getByRole('button', { name: 'Create account' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Suggested categories' })).toBeVisible()
+    const finish = page.getByRole('button', { name: /^Finish/ })
+    await expect(finish).toHaveAccessibleName('Finish · 11 categories')
+
+    await page.getByRole('group', { name: 'Expense' }).getByText('Rent').click()
+
+    await expect(page.getByRole('checkbox', { name: 'Rent' })).not.toBeChecked()
+    await expect(finish).toHaveAccessibleName('Finish · 10 categories')
+    await expectNoHorizontalOverflow(page)
+  })
 })

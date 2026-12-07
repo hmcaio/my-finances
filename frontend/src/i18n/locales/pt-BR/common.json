@@ -4,7 +4,9 @@
   },
   "language": {
     "switchToEnglish": "Mudar para inglês",
-    "switchToPortuguese": "Mudar para português (Brasil)"
+    "switchToPortuguese": "Mudar para português (Brasil)",
+    "english": "English",
+    "portuguese": "Português"
   },
   "nav": {
     "dashboard": "Painel",
@@ -16,24 +18,42 @@
     "investments": "Investimentos",
     "goals": "Metas",
     "fiiPortfolio": "Carteira de FIIs",
-    "categories": "Categorias",
-    "investmentCategories": "Categorias de Investimento",
-    "investmentSegments": "Segmentos de Investimento",
-    "institutions": "Instituições",
-    "paymentMethods": "Formas de Pagamento",
-    "systemValues": "Valores do sistema",
-    "vehicles": "Veículos",
     "activity": "Atividade",
     "reports": "Relatórios",
-    "settingsHeading": "Configurações",
-    "skipToContent": "Ir para o conteúdo"
+    "skipToContent": "Ir para o conteúdo",
+    "group": {
+      "overview": "Visão geral",
+      "plan": "Planejar",
+      "invest": "Investir",
+      "track": "Acompanhar"
+    },
+    "settings": "Configurações",
+    "main": "Principal",
+    "home": "Início",
+    "more": "Mais"
   },
   "layout": {
     "logout": "Sair",
-    "openNavigation": "Abrir navegação",
     "toggleDarkMode": "Alternar modo escuro",
     "switchToLightMode": "Mudar para modo claro",
-    "switchToDarkMode": "Mudar para modo escuro"
+    "switchToDarkMode": "Mudar para modo escuro",
+    "lightMode": "Modo claro",
+    "darkMode": "Modo escuro"
+  },
+  "settings": {
+    "tabs": {
+      "categories": "Categorias",
+      "institutions": "Instituições",
+      "vehicles": "Veículos",
+      "systemValues": "Valores do sistema",
+      "preferences": "Preferências"
+    },
+    "preferences": {
+      "language": "Idioma",
+      "colorMode": "Modo de cor",
+      "light": "Claro",
+      "dark": "Escuro"
+    }
   },
   "pagination": {
     "previous": "Anterior",

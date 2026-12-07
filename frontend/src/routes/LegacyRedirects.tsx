@@ -23,3 +23,12 @@ export function TransfersRedirect() {
   })
   return <Navigate replace to={{ pathname: '/ledger', search: params.toString() }} state={state} />
 }
+
+/** The three read-only list pages became sections of one Settings tab (F044). */
+export function SystemValuesRedirect({
+  list,
+}: {
+  list: 'payment-methods' | 'investment-categories' | 'investment-segments'
+}) {
+  return <Navigate replace to={{ pathname: '/settings/system-values', hash: `#${list}` }} />
+}

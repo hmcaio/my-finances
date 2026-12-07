@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Box,
@@ -6,16 +6,16 @@ import {
   Chip,
   IconButton,
   MenuItem,
-  Paper,
   Select,
+  Stack,
   Table,
   TableCell,
   TableContainer,
-  TableHead,
   TableRow,
   TextField,
   Typography,
 } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import {
   CATEGORY_NAME_MAX_LENGTH,
@@ -40,24 +40,32 @@ import { useQueryState } from '../../hooks/queryState'
 import { translateSeedName } from '../../i18n/seedNames'
 import { sortCategories } from './sortCategories'
 import { StarterCategoriesPrompt } from './StarterCategoriesPrompt'
-import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
+import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
+import { PageSection } from '../../components/layout/PageSection'
+import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
+
+const TYPES = [
+  { type: 'EXPENSE', labelKey: 'categories:typeExpense' },
+  { type: 'INCOME', labelKey: 'categories:typeIncome' },
+] as const
+
+/** Both of a row's two end states share one grid cell, so every row is as tall as one with
+ * buttons (issue #117). */
+const STACKED_SX = {
+  display: 'grid',
+  justifyItems: 'end',
+  alignItems: 'center',
+  '& > *': { gridArea: '1 / 1' },
+} as const
 
 /**
- * Settings-style CRUD screen for categories (F002 spec): table with name + type, inline rename,
- * add-new dialog, delete. Type is immutable after creation (PRD S5.1), so there's no type picker on
- * existing rows - only on the add dialog. A protected category ({@link isProtectedCategory}: the
- * built-in fallback row of each type, F024's dedicated fuel category, F026's dedicated dividend
- * category - issue #117 unified the three) has neither a Rename nor a Delete action, since the
- * backend rejects both with a 409 anyway. The built-in row is still listed first within its type.
+ * The Categories tab of Settings (F002, F044): an Expense and an Income card, each with its own Add
+ * button, inline rename and delete. Type is immutable after creation (PRD S5.1), so only the add
+ * dialog picks it. A protected category ({@link isProtectedCategory}) reads "Built-in" in place of
+ * the actions, since the backend rejects both with a 409.
  *
- * Responsive (F021): Name and Type are the only two data columns (the actions column doesn't
- * count), so per the spec's 1-2-column rule this stays a plain table at every size - no
- * `ResponsiveTable`/cards. The header's Add button opens the fields in a `ResponsiveDialog` (full
- * screen below `sm`) instead of the panel that used to sit below the table. Inline rename stays
- * inline at every size too: unlike `BudgetsPage` (whose table becomes cards on mobile), this table
- * never reflows, so the row's own text field is exactly as usable on a phone as on desktop and a
- * mobile edit dialog would add a surface for no benefit.
+ * Responsive (F021): one data column, so each card holds a plain table at every size and rename
+ * stays inline; the cards sit side by side from `md`.
  */
 export function CategoriesPage() {
   const { t } = useTranslation(['categories', 'common'])
@@ -70,6 +78,7 @@ export function CategoriesPage() {
   const deleteMutation = useDeleteCategory()
   const sorted = useMemo(() => sortCategories(categories ?? []), [categories])
 
+  const headingId = useId()
   const edit = useInlineEdit('')
   const { editingId, draft: editingName, setDraft: setEditingName, cancel: cancelEdit } = edit
   const saveAction = useAction(setError)
@@ -82,6 +91,11 @@ export function CategoriesPage() {
 
   const deleteAction = useAction(setError)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+
+  function showAddDialog(type: CategoryType) {
+    addDialog.setDraft({ name: '', type })
+    addDialog.show()
+  }
 
   function closeAddDialog() {
     addDialog.close()
@@ -121,14 +135,62 @@ export function CategoriesPage() {
     categoriesState.reload()
   }
 
-  return (
-    <PageContainer>
-      <PageHeader title={t('categories:title')} info={t('categories:description')}>
-        <Button variant="contained" onClick={addDialog.show}>
-          {t('categories:addButton')}
-        </Button>
-      </PageHeader>
+  function renderRow(category: Category) {
+    const isProtected = isProtectedCategory(category)
+    return (
+      <TableRow key={category.id}>
+        <TableCell sx={{ pl: 0, ...WRAP_ANYWHERE }}>
+          {editingId === category.id ? (
+            <TextField
+              size="small"
+              value={editingName}
+              onChange={(e) => setEditingName(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: CATEGORY_NAME_MAX_LENGTH } }}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void saveEdit(category.id)
+                if (e.key === 'Escape') cancelEdit()
+              }}
+            />
+          ) : (
+            translateSeedName('categories', category.name, t)
+          )}
+        </TableCell>
+        <TableCell align="right" sx={{ pr: 0, width: '1%', whiteSpace: 'nowrap' }}>
+          <Box sx={STACKED_SX}>
+            {/* Rendered for a protected row too, to hold its height; `visibility: hidden` keeps
+                them out of the accessibility tree and tab order. */}
+            <Box
+              sx={isProtected ? { visibility: 'hidden' } : undefined}
+              aria-hidden={isProtected || undefined}
+            >
+              <InlineEditActions
+                editing={editingId === category.id}
+                onEdit={() => startEdit(category)}
+                onSave={() => void saveEdit(category.id)}
+                onCancel={cancelEdit}
+                editLabel={t('common:actions.rename')}
+              />
+              {editingId !== category.id && (
+                <IconButton
+                  size="small"
+                  aria-label={t('common:actions.delete')}
+                  disabled={pendingDeleteId === category.id}
+                  onClick={() => void handleDelete(category.id)}
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Box>
+            {isProtected && <Chip label={t('categories:builtIn')} size="small" />}
+          </Box>
+        </TableCell>
+      </TableRow>
+    )
+  }
 
+  return (
+    <>
       {/* While the add dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert message={addDialog.isOpen ? null : error} onDismiss={() => setError(null)} />
 
@@ -136,90 +198,71 @@ export function CategoriesPage() {
           offered here whenever no regular category exists. */}
       {categories?.every(isProtectedCategory) && <StarterCategoriesPrompt />}
 
-      <Paper variant="outlined" sx={{ mb: 3 }}>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>{t('common:actions.name')}</TableCell>
-                <TableCell>{t('categories:typeColumn')}</TableCell>
-                <TableCell align="right">{t('common:actions.actions')}</TableCell>
-              </TableRow>
-            </TableHead>
-            <DataTableBody state={categoriesState} onRetry={retry} columns={3} actionsColumn>
-              {categories?.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={3} align="center">
-                    <Typography color="text.secondary">{t('categories:emptyList')}</Typography>
-                  </TableCell>
-                </TableRow>
-              )}
-              {sorted.map((category) => (
-                <TableRow key={category.id}>
-                  <TableCell>
-                    {editingId === category.id ? (
-                      <TextField
-                        size="small"
-                        value={editingName}
-                        onChange={(e) => setEditingName(e.target.value)}
-                        slotProps={{ htmlInput: { maxLength: CATEGORY_NAME_MAX_LENGTH } }}
-                        autoFocus
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') void saveEdit(category.id)
-                          if (e.key === 'Escape') cancelEdit()
-                        }}
-                      />
-                    ) : (
-                      translateSeedName('categories', category.name, t)
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={
-                        category.type === 'INCOME'
-                          ? t('categories:typeIncome')
-                          : t('categories:typeExpense')
-                      }
-                      size="small"
-                      color={category.type === 'INCOME' ? 'success' : 'default'}
-                    />
-                  </TableCell>
-                  <TableCell align="right">
-                    {/* Always rendered, hidden (not omitted) for a protected category: a `td`'s
-                        `min-height` isn't reliably honored by the table row-height algorithm, so
-                        an empty cell can render shorter than one with real buttons in it (issue
-                        #117 follow-up) - real content is what reserves real space. `visibility:
-                        hidden` (not `display: none`) keeps the buttons out of the accessibility
-                        tree and tab order, same as not rendering them. */}
-                    <Box
-                      sx={isProtectedCategory(category) ? { visibility: 'hidden' } : undefined}
-                      aria-hidden={isProtectedCategory(category) || undefined}
-                    >
-                      <InlineEditActions
-                        editing={editingId === category.id}
-                        onEdit={() => startEdit(category)}
-                        onSave={() => void saveEdit(category.id)}
-                        onCancel={cancelEdit}
-                        editLabel={t('common:actions.rename')}
-                      />
-                      {editingId !== category.id && (
-                        <IconButton
-                          size="small"
-                          aria-label={t('common:actions.delete')}
-                          disabled={pendingDeleteId === category.id}
-                          onClick={() => void handleDelete(category.id)}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
+      {/* One notice for the list, not one per card. */}
+      {categoriesState.loadError ? (
+        <PageSection>
+          <LoadFailedNotice message={categoriesState.loadError} onRetry={retry} />
+        </PageSection>
+      ) : (
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
+          }}
+        >
+          {TYPES.map(({ type, labelKey }) => {
+            const titleId = `${headingId}-${type}`
+            const rows = sorted.filter((category) => category.type === type)
+            return (
+              <PageSection key={type} component="section" aria-labelledby={titleId}>
+                <Stack
+                  direction="row"
+                  sx={{
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1,
+                    mb: 1,
+                  }}
+                >
+                  <Typography id={titleId} variant="h6" component="h2">
+                    {t(labelKey)}
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    startIcon={<AddIcon />}
+                    aria-describedby={titleId}
+                    onClick={() => showAddDialog(type)}
+                  >
+                    {t('categories:addButton')}
+                  </Button>
+                </Stack>
+                <TableContainer>
+                  <Table size="small" aria-labelledby={titleId}>
+                    <DataTableBody state={categoriesState} columns={2} actionsColumn>
+                      {categories && rows.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={2} align="center">
+                            <Typography color="text.secondary">
+                              {t('categories:emptyList')}
+                            </Typography>
+                          </TableCell>
+                        </TableRow>
                       )}
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </DataTableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+                      {rows.map(renderRow)}
+                    </DataTableBody>
+                  </Table>
+                </TableContainer>
+              </PageSection>
+            )
+          })}
+        </Box>
+      )}
+
+      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
+        {t('categories:footnote')}
+      </Typography>
 
       <AddFormDialog
         open={addDialog.isOpen}
@@ -251,6 +294,6 @@ export function CategoriesPage() {
           <MenuItem value="INCOME">{t('categories:typeIncome')}</MenuItem>
         </Select>
       </AddFormDialog>
-    </PageContainer>
+    </>
   )
 }

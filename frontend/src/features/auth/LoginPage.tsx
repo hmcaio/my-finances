@@ -1,21 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  Button,
-  IconButton,
-  InputAdornment,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { Button, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { useLogin, useSession } from '../../api/auth/authQueries'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
+import { APP_NAME, Logo } from '../../components/brand/Logo'
+import { PageSection } from '../../components/layout/PageSection'
+import { useColorMode } from '../../providers/colorMode/useColorMode'
+import { useLocale } from '../../providers/locale/useLocale'
+import { HEADING_FONT } from '../../theme'
 import type { LoginRedirectState } from './RequireAuth'
 
 // Mirror the backend's LoginRequest bounds (username 100, password 256).
@@ -27,6 +23,31 @@ function safeDestination(from: string | undefined): string {
   return from && from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/login')
     ? from
     : '/'
+}
+
+/** Language and colour mode, which a signed-out visitor has no navigation to change from. */
+function PreferenceLinks() {
+  const { t } = useTranslation('common')
+  const { locale, toggleLocale } = useLocale()
+  const { mode, toggleMode } = useColorMode()
+  const isPortuguese = locale === 'pt-BR'
+
+  return (
+    <Stack direction="row" sx={{ alignItems: 'center', color: 'text.secondary' }}>
+      <Button
+        size="small"
+        color="inherit"
+        onClick={toggleLocale}
+        lang={isPortuguese ? 'en' : 'pt-BR'}
+      >
+        {isPortuguese ? t('language.english') : t('language.portuguese')}
+      </Button>
+      <span aria-hidden="true">·</span>
+      <Button size="small" color="inherit" onClick={toggleMode}>
+        {mode === 'dark' ? t('layout.lightMode') : t('layout.darkMode')}
+      </Button>
+    </Stack>
+  )
 }
 
 /**
@@ -66,12 +87,30 @@ export function LoginPage() {
   }
 
   return (
-    <Box sx={{ maxWidth: 400, mx: 'auto', px: 2, py: { xs: 6, sm: 10 } }}>
-      <Typography variant="h4" component="h1" align="center" gutterBottom>
-        My Finances
-      </Typography>
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Typography variant="h6" component="h2" gutterBottom>
+    <Stack
+      sx={{
+        minHeight: '100%',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 2.25,
+        width: '100%',
+        maxWidth: 432,
+        mx: 'auto',
+        px: 2,
+        py: 4,
+      }}
+    >
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}>
+        <Logo size={44} decorative />
+        <Typography
+          component="h1"
+          sx={{ fontFamily: HEADING_FONT, fontWeight: 800, fontSize: '1.5rem' }}
+        >
+          {APP_NAME}
+        </Typography>
+      </Stack>
+      <PageSection sx={{ width: '100%' }}>
+        <Typography variant="h4" component="h2" sx={{ mb: 2, fontSize: '1.375rem' }}>
           {t('login.heading')}
         </Typography>
         <ErrorAlert message={error} onDismiss={() => setError(null)} />
@@ -126,11 +165,12 @@ export function LoginPage() {
               },
             }}
           />
-          <Button type="submit" variant="contained" disabled={login.isPending}>
+          <Button type="submit" variant="contained" size="large" disabled={login.isPending}>
             {login.isPending ? t('login.submitting') : t('login.submit')}
           </Button>
         </Stack>
-      </Paper>
-    </Box>
+      </PageSection>
+      <PreferenceLinks />
+    </Stack>
   )
 }

@@ -4,7 +4,7 @@ import { Dialog, DialogTitle } from '@mui/material'
 import { NotificationHost } from './NotificationHost'
 import { publish } from './notificationStore'
 import { emittedCss } from '../../test/utils/emittedCss'
-import { DRAWER_WIDTH } from '../../components/layout/layoutSx'
+import { RAIL_WIDTH, SIDEBAR_WIDTH } from '../../components/layout/layoutSx'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 
 /** Runs the timers, then once more so the exit transition (started by the close) can finish. */
@@ -85,8 +85,11 @@ describe('NotificationHost', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Saved')
   })
 
-  it('anchors at the bottom start on desktop', () => {
-    setViewportWidth(VIEWPORT.desktop)
+  it.each([
+    ['desktop', VIEWPORT.desktop],
+    ['tablet', VIEWPORT.tablet],
+  ])('anchors at the bottom start on %s', (_name, width) => {
+    setViewportWidth(width)
     render(<NotificationHost />)
     act(() => publish('Saved'))
 
@@ -94,25 +97,36 @@ describe('NotificationHost', () => {
     expect(root).toHaveClass('MuiSnackbar-anchorOriginBottomLeft')
   })
 
-  it('starts beside the permanent drawer from lg, so it does not cover the nav items', () => {
+  it.each([
+    ['the rail from sm', 600, RAIL_WIDTH],
+    ['the sidebar from lg', 1200, SIDEBAR_WIDTH],
+  ])('starts beside %s, so it does not cover the navigation', (_name, minWidth, width) => {
     setViewportWidth(VIEWPORT.desktop)
     render(<NotificationHost />)
     act(() => publish('Saved'))
 
-    const css = emittedCss().replace(/\s+/g, '')
-    expect(css).toMatch(
-      new RegExp(`@media\\(min-width:1200px\\)\\{[^}]*left:${DRAWER_WIDTH + 24}px`),
+    // Split on the text, not a built RegExp, which Semgrep blocks.
+    const rules = emittedCss()
+      .replace(/\s+/g, '')
+      .split(`@media(min-width:${minWidth}px){`)
+      .slice(1)
+      .map((after) => after.split('}')[0])
+    expect(rules).toContainEqual(
+      expect.stringContaining(`left:calc(${width + 24}px+env(safe-area-inset-left,0px))`),
     )
   })
 
-  it('anchors at the top on a phone, above the page content, and lets taps through', () => {
+  it('sits above the tab bar on a phone and lets taps through', () => {
     setViewportWidth(VIEWPORT.mobile)
     render(<NotificationHost />)
     act(() => publish('Saved'))
 
     const root = screen.getByRole('status').closest('.MuiSnackbar-root')
-    expect(root).toHaveClass('MuiSnackbar-anchorOriginTopCenter')
+    expect(root).toHaveClass('MuiSnackbar-anchorOriginBottomCenter')
     expect(root).toHaveStyle({ pointerEvents: 'none' })
+    expect(emittedCss()).toContain(
+      'bottom:calc(8px + calc(64px + env(safe-area-inset-bottom, 0px)))',
+    )
   })
 
   describe('while a dialog is open', () => {

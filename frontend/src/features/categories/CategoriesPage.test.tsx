@@ -23,6 +23,9 @@ import { CategoriesPage } from './CategoriesPage'
 const builtInExpense = seedCategories.find((c) => c.builtIn && c.type === 'EXPENSE')!
 const builtInIncome = seedCategories.find((c) => c.builtIn && c.type === 'INCOME')!
 
+/** The Expense or Income card. */
+const card = (type: string) => within(screen.getByRole('region', { name: type }))
+
 describe('CategoriesPage', () => {
   describeSettingsPage({
     page: <CategoriesPage />,
@@ -31,6 +34,7 @@ describe('CategoriesPage', () => {
     deleteTarget: seedSalaryCategory,
     newName: 'Rent',
     addButtonLabel: 'Add category',
+    addButtonRegion: 'Expense',
     conflict: {
       message: resolveErrorMessage('urn:my-finances:error:category-in-use'),
       handler: categoryDeleteConflictHandler,
@@ -50,14 +54,14 @@ describe('CategoriesPage', () => {
     renderWithQueryClient(<CategoriesPage />)
     await screen.findByText(builtInExpense.name)
 
-    await user.click(screen.getByRole('button', { name: 'Add category' }))
+    await user.click(card('Expense').getByRole('button', { name: 'Add category' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'Income' }))
     expect(within(screen.getByRole('dialog')).getByRole('combobox')).toHaveTextContent('Income')
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    await user.click(screen.getByRole('button', { name: 'Add category' }))
+    await user.click(card('Expense').getByRole('button', { name: 'Add category' }))
     expect(within(screen.getByRole('dialog')).getByRole('combobox')).toHaveTextContent('Expense')
   })
 
@@ -65,12 +69,49 @@ describe('CategoriesPage', () => {
     renderWithQueryClient(<CategoriesPage />)
     await screen.findByText(builtInExpense.name)
 
-    // Row 0 is the header. Expenses lead, the built-in one first within them, then income.
-    const names = screen
-      .getAllByRole('row')
-      .slice(1)
-      .map((row) => within(row).getAllByRole('cell')[0].textContent)
-    expect(names).toEqual([builtInExpense.name, 'Groceries', builtInIncome.name, 'Salary'])
+    const names = (type: string) =>
+      card(type)
+        .getAllByRole('row')
+        .map((row) => within(row).getAllByRole('cell')[0].textContent)
+    expect(names('Expense')).toEqual([builtInExpense.name, 'Groceries'])
+    expect(names('Income')).toEqual([builtInIncome.name, 'Salary'])
+  })
+
+  it('opens the add dialog with the type of the card that asked (F044)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<CategoriesPage />)
+    await screen.findByText(builtInExpense.name)
+
+    await user.click(card('Income').getByRole('button', { name: 'Add category' }))
+
+    expect(within(screen.getByRole('dialog')).getByRole('combobox')).toHaveTextContent('Income')
+  })
+
+  it('marks every protected category Built-in and says why below the cards (F044)', async () => {
+    server.use(
+      http.get('/api/categories', () =>
+        HttpResponse.json([...seedCategories, seedFuelCategory, seedDividendCategory]),
+      ),
+    )
+    renderWithQueryClient(<CategoriesPage />)
+    await screen.findByText(seedFuelCategory.name)
+
+    for (const { name } of [
+      builtInExpense,
+      builtInIncome,
+      seedFuelCategory,
+      seedDividendCategory,
+    ]) {
+      expect((await findRow(name)).getByText('Built-in')).toBeInTheDocument()
+    }
+    expect((await findRow('Groceries')).queryByText('Built-in')).not.toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Type is fixed once a category exists. Built-in categories cannot be renamed or deleted.',
+      ),
+    ).toBeInTheDocument()
+    // The footnote replaces the (i) button.
+    expect(screen.queryByRole('button', { name: 'About this page' })).not.toBeInTheDocument()
   })
 
   it('offers neither a rename nor a delete action on a built-in row', async () => {
@@ -117,7 +158,8 @@ describe('CategoriesPage', () => {
     )
     renderWithQueryClient(<CategoriesPage />)
 
-    expect(await screen.findByText('Loading…')).toBeInTheDocument()
+    // One per card.
+    expect(await screen.findAllByText('Loading…')).toHaveLength(2)
     expect(await screen.findByText(seedGroceriesCategory.name)).toBeInTheDocument()
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
@@ -204,7 +246,7 @@ describe('CategoriesPage starter categories prompt (issue #168)', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'Groceries' })).toBeChecked()
 
     await user.click(within(dialog).getByRole('checkbox', { name: 'Groceries' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Finish' }))
+    await user.click(within(dialog).getByRole('button', { name: /^Finish/ }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(created).toContain('Rent')

@@ -50,12 +50,13 @@ function AuthenticatedApp() {
     if (hasAccounts === false) setInOnboarding(true)
   }
   const showOnboarding = inOnboarding || hasAccounts === false
+  const showShell = !inOnboarding && hasAccounts === true
 
   return (
     <>
-      {/* F018: not behind the onboarding gate below, so it shows regardless of whether
-          onboarding has happened yet or which page (if any) is open. */}
-      <BackupStatusBanner />
+      {/* F018: shown with or without the shell. `Layout` places its own beside the navigation, so
+          this one covers the screens before it. */}
+      {!showShell && <BackupStatusBanner />}
       {hasAccounts === null && !inOnboarding ? (
         <Box sx={{ maxWidth: 720, mx: 'auto', px: 2, py: 6 }}>
           {loadError !== null ? (

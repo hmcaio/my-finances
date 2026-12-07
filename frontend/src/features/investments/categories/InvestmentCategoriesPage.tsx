@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  Paper,
   Chip,
   IconButton,
-  Paper,
   Stack,
   Table,
   TableCell,
@@ -32,7 +32,7 @@ import { PageHeader } from '../../../components/layout/PageHeader'
  * Responsive (F021): the categories table has only two data columns (Name, Sub-categories count),
  * so per the spec's 1-2-column rule it stays a plain table at every size.
  */
-export function InvestmentCategoriesPage() {
+export function InvestmentCategoriesPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation(['investmentCategories', 'common'])
   const [error, setError] = useState<string | null>(null)
   const categoriesQuery = useInvestmentCategories()
@@ -56,15 +56,16 @@ export function InvestmentCategoriesPage() {
   }
 
   return (
-    <PageContainer>
+    <PageContainer embedded={embedded}>
       <PageHeader
         title={t('investmentCategories:title')}
+        heading={embedded ? 'h2' : 'h1'}
         info={t('investmentCategories:description')}
       />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
-      <Paper variant="outlined" sx={{ mb: 3 }}>
+      <Paper {...(embedded ? { elevation: 0 } : { variant: 'outlined', sx: { mb: 3 } })}>
         <TableContainer>
           <Table size="small">
             <TableHead>

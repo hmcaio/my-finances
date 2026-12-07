@@ -4,6 +4,7 @@ import {
   Button,
   IconButton,
   Paper,
+  Stack,
   Table,
   TableCell,
   TableContainer,
@@ -28,11 +29,9 @@ import { useAction } from '../../hooks/useAction'
 import { useAddDialog } from '../../hooks/useAddDialog'
 import { useInlineEdit } from '../../hooks/useInlineEdit'
 import { useQueryState } from '../../hooks/queryState'
-import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
 
 /**
- * Settings-style CRUD screen for vehicles (F024 spec): table with name, inline rename, add-new
+ * The Settings tab for vehicles (F024 spec): table with name, inline rename, add-new
  * dialog, delete. Same pattern as PaymentMethodsPage - a flat, name-only taxonomy, no type column/
  * picker.
  *
@@ -95,17 +94,17 @@ export function VehiclesPage() {
   }
 
   return (
-    <PageContainer>
-      <PageHeader title={t('vehicles:title')} info={t('vehicles:description')}>
+    <>
+      <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 2 }}>
         <Button variant="contained" onClick={addDialog.show}>
           {t('vehicles:addButton')}
         </Button>
-      </PageHeader>
+      </Stack>
 
       {/* While the add dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert message={addDialog.isOpen ? null : error} onDismiss={() => setError(null)} />
 
-      <Paper variant="outlined" sx={{ mb: 3 }}>
+      <Paper variant="outlined">
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -167,6 +166,10 @@ export function VehiclesPage() {
         </TableContainer>
       </Paper>
 
+      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
+        {t('vehicles:description')}
+      </Typography>
+
       <AddFormDialog
         open={addDialog.isOpen}
         title={t('vehicles:addDialogTitle')}
@@ -188,6 +191,6 @@ export function VehiclesPage() {
           required
         />
       </AddFormDialog>
-    </PageContainer>
+    </>
   )
 }

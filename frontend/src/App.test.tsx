@@ -21,6 +21,8 @@ function stubMatchMedia() {
   })) as unknown as typeof window.matchMedia
 }
 
+const FIRST_LOAD = { timeout: 4000 }
+
 describe('App', () => {
   // BrowserRouter reads the real jsdom URL, which the navigation test leaves on /accounts.
   beforeEach(() => window.history.pushState({}, '', '/'))
@@ -30,7 +32,10 @@ describe('App', () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    // The first lazy page of a worker can outlast the 1s default on a loaded machine.
+    expect(
+      await screen.findByRole('heading', { name: 'Dashboard' }, FIRST_LOAD),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Accounts' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Accounts' }))
@@ -136,7 +141,7 @@ describe('App', () => {
       await user.type(screen.getByLabelText('Name'), 'Main checking')
       await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-      expect(await screen.findByRole('button', { name: 'Finish' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: /^Finish/ })).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
     })
 
@@ -175,7 +180,7 @@ describe('App', () => {
       expect(await screen.findByText('Suggested categories')).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Finish' }))
+      await user.click(screen.getByRole('button', { name: /^Finish/ }))
 
       expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
       expect(categoriesCreated.length).toBeGreaterThan(0)

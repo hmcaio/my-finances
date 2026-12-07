@@ -4,7 +4,9 @@
   },
   "language": {
     "switchToEnglish": "Switch to English",
-    "switchToPortuguese": "Switch to Portuguese (Brazil)"
+    "switchToPortuguese": "Switch to Portuguese (Brazil)",
+    "english": "English",
+    "portuguese": "Português"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -16,24 +18,42 @@
     "investments": "Investments",
     "goals": "Goals",
     "fiiPortfolio": "FII Portfolio",
-    "categories": "Categories",
-    "investmentCategories": "Investment Categories",
-    "investmentSegments": "Investment Segments",
-    "institutions": "Institutions",
-    "paymentMethods": "Payment Methods",
-    "systemValues": "System values",
-    "vehicles": "Vehicles",
     "activity": "Activity",
     "reports": "Reports",
-    "settingsHeading": "Settings",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "group": {
+      "overview": "Overview",
+      "plan": "Plan",
+      "invest": "Invest",
+      "track": "Track"
+    },
+    "settings": "Settings",
+    "main": "Main",
+    "home": "Home",
+    "more": "More"
   },
   "layout": {
     "logout": "Log out",
-    "openNavigation": "Open navigation",
     "toggleDarkMode": "Toggle dark mode",
     "switchToLightMode": "Switch to light mode",
-    "switchToDarkMode": "Switch to dark mode"
+    "switchToDarkMode": "Switch to dark mode",
+    "lightMode": "Light mode",
+    "darkMode": "Dark mode"
+  },
+  "settings": {
+    "tabs": {
+      "categories": "Categories",
+      "institutions": "Institutions",
+      "vehicles": "Vehicles",
+      "systemValues": "System values",
+      "preferences": "Preferences"
+    },
+    "preferences": {
+      "language": "Language",
+      "colorMode": "Colour mode",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "pagination": {
     "previous": "Previous",

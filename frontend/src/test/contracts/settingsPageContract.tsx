@@ -27,6 +27,8 @@ export interface SettingsPageContractConfig<Entity extends { id: string; name: s
    * dialog's own submit button is always the generic "Add".
    */
   addButtonLabel: string
+  /** Name of the region holding the add button to press, for a page with one per section. */
+  addButtonRegion?: string
   conflict: {
     /** The delete-conflict message, from `PROBLEM_TYPE_MESSAGES` in `apiError.ts` (F031/ADR 0026). */
     message: string
@@ -72,10 +74,17 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     deleteTarget,
     newName,
     addButtonLabel,
+    addButtonRegion,
     conflict,
     duplicateName,
     maxLength,
   } = config
+
+  const addButton = () =>
+    (addButtonRegion
+      ? within(screen.getByRole('region', { name: addButtonRegion }))
+      : screen
+    ).getByRole('button', { name: addButtonLabel })
 
   it('renders the seeded rows', async () => {
     renderWithQueryClient(page)
@@ -90,7 +99,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     renderWithQueryClient(page)
     await screen.findByText(seedRows[0].name)
 
-    await user.click(screen.getByRole('button', { name: addButtonLabel }))
+    await user.click(addButton())
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), newName)
     await user.click(within(dialog).getByRole('button', { name: 'Add' }))
@@ -103,7 +112,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     renderWithQueryClient(page)
     await screen.findByText(seedRows[0].name)
 
-    await user.click(screen.getByRole('button', { name: addButtonLabel }))
+    await user.click(addButton())
     const dialog = within(screen.getByRole('dialog'))
     const name = dialog.getByRole('textbox', { name: 'Name' })
     expect(name).toBeRequired()
@@ -124,7 +133,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     renderWithQueryClient(page)
     await screen.findByText(seedRows[0].name)
 
-    await user.click(screen.getByRole('button', { name: addButtonLabel }))
+    await user.click(addButton())
     await user.type(
       within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Name' }),
       newName,
@@ -132,7 +141,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    await user.click(screen.getByRole('button', { name: addButtonLabel }))
+    await user.click(addButton())
     expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Name' })).toHaveValue(
       '',
     )
@@ -186,7 +195,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     renderWithQueryClient(page)
     await screen.findByText(seedRows[0].name)
 
-    await user.click(screen.getByRole('button', { name: addButtonLabel }))
+    await user.click(addButton())
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), seedRows[0].name)
     await user.click(within(dialog).getByRole('button', { name: 'Add' }))
@@ -200,7 +209,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
       renderWithQueryClient(page)
       await screen.findByText(seedRows[0].name)
 
-      await user.click(screen.getByRole('button', { name: addButtonLabel }))
+      await user.click(addButton())
       const dialog = screen.getByRole('dialog')
       expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveAttribute(
         'maxlength',

@@ -7,6 +7,11 @@ import { configDefaults, defineConfig } from 'vitest/config'
 // separate vitest.config.ts (F015 spec).
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // Fonts stay files: Vite inlines small assets as `data:` URIs, which nginx's CSP
+    // (`default-src 'self'`, no `font-src`) blocks, and one @fontsource subset is that small.
+    assetsInlineLimit: (filePath) => (filePath.endsWith('.woff2') ? false : undefined),
+  },
   server: {
     // Set by the `full` compose profile (ADR 0018): file-change events don't cross a Windows
     // bind mount into the container, so HMR needs polling there. Native `npm run dev` is unaffected.
