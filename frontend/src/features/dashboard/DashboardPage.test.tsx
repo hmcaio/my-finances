@@ -30,7 +30,7 @@ describe('DashboardPage', () => {
     expect(await within(spend).findByText('Total 42.50')).toBeInTheDocument()
 
     const budgets = screen.getByRole('region', { name: 'Budget vs. actual' })
-    expect(await within(budgets).findByText(/620\.00 \/ 500\.00 — over budget/)).toBeInTheDocument()
+    expect(await within(budgets).findByText('Over budget')).toBeInTheDocument()
 
     const accounts = screen.getByRole('region', { name: 'Account balances' })
     expect(await within(accounts).findByRole('link', { name: 'Itau Checking' })).toBeInTheDocument()

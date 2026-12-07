@@ -3,88 +3,81 @@ import { useTranslation } from 'react-i18next'
 import {
   Box,
   Button,
-  DialogActions,
-  DialogTitle,
   MenuItem,
+  Paper,
   Select,
+  Skeleton,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
-import { useCategories } from '../../api/categories/categoriesQueries'
+import AddIcon from '@mui/icons-material/Add'
 import type { Budget } from '../../api/budgets/budgets'
 import {
+  useBudgetReport,
   useBudgets,
   useCreateBudget,
   useSetBudgetCap,
   useStopBudget,
 } from '../../api/budgets/budgetsQueries'
+import { useCategories } from '../../api/categories/categoriesQueries'
+import { AddFormDialog } from '../../components/feedback/AddFormDialog'
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
-import { AddFormDialog } from '../../components/feedback/AddFormDialog'
-import { FormGrid, ResponsiveDialog } from '../../components/feedback/ResponsiveDialog'
+import { fadeInSx } from '../../components/feedback/fadeIn'
+import { FormDialog } from '../../components/feedback/FormDialog'
+import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
+import { FormGrid } from '../../components/feedback/ResponsiveDialog'
 import { MonthNavigator } from '../../components/inputs/MonthNavigator'
-import { ResponsiveTable } from '../../components/table/ResponsiveTable'
+import { VISUALLY_HIDDEN_SX } from '../../components/layout/layoutSx'
+import { PageContainer } from '../../components/layout/PageContainer'
+import { PageHeader } from '../../components/layout/PageHeader'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useAction } from '../../hooks/useAction'
 import { useAddDialog } from '../../hooks/useAddDialog'
-import { useIsMobile } from '../../hooks/useBreakpointBand'
-import { useInlineEdit } from '../../hooks/useInlineEdit'
-import { currentMonth } from '../../utils/localDate'
-import { useLocale } from '../../providers/locale/useLocale'
+import { useDelayedFlag } from '../../hooks/useDelayedFlag'
+import { formatMonth } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
+import { useLocale } from '../../providers/locale/useLocale'
+import { currentMonth } from '../../utils/localDate'
 import { nameLookup } from '../../utils/nameLookup'
 import { BudgetCapField } from './BudgetEditFields'
-import { buildBudgetColumns } from './budgetColumns'
-import { BudgetRowActions } from './BudgetRowActions'
 import { isBudgetCapValid } from './budgetEdit'
+import { BudgetOverviewCard } from './BudgetOverviewCard'
 import { BudgetVsActualReport } from './BudgetVsActualReport'
-import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
-import { FormDialogContent } from '../../components/feedback/FormDialogContent'
+import { StoppedBudgets } from './StoppedBudgets'
 
 /**
- * Budgets screen (F006 spec): a settings-style list of budgeted categories with their current cap
- * plus an add-budget dialog, and a budget-vs-actual view with a month navigator and an over-cap visual
- * indicator (bottom half). Editing a cap or adding a new budget always takes effect from the
- * current month forward (PRD S5.6's "effective going forward only") - there's no effective-month
- * picker on either form, matching plan.md's "which month it takes effect from is implicit -
- * now/current month forward". A row can be stopped (issue #61, confirmed through a dialog): it then
- * reads "Stopped" and its edit action becomes "Resume budget" (a normal cap edit); the add-budget
- * picker still excludes it, since the category already has its budget row.
- *
- * Responsive (F021): the header's Add button opens the add-budget fields in a `ResponsiveDialog` at
- * every size (there is no form panel below the table). The cap edit stays inline in the row on
- * tablet/desktop; on mobile the card's Edit opens the same field (`BudgetCapField`) in a full-screen
- * dialog. The budget-vs-actual report below is not table-shaped (progress bars, not rows/columns),
- * so it keeps its own single-column layout and `LoadFailedNotice` rather than migrating to
- * `ResponsiveTable`.
+ * Budgets screen (F006, redrawn by F045): the shown month's overview, one line per budgeted
+ * category, and the stopped budgets folded below. Editing a cap or adding a budget always takes
+ * effect from the current month forward (PRD S5.6), whatever month is shown, so neither form has an
+ * effective-month picker. A line's edit dialog also stops the budget (issue #61, confirmed); a
+ * stopped one is resumed by a normal cap edit and stays out of the add picker, since the category
+ * already has its budget row.
  */
 export function BudgetsPage() {
   const { t } = useTranslation(['budgets', 'common'])
   const { locale } = useLocale()
   const [error, setError] = useState<string | null>(null)
-  const isMobile = useIsMobile()
   const categoriesQuery = useCategories()
   const categories = categoriesQuery.data
   const categoriesState = useQueryState(categoriesQuery, setError)
   const budgetsQuery = useBudgets()
   const budgets = budgetsQuery.data
   const budgetsState = useQueryState(budgetsQuery, setError)
+  const [month, setMonth] = useState(currentMonth())
+  const report = useBudgetReport(month).data
   const createMutation = useCreateBudget()
   const capMutation = useSetBudgetCap()
   const stopMutation = useStopBudget()
 
   const addAction = useAction(setError)
   const addDialog = useAddDialog({ categoryId: '', cap: '' })
-
-  const edit = useInlineEdit('')
-  const { editingId, draft: editingCap, setDraft: setEditingCap, cancel: cancelEditCap } = edit
+  const [editTarget, setEditTarget] = useState<Budget | null>(null)
+  const [editCap, setEditCap] = useState('')
   const capAction = useAction(setError)
-
   const [stopTarget, setStopTarget] = useState<Budget | null>(null)
   const stopAction = useAction(setError)
-
-  const [reportMonth, setReportMonth] = useState(currentMonth())
 
   const categoryName = useMemo(
     () => nameLookup(categories ?? [], (c) => translateSeedName('categories', c.name, t)),
@@ -113,20 +106,26 @@ export function BudgetsPage() {
     if (added) addDialog.close()
   }
 
-  function startEditCap(budget: Budget) {
-    edit.start(budget.id, budget.currentCap !== null ? String(budget.currentCap) : '')
+  function startEdit(budget: Budget) {
+    setEditCap(budget.currentCap !== null ? String(budget.currentCap) : '')
+    setEditTarget(budget)
   }
 
-  async function saveEditCap(id: string) {
-    if (!isBudgetCapValid(editingCap)) return
+  function closeEdit() {
+    setEditTarget(null)
+    setError(null)
+  }
+
+  async function saveCap() {
+    if (editTarget === null) return
     const saved = await capAction.run(() =>
       capMutation.mutateAsync({
-        id,
-        monthlyCap: Number(editingCap),
+        id: editTarget.id,
+        monthlyCap: Number(editCap),
         effectiveFrom: currentMonth(),
       }),
     )
-    if (saved) cancelEditCap()
+    if (saved) setEditTarget(null)
   }
 
   async function handleStop() {
@@ -137,68 +136,82 @@ export function BudgetsPage() {
     setStopTarget(null)
   }
 
-  // One load state for the table plus the lookup list behind its name column: rows show only once
-  // every name can be resolved. Retry clears the stale banner and reloads whatever failed.
-  const tableState = combineLoadState(categoriesState, budgetsState)
+  // Lines and stopped budgets name categories, so both lists load before either shows.
+  const pageState = combineLoadState(categoriesState, budgetsState)
+  const showSkeleton = useDelayedFlag(pageState.loading)
   function retry() {
     setError(null)
-    tableState.reload()
+    pageState.reload()
   }
 
-  // On mobile the edit happens in a dialog opened from the card, so the card stays plain text.
-  const editDialogOpen = isMobile && editingId !== null
-  const editingBudget = budgets?.find((b) => b.id === editingId) ?? null
-
-  const columns = buildBudgetColumns({
-    t,
-    locale,
-    categoryName,
-    inlineEdit:
-      editingId !== null && !isMobile
-        ? { rowId: editingId, cap: editingCap, onCapChange: setEditingCap }
-        : null,
-  })
-
-  function rowActions(budget: Budget) {
+  function content() {
+    if (pageState.loading) {
+      return showSkeleton ? (
+        <Box aria-busy="true">
+          <Box component="span" sx={VISUALLY_HIDDEN_SX}>
+            Loading…
+          </Box>
+          <Skeleton variant="rounded" height={240} />
+        </Box>
+      ) : null
+    }
+    if (pageState.loadError || budgets === undefined) {
+      return pageState.loadError ? (
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <LoadFailedNotice message={pageState.loadError} onRetry={retry} />
+        </Paper>
+      ) : null
+    }
+    if (budgets.length === 0) {
+      return (
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Typography align="center" sx={{ color: 'text.secondary' }}>
+            {t('budgets:emptyList')}
+          </Typography>
+        </Paper>
+      )
+    }
     return (
-      <BudgetRowActions
-        budget={budget}
-        editingInline={editingId === budget.id && !isMobile}
-        saving={capAction.pending}
-        onStartEdit={startEditCap}
-        onSave={(id) => void saveEditCap(id)}
-        onCancel={cancelEditCap}
-        onStop={setStopTarget}
-      />
+      <Stack sx={{ gap: 2, ...fadeInSx }}>
+        {report?.lines.some((line) => line.cap !== null) && (
+          <BudgetOverviewCard totals={report.totals} />
+        )}
+        <BudgetVsActualReport
+          month={month}
+          onEdit={(line) => {
+            const budget = budgets.find((b) => b.categoryId === line.categoryId)
+            if (budget) startEdit(budget)
+          }}
+        />
+        <StoppedBudgets
+          budgets={budgets.filter((b) => b.stopped)}
+          categoryName={categoryName}
+          onResume={startEdit}
+        />
+      </Stack>
     )
   }
+
+  const since = editTarget && !editTarget.stopped ? editTarget.currentCapEffectiveFrom : null
 
   return (
     <PageContainer>
       <PageHeader title={t('budgets:title')} info={t('budgets:description')}>
-        <Button variant="contained" onClick={addDialog.show}>
-          {t('budgets:addButton')}
-        </Button>
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+          <MonthNavigator label={t('budgets:monthLabel')} value={month} onChange={setMonth} />
+          <Button variant="outlined" startIcon={<AddIcon />} onClick={addDialog.show}>
+            {t('budgets:addButton')}
+          </Button>
+        </Stack>
       </PageHeader>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert
-        message={addDialog.isOpen || editDialogOpen ? null : error}
+        message={addDialog.isOpen || editTarget !== null ? null : error}
         onDismiss={() => setError(null)}
       />
 
-      <Box sx={{ mb: 3 }}>
-        <ResponsiveTable
-          aria-label={t('budgets:title')}
-          columns={columns}
-          rows={budgets}
-          getRowKey={(budget) => budget.id}
-          state={tableState}
-          onRetry={retry}
-          actions={rowActions}
-          emptyMessage={t('budgets:emptyList')}
-        />
-      </Box>
+      {content()}
 
       <AddFormDialog
         open={addDialog.isOpen}
@@ -212,7 +225,7 @@ export function BudgetsPage() {
         afterFields={
           <>
             {unbudgetedExpenseCategories.length === 0 && categories !== undefined && (
-              <Typography color="text.secondary" variant="body2" sx={{ mt: 1 }}>
+              <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
                 {t('budgets:everyExpenseBudgeted')}
               </Typography>
             )}
@@ -248,35 +261,45 @@ export function BudgetsPage() {
         />
       </AddFormDialog>
 
-      <ResponsiveDialog
-        open={editDialogOpen}
-        onClose={capAction.pending ? undefined : cancelEditCap}
+      <FormDialog
+        open={editTarget !== null}
+        title={`${t(
+          editTarget?.stopped ? 'budgets:resumeBudgetAction' : 'budgets:editBudgetCapTitle',
+        )} — ${editTarget ? categoryName(editTarget.categoryId) : ''}`}
+        onClose={closeEdit}
+        onSubmit={() => void saveCap()}
+        canSubmit={isBudgetCapValid(editCap)}
+        busy={capAction.pending}
+        submitLabel={t(
+          editTarget?.stopped ? 'budgets:resumeWithCapAction' : 'budgets:saveCapAction',
+        )}
+        error={error}
+        onDismissError={() => setError(null)}
+        extraActions={
+          editTarget &&
+          !editTarget.stopped && (
+            <Button
+              color="error"
+              disabled={capAction.pending}
+              onClick={() => {
+                setStopTarget(editTarget)
+                closeEdit()
+              }}
+            >
+              {t('budgets:stopBudgetAction')}
+            </Button>
+          )
+        }
       >
-        <DialogTitle>
-          {editingBudget?.stopped
-            ? t('budgets:resumeBudgetAction')
-            : t('budgets:editBudgetCapTitle')}
-          {editingBudget ? ` — ${categoryName(editingBudget.categoryId)}` : ''}
-        </DialogTitle>
-        <FormDialogContent>
-          <ErrorAlert message={error} onDismiss={() => setError(null)} />
-          <FormGrid columns={1}>
-            <BudgetCapField value={editingCap} onChange={setEditingCap} autoFocus />
-          </FormGrid>
-        </FormDialogContent>
-        <DialogActions>
-          <Button onClick={cancelEditCap} disabled={capAction.pending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button
-            variant="contained"
-            disabled={capAction.pending || !isBudgetCapValid(editingCap)}
-            onClick={() => editingId && void saveEditCap(editingId)}
-          >
-            {editingBudget?.stopped ? t('budgets:resumeWithCapAction') : t('budgets:saveCapAction')}
-          </Button>
-        </DialogActions>
-      </ResponsiveDialog>
+        <FormGrid columns={1}>
+          <BudgetCapField value={editCap} onChange={setEditCap} autoFocus />
+        </FormGrid>
+        {since && (
+          <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary' }}>
+            {t('budgets:currentCapSince', { month: formatMonth(since, locale) })}
+          </Typography>
+        )}
+      </FormDialog>
 
       <ConfirmDialog
         open={stopTarget !== null}
@@ -289,19 +312,6 @@ export function BudgetsPage() {
         onConfirm={() => void handleStop()}
         onCancel={() => setStopTarget(null)}
       />
-
-      <Typography variant="h5" component="h2" gutterBottom>
-        {t('budgets:reportTitle')}
-      </Typography>
-      <Box sx={{ mb: 2 }}>
-        <MonthNavigator
-          label={t('budgets:monthLabel')}
-          value={reportMonth}
-          onChange={setReportMonth}
-        />
-      </Box>
-
-      <BudgetVsActualReport month={reportMonth} />
     </PageContainer>
   )
 }

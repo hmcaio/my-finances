@@ -8,11 +8,12 @@ import { server } from '../../mocks/server'
 import { BudgetVsActualReport } from './BudgetVsActualReport'
 
 describe('BudgetVsActualReport', () => {
-  it('flags an over-cap category and names it', async () => {
+  it('flags an over-cap category and names it, with no edit button unless asked', async () => {
     renderWithQueryClient(<BudgetVsActualReport month="2026-01" />)
 
     expect(await screen.findByText('Groceries')).toBeInTheDocument()
-    expect(screen.getByText(/620\.00 \/ 500\.00 — over budget/)).toBeInTheDocument()
+    expect(screen.getByText('Over budget')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('asks for the given month and refetches after a budget cap is saved', async () => {

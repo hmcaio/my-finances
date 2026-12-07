@@ -66,3 +66,14 @@ export function formatDate(
   const d = typeof date === 'string' ? new Date(date) : date
   return new Intl.DateTimeFormat(locale, options).format(d)
 }
+
+/** A `YYYY-MM` month in the active locale, "March 2026" unless `options` says otherwise. */
+export function formatMonth(
+  month: string,
+  locale: Locale,
+  options: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric' },
+): string {
+  const [year, number] = month.split('-').map(Number)
+  // A local date: parsing the string would give UTC midnight, the month before west of Greenwich.
+  return formatDate(new Date(year, number - 1, 1), locale, options)
+}

@@ -2,18 +2,10 @@
   "title": "Orçamentos",
   "addButton": "Adicionar orçamento",
   "description": "Limites mensais de gastos por categoria de despesa. Editar um limite (ou adicionar um novo orçamento) sempre entra em vigor a partir do mês atual em diante - meses anteriores continuam mostrando o limite que estava realmente em vigor na época.",
-  "columns": {
-    "category": "Categoria",
-    "currentCap": "Limite atual",
-    "effectiveFrom": "Vigente desde"
-  },
-  "stopped": "Interrompido",
   "noCapYet": "Sem limite ainda",
-  "editCapAction": "Editar limite",
   "resumeBudgetAction": "Retomar orçamento",
   "saveCapAction": "Salvar limite",
   "resumeWithCapAction": "Retomar com este limite",
-  "stopBudgetAria": "Interromper orçamento",
   "emptyList": "Nenhum orçamento ainda.",
   "addDialogTitle": "Adicionar orçamento",
   "categoryLabel": "Categoria",
@@ -29,15 +21,31 @@
   "monthLabel": "Mês",
   "report": {
     "emptyMonth": "Nenhum orçamento ativo para este mês.",
-    "noCap": "sem limite",
-    "lineAmounts": "{{actual}} / {{cap}}",
-    "overBudgetSuffix": " — acima do orçamento",
     "usageAria": "Uso do orçamento de {{category}}",
-    "loadingAria": "Carregando relatório de orçamento"
+    "loadingAria": "Carregando relatório de orçamento",
+    "left": "Restam {{amount}}",
+    "editAria": "Editar orçamento de {{category}}",
+    "columns": {
+      "category": "Categoria",
+      "thisMonth": "Este mês",
+      "spentCap": "Gasto / limite"
+    }
   },
   "toast": {
     "saved": "Orçamento salvo",
     "updated": "Orçamento atualizado",
     "stopped": "Orçamento interrompido"
-  }
+  },
+  "overBudget": "Acima do orçamento",
+  "overview": {
+    "aria": "Resumo dos orçamentos",
+    "spent": "Gasto do orçado",
+    "left": "Restante",
+    "note": "Somente categorias com orçamento.",
+    "usageAria": "Uso geral do orçamento"
+  },
+  "stopBudgetAction": "Interromper orçamento",
+  "currentCapSince": "Limite atual desde {{month}}",
+  "stoppedGroup": "Orçamentos interrompidos ({{count}})",
+  "stoppedListAria": "Orçamentos interrompidos"
 }

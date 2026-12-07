@@ -35,8 +35,8 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 ## Phase 4 — Frontend: Accounts, Budgets, Recurring
 - [x] Test first, `AccountsPage`: totals strip from `/accounts/totals` and net worth from `/net-worth`; one section per group with its accounts; "Show closed" adds the muted Closed section; the ⋮ menu offers Edit, Close, Delete; the card links to the account page.
 - [x] Implement `AccountsPage` and `AccountCard`.
-- [ ] Test first, `BudgetsPage`: overview from `totals`; per-line `actual / cap` and "Over budget" chip only when `overBudget`; no pace or per-day text.
-- [ ] Implement the Budgets changes.
+- [x] Test first, `BudgetsPage`: overview from `totals`; per-line `actual / cap` and "Over budget" chip only when `overBudget`; no pace or per-day text.
+- [x] Implement the Budgets changes.
 - [ ] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F043 already did; the widget's tests pass unchanged.
 - [ ] Test first, `RecurringTemplatesPage` and `MonthStrip`: pending block first with Confirm / Dismiss; strip marks each active template's day (income / bill), outlines today, clamps day 31 in short months, has a text alternative; stopped templates not marked.
 - [ ] Implement the Recurring changes.
