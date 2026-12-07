@@ -16,12 +16,15 @@ declare module '@mui/material/styles' {
     raised: string
     /** A faint wash of the brand colour behind a selected tile or chip. */
     brandSoft: string
+    /** The border of a block that waits for the user. */
+    gold: string
     navSelected: { background: string; text: string }
     tones: Tones
   }
   interface PaletteOptions {
     raised?: string
     brandSoft?: string
+    gold?: string
     navSelected?: { background: string; text: string }
     tones?: Tones
   }
@@ -41,6 +44,7 @@ const PALETTES: Record<PaletteMode, PaletteOptions> = {
     text: { primary: '#101828', secondary: '#475467' },
     raised: '#F2F4F7',
     brandSoft: '#E6F6F4',
+    gold: '#F59E0B',
     navSelected: { background: '#E6F6F4', text: '#0F766E' },
     tones: {
       teal: { background: '#E6F6F4', text: '#0F766E' },
@@ -59,6 +63,7 @@ const PALETTES: Record<PaletteMode, PaletteOptions> = {
     text: { primary: '#F2F4F7', secondary: '#98A2B3' },
     raised: '#16233A',
     brandSoft: '#0F2A2A',
+    gold: '#FBBF24',
     navSelected: { background: '#16233A', text: '#F2F4F7' },
     tones: {
       teal: { background: '#0F2A2A', text: '#2DD4BF' },

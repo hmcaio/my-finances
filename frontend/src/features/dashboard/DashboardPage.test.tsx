@@ -8,7 +8,6 @@ import { seedMonthlySpend } from '../../mocks/handlers/transactions'
 import { seedDebitCardPaymentMethod } from '../../mocks/handlers/paymentMethods'
 import { goalsStore } from '../../mocks/handlers/goals'
 import { emittedCss, emotionClass } from '../../test/utils/emittedCss'
-import { findRow } from '../../test/utils/testUtils'
 import { DashboardPage } from './DashboardPage'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
 
@@ -18,6 +17,12 @@ function renderDashboard() {
       <DashboardPage />
     </MemoryRouter>,
   )
+}
+
+async function findPending(description: string) {
+  const list = await screen.findByRole('list', { name: 'Upcoming bills' })
+  const text = await within(list).findByText(description)
+  return within(text.closest('li')!)
 }
 
 describe('DashboardPage', () => {
@@ -46,8 +51,8 @@ describe('DashboardPage', () => {
     const goals = await screen.findByRole('region', { name: 'Goals' })
     expect(await within(goals).findByRole('link', { name: 'Car' })).toBeInTheDocument()
 
-    expect(screen.getByRole('heading', { name: 'Upcoming recurring bills' })).toBeInTheDocument()
-    expect(await findRow('Rent')).toBeDefined()
+    expect(screen.getByRole('heading', { name: 'Upcoming bills' })).toBeInTheDocument()
+    expect(await findPending('Rent')).toBeDefined()
   })
 
   it('refreshes the transaction-dependent widgets after confirming a pending occurrence', async () => {
@@ -67,7 +72,7 @@ describe('DashboardPage', () => {
     const spend = screen.getByRole('region', { name: 'Spend by category' })
     expect(await within(spend).findByText('Total 42.50')).toBeInTheDocument()
 
-    const row = await findRow('Rent')
+    const row = await findPending('Rent')
     await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
     await user.click(screen.getByLabelText('Payment Method'))
     await user.click(await screen.findByRole('option', { name: seedDebitCardPaymentMethod.name }))
@@ -87,7 +92,7 @@ describe('DashboardPage', () => {
       }),
     )
     renderDashboard()
-    const row = await findRow('Rent')
+    const row = await findPending('Rent')
 
     await user.click(row.getByRole('button', { name: 'Dismiss occurrence' }))
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
@@ -122,7 +127,7 @@ describe('DashboardPage', () => {
         'Investment allocation',
         'Net worth',
         'Goals',
-        'Upcoming recurring bills',
+        'Upcoming bills',
       ])
     })
 
@@ -149,7 +154,7 @@ describe('DashboardPage', () => {
       goalsStore.replace('goal-fund', (g) => ({ ...g, showOnDashboard: false }))
       renderDashboard()
       await within(screen.getByRole('region', { name: 'Net worth' })).findByRole('img')
-      await findRow('Rent')
+      await findPending('Rent')
       await new Promise((resolve) => setTimeout(resolve, 200))
 
       // Six children, none of them an empty placeholder for the missing card.
@@ -159,7 +164,7 @@ describe('DashboardPage', () => {
         'Account balances',
         'Investment allocation',
         'Net worth',
-        'Upcoming recurring bills',
+        'Upcoming bills',
       ])
       expect(Array.from(grid().children).every((child) => child.childElementCount > 0)).toBe(true)
     })

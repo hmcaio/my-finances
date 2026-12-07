@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, DialogActions, DialogTitle } from '@mui/material'
+import { Button, Stack, Typography } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import { useAccounts } from '../../api/accounts/accountsQueries'
 import { useCategories } from '../../api/categories/categoriesQueries'
 import type { RecurringTemplate } from '../../api/recurringTemplates/recurringTemplates'
@@ -11,56 +12,40 @@ import {
   useSetRecurringTemplateCap,
   useStopRecurringTemplate,
 } from '../../api/recurringTemplates/recurringTemplatesQueries'
-import { ErrorAlert } from '../../components/feedback/ErrorAlert'
+import { NEUTRAL_BUTTON } from '../../components/display/cardSx'
 import { AddFormDialog } from '../../components/feedback/AddFormDialog'
-import { FormGrid, ResponsiveDialog } from '../../components/feedback/ResponsiveDialog'
-import { ResponsiveTable } from '../../components/table/ResponsiveTable'
+import { ErrorAlert } from '../../components/feedback/ErrorAlert'
+import { FormDialog } from '../../components/feedback/FormDialog'
+import { FormGrid } from '../../components/feedback/ResponsiveDialog'
+import { PageContainer } from '../../components/layout/PageContainer'
+import { PageHeader } from '../../components/layout/PageHeader'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useAction } from '../../hooks/useAction'
 import { useAddDialog } from '../../hooks/useAddDialog'
-import { useIsMobile } from '../../hooks/useBreakpointBand'
-import { useInlineEdit } from '../../hooks/useInlineEdit'
-import { useLocale } from '../../providers/locale/useLocale'
 import { translateSeedName } from '../../i18n/seedNames'
-import { currentMonth } from '../../utils/localDate'
+import { useLocale } from '../../providers/locale/useLocale'
+import { currentMonth, today } from '../../utils/localDate'
 import { nameLookup } from '../../utils/nameLookup'
+import { MonthStrip, type MonthStripTemplate } from './components/MonthStrip'
 import { PendingOccurrencesWidget } from './PendingOccurrencesWidget'
 import { RecurringTemplateCreateFields } from './RecurringTemplateCreateFields'
 import { RecurringTemplateEditFields } from './RecurringTemplateEditFields'
-import {
-  buildRecurringTemplateColumns,
-  renderRecurringTemplateCard,
-} from './recurringTemplateColumns'
-import { RecurringTemplateRowActions } from './RecurringTemplateRowActions'
 import {
   EMPTY_RECURRING_TEMPLATE_CREATE_FORM,
   isRecurringTemplateEditValid,
 } from './recurringTemplateEdit'
 import { sortRecurringTemplates } from './recurringTemplateSort'
-import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
-import { FormDialogContent } from '../../components/feedback/FormDialogContent'
+import { RecurringTemplatesTable } from './RecurringTemplatesTable'
 
 /**
- * Recurring templates settings screen (F007 spec): a list of templates (description, category,
- * account, current amount/day-of-month, active/inactive) with inline amount/day edit and a
- * stop/reactivate toggle, plus a create dialog - all following F006's `BudgetsPage` layout
- * conventions. The "upcoming recurring bills" widget ({@link PendingOccurrencesWidget}) is
- * embedded below; F012's dashboard embeds the same component rather than duplicating it.
- *
- * Responsive (F021): the header's Add button opens the create fields in a `ResponsiveDialog` at
- * every size (there is no form panel below the table). The amount/day-of-month edit stays inline in
- * the row on tablet/desktop; on mobile the card's Edit opens the same fields
- * (`RecurringTemplateEditFields`) in a full-screen dialog. Tablet hides only Category
- * (`tabletPriority: 'low'`, behind the row expander) - Description already identifies the bill and
- * Account/Amount/Day/Status are what's needed to manage it; Category matters more for the Budgets
- * page's own report.
+ * Recurring screen (F007, redrawn by F045): what is waiting to be confirmed first, then the current
+ * month as a strip of the active templates' days, then the templates with their amount/day edit and
+ * stop/reactivate. A new version takes effect from the current month forward.
  */
 export function RecurringTemplatesPage() {
   const { t } = useTranslation(['recurringTemplates', 'common'])
   const { locale } = useLocale()
   const [error, setError] = useState<string | null>(null)
-  const isMobile = useIsMobile()
   const categoriesQuery = useCategories()
   const categories = categoriesQuery.data
   const categoriesState = useQueryState(categoriesQuery, setError)
@@ -80,10 +65,8 @@ export function RecurringTemplatesPage() {
   const setCreateForm = addDialog.setDraft
   const createAction = useAction(setError)
 
-  const edit = useInlineEdit({ amount: '', dayOfMonth: '' })
-  const { editingId, cancel: cancelEditCap } = edit
-  const editAmount = edit.draft.amount
-  const editDayOfMonth = edit.draft.dayOfMonth
+  const [editTarget, setEditTarget] = useState<RecurringTemplate | null>(null)
+  const [editDraft, setEditDraft] = useState({ amount: '', dayOfMonth: '' })
   const capAction = useAction(setError)
 
   const toggleAction = useAction(setError)
@@ -140,24 +123,30 @@ export function RecurringTemplatesPage() {
     if (created) addDialog.close()
   }
 
-  function startEditCap(template: RecurringTemplate) {
-    edit.start(template.id, {
+  function startEdit(template: RecurringTemplate) {
+    setEditDraft({
       amount: template.currentAmount !== null ? String(template.currentAmount) : '',
       dayOfMonth: template.currentDayOfMonth !== null ? String(template.currentDayOfMonth) : '',
     })
+    setEditTarget(template)
   }
 
-  async function saveEditCap(id: string) {
-    if (!isRecurringTemplateEditValid(editAmount, editDayOfMonth)) return
+  function closeEdit() {
+    setEditTarget(null)
+    setError(null)
+  }
+
+  async function saveEdit() {
+    if (editTarget === null) return
     const saved = await capAction.run(() =>
       capMutation.mutateAsync({
-        id,
-        amount: Number(editAmount),
-        dayOfMonth: Number(editDayOfMonth),
+        id: editTarget.id,
+        amount: Number(editDraft.amount),
+        dayOfMonth: Number(editDraft.dayOfMonth),
         effectiveFrom: currentMonth(),
       }),
     )
-    if (saved) cancelEditCap()
+    if (saved) setEditTarget(null)
   }
 
   async function toggleActive(template: RecurringTemplate) {
@@ -170,76 +159,62 @@ export function RecurringTemplatesPage() {
     setTogglingId(null)
   }
 
-  // One load state for the table plus the lookup lists behind its name columns: rows show only
-  // once every name can be resolved. Retry clears the stale banner and reloads what failed.
+  // One load state for the table plus the lookup lists behind its names: rows show only once every
+  // name can be resolved. Retry clears the stale banner and reloads what failed.
   const tableState = combineLoadState(categoriesState, accountsState, templatesState)
   function retry() {
     setError(null)
     tableState.reload()
   }
 
-  // On mobile the edit happens in a dialog opened from the card, so the card stays plain text.
-  const editDialogOpen = isMobile && editingId !== null
-
-  const display = { t, locale, categoryName, accountName }
-  const columns = buildRecurringTemplateColumns({
-    ...display,
-    inlineEdit:
-      editingId !== null && !isMobile
-        ? {
-            rowId: editingId,
-            amount: editAmount,
-            dayOfMonth: editDayOfMonth,
-            onAmountChange: (amount) => edit.setDraft((d) => ({ ...d, amount })),
-            onDayOfMonthChange: (dayOfMonth) => edit.setDraft((d) => ({ ...d, dayOfMonth })),
-          }
-        : null,
-  })
-
-  function rowActions(template: RecurringTemplate) {
-    return (
-      <RecurringTemplateRowActions
-        template={template}
-        editingInline={editingId === template.id && !isMobile}
-        saving={capAction.pending}
-        toggling={togglingId === template.id}
-        onStartEdit={startEditCap}
-        onSave={(id) => void saveEditCap(id)}
-        onCancel={cancelEditCap}
-        onToggle={(row) => void toggleActive(row)}
-      />
+  const isIncome = (categoryId: string) =>
+    categories?.find((c) => c.id === categoryId)?.type === 'INCOME'
+  const stripTemplates: MonthStripTemplate[] | undefined =
+    categories &&
+    templates?.flatMap((template) =>
+      template.active && template.currentDayOfMonth !== null
+        ? [
+            {
+              id: template.id,
+              description: template.description,
+              dayOfMonth: template.currentDayOfMonth,
+              kind: isIncome(template.categoryId) ? 'income' : 'bill',
+            },
+          ]
+        : [],
     )
-  }
 
   return (
     <PageContainer>
       <PageHeader title={t('recurringTemplates:title')} info={t('recurringTemplates:description')}>
-        <Button variant="contained" onClick={addDialog.show}>
+        <Button {...NEUTRAL_BUTTON} startIcon={<AddIcon />} onClick={addDialog.show}>
           {t('recurringTemplates:addButton')}
         </Button>
       </PageHeader>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert
-        message={addDialog.isOpen || editDialogOpen ? null : error}
+        message={addDialog.isOpen || editTarget !== null ? null : error}
         onDismiss={() => setError(null)}
       />
 
-      <Box sx={{ mb: 3 }}>
-        <ResponsiveTable
-          aria-label={t('recurringTemplates:aria')}
-          columns={columns}
-          rows={sortedTemplates}
-          getRowKey={(template) => template.id}
+      <Stack sx={{ gap: { xs: 2, sm: 3 } }}>
+        <PendingOccurrencesWidget variant="block" />
+        {stripTemplates && (
+          <MonthStrip month={currentMonth()} today={today()} templates={stripTemplates} />
+        )}
+        <RecurringTemplatesTable
+          templates={sortedTemplates}
           state={tableState}
           onRetry={retry}
-          actions={rowActions}
-          renderCard={(template, actions) =>
-            renderRecurringTemplateCard(display, template, actions)
-          }
-          emptyMessage={t('recurringTemplates:emptyList')}
+          categoryName={categoryName}
+          accountName={accountName}
+          isIncome={isIncome}
+          togglingId={togglingId}
+          onEdit={startEdit}
+          onToggle={(template) => void toggleActive(template)}
         />
-      </Box>
+      </Stack>
 
       <AddFormDialog
         open={addDialog.isOpen}
@@ -259,39 +234,31 @@ export function RecurringTemplatesPage() {
         />
       </AddFormDialog>
 
-      <ResponsiveDialog
-        open={editDialogOpen}
-        onClose={capAction.pending ? undefined : cancelEditCap}
+      <FormDialog
+        open={editTarget !== null}
+        title={`${t('recurringTemplates:editDialogTitle')} — ${editTarget?.description ?? ''}`}
+        onClose={closeEdit}
+        onSubmit={() => void saveEdit()}
+        canSubmit={isRecurringTemplateEditValid(editDraft.amount, editDraft.dayOfMonth)}
+        busy={capAction.pending}
+        submitLabel={t('recurringTemplates:saveCapAction')}
+        error={error}
+        onDismissError={() => setError(null)}
       >
-        <DialogTitle>{t('recurringTemplates:editDialogTitle')}</DialogTitle>
-        <FormDialogContent>
-          <ErrorAlert message={error} onDismiss={() => setError(null)} />
-          <FormGrid columns={1}>
-            <RecurringTemplateEditFields
-              amount={editAmount}
-              dayOfMonth={editDayOfMonth}
-              onAmountChange={(amount) => edit.setDraft((d) => ({ ...d, amount }))}
-              onDayOfMonthChange={(dayOfMonth) => edit.setDraft((d) => ({ ...d, dayOfMonth }))}
-            />
-          </FormGrid>
-        </FormDialogContent>
-        <DialogActions>
-          <Button onClick={cancelEditCap} disabled={capAction.pending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button
-            variant="contained"
-            disabled={
-              capAction.pending || !isRecurringTemplateEditValid(editAmount, editDayOfMonth)
-            }
-            onClick={() => editingId && void saveEditCap(editingId)}
-          >
-            {t('recurringTemplates:saveCapAction')}
-          </Button>
-        </DialogActions>
-      </ResponsiveDialog>
-
-      <PendingOccurrencesWidget />
+        {editTarget && (
+          <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
+            {`${categoryName(editTarget.categoryId)} · ${accountName(editTarget.accountId)}`}
+          </Typography>
+        )}
+        <FormGrid columns={1}>
+          <RecurringTemplateEditFields
+            amount={editDraft.amount}
+            dayOfMonth={editDraft.dayOfMonth}
+            onAmountChange={(amount) => setEditDraft((d) => ({ ...d, amount }))}
+            onDayOfMonthChange={(dayOfMonth) => setEditDraft((d) => ({ ...d, dayOfMonth }))}
+          />
+        </FormGrid>
+      </FormDialog>
     </PageContainer>
   )
 }

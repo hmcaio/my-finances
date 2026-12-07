@@ -1,8 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, IconButton, Paper, Stack, Typography } from '@mui/material'
-import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import CloseIcon from '@mui/icons-material/Close'
+import { Link as RouterLink } from 'react-router-dom'
+import { Box, Button, Paper, Skeleton, Stack, Typography } from '@mui/material'
 import { useAccounts } from '../../api/accounts/accountsQueries'
 import { useCategories } from '../../api/categories/categoriesQueries'
 import { usePaymentMethods } from '../../api/paymentMethods/paymentMethodsQueries'
@@ -11,35 +10,37 @@ import {
   usePendingRecurringOccurrences,
   useRecurringTemplates,
 } from '../../api/recurringTemplates/recurringTemplatesQueries'
+import { CARD_TITLE_SX } from '../../components/display/cardSx'
+import { InitialsAvatar } from '../../components/display/InitialsAvatar'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
-import { ResponsiveTable, type ResponsiveColumn } from '../../components/table/ResponsiveTable'
+import { fadeInSx } from '../../components/feedback/fadeIn'
+import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
+import { VISUALLY_HIDDEN_SX } from '../../components/layout/layoutSx'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
-import { useLocale } from '../../providers/locale/useLocale'
-import { formatMoney } from '../../i18n/format'
+import { useDelayedFlag } from '../../hooks/useDelayedFlag'
+import { formatDate, formatMoney } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
+import { useLocale } from '../../providers/locale/useLocale'
+import { initials } from '../../utils/initials'
+import { today } from '../../utils/localDate'
 import { nameLookup } from '../../utils/nameLookup'
-import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { ConfirmOccurrenceDialog } from './components/ConfirmOccurrenceDialog'
 import { DismissOccurrenceDialog } from './components/DismissOccurrenceDialog'
+import { PendingOccurrenceRow } from './components/PendingOccurrenceRow'
+
+interface PendingOccurrencesWidgetProps {
+  /**
+   * `card` (the dashboard): "Upcoming bills" with a link to Recurring. `block` (the Recurring page):
+   * the count of what is waiting, gold-edged, and absent when nothing is.
+   */
+  variant?: 'card' | 'block'
+}
 
 /**
- * "Upcoming recurring bills" widget (F007 spec, embedded on F012's dashboard and on {@link
- * RecurringTemplatesPage}). Entirely self-contained
- * (loads its own reference data) so it can be dropped onto any page without props, same
- * embeddable-component spirit as F004/F005's `AccountTransactionList`/`AccountTransferList` -
- * those take an `accountId`; this one has nothing to scope by, so it takes nothing.
- *
- * Confirming opens a pre-filled, fully overridable form (PRD S5.7/S6.5): amount/date/account
- * default from the occurrence/template, and payment method - which the template has no default
- * for - is always required.
- *
- * Responsive (F021): this is a genuine data table (due date, description, category, account,
- * amount, each row with confirm/dismiss actions) rather than a list-with-add-form, so it gets the
- * same `ResponsiveTable` treatment as any 3+ column list (cards below `sm`); tablet hides only
- * Category, matching the recurring-templates settings table's own choice. The confirm form moves
- * into a `ResponsiveDialog` (full screen below `sm`) with its fields in a `FormGrid`.
+ * The pending recurring occurrences with Confirm and Dismiss (F007, redrawn by F045), on the
+ * dashboard and on the Recurring page. Loads its own data, so it drops onto a page without props.
  */
-export function PendingOccurrencesWidget() {
+export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrencesWidgetProps) {
   const { t } = useTranslation(['recurringTemplates', 'common'])
   const { locale } = useLocale()
   const [error, setError] = useState<string | null>(null)
@@ -52,17 +53,17 @@ export function PendingOccurrencesWidget() {
   const accountsQuery = useAccounts()
   const accounts = accountsQuery.data
   const accountsState = useQueryState(accountsQuery, setError)
-  const paymentMethodsQuery = usePaymentMethods()
-  const paymentMethodsState = useQueryState(paymentMethodsQuery, setError)
+  const paymentMethodsState = useQueryState(usePaymentMethods(), setError)
   const pendingQuery = usePendingRecurringOccurrences()
   const pending = pendingQuery.data
   const pendingState = useQueryState(pendingQuery, setError)
 
   const [confirmTarget, setConfirmTarget] = useState<PendingRecurringOccurrence | null>(null)
   const [dismissTarget, setDismissTarget] = useState<PendingRecurringOccurrence | null>(null)
+  const headingId = useId()
 
   const templateById = useMemo(() => {
-    const map = new Map((templates ?? []).map((t) => [t.id, t]))
+    const map = new Map((templates ?? []).map((template) => [template.id, template]))
     return (id: string) => map.get(id)
   }, [templates])
   const categoryName = useMemo(
@@ -71,134 +72,150 @@ export function PendingOccurrencesWidget() {
   )
   const accountName = useMemo(() => nameLookup(accounts ?? [], (a) => a.name), [accounts])
 
-  // One load state for the table plus the lookup lists behind its name columns: rows show only
-  // once every name can be resolved. Retry clears the stale banner and reloads what failed.
-  const tableState = combineLoadState(
+  // Rows show only once every name can be resolved. Retry clears the stale banner and reloads.
+  const state = combineLoadState(
     templatesState,
     categoriesState,
     accountsState,
     paymentMethodsState,
     pendingState,
   )
+  const showSkeleton = useDelayedFlag(state.loading)
   function retry() {
     setError(null)
-    tableState.reload()
+    state.reload()
   }
 
-  const columns: ResponsiveColumn<PendingRecurringOccurrence>[] = [
-    {
-      key: 'dueDate',
-      header: t('recurringTemplates:pending.columns.dueDate'),
-      render: (o) => o.dueDate,
-    },
-    {
-      key: 'description',
-      header: t('recurringTemplates:pending.columns.description'),
-      render: (o) => templateById(o.templateId)?.description ?? '—',
-    },
-    {
-      key: 'category',
-      header: t('recurringTemplates:pending.columns.category'),
-      tabletPriority: 'low',
-      render: (o) => {
-        const template = templateById(o.templateId)
-        return template ? categoryName(template.categoryId) : '—'
-      },
-    },
-    {
-      key: 'account',
-      header: t('recurringTemplates:pending.columns.account'),
-      render: (o) => {
-        const template = templateById(o.templateId)
-        return template ? accountName(template.accountId) : '—'
-      },
-    },
-    {
-      key: 'amount',
-      header: t('recurringTemplates:pending.columns.amount'),
-      align: 'right',
-      render: (o) => formatMoney(o.amount, locale),
-    },
-  ]
+  const block = variant === 'block'
+  const loaded = !state.loading && !state.loadError
+  if (block && loaded && pending?.length === 0 && error === null) return null
+  if (block && state.loading && !showSkeleton) return null
 
-  function rowActions(occurrence: PendingRecurringOccurrence) {
-    return (
-      <>
-        <IconButton
-          size="small"
-          aria-label={t('recurringTemplates:pending.confirmAria')}
-          onClick={() => setConfirmTarget(occurrence)}
-        >
-          <CheckCircleIcon fontSize="small" />
-        </IconButton>
-        <IconButton
-          size="small"
-          aria-label={t('recurringTemplates:pending.dismissAria')}
-          onClick={() => setDismissTarget(occurrence)}
-        >
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </>
-    )
+  /** The due date's month and day, with the year only when it is not this one. */
+  function dueDate(date: string, options: Intl.DateTimeFormatOptions) {
+    const [year, month, day] = date.split('-').map(Number)
+    return formatDate(new Date(year, month - 1, day), locale, {
+      ...options,
+      ...(date.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }),
+    })
   }
 
-  function renderCard(occurrence: PendingRecurringOccurrence, actions: ReactNode) {
+  function row(occurrence: PendingRecurringOccurrence) {
     const template = templateById(occurrence.templateId)
+    const income = categories?.find((c) => c.id === template?.categoryId)?.type === 'INCOME'
+    const title = template?.description ?? '—'
+    const names = template
+      ? [categoryName(template.categoryId), accountName(template.accountId)]
+      : []
+    const due = dueDate(occurrence.dueDate, { month: 'short', day: 'numeric' })
+    let leading: ReactNode = (
+      <InitialsAvatar text={initials(title)} tone={income ? 'teal' : 'rust'} />
+    )
+    if (block) {
+      leading = (
+        <Box sx={{ width: 44, flexShrink: 0, textAlign: 'center' }}>
+          <Box component="span" sx={VISUALLY_HIDDEN_SX}>
+            {due}
+          </Box>
+          <Box aria-hidden="true">
+            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+              {dueDate(occurrence.dueDate, { month: 'short' })}
+            </Typography>
+            <Typography sx={{ ...CARD_TITLE_SX, fontSize: 18, fontWeight: 800 }}>
+              {Number(occurrence.dueDate.slice(8))}
+            </Typography>
+          </Box>
+        </Box>
+      )
+    }
     return (
-      <Paper variant="outlined" sx={{ p: 1.5 }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-          <Typography variant="subtitle1" component="div" sx={WRAP_ANYWHERE}>
-            {template?.description ?? '—'}
-          </Typography>
-          <Typography variant="subtitle1" component="div" sx={{ flexShrink: 0, fontWeight: 600 }}>
-            {formatMoney(occurrence.amount, locale)}
-          </Typography>
-        </Stack>
-        <Typography variant="body2" color="text.secondary" sx={WRAP_ANYWHERE}>
-          {occurrence.dueDate} · {template ? categoryName(template.categoryId) : '—'}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={WRAP_ANYWHERE}>
-          {template ? accountName(template.accountId) : '—'}
-        </Typography>
-        <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 0.5 }}>
-          {actions}
-        </Stack>
-      </Paper>
+      <PendingOccurrenceRow
+        key={occurrence.id}
+        leading={leading}
+        title={title}
+        meta={[
+          ...(block ? [] : [t('recurringTemplates:pending.due', { date: due })]),
+          ...names,
+        ].join(' · ')}
+        amount={`${income ? '+' : '−'} ${formatMoney(occurrence.amount, locale)}`}
+        amountColor={income ? 'primary.main' : 'error.main'}
+        onConfirm={() => setConfirmTarget(occurrence)}
+        onDismiss={() => setDismissTarget(occurrence)}
+      />
     )
   }
+
+  const title =
+    block && loaded
+      ? t('recurringTemplates:pending.waiting', { count: pending?.length ?? 0 })
+      : t('recurringTemplates:pending.title')
 
   return (
-    <Box>
-      <Typography variant="h5" component="h2" gutterBottom>
-        {t('recurringTemplates:pending.title')}
-      </Typography>
+    <Paper
+      component="section"
+      variant="outlined"
+      aria-labelledby={headingId}
+      sx={[{ p: 2.5 }, block && ((theme) => ({ borderColor: theme.palette.gold }))]}
+    >
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <Typography id={headingId} component="h2" sx={CARD_TITLE_SX}>
+          {title}
+        </Typography>
+        {!block && (
+          <Button component={RouterLink} to="/recurring" size="small">
+            {t('common:nav.recurring')}
+          </Button>
+        )}
+      </Stack>
+      {block && loaded && (
+        <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary' }}>
+          {t('recurringTemplates:pending.hint')}
+        </Typography>
+      )}
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
-      <ResponsiveTable
-        aria-label={t('recurringTemplates:pending.aria')}
-        columns={columns}
-        rows={pending}
-        getRowKey={(occurrence) => occurrence.id}
-        state={tableState}
-        onRetry={retry}
-        actions={rowActions}
-        renderCard={renderCard}
-        emptyMessage={t('recurringTemplates:pending.emptyList')}
-      />
+      {state.loading && showSkeleton && (
+        <Box aria-busy="true">
+          <Box component="span" sx={VISUALLY_HIDDEN_SX}>
+            Loading…
+          </Box>
+          <Skeleton variant="rounded" height={56} sx={{ mt: 1.5 }} />
+        </Box>
+      )}
+      {state.loadError && <LoadFailedNotice message={state.loadError} onRetry={retry} />}
+      {loaded &&
+        (pending?.length === 0 ? (
+          <Typography variant="body2" sx={{ mt: 1.5, color: 'text.secondary' }}>
+            {t('recurringTemplates:pending.emptyList')}
+          </Typography>
+        ) : (
+          <Box
+            component="ul"
+            aria-label={t('recurringTemplates:pending.aria')}
+            sx={{ listStyle: 'none', m: 0, p: 0, mt: 1, ...fadeInSx }}
+          >
+            {pending?.map(row)}
+          </Box>
+        ))}
 
-      <ConfirmOccurrenceDialog
-        occurrence={confirmTarget}
-        defaultAccountId={
-          confirmTarget ? (templateById(confirmTarget.templateId)?.accountId ?? '') : ''
-        }
-        onClose={() => setConfirmTarget(null)}
-      />
-      <DismissOccurrenceDialog
-        occurrence={dismissTarget}
-        onClose={() => setDismissTarget(null)}
-        onError={setError}
-      />
-    </Box>
+      {/* Mounted with the rows: its own queries would retry a failed list behind the notice. */}
+      {loaded && (
+        <>
+          <ConfirmOccurrenceDialog
+            occurrence={confirmTarget}
+            defaultAccountId={
+              confirmTarget ? (templateById(confirmTarget.templateId)?.accountId ?? '') : ''
+            }
+            onClose={() => setConfirmTarget(null)}
+          />
+          <DismissOccurrenceDialog
+            occurrence={dismissTarget}
+            onClose={() => setDismissTarget(null)}
+            onError={setError}
+          />
+        </>
+      )}
+    </Paper>
   )
 }

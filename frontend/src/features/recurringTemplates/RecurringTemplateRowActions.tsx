@@ -1,59 +1,43 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconButton } from '@mui/material'
-import PauseIcon from '@mui/icons-material/Pause'
-import PlayArrowIcon from '@mui/icons-material/PlayArrow'
+import { IconButton, Menu, MenuItem } from '@mui/material'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
 import type { RecurringTemplate } from '../../api/recurringTemplates/recurringTemplates'
-import { InlineEditActions } from '../../components/table/InlineEditActions'
 
-interface RowActionsProps {
+interface Props {
   template: RecurringTemplate
-  /** This row is in inline edit (never true on mobile): Save/Cancel replace Edit and the toggle. */
-  editingInline: boolean
-  saving: boolean
+  /** A stop or reactivation of this template is in flight. */
   toggling: boolean
-  onStartEdit: (template: RecurringTemplate) => void
-  onSave: (id: string) => void
-  onCancel: () => void
+  onEdit: (template: RecurringTemplate) => void
   onToggle: (template: RecurringTemplate) => void
 }
 
-/** Edit / save / cancel plus the stop-reactivate toggle: the table's actions column and the card footer. */
-export function RecurringTemplateRowActions({
-  template,
-  editingInline,
-  saving,
-  toggling,
-  onStartEdit,
-  onSave,
-  onCancel,
-  onToggle,
-}: RowActionsProps) {
-  const { t } = useTranslation(['recurringTemplates', 'common'])
+/** A template's menu: edit its amount and day, and stop or reactivate it. */
+export function RecurringTemplateRowActions({ template, toggling, onEdit, onToggle }: Props) {
+  const { t } = useTranslation('recurringTemplates')
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+
+  function choose(action: (template: RecurringTemplate) => void) {
+    setAnchor(null)
+    action(template)
+  }
+
   return (
     <>
-      <InlineEditActions
-        editing={editingInline}
-        onEdit={() => onStartEdit(template)}
-        onSave={() => onSave(template.id)}
-        onCancel={onCancel}
-        editLabel={t('recurringTemplates:editAmountDayAction')}
-        saveLabel={t('recurringTemplates:saveCapAction')}
-        saving={saving}
-      />
-      {!editingInline && (
-        <IconButton
-          size="small"
-          aria-label={
-            template.active
-              ? t('recurringTemplates:stopAria')
-              : t('recurringTemplates:reactivateAria')
-          }
-          disabled={toggling}
-          onClick={() => onToggle(template)}
-        >
-          {template.active ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
-        </IconButton>
-      )}
+      <IconButton
+        size="small"
+        aria-haspopup="menu"
+        aria-label={t('rowActions', { name: template.description })}
+        onClick={(event) => setAnchor(event.currentTarget)}
+      >
+        <MoreVertIcon fontSize="small" />
+      </IconButton>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+        <MenuItem onClick={() => choose(onEdit)}>{t('editAmountDayAction')}</MenuItem>
+        <MenuItem disabled={toggling} onClick={() => choose(onToggle)}>
+          {t(template.active ? 'stopAria' : 'reactivateAria')}
+        </MenuItem>
+      </Menu>
     </>
   )
 }

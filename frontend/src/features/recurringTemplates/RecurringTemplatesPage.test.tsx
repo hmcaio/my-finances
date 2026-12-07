@@ -8,6 +8,7 @@ import {
   seedDividendCategory,
   seedFuelCategory,
   seedGroceriesCategory,
+  seedSalaryCategory,
 } from '../../mocks/handlers/categories'
 import {
   accountsWithInvestmentHandler,
@@ -22,24 +23,39 @@ import {
 import { findRow } from '../../test/utils/testUtils'
 import { expectLoadStates } from '../../test/contracts/loadStates'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
-import { formatMoney } from '../../i18n/format'
 import { RecurringTemplatesPage } from './RecurringTemplatesPage'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
 
-/** Scopes queries to the templates settings table - the pending-occurrences widget below it
- * renders overlapping text (description/category/account), so an unscoped `getByText` would be
- * ambiguous, same reasoning as F006's `BudgetsPage.test.tsx`. */
+const rent = seedRentRecurringTemplate.description
+
 function templatesTable() {
-  return within(screen.getAllByRole('table')[0])
+  return within(screen.getByRole('table', { name: 'Recurring templates' }))
 }
 
-function pendingWidgetTable() {
-  return within(screen.getAllByRole('table')[1])
+/** The pending block: its heading counts what is waiting. */
+function findPendingBlock() {
+  return screen.findByRole('region', { name: /occurrences? waiting/ })
+}
+
+async function openRowMenu(user: ReturnType<typeof userEvent.setup>, description: string = rent) {
+  const row = await findRow(description, templatesTable())
+  await user.click(row.getByRole('button', { name: `Actions for ${description}` }))
+  return within(await screen.findByRole('menu'))
+}
+
+async function openEditDialog(user: ReturnType<typeof userEvent.setup>) {
+  const menu = await openRowMenu(user)
+  await user.click(menu.getByRole('menuitem', { name: 'Edit amount and day' }))
+  return screen.findByRole('dialog')
+}
+
+async function dialogClosed() {
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 }
 
 /** The create-template fields only exist inside the header's Add dialog. */
 async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Add recurring template' }))
+  await user.click(await screen.findByRole('button', { name: 'Add recurring' }))
   return screen.findByRole('dialog')
 }
 
@@ -49,15 +65,63 @@ describe('RecurringTemplatesPage', () => {
   beforeEach(() => setViewportWidth(VIEWPORT.desktop))
   afterEach(restoreViewport)
 
-  it('renders the seeded template with its current amount and day of month', async () => {
+  it('lists a template with day, description, category, account, signed amount and status', async () => {
     renderWithQueryClient(<RecurringTemplatesPage />)
 
-    const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
+    const row = await findRow(rent, templatesTable())
     expect(
-      row.getByText(formatMoney(seedRentRecurringTemplate.currentAmount!, 'en')),
-    ).toBeInTheDocument()
-    expect(row.getByText(String(seedRentRecurringTemplate.currentDayOfMonth))).toBeInTheDocument()
+      templatesTable()
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Day', 'Description', 'Category', 'Account', 'Amount', 'Status', 'Actions'])
+    expect(row.getByText('5')).toBeInTheDocument()
+    expect(row.getByText(seedGroceriesCategory.name)).toBeInTheDocument()
+    expect(row.getByText(seedCheckingAccount.name)).toBeInTheDocument()
+    expect(row.getByText('− 1,500.00')).toBeInTheDocument()
     expect(row.getByText('Active')).toBeInTheDocument()
+  })
+
+  it('signs an income template with a plus', async () => {
+    server.use(
+      http.get('/api/recurring-templates', () =>
+        HttpResponse.json([{ ...seedRentRecurringTemplate, categoryId: seedSalaryCategory.id }]),
+      ),
+    )
+    renderWithQueryClient(<RecurringTemplatesPage />)
+
+    const row = await findRow(rent, templatesTable())
+    expect(row.getByText('+ 1,500.00')).toBeInTheDocument()
+  })
+
+  it('puts the pending block first, with Confirm and Dismiss (F045)', async () => {
+    renderWithQueryClient(<RecurringTemplatesPage />)
+
+    const block = await findPendingBlock()
+    expect(within(block).getByRole('heading', { name: '1 occurrence waiting' })).toBeInTheDocument()
+    expect(within(block).getByText(/dismiss skips this month/)).toBeInTheDocument()
+    expect(within(block).getByRole('button', { name: 'Confirm occurrence' })).toBeInTheDocument()
+    expect(within(block).getByRole('button', { name: 'Dismiss occurrence' })).toBeInTheDocument()
+    const strip = await screen.findByRole('img', { name: /Today is day/ })
+    const table = screen.getByRole('table', { name: 'Recurring templates' })
+    expect(block.compareDocumentPosition(strip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(strip.compareDocumentPosition(table)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('has no pending block when nothing waits', async () => {
+    let asked = false
+    server.use(
+      http.get('/api/recurring-templates/pending', () => {
+        asked = true
+        return HttpResponse.json([])
+      }),
+    )
+    renderWithQueryClient(<RecurringTemplatesPage />)
+    await findRow(rent, templatesTable())
+    await waitFor(() => expect(asked).toBe(true))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: /waiting/ })).not.toBeInTheDocument(),
+    )
   })
 
   it('lists templates by day of month, then description, stopped ones last (issue #324)', async () => {
@@ -83,7 +147,7 @@ describe('RecurringTemplatesPage', () => {
     await findRow('Salary', templatesTable())
 
     const [, ...rows] = templatesTable().getAllByRole('row')
-    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual([
+    expect(rows.map((row) => within(row).getAllByRole('cell')[1].textContent)).toEqual([
       'Internet',
       'Water',
       'Salary',
@@ -263,18 +327,36 @@ describe('RecurringTemplatesPage', () => {
     expect(await templatesTable().findByText('Internet')).toBeInTheDocument()
   })
 
-  it('edits a template amount and day of month inline', async () => {
+  it('edits a template amount and day of month from its menu', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<RecurringTemplatesPage />)
-    const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
+    const dialog = await openEditDialog(user)
 
-    await user.click(row.getByRole('button', { name: 'Edit amount and day' }))
-    const amountInput = row.getByLabelText('Amount')
-    await user.clear(amountInput)
-    await user.type(amountInput, '1750')
-    await user.click(row.getByRole('button', { name: 'Save cap' }))
+    expect(within(dialog).getByText(`Edit amount and day — ${rent}`)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(`${seedGroceriesCategory.name} · ${seedCheckingAccount.name}`),
+    ).toBeInTheDocument()
+    const amount = within(dialog).getByRole('spinbutton', { name: 'Amount' })
+    expect(amount).toHaveValue(seedRentRecurringTemplate.currentAmount)
+    expect(within(dialog).getByRole('spinbutton', { name: 'Day of month' })).toHaveValue(5)
+    await user.clear(amount)
+    expect(within(dialog).getByRole('button', { name: 'Save cap' })).toBeDisabled()
+    await user.type(amount, '1750{Enter}')
 
-    expect(await templatesTable().findByText(formatMoney(1750, 'en'))).toBeInTheDocument()
+    await dialogClosed()
+    expect(await templatesTable().findByText('− 1,750.00')).toBeInTheDocument()
+  })
+
+  it('leaves the template alone when the edit is cancelled', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<RecurringTemplatesPage />)
+    const dialog = await openEditDialog(user)
+
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Amount' }), '9')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    await dialogClosed()
+    expect(templatesTable().getByText('− 1,500.00')).toBeInTheDocument()
   })
 
   it('refreshes the pending-occurrences widget after creating a new template', async () => {
@@ -310,10 +392,7 @@ describe('RecurringTemplatesPage', () => {
     await waitFor(() => expect(pendingCallCount).toBe(2))
   })
 
-  it('refreshes the pending-occurrences widget after an inline cap edit', async () => {
-    // The widget fetches its own data once on mount and takes no props - this proves the page
-    // actually triggers a refetch (via remounting it) after a cap edit, rather than leaving it
-    // showing the pre-edit amount until a full page reload.
+  it('refreshes the pending block after a cap edit', async () => {
     let pendingCallCount = 0
     server.use(
       http.get('/api/recurring-templates/pending', () => {
@@ -324,38 +403,79 @@ describe('RecurringTemplatesPage', () => {
     )
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<RecurringTemplatesPage />)
-    const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
-    expect(await pendingWidgetTable().findByText(formatMoney(1500, 'en'))).toBeInTheDocument()
+    const block = await findPendingBlock()
+    expect(await within(block).findByText('− 1,500.00')).toBeInTheDocument()
 
-    await user.click(row.getByRole('button', { name: 'Edit amount and day' }))
-    const amountInput = row.getByLabelText('Amount')
-    await user.clear(amountInput)
-    await user.type(amountInput, '1750')
-    await user.click(row.getByRole('button', { name: 'Save cap' }))
+    const dialog = await openEditDialog(user)
+    const amount = within(dialog).getByRole('spinbutton', { name: 'Amount' })
+    await user.clear(amount)
+    await user.type(amount, '1750{Enter}')
 
-    expect(await pendingWidgetTable().findByText(formatMoney(1750, 'en'))).toBeInTheDocument()
+    await dialogClosed()
+    expect(await within(await findPendingBlock()).findByText('− 1,750.00')).toBeInTheDocument()
   })
 
-  it('stops an active template', async () => {
+  it('stops an active template from its menu, and reactivates it', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<RecurringTemplatesPage />)
-    const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
 
-    await user.click(row.getByRole('button', { name: 'Stop' }))
+    await user.click((await openRowMenu(user)).getByRole('menuitem', { name: 'Stop' }))
+    const row = await findRow(rent, templatesTable())
+    expect(await row.findByText('Inactive')).toBeInTheDocument()
 
-    expect(await row.findByText('Stopped')).toBeInTheDocument()
+    const menu = await openRowMenu(user)
+    expect(menu.queryByRole('menuitem', { name: 'Stop' })).not.toBeInTheDocument()
+    await user.click(menu.getByRole('menuitem', { name: 'Reactivate' }))
+    expect(await row.findByText('Active')).toBeInTheDocument()
   })
 
-  // The templates table's load state is `combineLoadState(categoriesState, accountsState,
-  // templatesState)` (F2 audit finding). Every one of those sources is also used by the embedded
-  // `PendingOccurrencesWidget` (tested on its own above), so delaying/failing `/api/accounts` here
-  // affects both tables at once - `expectLoadStates`'s assertions tolerate that (1..N matches)
-  // rather than assuming a single "Loading…"/"Could not load data" instance.
+  // The accounts list is behind both the pending block and the templates table, so
+  // delaying/failing it affects both - `expectLoadStates` tolerates 1..N matches.
   expectLoadStates({
     render: () => renderWithQueryClient(<RecurringTemplatesPage />),
     url: '/api/accounts',
     successBody: seedAccounts,
-    loadedText: seedRentRecurringTemplate.description,
+    loadedText: rent,
+  })
+})
+
+describe('RecurringTemplatesPage month strip (F045)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 6, 12))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('marks the active templates of the current month by kind, and not the stopped ones', async () => {
+    server.use(
+      http.get('/api/recurring-templates', () =>
+        HttpResponse.json([
+          seedRentRecurringTemplate,
+          {
+            ...seedRentRecurringTemplate,
+            id: 'rt-salary',
+            description: 'Salary',
+            categoryId: seedSalaryCategory.id,
+            currentDayOfMonth: 1,
+          },
+          {
+            ...seedRentRecurringTemplate,
+            id: 'rt-old',
+            description: 'Old plan',
+            active: false,
+            currentDayOfMonth: 25,
+          },
+        ]),
+      ),
+    )
+    renderWithQueryClient(<RecurringTemplatesPage />)
+
+    expect(await screen.findByRole('heading', { name: 'December at a glance' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('img', {
+        name: 'December: Salary (income) on day 1; Rent (bill) on day 5. Today is day 6.',
+      }),
+    ).toBeInTheDocument()
   })
 })
 
@@ -397,212 +517,65 @@ describe('RecurringTemplatesPage local-time defaults', () => {
   })
 })
 
-describe('RecurringTemplatesPage responsive layout (F021)', () => {
+describe('RecurringTemplatesPage narrower screens', () => {
   afterEach(restoreViewport)
 
-  async function findCard(description: string) {
-    const list = await screen.findByRole('list', { name: 'Recurring templates' })
-    await within(list).findByText(description)
-    const items = within(list).getAllByRole('listitem')
-    return within(items.find((item) => within(item).queryByText(description))!)
+  async function headers() {
+    await findRow(rent, templatesTable())
+    return templatesTable()
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
   }
 
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
+  it('drops the Category column on a tablet', async () => {
+    setViewportWidth(VIEWPORT.tablet)
+    renderWithQueryClient(<RecurringTemplatesPage />)
 
-    it('renders cards instead of a table, with category, account, amount, day and status', async () => {
-      renderWithQueryClient(<RecurringTemplatesPage />)
-
-      const card = await findCard(seedRentRecurringTemplate.description)
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      expect(card.getByText(seedGroceriesCategory.name, { exact: false })).toBeInTheDocument()
-      expect(card.getByText(seedCheckingAccount.name, { exact: false })).toBeInTheDocument()
-      // Amount and day share one line ("1500.00 · Day 5"), so match the whole line by regex.
-      expect(
-        card.getByText(
-          new RegExp(
-            `${formatMoney(seedRentRecurringTemplate.currentAmount!, 'en').replace('.', '\\.')}.*Day.*${seedRentRecurringTemplate.currentDayOfMonth}`,
-          ),
-        ),
-      ).toBeInTheDocument()
-      expect(card.getByText('Active')).toBeInTheDocument()
-      expect(card.getByRole('button', { name: 'Edit amount and day' })).toBeInTheDocument()
-      expect(card.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
-    })
-
-    it('Edit opens a dialog with the amount and day of month', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-      const card = await findCard(seedRentRecurringTemplate.description)
-
-      await user.click(card.getByRole('button', { name: 'Edit amount and day' }))
-
-      const dialog = await screen.findByRole('dialog')
-      const amountInput = within(dialog).getByLabelText('Amount')
-      expect(amountInput).toHaveValue(seedRentRecurringTemplate.currentAmount)
-      await user.clear(amountInput)
-      await user.type(amountInput, '1750')
-      await user.click(within(dialog).getByRole('button', { name: 'Save cap' }))
-
-      // The card's amount/day share one line ("1,750.00 · Day 5"), so match by regex.
-      expect(
-        await screen.findByText(new RegExp(formatMoney(1750, 'en').replace('.', '\\.'))),
-      ).toBeInTheDocument()
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    })
+    expect(await headers()).toEqual([
+      'Day',
+      'Description',
+      'Account',
+      'Amount',
+      'Status',
+      'Actions',
+    ])
   })
 
-  describe('tablet', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.tablet))
+  it('keeps a table of day, description and amount on a phone, saying in words what is inactive', async () => {
+    setViewportWidth(VIEWPORT.mobile)
+    server.use(
+      http.get('/api/recurring-templates', () =>
+        HttpResponse.json([{ ...seedRentRecurringTemplate, active: false }]),
+      ),
+    )
+    renderWithQueryClient(<RecurringTemplatesPage />)
 
-    it('keeps the table without the Category column, reachable through the row expander', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-
-      const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
-      const table = templatesTable()
-      expect(table.getByRole('columnheader', { name: 'Amount' })).toBeInTheDocument()
-      expect(table.queryByRole('columnheader', { name: 'Category' })).not.toBeInTheDocument()
-
-      await user.click(row.getByRole('button', { name: 'Show details' }))
-      expect(await screen.findByText(seedGroceriesCategory.name)).toBeInTheDocument()
-    })
-
-    it('still edits amount/day inline in the row, with no edit dialog', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-      const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
-
-      await user.click(row.getByRole('button', { name: 'Edit amount and day' }))
-
-      expect(row.getByLabelText('Amount')).toHaveValue(seedRentRecurringTemplate.currentAmount)
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
+    expect(await headers()).toEqual(['Day', 'Description', 'Amount', 'Actions'])
+    const row = await findRow(rent, templatesTable())
+    expect(row.getByText('Inactive')).toBeInTheDocument()
   })
 })
 
 describe('RecurringTemplatesPage row states', () => {
-  const noCapTemplate = {
-    ...seedRentRecurringTemplate,
-    currentAmount: null,
-    currentDayOfMonth: null,
-  }
-  const stoppedTemplate = { ...seedRentRecurringTemplate, active: false }
+  it('shows "No cap yet" and a dash for a template without a current cap', async () => {
+    server.use(
+      http.get('/api/recurring-templates', () =>
+        HttpResponse.json([
+          { ...seedRentRecurringTemplate, currentAmount: null, currentDayOfMonth: null },
+        ]),
+      ),
+    )
+    renderWithQueryClient(<RecurringTemplatesPage />)
 
-  afterEach(restoreViewport)
-
-  function serveTemplates(...templates: (typeof seedRentRecurringTemplate)[]) {
-    server.use(http.get('/api/recurring-templates', () => HttpResponse.json(templates)))
-  }
-
-  describe('desktop', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.desktop))
-
-    it('shows "No cap yet" and a dash for a template without a current cap', async () => {
-      serveTemplates(noCapTemplate)
-      renderWithQueryClient(<RecurringTemplatesPage />)
-
-      const row = await findRow(noCapTemplate.description, templatesTable())
-      expect(row.getByText('No cap yet')).toBeInTheDocument()
-      expect(row.getByText('—')).toBeInTheDocument()
-    })
-
-    it('shows a stopped template as Stopped with a Reactivate button, and reactivates it', async () => {
-      let active = false
-      server.use(
-        http.get('/api/recurring-templates', () =>
-          HttpResponse.json([{ ...seedRentRecurringTemplate, active }]),
-        ),
-        http.post('/api/recurring-templates/:id/reactivate', () => {
-          active = true
-          return HttpResponse.json({ ...seedRentRecurringTemplate, active })
-        }),
-      )
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-      const row = await findRow(stoppedTemplate.description, templatesTable())
-
-      expect(row.getByText('Stopped')).toBeInTheDocument()
-      expect(row.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
-      await user.click(row.getByRole('button', { name: 'Reactivate' }))
-
-      expect(await row.findByText('Active')).toBeInTheDocument()
-    })
-
-    it('swaps the amount and day cells for inputs while editing, hides Stop, and Cancel restores them', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-      const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
-      const money = formatMoney(seedRentRecurringTemplate.currentAmount!, 'en')
-
-      await user.click(row.getByRole('button', { name: 'Edit amount and day' }))
-
-      expect(row.getByLabelText('Amount')).toHaveValue(seedRentRecurringTemplate.currentAmount)
-      expect(row.getByLabelText('Day of month')).toHaveValue(
-        seedRentRecurringTemplate.currentDayOfMonth,
-      )
-      expect(row.queryByText(money)).not.toBeInTheDocument()
-      expect(row.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
-      expect(row.queryByRole('button', { name: 'Edit amount and day' })).not.toBeInTheDocument()
-
-      await user.click(row.getByRole('button', { name: 'Cancel' }))
-
-      expect(row.queryByLabelText('Amount')).not.toBeInTheDocument()
-      expect(row.getByText(money)).toBeInTheDocument()
-      expect(row.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
-    })
-
-    it('disables Save cap while the edited amount is not positive', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-      const row = await findRow(seedRentRecurringTemplate.description, templatesTable())
-
-      await user.click(row.getByRole('button', { name: 'Edit amount and day' }))
-      await user.clear(row.getByLabelText('Amount'))
-      await user.click(row.getByRole('button', { name: 'Save cap' }))
-
-      // An invalid draft is not submitted: the row stays in edit mode.
-      expect(row.getByLabelText('Amount')).toBeInTheDocument()
-    })
+    const row = await findRow(rent, templatesTable())
+    expect(row.getByText('No cap yet')).toBeInTheDocument()
+    expect(row.getByText('—')).toBeInTheDocument()
   })
 
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
+  it('says there are no templates when none exists', async () => {
+    server.use(http.get('/api/recurring-templates', () => HttpResponse.json([])))
+    renderWithQueryClient(<RecurringTemplatesPage />)
 
-    async function findCard(description: string) {
-      const list = await screen.findByRole('list', { name: 'Recurring templates' })
-      await within(list).findByText(description)
-      const items = within(list).getAllByRole('listitem')
-      return within(items.find((item) => within(item).queryByText(description))!)
-    }
-
-    it('shows a stopped template without a cap as Stopped, "No cap yet · Day —", with Reactivate', async () => {
-      serveTemplates({ ...noCapTemplate, active: false })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-
-      const card = await findCard(noCapTemplate.description)
-
-      expect(card.getByText('Stopped')).toBeInTheDocument()
-      expect(card.getByText(/No cap yet.*Day.*—/)).toBeInTheDocument()
-      expect(card.getByRole('button', { name: 'Reactivate' })).toBeInTheDocument()
-      expect(card.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
-    })
-
-    it('edits in a dialog only: no inline inputs in the card, and Cancel closes the dialog unchanged', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<RecurringTemplatesPage />)
-      const card = await findCard(seedRentRecurringTemplate.description)
-
-      await user.click(card.getByRole('button', { name: 'Edit amount and day' }))
-
-      const dialog = await screen.findByRole('dialog')
-      expect(screen.getAllByLabelText('Amount')).toHaveLength(1)
-      expect(card.getByRole('button', { name: 'Stop', hidden: true })).toBeInTheDocument()
-      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      expect(
-        card.getByText(new RegExp(formatMoney(seedRentRecurringTemplate.currentAmount!, 'en'))),
-      ).toBeInTheDocument()
-    })
+    expect(await screen.findByText('No recurring templates yet.')).toBeInTheDocument()
   })
 })

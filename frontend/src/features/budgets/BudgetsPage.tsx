@@ -21,6 +21,7 @@ import {
   useStopBudget,
 } from '../../api/budgets/budgetsQueries'
 import { useCategories } from '../../api/categories/categoriesQueries'
+import { NEUTRAL_BUTTON } from '../../components/display/cardSx'
 import { AddFormDialog } from '../../components/feedback/AddFormDialog'
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
@@ -172,7 +173,7 @@ export function BudgetsPage() {
       )
     }
     return (
-      <Stack sx={{ gap: 2, ...fadeInSx }}>
+      <Stack sx={{ gap: { xs: 2, sm: 3 }, ...fadeInSx }}>
         {report?.lines.some((line) => line.cap !== null) && (
           <BudgetOverviewCard totals={report.totals} />
         )}
@@ -199,7 +200,7 @@ export function BudgetsPage() {
       <PageHeader title={t('budgets:title')} info={t('budgets:description')}>
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
           <MonthNavigator label={t('budgets:monthLabel')} value={month} onChange={setMonth} />
-          <Button variant="outlined" startIcon={<AddIcon />} onClick={addDialog.show}>
+          <Button {...NEUTRAL_BUTTON} startIcon={<AddIcon />} onClick={addDialog.show}>
             {t('budgets:addButton')}
           </Button>
         </Stack>

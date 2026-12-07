@@ -1,57 +1,67 @@
 import { http, HttpResponse } from 'msw'
 import { expect, expectNoHorizontalOverflow, mockApi, test } from './support'
 
-// F021 (budgets/recurring batch): the recurring templates page (settings table plus the embedded
-// "upcoming recurring bills" widget) at each viewport project (mobile 390, tablet 768, desktop
-// 1280).
+// The Recurring page (F021, redrawn by F045: pending block, month strip, templates table) at each
+// viewport project (mobile 390, tablet 768, desktop 1280).
 test.describe('recurring templates', () => {
-  test('lists the mocked templates and pending occurrences without horizontal overflow', async ({
+  test('stacks the pending block, the month strip and the templates without horizontal overflow', async ({
     page,
   }) => {
     await page.goto('/recurring')
 
-    await expect(page.getByRole('heading', { name: 'Recurring Templates', level: 1 })).toBeVisible()
-    await expect(page.getByText('Rent').first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Upcoming recurring bills' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Recurring', level: 1 })).toBeAttached()
+    const pending = page.getByRole('region', { name: '1 occurrence waiting' })
+    const strip = page.getByRole('img', { name: /Today is day/ })
+    const table = page.getByRole('table', { name: 'Recurring templates' })
+    await expect(table.getByText('Rent')).toBeVisible()
     await page.waitForLoadState('networkidle')
 
+    const [first, second, third] = await Promise.all(
+      [pending, strip, table].map(async (part) => (await part.boundingBox())!),
+    )
+    expect(second.y).toBeGreaterThan(first.y + first.height)
+    expect(third.y).toBeGreaterThan(second.y + second.height)
     await expectNoHorizontalOverflow(page)
   })
 
-  test('shows cards on mobile and a table from tablet up, for both lists', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile'
+  test('wraps the month into 31, 16 or 7 columns, down to 360px', async ({ page }, testInfo) => {
+    const perRow = { mobile: 7, tablet: 16, desktop: 31 }[testInfo.project.name]!
     await page.goto('/recurring')
-    await expect(page.getByText('Rent').first()).toBeVisible()
+    const days = page.getByRole('img', { name: /Today is day/ }).locator('[data-day]')
+    await expect(days.first()).toBeVisible()
 
-    await expect(page.getByRole('table')).toHaveCount(mobile ? 0 : 2)
-    await expect(page.getByRole('list', { name: 'Recurring templates' })).toHaveCount(
-      mobile ? 1 : 0,
+    const tops = await days.evaluateAll((cells) =>
+      cells.map((cell) => cell.getBoundingClientRect().top),
     )
-    await expect(page.getByRole('list', { name: 'Upcoming recurring bills' })).toHaveCount(
-      mobile ? 1 : 0,
-    )
+    expect(tops.filter((top) => top === tops[0])).toHaveLength(Math.min(perRow, tops.length))
+
+    await page.setViewportSize({ width: 360, height: 740 })
+    await expect(page.getByRole('columnheader')).toHaveCount(4)
+    await expectNoHorizontalOverflow(page)
   })
 
-  test('reaches the hidden category through a row expander on tablet only, in both lists', async ({
+  test('keeps a table at every width, with fewer columns when narrow', async ({
     page,
   }, testInfo) => {
-    const tablet = testInfo.project.name === 'tablet'
+    const columns = { mobile: 4, tablet: 6, desktop: 7 }[testInfo.project.name]!
     await page.goto('/recurring')
-    await expect(page.getByText('Rent').first()).toBeVisible()
+    const table = page.getByRole('table', { name: 'Recurring templates' })
+    await expect(table.getByText('Rent')).toBeVisible()
 
-    const toggles = page.getByRole('button', { name: 'Show details' })
-    if (!tablet) {
-      await expect(toggles).toHaveCount(0)
+    await expect(table.getByRole('columnheader')).toHaveCount(columns)
+  })
+
+  test('puts Dismiss and Confirm on their own line on a phone only', async ({ page }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile'
+    await page.goto('/recurring')
+    const row = page.getByRole('list', { name: 'Upcoming bills' }).getByRole('listitem')
+    const title = (await row.getByText('Rent').boundingBox())!
+    const confirm = (await row.getByRole('button', { name: 'Confirm occurrence' }).boundingBox())!
+
+    if (mobile) {
+      expect(confirm.y).toBeGreaterThan(title.y + title.height)
     } else {
-      await expect(toggles.first()).toBeVisible()
-      // Two tables, one hidden Category column each.
-      await expect(toggles).toHaveCount(2)
-      await expect(page.getByText('Groceries')).toHaveCount(0)
-      await toggles.first().click()
-      await expect(page.getByText('Groceries')).toBeVisible()
-      await expectNoHorizontalOverflow(page)
+      expect(confirm.x).toBeGreaterThan(title.x + title.width)
     }
   })
 
@@ -60,11 +70,11 @@ test.describe('recurring templates', () => {
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/recurring')
-    await expect(page.getByText('Rent').first()).toBeVisible()
+    await expect(page.getByRole('table').getByText('Rent')).toBeVisible()
     // No form panel below the list at any size: the fields only exist inside the dialog.
     await expect(page.getByRole('spinbutton', { name: 'Amount' })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Add recurring template' }).click()
+    await page.getByRole('button', { name: 'Add recurring' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('spinbutton', { name: 'Amount' })).toBeVisible()
     const box = await dialog.boundingBox()
@@ -77,25 +87,20 @@ test.describe('recurring templates', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('edits amount/day inline on tablet and desktop, in a full-screen dialog on mobile', async ({
-    page,
-  }, testInfo) => {
+  test('edits amount/day in a dialog, full screen only on mobile', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/recurring')
-    await expect(page.getByText('Rent').first()).toBeVisible()
 
-    const scope = mobile
-      ? page.getByRole('listitem').filter({ hasText: 'Rent' })
-      : page.getByRole('row', { name: /Rent/ })
-    await scope.getByRole('button', { name: 'Edit amount and day' }).click()
+    await page.getByRole('button', { name: 'Actions for Rent' }).click()
+    await page.getByRole('menuitem', { name: 'Edit amount and day' }).click()
 
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('spinbutton', { name: 'Amount' })).toHaveValue('1500')
+    const width = (await dialog.boundingBox())!.width
     if (mobile) {
-      const dialog = page.getByRole('dialog')
-      await expect(dialog.getByRole('spinbutton', { name: 'Amount' })).toHaveValue('1500')
-      expect((await dialog.boundingBox())?.width).toBeGreaterThanOrEqual(page.viewportSize()!.width)
+      expect(width).toBeGreaterThanOrEqual(page.viewportSize()!.width)
     } else {
-      await expect(page.getByRole('dialog')).toHaveCount(0)
-      await expect(scope.getByRole('spinbutton', { name: 'Amount' })).toHaveValue('1500')
+      expect(width).toBeLessThan(page.viewportSize()!.width)
     }
     await expectNoHorizontalOverflow(page)
   })
@@ -105,14 +110,8 @@ test.describe('recurring templates', () => {
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/recurring')
-    await expect(page.getByText('Rent').first()).toBeVisible()
 
-    // Only the pending-occurrences widget's row/card has a Confirm button (the settings table's
-    // own "Rent" row only has Edit/Stop), so this resolves uniquely without indexing.
-    const scope = mobile
-      ? page.getByRole('listitem').filter({ hasText: 'Rent' })
-      : page.getByRole('row', { name: /Rent/ })
-    await scope.getByRole('button', { name: 'Confirm occurrence' }).click()
+    await page.getByRole('button', { name: 'Confirm occurrence' }).click()
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('spinbutton', { name: 'Amount' })).toBeVisible()
@@ -126,7 +125,9 @@ test.describe('recurring templates', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('shows empty states for both lists without overflow', async ({ page }) => {
+  test('shows the empty templates table, and no pending block, without overflow', async ({
+    page,
+  }) => {
     await mockApi(page, [
       http.get('/api/recurring-templates', () => HttpResponse.json([])),
       http.get('/api/recurring-templates/pending', () => HttpResponse.json([])),
@@ -134,7 +135,7 @@ test.describe('recurring templates', () => {
     await page.goto('/recurring')
 
     await expect(page.getByText('No recurring templates yet.')).toBeVisible()
-    await expect(page.getByText('Nothing pending right now.')).toBeVisible()
+    await expect(page.getByRole('region', { name: /waiting/ })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
 })

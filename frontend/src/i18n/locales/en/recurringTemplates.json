@@ -1,6 +1,6 @@
 {
-  "title": "Recurring Templates",
-  "addButton": "Add recurring template",
+  "title": "Recurring",
+  "addButton": "Add recurring",
   "description": "Versioned recurring bills/income. Editing the amount or day-of-month always takes effect from the current month forward - it never rewrites past pending or confirmed occurrences.",
   "aria": "Recurring templates",
   "emptyList": "No recurring templates yet.",
@@ -9,17 +9,16 @@
     "category": "Category",
     "account": "Account",
     "amount": "Amount",
-    "dayOfMonth": "Day of month",
-    "status": "Status"
+    "status": "Status",
+    "day": "Day"
   },
   "noCapYet": "No cap yet",
   "statusActive": "Active",
-  "statusStopped": "Stopped",
+  "statusStopped": "Inactive",
   "editAmountDayAction": "Edit amount and day",
   "saveCapAction": "Save cap",
   "stopAria": "Stop",
   "reactivateAria": "Reactivate",
-  "dayPrefix": "Day",
   "addDialogTitle": "Add recurring template",
   "categoryLabel": "Category",
   "accountLabel": "Account",
@@ -28,16 +27,9 @@
   "dayOfMonthLabel": "Day of month",
   "editDialogTitle": "Edit amount and day",
   "pending": {
-    "title": "Upcoming recurring bills",
-    "aria": "Upcoming recurring bills",
+    "title": "Upcoming bills",
+    "aria": "Upcoming bills",
     "emptyList": "Nothing pending right now.",
-    "columns": {
-      "dueDate": "Due date",
-      "description": "Description",
-      "category": "Category",
-      "account": "Account",
-      "amount": "Amount"
-    },
     "confirmAria": "Confirm occurrence",
     "dismissAria": "Dismiss occurrence",
     "confirmDialogTitle": "Confirm recurring occurrence",
@@ -49,7 +41,11 @@
       "title": "Dismiss this occurrence?",
       "body": "No transaction will be created for it. This can't be undone, but the next catch-up run won't regenerate it either.",
       "confirmLabel": "Dismiss"
-    }
+    },
+    "waiting_one": "{{count}} occurrence waiting",
+    "waiting_other": "{{count}} occurrences waiting",
+    "hint": "Confirm creates the transaction; dismiss skips this month.",
+    "due": "Due {{date}}"
   },
   "toast": {
     "saved": "Recurring template saved",
@@ -58,5 +54,21 @@
     "reactivated": "Recurring template reactivated",
     "confirmed": "Occurrence confirmed",
     "dismissed": "Occurrence dismissed"
+  },
+  "templatesTitle": "Templates",
+  "rowActions": "Actions for {{name}}",
+  "monthStrip": {
+    "title": "{{month}} at a glance",
+    "income": "Income",
+    "bill": "Bill",
+    "today": "Today",
+    "kind": {
+      "income": "income",
+      "bill": "bill"
+    },
+    "entry": "{{description}} ({{kind}}) on day {{day}}",
+    "summary": "{{month}}: {{entries}}.",
+    "empty": "{{month}}: no recurring templates.",
+    "todayIs": "Today is day {{day}}."
   }
 }
