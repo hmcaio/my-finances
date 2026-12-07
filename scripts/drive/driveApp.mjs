@@ -81,12 +81,12 @@ export async function submitLogin(page, username, password) {
 }
 
 /**
- * Wait until a sign-in has landed and say where: 'shell' (the app shell, which has the Log out
- * button) or 'onboarding' (a database with no accounts, App.tsx: the onboarding page sits outside
- * the shell, so it has no Log out button and does not keep the requested path).
+ * Wait until a sign-in has landed and say where: 'shell' (the app shell, which has the Main
+ * navigation at every width) or 'onboarding' (a database with no accounts, App.tsx: the onboarding
+ * page sits outside the shell and does not keep the requested path).
  */
 export async function waitForSignedIn(page) {
-  const shell = page.getByRole('button', { name: 'Log out' })
+  const shell = page.getByRole('navigation', { name: 'Main' })
   const onboarding = page.getByRole('heading', { name: 'Welcome to My Finances' })
   await shell.or(onboarding).first().waitFor({ timeout: 30_000 })
   return (await shell.isVisible()) ? 'shell' : 'onboarding'
@@ -99,6 +99,7 @@ export async function signIn(page, config) {
   return waitForSignedIn(page)
 }
 
+/** Needs the default (wide) viewport: on a phone, Log out is inside the More sheet. */
 export async function signOut(page) {
   await page.getByRole('button', { name: 'Log out' }).click()
   await page.getByRole('heading', { name: 'Sign in' }).waitFor()

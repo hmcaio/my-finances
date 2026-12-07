@@ -18,8 +18,8 @@ const MAIN_CONTENT_ID = 'main-content'
 /** Keeps a scrolled-to or focused element out from under the phone's two bars. */
 const PHONE_GLOBAL_STYLES = {
   html: { scrollPaddingTop: TOP_BAR_HEIGHT, scrollPaddingBottom: TAB_BAR_OFFSET },
-  // Dev builds only: the Query devtools toggle floats over the More tab.
-  '.tsqd-open-btn-container': { marginBottom: TAB_BAR_OFFSET },
+  // Dev builds only: the Query devtools toggle would cover the tab bar or the More sheet.
+  '.tsqd-open-btn-container': { top: 8, bottom: 'auto !important' },
 }
 
 /** Hidden until it takes keyboard focus, then drawn above the shell (F040). */
