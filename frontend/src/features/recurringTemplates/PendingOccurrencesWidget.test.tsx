@@ -42,6 +42,26 @@ describe('PendingOccurrencesWidget', () => {
     expect(screen.getByRole('link', { name: 'Recurring' })).toHaveAttribute('href', '/recurring')
   })
 
+  it('lists the occurrence due first at the top, whatever order the API returns', async () => {
+    server.use(
+      http.get('*/recurring-templates/pending', () =>
+        HttpResponse.json([
+          { ...seedRentPendingOccurrence, id: 'later', dueDate: '2026-03-05' },
+          { ...seedRentPendingOccurrence, id: 'earlier', dueDate: '2026-02-05' },
+        ]),
+      ),
+    )
+    renderWidget()
+
+    const list = await screen.findByRole('list', { name: 'Upcoming bills' })
+    await within(list).findAllByText('Rent')
+    expect(
+      within(list)
+        .getAllByText(/^Due /)
+        .map((line) => line.textContent?.split(' · ')[0]),
+    ).toEqual(['Due Feb 5', 'Due Mar 5'])
+  })
+
   it('adds the year to a due date of another year', async () => {
     vi.setSystemTime(new Date(2027, 0, 10, 12))
     renderWidget()

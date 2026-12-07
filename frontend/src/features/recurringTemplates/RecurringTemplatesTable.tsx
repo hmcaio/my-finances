@@ -59,7 +59,7 @@ export function RecurringTemplatesTable({
   const showCategory = band === 'desktop'
   const columns = phone ? 4 : showCategory ? 7 : 6
   const head = { ...OVERLINE_SX, borderBottom: 1, borderColor: 'divider' }
-  const cell = { px: { xs: 0.75, sm: 1.5 }, py: 1 }
+  const cell = { px: { xs: 0.75, sm: 1.5 }, py: 1.25 }
 
   return (
     <Paper component="section" variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5 } }}>
@@ -67,7 +67,15 @@ export function RecurringTemplatesTable({
         {t('recurringTemplates:templatesTitle')}
       </Typography>
       <TableContainer>
-        <Table size="small" aria-label={t('recurringTemplates:aria')}>
+        <Table
+          size="small"
+          aria-label={t('recurringTemplates:aria')}
+          sx={{
+            // The theme's own divider: a cell's default border is near black in dark mode.
+            '& .MuiTableCell-root': { borderColor: 'divider' },
+            '& tbody tr:last-of-type > .MuiTableCell-root': { borderBottom: 0 },
+          }}
+        >
           <TableHead>
             <TableRow>
               <TableCell sx={{ ...head, ...cell }}>{t('recurringTemplates:columns.day')}</TableCell>

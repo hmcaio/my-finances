@@ -55,7 +55,11 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
   const accountsState = useQueryState(accountsQuery, setError)
   const paymentMethodsState = useQueryState(usePaymentMethods(), setError)
   const pendingQuery = usePendingRecurringOccurrences()
-  const pending = pendingQuery.data
+  // Soonest due first; the API keeps database order.
+  const pending = useMemo(
+    () => pendingQuery.data?.toSorted((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    [pendingQuery.data],
+  )
   const pendingState = useQueryState(pendingQuery, setError)
 
   const [confirmTarget, setConfirmTarget] = useState<PendingRecurringOccurrence | null>(null)
