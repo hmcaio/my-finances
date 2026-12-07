@@ -5,8 +5,8 @@
 Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show must exist in the API before the frontend has anything to draw (ADR 0038). Frontend page by page, Dashboard last, since it reuses the Ledger summary, the budget report and the pending list the other pages settle.
 
 ## Phase 0 — Decision record
-- [ ] Write `docs/adr/0038-backend-computes-derived-figures.md` and add its row to `docs/adr/README.md` (done with this spec).
-- [ ] Update `docs/PRD.md` §6.2, §6.4, §6.5, §6.8, §6.16, §7.2 and `GLOSSARY.md` (Account group) (done with this spec).
+- [x] Write `docs/adr/0038-backend-computes-derived-figures.md` and add its row to `docs/adr/README.md` (done with this spec).
+- [x] Update `docs/PRD.md` §6.2, §6.4, §6.5, §6.8, §6.16, §7.2 and `GLOSSARY.md` (Account group) (done with this spec).
 
 ## Phase 1 — Backend: figures
 - [ ] Test first, `NetWorthQuery.changeAsOf` (fixed `Clock`): `comparedTo` is the previous month's last day (also across a year boundary); amount and percent for a rise and a fall; previous value negative gives a percent with the sign of the change; previous value `0` gives `percent` null; `comparedTo` before the series starts gives `null`; percent rounded `HALF_UP` to one decimal.
