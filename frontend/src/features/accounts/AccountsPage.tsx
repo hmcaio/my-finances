@@ -145,7 +145,7 @@ export function AccountsPage() {
               />
             }
             label={t('accounts:showClosed')}
-            sx={{ color: 'text.secondary' }}
+            sx={{ color: 'text.secondary', '& .MuiFormControlLabel-label': { fontSize: 14 } }}
           />
           <Button
             variant="contained"

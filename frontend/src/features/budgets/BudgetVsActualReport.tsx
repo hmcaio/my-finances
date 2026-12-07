@@ -28,7 +28,7 @@ function rowSx(editable: boolean) {
     display: 'grid',
     alignItems: 'center',
     columnGap: 1.5,
-    rowGap: 1,
+    rowGap: 0.75,
     gridTemplateColumns: `minmax(0, 1fr) auto${edit}`,
     gridTemplateAreas: editable
       ? '"name amount edit" "bar bar bar" "status status status"'
@@ -126,6 +126,7 @@ export function BudgetVsActualReport({ month, onEdit, embedded }: BudgetVsActual
                         '&:first-of-type': { borderTop: 0, ...(embedded && { pt: 0 }) },
                         [WIDE]: {
                           ...rowSx(editable)[WIDE],
+                          py: 2.25,
                           '&:first-of-type': { borderTop: 1, borderColor: 'divider' },
                         },
                       }}
@@ -162,7 +163,11 @@ export function BudgetVsActualReport({ month, onEdit, embedded }: BudgetVsActual
                         {line.overBudget ? (
                           <OverBudgetChip />
                         ) : (
-                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          <Typography
+                            variant="caption"
+                            component="div"
+                            sx={{ color: 'text.secondary' }}
+                          >
                             {line.remaining === null
                               ? t('budgets:noCapYet')
                               : t('budgets:report.left', {

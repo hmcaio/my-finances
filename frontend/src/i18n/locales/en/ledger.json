@@ -58,7 +58,7 @@
   },
   "row": {
     "actions": "Actions for {{description}}",
-    "liters": "{{liters}} L"
+    "liters": "{{liters}}\u00a0L"
   },
   "typeChips": {
     "all": "All",

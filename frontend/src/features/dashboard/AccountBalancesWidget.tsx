@@ -56,7 +56,7 @@ export function AccountBalancesWidget() {
               sx={{
                 alignItems: 'center',
                 gap: 1.5,
-                py: 1.5,
+                py: 1.25,
                 borderTop: 1,
                 borderColor: 'divider',
                 '&:first-of-type': { borderTop: 0, pt: 0 },
@@ -81,7 +81,7 @@ export function AccountBalancesWidget() {
                 >
                   {account.name}
                 </MuiLink>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
                   {accountTypeLabel(account.type, t)}
                 </Typography>
               </Box>

@@ -136,6 +136,8 @@ export function getTheme(mode: PaletteMode): Theme {
       MuiDialog: {
         styleOverrides: {
           paper: {
+            // Dark mode's elevation overlay would lift a dialog off the card colour (F045 mocks).
+            backgroundImage: 'none',
             variants: [
               {
                 props: { fullScreen: true },

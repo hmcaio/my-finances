@@ -163,6 +163,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
 
   const size = compact ? COMPACT_SIZE : SIZE
   const innerRadius = compact ? COMPACT_INNER_RADIUS : INNER_RADIUS
+  const legendText = compact ? { fontSize: 14 } : undefined
 
   return (
     <Box sx={fadeInSx}>
@@ -250,19 +251,19 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
                     aria-hidden="true"
                     sx={{
                       display: 'inline-block',
-                      width: 12,
-                      height: 12,
+                      width: compact ? 10 : 12,
+                      height: compact ? 10 : 12,
                       borderRadius: compact ? '3px' : '50%',
                       bgcolor: slice.color,
                       mr: 1,
                     }}
                   />
-                  <Typography component="span" sx={{ mr: compact ? 0.75 : 2 }}>
+                  <Typography component="span" sx={{ mr: compact ? 0.75 : 2, ...legendText }}>
                     {slice.label}
                     {slice.needsSnapshot ? '*' : ''}
                   </Typography>
                   {compact ? (
-                    <Typography component="span" sx={{ fontWeight: 700 }}>
+                    <Typography component="span" sx={{ fontWeight: 700, ...legendText }}>
                       {percentage}%
                     </Typography>
                   ) : (
@@ -285,6 +286,8 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
                         // row wider than a phone screen for a long category name (F021).
                         whiteSpace: 'normal',
                         textAlign: 'left',
+                        // Flush with the total above, as the swatch of a plain row is.
+                        ...(compact && { px: 0, minWidth: 0 }),
                       }}
                       aria-label={t('allocation.showSubcategoriesAria', { label: slice.label })}
                       onClick={() => setDrilledCategoryId(slice.categoryId)}
@@ -292,7 +295,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
                       {content}
                     </Button>
                   ) : (
-                    <Box sx={{ px: 1, py: 0.5 }}>{content}</Box>
+                    <Box sx={{ px: compact ? 0 : 1, py: 0.5 }}>{content}</Box>
                   )}
                 </Box>
               )
