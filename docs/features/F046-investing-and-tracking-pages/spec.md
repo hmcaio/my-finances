@@ -3,7 +3,7 @@
 ## Summary
 The third slice of the UI redesign (F044-F046): Investments, FII portfolio, Goals, Fuel, Reports and Activity, rebuilt on F044's theme and shell. Investments gets a total value tile and a value-over-time chart; the FII page replaces its four pies with totals and actual-vs-planned bars and puts holdings, dividends and the allocation plan in tabs; goals become cards with a progress ring and a projection band; Fuel gets per-vehicle statistics tiles and its charts become tabs; Reports become selectable cards with a Generate bar that stays in view; Activity becomes a timeline grouped by day.
 
-New figures come from the backend ([ADR 0038](../../adr/0038-backend-computes-derived-figures.md)): the investment value series summed over products, FII portfolio totals, the FII actual-minus-planned difference (today computed in `FiiAllocationComparison`) and fuel statistics. Implements PRD §6.6, §6.9, §6.11, §6.13, §6.17 (updated with the F044-F046 specs). Design source: the mocks in [`mocks/`](mocks/). Where they differ from the original design canvas, the mocks win.
+New figures come from the backend ([ADR 0038](../../adr/0038-backend-computes-derived-figures.md)): the investment value series summed over products, FII portfolio totals, the FII actual-minus-planned difference (today computed in `FiiAllocationComparison`) and fuel statistics. Implements PRD §6.6, §6.9, §6.11, §6.13, §6.17 (updated with the F044-F046 specs). Design source: the mocks in [`mocks/`](mocks/).
 
 Product surface: three new endpoints, one breaking response change (for this frontend only), six redesigned pages. No migration.
 
@@ -65,10 +65,10 @@ See ADR 0038 for why every figure comes from the backend. Implementation-level d
 - Investment product detail, goal detail and the snapshot sheet: F044's theme and shell only.
 - Pagination or new filters on Activity.
 - New reports or report formats.
-- A fuel statistic comparing against earlier periods ("▲ 0.6 vs last 3 fills" in the canvas): dropped, the tile shows the value only.
+- A fuel statistic comparing against earlier periods ("▲ 0.6 vs last 3 fills" in an early draft): dropped, the tile shows the value only.
 
 ## Open questions
-- Whether the FII comparison rows should also come back for the Segment switch's per-ticker drill-down, or the switch alone is enough; the switch alone in the canvas.
+- Whether the FII comparison rows should also come back for the Segment switch's per-ticker drill-down, or the switch alone is enough; the switch alone in the FII mock.
 
 ## Dependencies
 F044 (theme, shell), F023 (Investments page, allocation charts), F026 (FII page, allocation, plan, dividends), F039 / F041 (goals, projections), F024 (fuel, `FuelRatiosQuery`), F030 (Reports), F025 (audit log, Activity page). ADR 0038. Touches without changing behaviour: Reports (`FiiPortfolioReportGenerator` keeps calling `portfolio`).

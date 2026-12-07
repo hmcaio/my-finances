@@ -5,4 +5,3 @@ Static HTML mocks of the UI redesign; each feature keeps its pages in its own `m
 - Open a mock in a browser and resize it to see the three navigation shapes.
 - Dark mode is the default; add `?theme=light` to the URL for light mode. F044's `mocks/` holds the light renders of the Dashboard and Investments pages.
 - The mocks are a picture of the target, not an implementation: the app builds the same layouts with MUI and the F044 theme. Figures in them are sample data that add up, so they can be checked against the specs.
-- The design started on a canvas; where it and these mocks differ, the mocks win.

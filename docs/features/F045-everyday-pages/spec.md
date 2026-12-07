@@ -3,7 +3,7 @@
 ## Summary
 The second slice of the UI redesign (F044-F046): the pages used every week, namely Dashboard, Ledger with the New entry dialog, Accounts, Budgets and Recurring, rebuilt on F044's theme and shell. The Dashboard opens with key-figure tiles (net worth and its change since last month; the month's income, expense and net; occurrences waiting to confirm). The Ledger groups rows by day under a header with the day's net. Accounts become cards in account groups with group totals. Budgets get a month overview and an "Over budget" label. Recurring puts pending occurrences first, then a month strip and the templates.
 
-Every new figure comes from the backend ([ADR 0038](../../adr/0038-backend-computes-derived-figures.md)): a net worth change on `GET /api/net-worth`, a ledger summary endpoint, day totals on the ledger, account group totals, budget and spend-by-category totals. Implements PRD §6.2, §6.4, §6.5, §6.8, §6.16 (updated with this spec). Design source: the mocks in [`mocks/`](mocks/). Where they differ from the original design canvas, the mocks win.
+Every new figure comes from the backend ([ADR 0038](../../adr/0038-backend-computes-derived-figures.md)): a net worth change on `GET /api/net-worth`, a ledger summary endpoint, day totals on the ledger, account group totals, budget and spend-by-category totals. Implements PRD §6.2, §6.4, §6.5, §6.8, §6.16 (updated with this spec). Design source: the mocks in [`mocks/`](mocks/).
 
 Product surface: two new endpoints, three response changes (one breaking, for this frontend only), five redesigned pages. No migration.
 
@@ -90,7 +90,7 @@ See ADR 0038 for why every figure comes from the backend. Implementation-level d
 
 ## Open questions
 - How `NetWorthQuery` decides that no account existed at `comparedTo` (the earliest account's opening date or the earliest trend point); pick the one the trend already uses.
-- Whether the Dashboard's Accounts widget should group by account group like the Accounts page or stay a flat list; flat in the canvas.
+- Whether the Dashboard's Accounts widget should group by account group like the Accounts page or stay a flat list; flat in the Dashboard mock.
 
 ## Dependencies
 F044 (theme, shell), F010 (net worth), F037 (Ledger, `LedgerQuery`, `summary`), F040 (New entry dialog), F042 (description suggestions), F006 (budget report), F007 (templates, pending occurrences), F012 (Dashboard widgets), F003 / F017 (accounts, institutions). F043 interplay: both add fields to `GET /api/ledger`; `dayTotals` is computed before F043's split; F043's Recurring section rows reuse this slice's row layout when F045 lands first; both need the confirm and dismiss dialogs extracted from `PendingOccurrencesWidget`, and whichever ships first extracts them (`src/features/recurringTemplates/components/ConfirmOccurrenceDialog.tsx`, `DismissOccurrenceDialog.tsx`). Touches without changing behaviour: Reports (F030; `BudgetsReportGenerator` keeps calling `forMonth`) and the emergency fund suggestion (F039).
