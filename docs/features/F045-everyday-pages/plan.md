@@ -49,9 +49,9 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] `scripts/verify.sh frontend e2e`.
 
 ## Phase 6 — Docs
-- [ ] `CODING_STANDARDS.md`: the ADR 0038 review item.
-- [ ] `docs/features/README.md` row verified against what was built, and F045 removed from its "Status" list.
-- [ ] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
+- [x] `CODING_STANDARDS.md`: the ADR 0038 review item.
+- [x] `docs/features/README.md` row verified against what was built, and F045 removed from its "Status" list.
+- [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
 - [ ] On the dev seed, open the Dashboard: the tiles match the Ledger's summary for this month; the net worth change matches net worth now minus net worth at last month's end (check both on `/api/net-worth?asOf=`).

@@ -43,6 +43,7 @@ A diff that touches the left side is incomplete without the right side.
 ## Frontend behaviour
 
 - Content that must fit 360px has no fixed non-shrinking width (`docs/conventions/frontend-responsive.md`).
+- **A figure derived from stored data comes from the backend** (ADR 0038). The frontend adding, subtracting, averaging or dividing stored amounts to produce a number it shows is a finding; chart geometry, previews of what the user is typing and counting loaded rows are not. A total covers its whole scope, never only the rows a capped or paged list returned.
 - Loading uses a delayed `Skeleton`, not a spinner or "Loading..." text (`docs/conventions/frontend-data-loading.md`).
 - A new data-fetching top-level component sits inside `AuthenticatedApp` (`docs/conventions/auth.md`).
 
