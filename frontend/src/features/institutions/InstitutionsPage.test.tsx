@@ -18,6 +18,18 @@ const builtIn = seedInstitutions.find((i) => i.builtIn)!
 const regular = seedInstitutions.filter((i) => !i.builtIn)
 
 describe('InstitutionsPage', () => {
+  it('says what the list is for below it, with no help button (F044)', () => {
+    renderWithQueryClient(<InstitutionsPage />)
+
+    expect(
+      screen.getByText(
+        'The banks, brokers and card issuers your accounts sit at. Every account has one; use "No institution" for money that isn\'t at any (a cash wallet, for example). An institution can be deleted once no account uses it.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'About this page' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  })
+
   describeSettingsPage({
     page: <InstitutionsPage />,
     seedRows: seedInstitutions,

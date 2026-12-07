@@ -1,14 +1,15 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useContext, useId, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { IconButton, Popover, Stack, Typography, type SxProps, type Theme } from '@mui/material'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import { TopBarSlotContext } from './topBarSlot'
 
 interface PageHeaderProps {
   /** The page title, rendered as the page's `h1` (in the `h4` style). Already translated. */
   title: ReactNode
-  /** For a list embedded in another page (F044): `h2` makes the title a section heading, `none`
-   * drops it (a tab already names the list). The (i) button and the actions stay. */
-  heading?: 'h1' | 'h2' | 'none'
+  /** `h2` for a list that is one section of another page (F044): the (i) and the actions stay. */
+  heading?: 'h1' | 'h2'
   /** What the page is for, shown by an (i) button beside the title. Already translated. */
   info?: ReactNode
   /** The page-level actions (an "Add" button, its menu), at the end of the row. */
@@ -19,13 +20,18 @@ interface PageHeaderProps {
 
 /** The title row of a page: the `h1` (and its (i) button) at the start, its actions at the end
  * (wrapping under the title when they do not fit, so a phone never squeezes it), 24px above the
- * content. A page with neither info nor actions keeps a plain `Typography`. */
+ * content. A page with neither info nor actions keeps a plain `Typography`. Where the phone's top
+ * bar names the page, the (i) moves up there and the actions keep the end of the row. */
 export function PageHeader({ title, heading = 'h1', info, children, sx }: PageHeaderProps) {
-  const titleElement = heading !== 'none' && (
+  const slot = useContext(TopBarSlotContext)
+  // The slot stands in for an `h1` only: a section's own heading stays in view.
+  const topBar = heading === 'h1' ? slot : null
+  const titleElement = (
     <Typography variant={heading === 'h1' ? 'h4' : 'h6'} component={heading}>
       {title}
     </Typography>
   )
+  const help = info === undefined ? null : <PageInfo>{info}</PageInfo>
   return (
     <Stack
       direction="row"
@@ -33,21 +39,23 @@ export function PageHeader({ title, heading = 'h1', info, children, sx }: PageHe
         {
           flexWrap: 'wrap',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          // The title is out of sight and out of flow there.
+          justifyContent: topBar ? 'flex-end' : 'space-between',
           gap: 2,
-          mb: heading === 'h1' ? 3 : 2,
+          mb: topBar && !children ? 0 : heading === 'h1' ? 3 : 2,
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
-      {info === undefined ? (
+      {help === null || topBar ? (
         titleElement
       ) : (
         <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, minWidth: 0 }}>
           {titleElement}
-          <PageInfo>{info}</PageInfo>
+          {help}
         </Stack>
       )}
+      {topBar && help && createPortal(help, topBar)}
       {children}
     </Stack>
   )

@@ -4,6 +4,7 @@ import {
   Button,
   IconButton,
   Paper,
+  Stack,
   Table,
   TableCell,
   TableContainer,
@@ -28,18 +29,16 @@ import { useAction } from '../../hooks/useAction'
 import { useAddDialog } from '../../hooks/useAddDialog'
 import { useInlineEdit } from '../../hooks/useInlineEdit'
 import { useQueryState } from '../../hooks/queryState'
-import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
 
 /**
- * Settings-style CRUD screen for vehicles (F024 spec): table with name, inline rename, add-new
+ * The Settings tab for vehicles (F024 spec): table with name, inline rename, add-new
  * dialog, delete. Same pattern as PaymentMethodsPage - a flat, name-only taxonomy, no type column/
  * picker.
  *
  * Responsive (F021): Name is the only data column, so per the spec's 1-2-column rule this stays a
  * plain table at every size, same reasoning as `PaymentMethodsPage`.
  */
-export function VehiclesPage({ embedded = false }: { embedded?: boolean }) {
+export function VehiclesPage() {
   const { t } = useTranslation(['vehicles', 'common'])
   const [error, setError] = useState<string | null>(null)
   const vehiclesQuery = useVehicles()
@@ -95,21 +94,17 @@ export function VehiclesPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   return (
-    <PageContainer embedded={embedded}>
-      <PageHeader
-        title={t('vehicles:title')}
-        heading={embedded ? 'none' : 'h1'}
-        info={t('vehicles:description')}
-      >
+    <>
+      <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 2 }}>
         <Button variant="contained" onClick={addDialog.show}>
           {t('vehicles:addButton')}
         </Button>
-      </PageHeader>
+      </Stack>
 
       {/* While the add dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert message={addDialog.isOpen ? null : error} onDismiss={() => setError(null)} />
 
-      <Paper variant="outlined" sx={{ mb: 3 }}>
+      <Paper variant="outlined">
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -171,6 +166,10 @@ export function VehiclesPage({ embedded = false }: { embedded?: boolean }) {
         </TableContainer>
       </Paper>
 
+      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
+        {t('vehicles:description')}
+      </Typography>
+
       <AddFormDialog
         open={addDialog.isOpen}
         title={t('vehicles:addDialogTitle')}
@@ -192,6 +191,6 @@ export function VehiclesPage({ embedded = false }: { embedded?: boolean }) {
           required
         />
       </AddFormDialog>
-    </PageContainer>
+    </>
   )
 }

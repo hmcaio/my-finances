@@ -1,13 +1,20 @@
 import { useTranslation } from 'react-i18next'
-import { Stack, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import { APP_NAME } from '../brand/Logo'
 import { HEADING_FONT } from '../../theme'
 import { BrandLink } from './BrandLink'
 import type { NavItem } from './navItems'
 import { TOP_BAR_HEIGHT } from './layoutSx'
 
-/** The phone's header: the logo and where you are (a detail page shows its parent's name). */
-export function PhoneTopBar({ activeItem }: { activeItem: NavItem | undefined }) {
+/** The phone's header: the logo and where you are (a detail page shows its parent's name), with the
+ * page's help button at the end (`slotRef`). */
+export function PhoneTopBar({
+  activeItem,
+  slotRef,
+}: {
+  activeItem: NavItem | undefined
+  slotRef: (slot: HTMLElement | null) => void
+}) {
   const { t } = useTranslation()
 
   return (
@@ -36,6 +43,7 @@ export function PhoneTopBar({ activeItem }: { activeItem: NavItem | undefined })
       >
         {activeItem ? t(activeItem.labelKey) : APP_NAME}
       </Typography>
+      <Box ref={slotRef} sx={{ ml: 'auto', flexShrink: 0 }} />
     </Stack>
   )
 }

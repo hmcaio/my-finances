@@ -5,6 +5,7 @@ import {
   Button,
   IconButton,
   Paper,
+  Stack,
   Table,
   TableCell,
   TableContainer,
@@ -31,23 +32,21 @@ import { useInlineEdit } from '../../hooks/useInlineEdit'
 import { useQueryState } from '../../hooks/queryState'
 import { translateSeedName } from '../../i18n/seedNames'
 import { sortInstitutions } from './sortInstitutions'
-import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
 
 /**
- * Settings-style CRUD screen for institutions (F017 spec): table with name, inline rename,
+ * The Settings tab for institutions (F017 spec): table with name, inline rename,
  * add-new dialog, delete. The built-in "No institution" row is listed first and has both Rename
  * and Delete hidden (F034/ADR 0028: the backend now rejects both with 409, mirroring Category's
  * built-in-row guard) - every other row stays fully editable.
  *
  * Responsive (F021): Name is the only data column, so per the spec's 1-2-column rule this stays a
- * plain table at every size. The header's Add button opens a single Name field in a
+ * plain table at every size. The Add button opens a single Name field in a
  * `ResponsiveDialog` (one-column, full screen below `sm`) instead of the panel that used to sit
  * below the table. Inline rename (including the built-in row's) stays inline at every size: the
  * table never reflows into cards, so the row's own text field is already just as usable on a phone
  * as on desktop.
  */
-export function InstitutionsPage({ embedded = false }: { embedded?: boolean }) {
+export function InstitutionsPage() {
   const { t } = useTranslation(['institutions', 'common'])
   const [error, setError] = useState<string | null>(null)
   const institutionsQuery = useInstitutions()
@@ -104,21 +103,17 @@ export function InstitutionsPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   return (
-    <PageContainer embedded={embedded}>
-      <PageHeader
-        title={t('institutions:title')}
-        heading={embedded ? 'none' : 'h1'}
-        info={t('institutions:description')}
-      >
+    <>
+      <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 2 }}>
         <Button variant="contained" onClick={addDialog.show}>
           {t('institutions:addButton')}
         </Button>
-      </PageHeader>
+      </Stack>
 
       {/* While the add dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert message={addDialog.isOpen ? null : error} onDismiss={() => setError(null)} />
 
-      <Paper variant="outlined" sx={{ mb: 3 }}>
+      <Paper variant="outlined">
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -190,6 +185,10 @@ export function InstitutionsPage({ embedded = false }: { embedded?: boolean }) {
         </TableContainer>
       </Paper>
 
+      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
+        {t('institutions:description')}
+      </Typography>
+
       <AddFormDialog
         open={addDialog.isOpen}
         title={t('institutions:addDialogTitle')}
@@ -211,6 +210,6 @@ export function InstitutionsPage({ embedded = false }: { embedded?: boolean }) {
           required
         />
       </AddFormDialog>
-    </PageContainer>
+    </>
   )
 }

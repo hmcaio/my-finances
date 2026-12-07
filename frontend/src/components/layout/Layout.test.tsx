@@ -17,6 +17,7 @@ import { LocaleProvider } from '../../providers/locale/LocaleProvider'
 import { restoreViewport, setViewportWidth } from '../../test/utils/viewport'
 import { publish } from '../../providers/notifications/notificationStore'
 import { Layout } from './Layout'
+import { PageHeader } from './PageHeader'
 
 const DESKTOP = 1440
 const TABLET = 834
@@ -297,6 +298,58 @@ describe('Layout', () => {
       renderTitled(width, '/accounts')
 
       expect(title()).not.toHaveStyle({ position: 'absolute' })
+    })
+  })
+
+  describe('the page help button', () => {
+    const renderPage = (width: number, path: string, actions?: ReactNode) => {
+      setViewportWidth(width)
+      renderLayout({
+        path,
+        pageContent: (
+          <PageHeader title="Title" info="What this page is for.">
+            {actions}
+          </PageHeader>
+        ),
+      })
+    }
+    const help = () => screen.getByRole('button', { name: 'About this page' })
+    const headerRow = () =>
+      screen.getByRole('heading', { level: 1, name: 'Title' }).parentElement as HTMLElement
+
+    it('moves to the top bar on a phone, where the title is', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderPage(PHONE, '/ledger', <button>Add</button>)
+
+      expect(screen.getByRole('banner')).toContainElement(help())
+      // The actions keep their end of the row.
+      expect(screen.getByRole('button', { name: 'Add' }).parentElement).toHaveStyle({
+        justifyContent: 'flex-end',
+      })
+
+      await user.click(help())
+
+      expect(screen.getByRole('dialog', { name: 'About this page' })).toHaveTextContent(
+        'What this page is for.',
+      )
+    })
+
+    it('leaves no empty row behind on a page without actions', () => {
+      renderPage(PHONE, '/activity')
+
+      expect(screen.getByRole('banner')).toContainElement(help())
+      expect(headerRow()).toHaveStyle({ marginBottom: '0px' })
+    })
+
+    it.each([
+      [PHONE, '/accounts/42'],
+      [PHONE, '/investments/snapshots'],
+      [TABLET, '/ledger'],
+      [DESKTOP, '/ledger'],
+    ])('stays beside the title at %ipx on %s', (width, path) => {
+      renderPage(width, path)
+
+      expect(screen.getByRole('main')).toContainElement(help())
     })
   })
 

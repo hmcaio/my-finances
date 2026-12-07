@@ -11,6 +11,7 @@ import { PhoneTopBar } from './PhoneTopBar'
 import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
 import { activeNavItem } from './navItems'
+import { TopBarSlotContext } from './topBarSlot'
 import { TAB_BAR_OFFSET, TOP_BAR_HEIGHT, VISUALLY_HIDDEN_SX } from './layoutSx'
 
 const MAIN_CONTENT_ID = 'main-content'
@@ -18,8 +19,9 @@ const MAIN_CONTENT_ID = 'main-content'
 /** Keeps a scrolled-to or focused element out from under the phone's two bars. */
 const PHONE_GLOBAL_STYLES = {
   html: { scrollPaddingTop: TOP_BAR_HEIGHT, scrollPaddingBottom: TAB_BAR_OFFSET },
-  // Dev builds only: the Query devtools toggle would cover the tab bar or the More sheet.
-  '.tsqd-open-btn-container': { top: 8, bottom: 'auto !important' },
+  // Dev builds only: the Query devtools toggle would cover the tab bar, the More sheet or, at the
+  // top bar's end, the page's help button.
+  '.tsqd-open-btn-container': { top: 8, bottom: 'auto !important', right: '64px !important' },
 }
 
 /** Hidden until it takes keyboard focus, then drawn above the shell (F040). */
@@ -56,6 +58,7 @@ export function Layout({ children }: PropsWithChildren) {
   // its h1 in view, since the bar shows only the parent.
   const titledByTopBar =
     isMobile && (activeItem?.path === pathname || activeItem?.key === 'settings')
+  const [topBarSlot, setTopBarSlot] = useState<HTMLElement | null>(null)
   // The sheet closes as soon as the pathname changes from whatever it was open on, without an
   // effect: comparing against the *current* pathname (not a remembered one) means a later
   // navigation back to that same pathname can't make it reopen by itself.
@@ -83,7 +86,7 @@ export function Layout({ children }: PropsWithChildren) {
       {band === 'desktop' && <Sidebar activeKey={activeItem?.key} />}
       {band === 'tablet' && <NavRail activeKey={activeItem?.key} />}
       <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
-        {isMobile && <PhoneTopBar activeItem={activeItem} />}
+        {isMobile && <PhoneTopBar activeItem={activeItem} slotRef={setTopBarSlot} />}
         <BackupStatusBanner />
         <Box
           component="main"
@@ -100,7 +103,9 @@ export function Layout({ children }: PropsWithChildren) {
             '& h1': titledByTopBar ? VISUALLY_HIDDEN_SX : undefined,
           }}
         >
-          {children}
+          <TopBarSlotContext value={titledByTopBar ? topBarSlot : null}>
+            {children}
+          </TopBarSlotContext>
         </Box>
       </Stack>
       {isMobile && (

@@ -88,7 +88,6 @@ describe('SettingsPage', () => {
     expect(panel()).toHaveAccessibleName(name)
     expect(await within(panel()).findByRole('cell', { name: row })).toBeInTheDocument()
     expect(within(panel()).getByRole('button', { name: addButton })).toBeVisible()
-    expect(within(panel()).getByRole('button', { name: 'About this page' })).toBeVisible()
     // The tab names the list, so it brings no heading of its own.
     expect(screen.getAllByRole('heading')).toHaveLength(1)
   })

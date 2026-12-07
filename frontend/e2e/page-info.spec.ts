@@ -12,8 +12,6 @@ const ROUTES = [
   '/investments/snapshots',
   '/goals',
   '/fii',
-  '/settings/institutions',
-  '/settings/vehicles',
   '/activity',
   '/reports',
 ]

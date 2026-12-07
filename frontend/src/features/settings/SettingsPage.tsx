@@ -18,9 +18,9 @@ const TABS = [
   {
     slug: 'institutions',
     labelKey: 'settings.tabs.institutions',
-    Body: () => <InstitutionsPage embedded />,
+    Body: InstitutionsPage,
   },
-  { slug: 'vehicles', labelKey: 'settings.tabs.vehicles', Body: () => <VehiclesPage embedded /> },
+  { slug: 'vehicles', labelKey: 'settings.tabs.vehicles', Body: VehiclesPage },
   { slug: 'system-values', labelKey: 'settings.tabs.systemValues', Body: SystemValuesTab },
   { slug: 'preferences', labelKey: 'settings.tabs.preferences', Body: PreferencesTab },
 ] as const
