@@ -1,18 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  Button,
-  DialogActions,
-  DialogTitle,
-  IconButton,
-  MenuItem,
-  Paper,
-  Select,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { Box, IconButton, Paper, Stack, Typography } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import CloseIcon from '@mui/icons-material/Close'
 import { useAccounts } from '../../api/accounts/accountsQueries'
@@ -20,24 +8,19 @@ import { useCategories } from '../../api/categories/categoriesQueries'
 import { usePaymentMethods } from '../../api/paymentMethods/paymentMethodsQueries'
 import type { PendingRecurringOccurrence } from '../../api/recurringTemplates/recurringTemplates'
 import {
-  useConfirmPendingOccurrence,
-  useDismissPendingOccurrence,
   usePendingRecurringOccurrences,
   useRecurringTemplates,
 } from '../../api/recurringTemplates/recurringTemplatesQueries'
-import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
-import { FormGrid, ResponsiveDialog } from '../../components/feedback/ResponsiveDialog'
 import { ResponsiveTable, type ResponsiveColumn } from '../../components/table/ResponsiveTable'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useLocale } from '../../providers/locale/useLocale'
-import { useAction } from '../../hooks/useAction'
 import { formatMoney } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
 import { nameLookup } from '../../utils/nameLookup'
-import { FormDialogContent } from '../../components/feedback/FormDialogContent'
 import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
-import { DateField } from '../../components/inputs/DateField'
+import { ConfirmOccurrenceDialog } from './components/ConfirmOccurrenceDialog'
+import { DismissOccurrenceDialog } from './components/DismissOccurrenceDialog'
 
 /**
  * "Upcoming recurring bills" widget (F007 spec, embedded on F012's dashboard and on {@link
@@ -70,23 +53,13 @@ export function PendingOccurrencesWidget() {
   const accounts = accountsQuery.data
   const accountsState = useQueryState(accountsQuery, setError)
   const paymentMethodsQuery = usePaymentMethods()
-  const paymentMethods = paymentMethodsQuery.data
   const paymentMethodsState = useQueryState(paymentMethodsQuery, setError)
   const pendingQuery = usePendingRecurringOccurrences()
   const pending = pendingQuery.data
   const pendingState = useQueryState(pendingQuery, setError)
-  const confirmMutation = useConfirmPendingOccurrence()
-  const dismissMutation = useDismissPendingOccurrence()
 
   const [confirmTarget, setConfirmTarget] = useState<PendingRecurringOccurrence | null>(null)
-  const [confirmAmount, setConfirmAmount] = useState('')
-  const [confirmDate, setConfirmDate] = useState('')
-  const [confirmAccountId, setConfirmAccountId] = useState('')
-  const [confirmPaymentMethodId, setConfirmPaymentMethodId] = useState('')
-  const confirmAction = useAction(setError)
-
   const [dismissTarget, setDismissTarget] = useState<PendingRecurringOccurrence | null>(null)
-  const dismissAction = useAction(setError)
 
   const templateById = useMemo(() => {
     const map = new Map((templates ?? []).map((t) => [t.id, t]))
@@ -97,49 +70,6 @@ export function PendingOccurrencesWidget() {
     [categories, t],
   )
   const accountName = useMemo(() => nameLookup(accounts ?? [], (a) => a.name), [accounts])
-
-  function openConfirm(occurrence: PendingRecurringOccurrence) {
-    const template = templateById(occurrence.templateId)
-    setConfirmTarget(occurrence)
-    setConfirmAmount(String(occurrence.amount))
-    setConfirmDate(occurrence.dueDate)
-    setConfirmAccountId(template?.accountId ?? '')
-    setConfirmPaymentMethodId('')
-  }
-
-  function closeConfirm() {
-    setConfirmTarget(null)
-  }
-
-  function isConfirmValid() {
-    return (
-      Number(confirmAmount) > 0 &&
-      confirmDate !== '' &&
-      confirmAccountId !== '' &&
-      confirmPaymentMethodId !== ''
-    )
-  }
-
-  async function handleConfirm() {
-    if (!confirmTarget || !isConfirmValid()) return
-    const confirmed = await confirmAction.run(() =>
-      confirmMutation.mutateAsync({
-        id: confirmTarget.id,
-        amount: Number(confirmAmount),
-        date: confirmDate,
-        accountId: confirmAccountId,
-        paymentMethodId: confirmPaymentMethodId,
-      }),
-    )
-    if (confirmed) closeConfirm()
-  }
-
-  async function handleDismiss() {
-    if (!dismissTarget) return
-    if (await dismissAction.run(() => dismissMutation.mutateAsync(dismissTarget.id))) {
-      setDismissTarget(null)
-    }
-  }
 
   // One load state for the table plus the lookup lists behind its name columns: rows show only
   // once every name can be resolved. Retry clears the stale banner and reloads what failed.
@@ -197,7 +127,7 @@ export function PendingOccurrencesWidget() {
         <IconButton
           size="small"
           aria-label={t('recurringTemplates:pending.confirmAria')}
-          onClick={() => openConfirm(occurrence)}
+          onClick={() => setConfirmTarget(occurrence)}
         >
           <CheckCircleIcon fontSize="small" />
         </IconButton>
@@ -243,10 +173,7 @@ export function PendingOccurrencesWidget() {
         {t('recurringTemplates:pending.title')}
       </Typography>
 
-      <ErrorAlert
-        message={confirmTarget !== null ? null : error}
-        onDismiss={() => setError(null)}
-      />
+      <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
       <ResponsiveTable
         aria-label={t('recurringTemplates:pending.aria')}
@@ -260,84 +187,17 @@ export function PendingOccurrencesWidget() {
         emptyMessage={t('recurringTemplates:pending.emptyList')}
       />
 
-      <ResponsiveDialog
-        open={confirmTarget !== null}
-        onClose={confirmAction.pending ? undefined : closeConfirm}
-      >
-        <DialogTitle>{t('recurringTemplates:pending.confirmDialogTitle')}</DialogTitle>
-        <FormDialogContent>
-          <ErrorAlert message={error} onDismiss={() => setError(null)} />
-          <FormGrid>
-            <TextField
-              label={t('recurringTemplates:amountLabel')}
-              type="number"
-              size="small"
-              value={confirmAmount}
-              onChange={(e) => setConfirmAmount(e.target.value)}
-              slotProps={{ htmlInput: { step: '0.01', min: '0.01' } }}
-            />
-            <DateField
-              label={t('recurringTemplates:pending.dateLabel')}
-              size="small"
-              value={confirmDate}
-              onChange={setConfirmDate}
-            />
-            <Select
-              size="small"
-              displayEmpty
-              value={confirmAccountId}
-              onChange={(e) => setConfirmAccountId(e.target.value)}
-              aria-label={t('recurringTemplates:pending.accountLabel')}
-            >
-              <MenuItem value="" disabled>
-                {t('recurringTemplates:pending.accountLabel')}
-              </MenuItem>
-              {accounts?.map((a) => (
-                <MenuItem key={a.id} value={a.id}>
-                  {a.name}
-                </MenuItem>
-              ))}
-            </Select>
-            <Select
-              size="small"
-              displayEmpty
-              value={confirmPaymentMethodId}
-              onChange={(e) => setConfirmPaymentMethodId(e.target.value)}
-              aria-label={t('recurringTemplates:pending.paymentMethodLabel')}
-            >
-              <MenuItem value="" disabled>
-                {t('recurringTemplates:pending.paymentMethodLabel')}
-              </MenuItem>
-              {paymentMethods?.map((p) => (
-                <MenuItem key={p.id} value={p.id}>
-                  {translateSeedName('paymentMethods', p.name, t)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormGrid>
-        </FormDialogContent>
-        <DialogActions>
-          <Button onClick={closeConfirm} disabled={confirmAction.pending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button
-            variant="contained"
-            disabled={confirmAction.pending || !isConfirmValid()}
-            onClick={() => void handleConfirm()}
-          >
-            {t('recurringTemplates:pending.confirmButton')}
-          </Button>
-        </DialogActions>
-      </ResponsiveDialog>
-
-      <ConfirmDialog
-        open={dismissTarget !== null}
-        title={t('recurringTemplates:pending.dismissConfirm.title')}
-        body={t('recurringTemplates:pending.dismissConfirm.body')}
-        confirmLabel={t('recurringTemplates:pending.dismissConfirm.confirmLabel')}
-        loading={dismissAction.pending}
-        onConfirm={() => void handleDismiss()}
-        onCancel={() => setDismissTarget(null)}
+      <ConfirmOccurrenceDialog
+        occurrence={confirmTarget}
+        defaultAccountId={
+          confirmTarget ? (templateById(confirmTarget.templateId)?.accountId ?? '') : ''
+        }
+        onClose={() => setConfirmTarget(null)}
+      />
+      <DismissOccurrenceDialog
+        occurrence={dismissTarget}
+        onClose={() => setDismissTarget(null)}
+        onError={setError}
       />
     </Box>
   )

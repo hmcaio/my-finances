@@ -37,7 +37,7 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Implement `AccountsPage` and `AccountCard`.
 - [x] Test first, `BudgetsPage`: overview from `totals`; per-line `actual / cap` and "Over budget" chip only when `overBudget`; no pace or per-day text.
 - [x] Implement the Budgets changes.
-- [ ] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F043 already did; the widget's tests pass unchanged.
+- [x] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F043 already did; the widget's tests pass unchanged.
 - [ ] Test first, `RecurringTemplatesPage` and `MonthStrip`: pending block first with Confirm / Dismiss; strip marks each active template's day (income / bill), outlines today, clamps day 31 in short months, has a text alternative; stopped templates not marked.
 - [ ] Implement the Recurring changes.
 
