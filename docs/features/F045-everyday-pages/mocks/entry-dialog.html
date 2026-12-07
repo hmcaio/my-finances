@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New entry dialog (F045 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.suggest { border: 1px solid var(--line); border-radius: 12px; background: var(--raised); padding: 6px; display: flex; flex-direction: column; }
+.suggest > div { padding: 8px 10px; border-radius: 8px; }
+.suggest > div.on { background: var(--paper); }
+.foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.foot .grow { flex: 1; }
+@media (max-width: 599px) { .foot .grow { flex-basis: 100%; } .foot .btn { flex: 1; justify-content: center; } .dialog { min-height: 100%; } }
+</style>
+</head>
+<body data-active="Ledger">
+<main>
+  <div class="page-head"><h1>Ledger</h1><span class="sub">December 2026</span><a class="btn primary" href="#" data-icon="plus">New entry</a></div>
+  <section class="card" style="height:480px"></section>
+</main>
+<div class="sheet-backdrop">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+    <div class="card-head"><h2 id="dlg-t" style="font-size:20px">New entry</h2><button class="icon-btn" aria-label="Close">✕</button></div>
+    <div class="seg" role="radiogroup" aria-label="Entry type" style="align-self:flex-start"><span class="on" role="radio" aria-checked="true">− Expense</span><span role="radio" aria-checked="false">+ Income</span><span role="radio" aria-checked="false">⇄ Transfer</span></div>
+    <div class="field"><label for="amt">Amount *</label><div class="input big focus" id="amt">152.40</div></div>
+    <div class="field"><label>Description *</label><div class="input">Superm|</div>
+      <div class="suggest" role="listbox" aria-label="Suggestions">
+        <div class="on" role="option" aria-selected="true"><div class="title" style="font-weight:600">Supermarket</div><div class="small muted">Fills Groceries · Main Checking · Debit card</div></div>
+        <div role="option" aria-selected="false"><div style="font-weight:600">Supermarket online</div><div class="small muted">Fills Groceries · Credit Card · Credit card</div></div>
+      </div>
+    </div>
+    <div class="fields-2">
+      <div class="field"><label>Date *</label><div class="input">Dec 6, 2026</div></div>
+      <div class="field"><label>Account *</label><div class="input">Main Checking ▾</div></div>
+      <div class="field"><label>Payment method *</label><div class="input">Debit card ▾</div></div>
+      <div class="field"><label>Category *</label><div class="input">Groceries ▾</div></div>
+    </div>
+    <a class="btn ghost" href="#" style="align-self:flex-start;padding:0">+ Add notes</a>
+    <div class="foot"><span class="small faint grow">* required</span><a class="btn" href="#">Cancel</a><a class="btn" href="#">Add and new</a><a class="btn primary" href="#">Add</a></div>
+  </div>
+</div>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

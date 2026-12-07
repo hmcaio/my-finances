@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard (F045 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.dash { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.dash .wide { grid-column: span 2; }
+@media (max-width: 1199px) { .dash { grid-template-columns: minmax(0, 1fr); } .dash .wide { grid-column: auto; } }
+.chart { width: 100%; height: 220px; display: block; }
+.ax { fill: var(--faint); font: 11px 'Inter Variable', sans-serif; }
+.list { display: flex; flex-direction: column; gap: 14px; }
+.item { display: flex; flex-direction: column; gap: 6px; }
+.item .top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.item .bar { height: 6px; }
+.alloc { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.alloc .legend-col { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.alloc .legend-col i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+.goal-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.goal-tile { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; background: var(--bg); }
+</style>
+</head>
+<body data-active="Dashboard">
+<main>
+  <div class="page-head"><h1>Dashboard</h1><span class="sub">December 2026</span></div>
+
+  <section class="tiles" aria-label="Key figures">
+    <div class="tile hero"><span class="k">Net worth</span><span class="v">29,830.75</span><span class="n">▲ 699.16 (+2.4%) vs November</span></div>
+    <div class="tile"><span class="k">Income this month</span><span class="v pos">+ 8,500.00</span><span class="n">December</span></div>
+    <div class="tile"><span class="k">Expense this month</span><span class="v neg">− 954.72</span><span class="n">December</span></div>
+    <div class="tile"><span class="k">Net this month</span><span class="v">+ 7,545.28</span><span class="n">Transfers not counted</span></div>
+    <a class="tile" href="#"><span class="k">Waiting to confirm</span><span class="v">2</span><span class="n pos">Review recurring →</span></a>
+  </section>
+
+  <div class="dash">
+    <section class="card wide">
+      <div class="card-head"><h2>Net worth</h2><div class="seg"><span class="on">Monthly</span><span>Every change</span></div></div>
+      <svg class="chart" viewBox="0 0 640 200" role="img" aria-label="Net worth over the last 13 months, rising to 29,830.75">
+        <defs><linearGradient id="nwf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".28"/><stop offset="1" stop-color="var(--brand)" stop-opacity="0"/></linearGradient></defs>
+        <path d="M40 20H630M40 65H630M40 110H630M40 155H630" stroke="var(--line)"/>
+        <g class="ax"><text x="0" y="24">40k</text><text x="0" y="69">30k</text><text x="0" y="114">20k</text><text x="0" y="159">10k</text><text x="40" y="196">Dec</text><text x="230" y="196">Apr</text><text x="420" y="196">Aug</text><text x="600" y="196">Dec</text></g>
+        <path d="M40 150L89 146L138 140L187 142L236 128L285 120L334 116L383 104L432 96L481 82L530 74L579 70L628 65V180H40Z" fill="url(#nwf)"/>
+        <path d="M40 150L89 146L138 140L187 142L236 128L285 120L334 116L383 104L432 96L481 82L530 74L579 70L628 65" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="628" cy="65" r="5" fill="var(--paper)" stroke="var(--brand)" stroke-width="2.5"/>
+      </svg>
+      <div class="legend" style="font-size:13px;gap:8px 24px"><span>Assets <b style="color:var(--text)">16,794.75</b></span><span>Investments <b style="color:var(--text)">13,057.90</b></span><span>Liabilities <b class="neg">21.90</b></span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Accounts</h2><a class="btn ghost" href="#">All</a></div>
+      <div class="rows">
+        <div class="row"><span class="avatar av-teal">MC</span><div class="grow"><div class="title">Main Checking</div><div class="meta">Checking</div></div><span class="amt">2,320.75</span></div>
+        <div class="row"><span class="avatar av-blue">SV</span><div class="grow"><div class="title">Savings</div><div class="meta">Savings</div></div><span class="amt">14,000.00</span></div>
+        <div class="row"><span class="avatar av-gold">WA</span><div class="grow"><div class="title">Wallet</div><div class="meta">Cash wallet</div></div><span class="amt">474.00</span></div>
+        <div class="row"><span class="avatar av-rust">CC</span><div class="grow"><div class="title">Credit Card</div><div class="meta">Credit card</div></div><span class="amt neg">21.90 owed</span></div>
+        <div class="row"><span class="avatar av-violet">BR</span><div class="grow"><div class="title">Brokerage</div><div class="meta">Investment</div></div><span class="amt">13,057.90</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Spend by category</h2><span class="small muted">954.72</span></div>
+      <div class="list">
+        <div class="item"><div class="top"><span>Groceries</span><span class="amt">399.95</span></div><div class="bar"><i style="width:100%"></i></div></div>
+        <div class="item"><div class="top"><span>Fuel</span><span class="amt">227.47</span></div><div class="bar"><i style="width:57%"></i></div></div>
+        <div class="item"><div class="top"><span>Utilities</span><span class="amt">185.40</span></div><div class="bar"><i style="width:46%"></i></div></div>
+        <div class="item"><div class="top"><span>Transport</span><span class="amt">120.00</span></div><div class="bar"><i style="width:30%"></i></div></div>
+        <div class="item"><div class="top"><span>Subscriptions</span><span class="amt">21.90</span></div><div class="bar"><i style="width:5%"></i></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Budgets</h2><span class="small muted">1,420.00 budgeted</span></div>
+      <div class="list">
+        <div class="item"><div class="top"><span>Groceries</span><span><b>399.95</b><span class="muted"> / 750.00</span></span></div><div class="bar"><i style="width:53%"></i></div><span class="small muted">350.05 left</span></div>
+        <div class="item"><div class="top"><span>Transport</span><span><b>120.00</b><span class="muted"> / 200.00</span></span></div><div class="bar"><i style="width:60%"></i></div><span class="small muted">80.00 left</span></div>
+        <div class="item"><div class="top"><span>Subscriptions</span><span><b>21.90</b><span class="muted"> / 20.00</span></span></div><div class="bar bad"><i style="width:100%"></i></div><span class="chip bad" style="align-self:flex-start">Over budget</span></div>
+        <div class="item"><div class="top"><span>Dining</span><span><b>0.00</b><span class="muted"> / 300.00</span></span></div><div class="bar"><i style="width:0"></i></div><span class="small muted">300.00 left</span></div>
+        <div class="item"><div class="top"><span>Leisure</span><span><b>0.00</b><span class="muted"> / 150.00</span></span></div><div class="bar"><i style="width:0"></i></div><span class="small muted">150.00 left</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Investment allocation</h2>
+      <div class="alloc">
+        <svg width="132" height="132" viewBox="0 0 42 42" role="img" aria-label="Fixed income 81.9%, variable income 18.1%">
+          <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--brand)" stroke-width="6" pathLength="100" stroke-dasharray="80.9 19.1" transform="rotate(-90 21 21)"/>
+          <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--gold)" stroke-width="6" pathLength="100" stroke-dasharray="0 81.9 17.1 1" transform="rotate(-90 21 21)"/>
+        </svg>
+        <div class="legend-col">
+          <span style="font:800 20px 'Manrope Variable',sans-serif">13,057.90</span>
+          <span><i style="background:var(--brand)"></i>Fixed income <b>81.9%</b></span>
+          <span><i style="background:var(--gold)"></i>Variable income <b>18.1%</b></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Goals</h2><a class="btn ghost" href="#">View all</a></div>
+    <div class="goal-tiles">
+      <div class="goal-tile"><svg width="52" height="52" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="21" cy="21" r="16" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="14.8 85.2" transform="rotate(-90 21 21)"/></svg><div><div style="font-weight:600">Emergency fund <span class="muted" style="font-weight:500">· 14.8%</span></div><div class="small muted">Reached in 31 months</div></div></div>
+      <div class="goal-tile"><svg width="52" height="52" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="21" cy="21" r="16" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="1.6 98.4" transform="rotate(-90 21 21)"/></svg><div><div style="font-weight:600">Car <span class="muted" style="font-weight:500">· 1.6%</span></div><div class="small muted">Short by 14,305.29 by Nov 2028</div></div></div>
+      <div class="goal-tile"><svg width="52" height="52" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="21" cy="21" r="16" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0.5 99.5" transform="rotate(-90 21 21)"/></svg><div><div style="font-weight:600">Retirement <span class="muted" style="font-weight:500">· 0.5%</span></div><div class="small muted">Short by 641,929.39 by Nov 2046</div></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Upcoming bills</h2><a class="btn ghost" href="#">Recurring</a></div>
+    <div class="rows">
+      <div class="row wrap"><span class="avatar av-rust">WB</span><div class="grow"><div class="title">Water bill</div><div class="meta">Due Dec 3 · Utilities · Main Checking</div></div><span class="amt neg">− 64.30</span><div class="actions"><a class="btn" href="#">Dismiss</a><a class="btn primary" href="#">Confirm</a></div></div>
+      <div class="row wrap"><span class="avatar av-rust">RE</span><div class="grow"><div class="title">Rent</div><div class="meta">Due Dec 5 · Housing · Main Checking</div></div><span class="amt neg">− 850.00</span><div class="actions"><a class="btn" href="#">Dismiss</a><a class="btn primary" href="#">Confirm</a></div></div>
+    </div>
+  </section>
+</main>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

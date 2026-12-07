@@ -1,6 +1,6 @@
 # 0019. Responsive layout: MUI breakpoints, cards over tables, shared primitives, geometry-only e2e
 
-Status: Accepted
+Status: Accepted (navigation and day-grouped lists amended by [0039](0039-navigation-sidebar-rail-and-phone-tab-bar.md))
 Date: 2026-09-27
 
 ## Context

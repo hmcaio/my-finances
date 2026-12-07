@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in (F044 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.wrap { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+.lock { display: flex; align-items: center; gap: 12px; }
+.lock .brand-word { font-size: 24px; }
+.signin { width: 100%; padding: 28px; gap: 18px; }
+</style>
+</head>
+<body data-bare>
+<div class="wrap">
+  <div class="lock" id="lock"><span class="brand-word">My Finances</span></div>
+  <form class="card signin" aria-labelledby="t">
+    <h1 id="t" style="font-size:22px">Sign in</h1>
+    <div class="field"><label>Username</label><div class="input focus"></div></div>
+    <div class="field"><label>Password</label><div class="input" style="justify-content:flex-end"><span class="small pos" style="font-weight:600">Show</span></div></div>
+    <a class="btn primary" href="#" style="justify-content:center;height:44px">Sign in</a>
+  </form>
+  <div class="small muted"><a href="#">Português</a> · <a href="#">Light mode</a></div>
+</div>
+<script src="../../_mocks/shell.js"></script>
+<script>document.getElementById('lock').insertAdjacentHTML('afterbegin', window.mockLogo(44));</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports (F046 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.rep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.rep { padding: 16px; gap: 8px; cursor: pointer; }
+.rep[aria-pressed=true] { border: 2px solid var(--brand); background: var(--brand-soft); padding: 15px; }
+.rep .tick { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--faint); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex: none; }
+.rep[aria-pressed=true] .tick { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.genbar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line); }
+.genbar .grow { flex: 1; min-width: 200px; }
+@media (max-width: 599px) { .genbar { bottom: 64px; } }
+</style>
+</head>
+<body data-active="Reports">
+<main>
+  <div class="page-head"><h1>Reports</h1><span class="sub">Pick one or more. One file downloads as is; several come in one ZIP. For a full backup, use the backup job instead.</span></div>
+  <div class="rep-grid" id="reps"></div>
+  <section class="card">
+    <h2 class="small muted" style="font-family:inherit;text-transform:uppercase;letter-spacing:.06em">Filters used by your selection</h2>
+    <div class="fields-2" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+      <div class="field"><label>From</label><div class="input">Jan 1, 2026</div></div>
+      <div class="field"><label>To</label><div class="input">Dec 6, 2026</div></div>
+      <div class="field"><label>Month</label><div class="input">November 2026</div></div>
+      <div class="field"><label>Account</label><div class="input">All accounts ▾</div></div>
+    </div>
+  </section>
+  <div class="genbar"><span class="grow"><b>3 reports selected</b> <span class="muted">· downloads my-finances-reports-2026-12-06.zip</span></span><a class="btn primary" href="#">Generate</a></div>
+</main>
+<script>
+  const r = (name, desc, on, formats = 'CSV') => ({ name, desc, on, formats });
+  const reps = [
+    r('Transactions and transfers', 'Every entry in a date range, one row each.', true),
+    r('Account balances', 'Each account’s balance as of a date.', false),
+    r('Budgets and spending', 'Cap, actual and variance per category for a month.', true, 'CSV · PDF'),
+    r('Net worth trend', 'Monthly or every change, over a range.', true),
+    r('Investments', 'Products, holdings and latest snapshots.', false),
+    r('Investment allocation', 'By institution and by segment.', false),
+    r('FII portfolio', 'Cotas, contributed and value for a month.', false, 'CSV · PDF'),
+    r('Dividend income', 'FII dividends received in a range.', false),
+    r('Fuel history and stats', 'Fill-ups and ratios per vehicle.', false),
+    r('Recurring and fixed costs', 'Active templates and their monthly total.', false),
+    r('Annual summary', 'Income, spend and savings by month for a year.', false),
+  ];
+  document.getElementById('reps').innerHTML = reps.map((x) => `<div class="card rep" role="button" tabindex="0" aria-pressed="${x.on}"><div class="card-head"><h3 style="margin-right:auto">${x.name}</h3><span class="tick">${x.on ? '✓' : ''}</span></div><p class="small muted">${x.desc}</p><span class="small faint">${x.formats}</span></div>`).join('');
+</script>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

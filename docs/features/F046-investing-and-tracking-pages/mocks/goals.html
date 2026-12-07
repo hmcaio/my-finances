@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goals (F046 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.goal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+@media (max-width: 599px) { .goal-grid { grid-template-columns: minmax(0, 1fr); } }
+.ring { width: 84px; height: 84px; flex: none; }
+.band { width: 100%; height: 70px; display: block; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px 12px; }
+.kv .k { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.kv .v { font-weight: 700; }
+</style>
+</head>
+<body data-active="Goals">
+<main>
+  <div class="page-head"><h1>Goals</h1><label class="chips small muted"><input type="checkbox"> Show archived</label><a class="btn" href="#">+ New goal</a></div>
+  <div class="goal-grid" id="goals"></div>
+  <p class="small muted">Estimates compound only the contribution and the real returns you typed. The shaded band runs from the pessimistic to the optimistic case.</p>
+</main>
+<script>
+  const goals = [
+    { name: 'Emergency fund', when: 'No target date', status: ['ok', 'On track'], pct: 14.8, col: 'var(--brand)', have: '4,600.00', target: '31,000.00', monthly: '800.00', line: 'Reached in 31 months', dash: true, band: 'M0 64 L300 8 L300 30 L0 66 Z', mid: 'M0 65 L300 18', tgt: 14 },
+    { name: 'Car', when: 'By November 2028', status: ['warn', 'Short'], pct: 1.6, col: 'var(--gold)', have: '250.00', target: '14,555.29', monthly: '0.00', line: 'Short by 14,305.29 by Nov 2028', dash: true, band: 'M0 66 L300 62 L300 66 L0 67 Z', mid: 'M0 66.5 L300 64', tgt: 10 },
+    { name: 'Retirement', when: 'By November 2046', status: ['warn', 'Short'], pct: 0.5, col: 'var(--gold)', have: '3,207.90', target: '645,137.29', monthly: '500.00', line: 'Short by 641,929.39 by Nov 2046', band: 'M0 67 L300 22 L300 56 L0 67 Z', mid: 'M0 67 L300 44', tgt: 8 },
+  ];
+  document.getElementById('goals').innerHTML = goals.map((g) => `
+    <a class="card" href="#">
+      <div class="card-head"><div style="margin-right:auto"><h2>${g.name}</h2><div class="small muted">${g.when}</div></div><span class="chip ${g.status[0]}">${g.status[1]}</span></div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <svg class="ring" viewBox="0 0 36 36" role="img" aria-label="${g.name} ${g.pct}% reached"><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--raised)" stroke-width="3.5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="${g.col}" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="${g.pct} ${100 - g.pct}" transform="rotate(-90 18 18)"/><text x="18" y="20.5" text-anchor="middle" font-size="7" font-weight="700" fill="var(--text)" font-family="Inter Variable">${g.pct}%</text></svg>
+        <div class="kv" style="flex:1"><div><div class="k">Have</div><div class="v">${g.have}</div></div><div><div class="k">Target</div><div class="v">${g.target}</div></div><div><div class="k">Monthly</div><div class="v">${g.monthly}</div></div></div>
+      </div>
+      <svg class="band" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${g.tgt}" x2="300" y2="${g.tgt}" stroke="var(--faint)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="${g.band}" fill="${g.col}" opacity=".2"/><path d="${g.mid}" stroke="${g.col}" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/></svg>
+      <div style="font-weight:600">${g.line}</div>
+      <div class="small muted" style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:12px"><span style="width:34px;height:20px;border-radius:99px;background:${g.dash ? 'var(--brand)' : 'var(--raised)'};position:relative;display:inline-block"><span style="position:absolute;top:3px;${g.dash ? 'right' : 'left'}:3px;width:14px;height:14px;border-radius:50%;background:#fff"></span></span>Show on dashboard</div>
+    </a>`).join('');
+</script>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

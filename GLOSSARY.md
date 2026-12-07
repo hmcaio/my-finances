@@ -47,6 +47,11 @@ _Avoid_: Initial balance, starting balance
 **Closed account**:
 An account that accepts no new activity but keeps its history and its past net worth. Closing is what an account with history gets instead of deletion.
 
+**Account group**:
+One of three fixed sets of account types the Accounts page groups and totals by: cash and bank (checking, savings, cash wallet), credit cards and investment accounts. Derived from the account type, never stored or chosen.
+_Avoid_: Category, account kind, section
+_UI (pt-BR)_: Bancos e dinheiro / Cartões de crédito / Contas de investimento
+
 **Net worth**:
 Asset account balances plus investment values minus credit card amounts owed, as of a date. Computed, never stored.
 _UI (pt-BR)_: Patrimônio líquido

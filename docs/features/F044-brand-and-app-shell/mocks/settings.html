@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings (F044 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+</head>
+<body data-active="Settings">
+<main>
+  <div class="page-head"><h1>Settings</h1></div>
+  <div class="tabs" role="tablist"><span class="on" role="tab" aria-selected="true">Categories</span><span role="tab">Institutions</span><span role="tab">Vehicles</span><span role="tab">System values</span><span role="tab">Preferences</span></div>
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head"><h2>Expense</h2><a class="btn" href="#">+ Add category</a></div>
+      <div class="rows" id="exp"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Income</h2><a class="btn" href="#">+ Add category</a></div>
+      <div class="rows" id="inc"></div>
+    </section>
+  </div>
+  <p class="small muted">Type is fixed once a category exists. Built-in categories drive fuel tracking and dividends, so they stay.</p>
+</main>
+<script>
+  const row = ([n, tag]) => `<div class="row"><span class="grow" style="font-weight:600">${n}</span>${tag ? `<span class="chip plain">${tag}</span>` : `<button class="icon-btn" aria-label="Rename ${n}">✎</button><button class="icon-btn" aria-label="Delete ${n}">✕</button>`}</div>`;
+  document.getElementById('exp').innerHTML = [['Dining'], ['Fuel', 'Built-in'], ['Groceries'], ['Health'], ['Housing'], ['Subscriptions'], ['Transport'], ['Utilities'], ['Other expense', 'Built-in']].map(row).join('');
+  document.getElementById('inc').innerHTML = [['Dividends', 'Built-in'], ['Freelance'], ['Salary'], ['Other income', 'Built-in']].map(row).join('');
+</script>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

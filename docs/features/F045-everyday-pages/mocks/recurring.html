@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurring (F045 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.month-strip { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 4px; }
+.day { aspect-ratio: 1 / 1.3; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 5px 0; font-size: 11px; color: var(--muted); }
+.day.past { opacity: .55; }
+.day.today { outline: 2px solid var(--text); background: var(--paper); color: var(--text); font-weight: 700; }
+.dot { font-weight: 800; font-size: 13px; line-height: 1; }
+.dot.in { color: var(--brand); }
+.dot.out { color: var(--bad); }
+@media (max-width: 1199px) { .month-strip { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .month-strip { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.date { width: 44px; text-align: center; flex: none; }
+.date b { display: block; font: 800 18px 'Manrope Variable', sans-serif; color: var(--text); }
+</style>
+</head>
+<body data-active="Recurring">
+<main>
+  <div class="page-head"><h1>Recurring</h1><a class="btn" href="#">+ Add recurring</a></div>
+
+  <section class="card" style="border-color:var(--gold)">
+    <div class="card-head"><h2>2 occurrences waiting</h2></div>
+    <p class="small muted">Confirm creates the transaction; dismiss skips this month.</p>
+    <div class="rows">
+      <div class="row wrap"><span class="date small muted">Dec<b>3</b></span><div class="grow"><div class="title">Water bill</div><div class="meta">Utilities · Main Checking</div></div><span class="amt neg">− 64.30</span><div class="actions"><a class="btn" href="#">Dismiss</a><a class="btn primary" href="#">Confirm</a></div></div>
+      <div class="row wrap"><span class="date small muted">Dec<b>5</b></span><div class="grow"><div class="title">Rent</div><div class="meta">Housing · Main Checking</div></div><span class="amt neg">− 850.00</span><div class="actions"><a class="btn" href="#">Dismiss</a><a class="btn primary" href="#">Confirm</a></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>December at a glance</h2></div>
+    <div class="month-strip" id="strip" role="img" aria-label="December: Salary on the 1st; Water bill on the 3rd; Rent on the 5th; Internet on the 10th; Streaming on the 15th; Gym on the 20th. Today is the 6th."></div>
+    <div class="legend"><span><b class="pos">+</b> Income</span><span><b class="neg">−</b> Bill</span><span><i style="outline:2px solid var(--text);background:transparent"></i>Today</span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Templates</h2></div>
+    <table>
+      <thead><tr><th>Day</th><th>Description</th><th class="hide-md">Category</th><th class="hide-sm">Account</th><th class="r">Amount</th><th class="hide-sm">Status</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td style="font-weight:600">Salary</td><td class="hide-md">Salary</td><td class="hide-sm">Main Checking</td><td class="r amt pos">+ 8,500.00</td><td class="hide-sm"><span class="chip ok">Active</span></td></tr>
+        <tr><td>3</td><td style="font-weight:600">Water bill</td><td class="hide-md">Utilities</td><td class="hide-sm">Main Checking</td><td class="r amt neg">− 64.30</td><td class="hide-sm"><span class="chip ok">Active</span></td></tr>
+        <tr><td>5</td><td style="font-weight:600">Rent</td><td class="hide-md">Housing</td><td class="hide-sm">Main Checking</td><td class="r amt neg">− 850.00</td><td class="hide-sm"><span class="chip ok">Active</span></td></tr>
+        <tr><td>10</td><td style="font-weight:600">Internet</td><td class="hide-md">Utilities</td><td class="hide-sm">Main Checking</td><td class="r amt neg">− 99.90</td><td class="hide-sm"><span class="chip ok">Active</span></td></tr>
+        <tr><td>15</td><td style="font-weight:600">Streaming</td><td class="hide-md">Subscriptions</td><td class="hide-sm">Credit Card</td><td class="r amt neg">− 21.90</td><td class="hide-sm"><span class="chip ok">Active</span></td></tr>
+        <tr><td>20</td><td style="font-weight:600">Gym</td><td class="hide-md">Health</td><td class="hide-sm">Credit Card</td><td class="r amt neg">− 55.10</td><td class="hide-sm"><span class="chip ok">Active</span></td></tr>
+        <tr class="muted"><td>25</td><td>Old phone plan</td><td class="hide-md">Utilities</td><td class="hide-sm">Main Checking</td><td class="r amt">− 49.90</td><td class="hide-sm"><span class="chip plain">Inactive</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+<script>
+  const marks = { 1: 'in', 3: 'out', 5: 'out', 10: 'out', 15: 'out', 20: 'out' };
+  document.getElementById('strip').innerHTML = Array.from({ length: 31 }, (_, i) => {
+    const n = i + 1;
+    const cls = n === 6 ? 'today' : n < 6 ? 'past' : '';
+    return `<div class="day ${cls}">${n}${marks[n] ? `<span class="dot ${marks[n]}">${marks[n] === 'in' ? '+' : '−'}</span>` : '<span></span>'}</div>`;
+  }).join('');
+</script>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

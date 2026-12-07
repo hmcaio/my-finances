@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts (F045 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.group { display: flex; flex-direction: column; gap: 12px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; }
+.group-head h2 { font-size: 18px; }
+.acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.acct { gap: 18px; padding: 18px; }
+.acct-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.acct-top .grow { flex: 1; min-width: 0; }
+.acct-top .nm { font-size: 15px; font-weight: 600; }
+.acct .avatar { width: 40px; height: 40px; border-radius: 12px; font-size: 14px; }
+.acct .icon-btn { min-width: 32px; height: 32px; margin: -6px -8px 0 0; align-self: flex-start; }
+.bal { font: 800 24px 'Manrope Variable', sans-serif; letter-spacing: -.01em; }
+.closed .card { background: transparent; border-style: dashed; }
+.closed h2 { color: var(--muted); }
+</style>
+</head>
+<body data-active="Accounts">
+<main>
+  <div class="page-head"><h1>Accounts</h1><label class="chips muted"><input type="checkbox" checked style="width:18px;height:18px;accent-color:var(--brand)"> Show closed</label><a class="btn primary" href="#">+ Add account</a></div>
+
+  <section class="strip" aria-label="Totals" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <div><span class="k">Cash and bank</span><span class="v">16,794.75</span></div>
+    <div><span class="k">Invested</span><span class="v">13,057.90</span></div>
+    <div><span class="k">Owed on cards</span><span class="v neg">21.90</span></div>
+    <div class="hl"><span class="k">Net worth</span><span class="v">29,830.75</span></div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Cash and bank</h2><span class="small faint">16,794.75</span></div>
+    <div class="acct-grid">
+      <a class="card acct" href="#"><div class="acct-top"><span class="avatar av-teal">MC</span><div class="grow"><div class="nm">Main Checking</div><div class="small muted">Itaú · Checking</div></div><button class="icon-btn" aria-label="Actions for Main Checking">⋮</button></div><span class="bal ">2,320.75</span></a>
+      <a class="card acct" href="#"><div class="acct-top"><span class="avatar av-blue">SV</span><div class="grow"><div class="nm">Savings</div><div class="small muted">Nubank · Savings</div></div><button class="icon-btn" aria-label="Actions for Savings">⋮</button></div><span class="bal ">14,000.00</span></a>
+      <a class="card acct" href="#"><div class="acct-top"><span class="avatar av-gold">WA</span><div class="grow"><div class="nm">Wallet</div><div class="small muted">Cash wallet</div></div><button class="icon-btn" aria-label="Actions for Wallet">⋮</button></div><span class="bal ">474.00</span></a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Credit cards</h2><span class="small faint">21.90 owed</span></div>
+    <div class="acct-grid">
+      <a class="card acct" href="#"><div class="acct-top"><span class="avatar av-rust">CC</span><div class="grow"><div class="nm">Credit Card</div><div class="small muted">Nubank · Credit card</div></div><button class="icon-btn" aria-label="Actions for Credit Card">⋮</button></div><span class="bal neg">21.90 owed</span></a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Investment accounts</h2><span class="small faint">13,057.90</span></div>
+    <div class="acct-grid">
+      <a class="card acct" href="#"><div class="acct-top"><span class="avatar av-violet">BR</span><div class="grow"><div class="nm">Brokerage</div><div class="small muted">XP · Investment</div></div><button class="icon-btn" aria-label="Actions for Brokerage">⋮</button></div><span class="bal ">13,057.90</span></a>
+    </div>
+  </section>
+
+  <section class="group closed">
+    <div class="group-head"><h2>Closed</h2></div>
+    <div class="acct-grid">
+      <a class="card acct" href="#"><div class="acct-top"><span class="avatar av-grey">OB</span><div class="grow"><div class="nm">Old bank</div><div class="small muted">Bradesco · Checking · closed Mar 2026</div></div><button class="icon-btn" aria-label="Actions for Old bank">⋮</button></div><span class="bal muted">0.00</span></a>
+    </div>
+  </section>
+
+</main>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

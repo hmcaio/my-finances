@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budgets (F045 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<style>
+.bline { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr minmax(130px, auto) 110px 40px; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.bline:first-of-type { border-top: 0; }
+@media (max-width: 599px) {
+  .bline { grid-template-columns: 1fr auto; gap: 8px 12px; }
+  .bline .bar { grid-column: 1 / -1; grid-row: 2; }
+  .bline .edit { display: none; }
+  .bline > :nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+  .bline.hide-sm + .bline { border-top: 0; }
+}
+</style>
+</head>
+<body data-active="Budgets">
+<main>
+  <div class="page-head"><h1>Budgets</h1><span class="month-nav"><button class="icon-btn" aria-label="Previous month">‹</button>December 2026<button class="icon-btn" aria-label="Next month">›</button></span><a class="btn" href="#">+ Add budget</a></div>
+
+  <section class="card">
+    <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div><div class="small muted" style="font-weight:600;letter-spacing:.06em;text-transform:uppercase">Spent of budgeted</div><div style="font:800 26px 'Manrope Variable',sans-serif">541.85 <span class="muted" style="font-size:18px">/ 1,420.00</span></div></div>
+      <div><div class="small muted" style="font-weight:600;letter-spacing:.06em;text-transform:uppercase">Left</div><div style="font:800 26px 'Manrope Variable',sans-serif" class="pos">878.15</div></div>
+    </div>
+    <div class="bar" style="height:12px"><i style="width:38%"></i></div>
+    <p class="small muted">Budgeted categories only.</p>
+  </section>
+
+  <section class="card" style="gap:0">
+    <div class="bline hide-sm" style="padding-top:0"><span class="small muted" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em">Category</span><span class="small muted" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em">This month</span><span class="small muted r" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em;text-align:right">Spent / cap</span><span></span><span></span></div>
+    <div class="bline"><span style="font-weight:600">Groceries</span><div class="bar"><i style="width:53%"></i></div><span class="amt">399.95 <span class="muted">/ 750.00</span></span><span class="small muted">350.05 left</span><button class="icon-btn edit" aria-label="Edit Groceries budget">✎</button></div>
+    <div class="bline"><span style="font-weight:600">Transport</span><div class="bar"><i style="width:60%"></i></div><span class="amt">120.00 <span class="muted">/ 200.00</span></span><span class="small muted">80.00 left</span><button class="icon-btn edit" aria-label="Edit Transport budget">✎</button></div>
+    <div class="bline"><span style="font-weight:600">Subscriptions</span><div class="bar bad"><i style="width:100%"></i></div><span class="amt">21.90 <span class="muted">/ 20.00</span></span><span class="chip bad" style="justify-self:start">Over budget</span><button class="icon-btn edit" aria-label="Edit Subscriptions budget">✎</button></div>
+    <div class="bline"><span style="font-weight:600">Dining</span><div class="bar"><i style="width:0"></i></div><span class="amt">0.00 <span class="muted">/ 300.00</span></span><span class="small muted">300.00 left</span><button class="icon-btn edit" aria-label="Edit Dining budget">✎</button></div>
+    <div class="bline"><span style="font-weight:600">Leisure</span><div class="bar"><i style="width:0"></i></div><span class="amt">0.00 <span class="muted">/ 150.00</span></span><span class="small muted">150.00 left</span><button class="icon-btn edit" aria-label="Edit Leisure budget">✎</button></div>
+  </section>
+
+  <section class="card"><div class="card-head"><h2 class="muted">Stopped budgets (2)</h2><span class="muted">▾</span></div></section>
+</main>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>
