@@ -13,7 +13,7 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Implement `NetWorthChange` and `changeAsOf`; `NetWorthResponse` on `GET /api/net-worth`; controller test for the three cases.
 - [x] Test first, `LedgerQuery.summary` equals `find(...).summary()` for the same filter (type, account, category, payment method, search); and `dayTotals`: one per returned date with a transaction, newest first; transfers excluded; a date with only transfers absent; a date cut by the 1,000 cap totals all of its transactions in scope.
 - [x] `TransactionRepository.sumAmountByDateAndType` (port, adapter, adapter test); `LedgerDayTotal`; `LedgerQuery.summary` and `dayTotals`; statement-count test (1 and 30 days, same count).
-- [ ] REST: `GET /api/ledger/summary` (`200`, the ledger's `400`s), `dayTotals` on `GET /api/ledger`; controller tests.
+- [x] REST: `GET /api/ledger/summary` (`200`, the ledger's `400`s), `dayTotals` on `GET /api/ledger`; controller tests.
 - [ ] Test first, `AccountGroup.of` for every `AccountType`; `AccountGroupTotalsQuery`: sums per group, credit card owed as positive, investments at latest snapshot values, closed accounts only with `includeClosed`.
 - [ ] Implement `AccountGroup`, `AccountGroupTotalsQuery`; `GET /api/accounts/totals` declared before `/{id}`; controller test.
 - [ ] Test first, `BudgetReportQuery.reportFor`: `remaining` and `overBudget` per line (under, equal, over cap); a line with a null cap gets `remaining` null and `overBudget` false and is left out of `totals`; stopped budgets absent as today; `forMonth` unchanged.

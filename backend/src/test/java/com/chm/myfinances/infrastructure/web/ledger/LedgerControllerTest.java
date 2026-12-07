@@ -484,6 +484,69 @@ class LedgerControllerTest {
   }
 
   @Test
+  void dayTotalsCoverEachShownDateWithATransactionNewestFirst() throws Exception {
+    saveExpense("Supermarket", "50.00", DAY);
+    saveIncome("1000.00", DAY);
+    saveTransfer("Only a transfer that day", "200.00", DAY.minusDays(1));
+    saveExpense("Bakery", "10.00", DAY.minusDays(2));
+
+    mockMvc
+        .perform(ledger())
+        .andExpect(jsonPath("$.dayTotals.length()").value(2))
+        .andExpect(jsonPath("$.dayTotals[0].date").value(DAY.toString()))
+        .andExpect(jsonPath("$.dayTotals[0].income").value(1000.00))
+        .andExpect(jsonPath("$.dayTotals[0].expense").value(50.00))
+        .andExpect(jsonPath("$.dayTotals[0].net").value(950.00))
+        .andExpect(jsonPath("$.dayTotals[1].date").value(DAY.minusDays(2).toString()))
+        .andExpect(jsonPath("$.dayTotals[1].net").value(-10.00));
+  }
+
+  @Test
+  void theSummaryEndpointTakesTheLedgersFiltersAndReturnsTheSameFigures() throws Exception {
+    saveExpense("Supermarket", "50.00", DAY);
+    saveExpense("Bakery", "10.00", DAY.plusMonths(1));
+    saveIncome("1000.00", DAY);
+
+    mockMvc
+        .perform(
+            get("/api/ledger/summary")
+                .param("accountId", checkingId.toString())
+                .param("dateFrom", DAY.toString())
+                .param("dateTo", DAY.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.income").value(1000.00))
+        .andExpect(jsonPath("$.expense").value(50.00))
+        .andExpect(jsonPath("$.net").value(950.00));
+    mockMvc
+        .perform(
+            get("/api/ledger/summary")
+                .param("accountId", checkingId.toString())
+                .param("type", "EXPENSE")
+                .param("categoryId", expenseCategoryId.toString())
+                .param("paymentMethodId", paymentMethodId.toString())
+                .param("q", "bakery"))
+        .andExpect(jsonPath("$.income").value(0.00))
+        .andExpect(jsonPath("$.expense").value(10.00));
+  }
+
+  @Test
+  void theSummaryEndpointRejectsWhatTheLedgerRejects() throws Exception {
+    for (String name : List.of("dateFrom", "type", "accountId", "categoryId", "paymentMethodId")) {
+      mockMvc
+          .perform(get("/api/ledger/summary").param(name, "bogus"))
+          .andExpect(status().isBadRequest())
+          .andExpect(
+              jsonPath("$.type").value("urn:my-finances:error:method-argument-type-mismatch"));
+    }
+    mockMvc
+        .perform(
+            get("/api/ledger/summary")
+                .param("q", "a".repeat(TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH + 1)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.type").value("urn:my-finances:error:handler-method-validation"));
+  }
+
+  @Test
   void anUnauthenticatedRequestIs401() throws Exception {
     MockMvc loggedOut = MockMvcSupport.buildUnauthenticated(webApplicationContext);
 

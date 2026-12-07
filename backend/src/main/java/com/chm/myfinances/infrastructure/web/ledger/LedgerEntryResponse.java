@@ -18,7 +18,7 @@ import java.util.UUID;
  * {@code categoryId}/{@code accountId}/{@code paymentMethodId}, a transfer carries {@code
  * fromAccountId}/{@code toAccountId} and, for a trade confirmation, {@code tradeLines}. {@code id}
  * is the transaction's or transfer's own id - the client uses {@code type} to pick the endpoint for
- * edit and delete. {@code amount} is always positive.
+ * edit and delete. {@code amount} is always positive; {@code liters} is a fuel purchase's (F045).
  */
 public record LedgerEntryResponse(
     UUID id,
@@ -32,7 +32,8 @@ public record LedgerEntryResponse(
     UUID paymentMethodId,
     UUID fromAccountId,
     UUID toAccountId,
-    List<LedgerTradeLineResponse> tradeLines) {
+    List<LedgerTradeLineResponse> tradeLines,
+    BigDecimal liters) {
 
   public static LedgerEntryResponse from(LedgerEntry entry) {
     return switch (entry) {
@@ -54,7 +55,8 @@ public record LedgerEntryResponse(
         transaction.getPaymentMethodId(),
         null,
         null,
-        List.of());
+        List.of(),
+        transaction.getFuelDetails() == null ? null : transaction.getFuelDetails().liters());
   }
 
   private static LedgerEntryResponse fromTransfer(Transfer transfer) {
@@ -76,7 +78,8 @@ public record LedgerEntryResponse(
         null,
         transfer.getFromAccountId(),
         transfer.getToAccountId(),
-        tradeLines);
+        tradeLines,
+        null);
   }
 
   private static LedgerTradeLineResponse toTradeLine(TradeConfirmationLine line) {

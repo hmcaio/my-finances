@@ -5,7 +5,7 @@ The second slice of the UI redesign (F044-F046): the pages used every week, name
 
 Every new figure comes from the backend ([ADR 0038](../../adr/0038-backend-computes-derived-figures.md)): a net worth change on `GET /api/net-worth`, a ledger summary endpoint, day totals on the ledger, account group totals, budget and spend-by-category totals. Implements PRD §6.2, §6.4, §6.5, §6.8, §6.16 (updated with this spec). Design source: the mocks in [`mocks/`](mocks/).
 
-Product surface: two new endpoints, three response changes (one breaking, for this frontend only), five redesigned pages. No migration.
+Product surface: two new endpoints, four response changes (two breaking, for this frontend only), five redesigned pages. No migration.
 
 ## Scope
 - Backend: `change` on `GET /api/net-worth`; `GET /api/ledger/summary`; `dayTotals` on `GET /api/ledger`; `GET /api/accounts/totals`; the budget report as `{ lines, totals }` with `remaining` and `overBudget` per line; the spend-by-category response as `{ lines, total }`. No migration.
@@ -52,7 +52,7 @@ See ADR 0038 for why every figure comes from the backend. Implementation-level d
 ### API
 - `GET /api/net-worth?asOf`: response becomes `NetWorthResponse` (`date`, `netWorth`, `assets`, `liabilities`, `investments`, `change: { comparedTo, amount, percent } | null`). Additive.
 - `GET /api/ledger/summary`: same query parameters and `400`s as `GET /api/ledger`; `200` `LedgerSummaryResponse`.
-- `GET /api/ledger`: response gains `dayTotals: [{ date, income, expense, net }]`. Additive.
+- `GET /api/ledger`: response gains `dayTotals: [{ date, income, expense, net }]`, and each entry `liters` (a fuel purchase's, else `null`; the row shows it). Additive.
 - `GET /api/accounts/totals?includeClosed=false`: `200` `{ cashAndBank, creditCardsOwed, investments }`. Declared before `/{id}` in `AccountController` so `totals` is not read as an id.
 - `GET /api/budgets/report?month`: response becomes `{ lines, totals }`. Breaking; the only consumer is this frontend, changed in the same PR.
 - `GET /api/transactions/spend-by-category?month`: response becomes `{ lines, total }`. Breaking, same reason.
