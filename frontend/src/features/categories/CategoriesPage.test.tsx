@@ -204,7 +204,7 @@ describe('CategoriesPage starter categories prompt (issue #168)', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'Groceries' })).toBeChecked()
 
     await user.click(within(dialog).getByRole('checkbox', { name: 'Groceries' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Finish' }))
+    await user.click(within(dialog).getByRole('button', { name: /^Finish/ }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(created).toContain('Rent')

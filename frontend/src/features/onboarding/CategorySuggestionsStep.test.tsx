@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
@@ -71,7 +71,7 @@ describe('CategorySuggestionsStep', () => {
     await user.click(screen.getByRole('button', { name: 'Add' }))
     expect(screen.getByText(/Pet care/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }))
+    await user.click(screen.getByRole('button', { name: /^Finish/ }))
 
     await vi.waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1))
     const names = bodies.map((b) => b.name)
@@ -109,7 +109,7 @@ describe('CategorySuggestionsStep', () => {
     for (const box of screen.getAllByRole('checkbox')) {
       await user.click(box)
     }
-    const finishButton = screen.getByRole('button', { name: 'Finish' })
+    const finishButton = screen.getByRole('button', { name: /^Finish/ })
     expect(finishButton).toBeEnabled()
     await user.click(finishButton)
 
@@ -124,10 +124,41 @@ describe('CategorySuggestionsStep', () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<CategorySuggestionsStep onError={onError} onCompleted={onCompleted} />)
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }))
+    await user.click(screen.getByRole('button', { name: /^Finish/ }))
 
     await vi.waitFor(() => expect(onError).toHaveBeenCalled())
     expect(onError.mock.calls.some(([message]) => typeof message === 'string')).toBe(true)
     expect(onCompleted).not.toHaveBeenCalled()
+  })
+
+  it('groups the suggestions under Expense and Income (F044)', () => {
+    renderWithQueryClient(<CategorySuggestionsStep onError={() => {}} onCompleted={() => {}} />)
+
+    const expense = within(screen.getByRole('group', { name: 'Expense' }))
+    const income = within(screen.getByRole('group', { name: 'Income' }))
+    expect(expense.getAllByRole('checkbox')).toHaveLength(10)
+    expect(income.getAllByRole('checkbox')).toHaveLength(1)
+  })
+
+  it('states on Finish how many categories it will create (F044)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<CategorySuggestionsStep onError={() => {}} onCompleted={() => {}} />)
+    const finish = () => screen.getByRole('button', { name: /^Finish/ })
+    expect(finish()).toHaveAccessibleName('Finish · 11 categories')
+
+    await user.click(screen.getByRole('checkbox', { name: 'Rent' }))
+    expect(finish()).toHaveAccessibleName('Finish · 10 categories')
+
+    await user.type(screen.getByLabelText('Name'), 'Pet care')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(finish()).toHaveAccessibleName('Finish · 11 categories')
+
+    for (const box of screen.getAllByRole('checkbox', { checked: true })) {
+      await user.click(box)
+    }
+    expect(finish()).toHaveAccessibleName('Finish · 1 category')
+
+    await user.click(screen.getByRole('button', { name: 'Remove Pet care' }))
+    expect(finish()).toHaveAccessibleName('Finish')
   })
 })

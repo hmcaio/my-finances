@@ -93,7 +93,7 @@ describe('OnboardingPage', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Rent' }))
     await user.type(screen.getByLabelText('Name'), 'Pet care')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    await user.click(screen.getByRole('button', { name: 'Finish' }))
+    await user.click(screen.getByRole('button', { name: /^Finish/ }))
 
     await vi.waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1))
     expect(onCompleted.mock.calls[0][0]).toMatchObject({ id: 'acct-new' })
@@ -127,7 +127,7 @@ describe('OnboardingPage', () => {
     for (const box of screen.getAllByRole('checkbox')) {
       await user.click(box)
     }
-    await user.click(screen.getByRole('button', { name: 'Finish' }))
+    await user.click(screen.getByRole('button', { name: /^Finish/ }))
 
     await vi.waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1))
     expect(categoryBodies).toHaveLength(0)
@@ -150,5 +150,17 @@ describe('OnboardingPage', () => {
     ).toBeInTheDocument()
     expect(onCompleted).not.toHaveBeenCalled()
     expect(screen.queryByRole('heading', { name: /suggested categories/i })).not.toBeInTheDocument()
+  })
+
+  it('heads each step with one h1, under the logo and the steps (F044)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<OnboardingPage onCompleted={() => {}} />)
+    const headline = () => screen.getByRole('heading', { level: 1 })
+    expect(headline()).toHaveTextContent('Welcome to My Finances')
+    expect(screen.getByText('My Finances')).toBeVisible()
+
+    await createFirstAccount(user)
+
+    expect(headline()).toHaveTextContent('Suggested categories')
   })
 })

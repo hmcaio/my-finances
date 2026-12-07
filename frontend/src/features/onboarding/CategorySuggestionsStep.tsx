@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Box,
@@ -12,12 +12,14 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import CheckIcon from '@mui/icons-material/Check'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { CATEGORY_NAME_MAX_LENGTH, type CategoryType } from '../../api/categories/categories'
 import { useCreateCategory } from '../../api/categories/categoriesQueries'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import { translateKey } from '../../i18n/translate'
-import { SUGGESTED_CATEGORIES } from './suggestedCategories'
+import { SUGGESTED_CATEGORIES, type SuggestedCategory } from './suggestedCategories'
 
 interface CustomEntry {
   id: number
@@ -30,11 +32,88 @@ interface CategorySuggestionsStepProps {
   onError: (message: string | null) => void
   /** Called once every desired category has been created (including zero of them). */
   onCompleted: () => void
+  /** Onboarding, where this step's title is the page's `h1`; in a dialog it is not. */
+  pageHeading?: boolean
+}
+
+/** A checkbox drawn as a toggle chip: the whole pill is its label. */
+const chipSx = (selected: boolean) =>
+  ({
+    m: 0,
+    minHeight: 38,
+    pl: 0.5,
+    pr: 1.75,
+    border: 1,
+    borderRadius: '999px',
+    borderColor: selected ? 'primary.main' : 'divider',
+    bgcolor: selected ? 'brandSoft' : 'transparent',
+    color: selected ? 'primary.main' : 'text.secondary',
+    fontWeight: selected ? 600 : 500,
+    '&:has(.Mui-focusVisible)': { outline: '2px solid', outlineColor: 'primary.main' },
+    '@media (pointer: coarse)': { minHeight: 44 },
+  }) as const
+
+function SuggestionGroup({
+  label,
+  suggestions,
+  checked,
+  onToggle,
+}: {
+  label: string
+  suggestions: SuggestedCategory[]
+  checked: Record<string, boolean>
+  onToggle: (translationKey: string) => void
+}) {
+  const { t } = useTranslation(['onboarding', 'categories', 'common'])
+  const labelId = useId()
+
+  return (
+    <Box sx={{ mb: 2 }}>
+      <Typography
+        id={labelId}
+        variant="overline"
+        component="p"
+        color="text.secondary"
+        sx={{ fontWeight: 700 }}
+      >
+        {label}
+      </Typography>
+      <Stack
+        direction="row"
+        role="group"
+        aria-labelledby={labelId}
+        sx={{ flexWrap: 'wrap', gap: 1 }}
+      >
+        {suggestions.map((suggestion) => {
+          const selected = checked[suggestion.translationKey] ?? false
+          return (
+            <FormControlLabel
+              key={suggestion.translationKey}
+              sx={chipSx(selected)}
+              slotProps={{ typography: { variant: 'body2', sx: { fontWeight: 'inherit' } } }}
+              control={
+                <Checkbox
+                  size="small"
+                  color="default"
+                  icon={<AddIcon fontSize="small" />}
+                  checkedIcon={<CheckIcon fontSize="small" />}
+                  sx={{ color: 'inherit', '&.Mui-checked': { color: 'inherit' }, p: 0.75 }}
+                  checked={selected}
+                  onChange={() => onToggle(suggestion.translationKey)}
+                />
+              }
+              label={translateKey(t, suggestion.translationKey)}
+            />
+          )
+        })}
+      </Stack>
+    </Box>
+  )
 }
 
 /**
  * Onboarding's second step (F035/ADR 0028): a localized list of 11 suggested starter categories
- * (`suggestedCategories.ts`), pre-checked and grouped expense-then-income like `CategoriesPage`,
+ * (`suggestedCategories.ts`), pre-checked toggle chips grouped expense-then-income,
  * plus a repeatable "add your own" row. Finish is always enabled - zero selections is a valid,
  * fully-skippable outcome - and inserts every checked suggestion and every custom entry through
  * the ordinary `POST /api/categories` (F002), exactly like typing them in later would.
@@ -43,7 +122,11 @@ interface CategorySuggestionsStepProps {
  * a failure (the banner+retry pattern `AccountCreateForm` uses) only retries what didn't make it
  * in yet, rather than re-attempting an already-created name and hitting a 409 on it.
  */
-export function CategorySuggestionsStep({ onError, onCompleted }: CategorySuggestionsStepProps) {
+export function CategorySuggestionsStep({
+  onError,
+  onCompleted,
+  pageHeading = false,
+}: CategorySuggestionsStepProps) {
   const { t } = useTranslation(['onboarding', 'categories', 'common'])
   const [checked, setChecked] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(SUGGESTED_CATEGORIES.map((s) => [s.translationKey, true])),
@@ -97,49 +180,33 @@ export function CategorySuggestionsStep({ onError, onCompleted }: CategorySugges
 
   const expenseSuggestions = SUGGESTED_CATEGORIES.filter((s) => s.type === 'EXPENSE')
   const incomeSuggestions = SUGGESTED_CATEGORIES.filter((s) => s.type === 'INCOME')
+  const count = Object.values(checked).filter(Boolean).length + customEntries.length
 
   return (
     <Box>
-      <Typography variant="subtitle1" gutterBottom>
+      <Typography
+        variant={pageHeading ? 'h4' : 'subtitle1'}
+        component={pageHeading ? 'h1' : 'h6'}
+        gutterBottom
+      >
         {t('onboarding:categoriesHeading')}
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         {t('onboarding:categoriesIntro')}
       </Typography>
 
-      <Typography variant="subtitle2" sx={{ mt: 1 }}>
-        {t('categories:typeExpense')}
-      </Typography>
-      <Stack sx={{ mb: 1 }}>
-        {expenseSuggestions.map((suggestion) => (
-          <FormControlLabel
-            key={suggestion.translationKey}
-            control={
-              <Checkbox
-                checked={checked[suggestion.translationKey] ?? false}
-                onChange={() => toggle(suggestion.translationKey)}
-              />
-            }
-            label={translateKey(t, suggestion.translationKey)}
-          />
-        ))}
-      </Stack>
-
-      <Typography variant="subtitle2">{t('categories:typeIncome')}</Typography>
-      <Stack sx={{ mb: 2 }}>
-        {incomeSuggestions.map((suggestion) => (
-          <FormControlLabel
-            key={suggestion.translationKey}
-            control={
-              <Checkbox
-                checked={checked[suggestion.translationKey] ?? false}
-                onChange={() => toggle(suggestion.translationKey)}
-              />
-            }
-            label={translateKey(t, suggestion.translationKey)}
-          />
-        ))}
-      </Stack>
+      <SuggestionGroup
+        label={t('categories:typeExpense')}
+        suggestions={expenseSuggestions}
+        checked={checked}
+        onToggle={toggle}
+      />
+      <SuggestionGroup
+        label={t('categories:typeIncome')}
+        suggestions={incomeSuggestions}
+        checked={checked}
+        onToggle={toggle}
+      />
 
       <Typography variant="subtitle2" gutterBottom>
         {t('onboarding:addCustomHeading')}
@@ -148,6 +215,7 @@ export function CategorySuggestionsStep({ onError, onCompleted }: CategorySugges
         <TextField
           label={t('common:actions.name')}
           size="small"
+          sx={{ flex: '1 1 200px' }}
           value={customName}
           onChange={(e) => setCustomName(e.target.value)}
           slotProps={{ htmlInput: { maxLength: CATEGORY_NAME_MAX_LENGTH } }}
@@ -200,9 +268,11 @@ export function CategorySuggestionsStep({ onError, onCompleted }: CategorySugges
         {t('onboarding:editLaterNote')}
       </Typography>
 
-      <Button variant="contained" disabled={finishing} onClick={() => void handleFinish()}>
-        {t('onboarding:finishButton')}
-      </Button>
+      <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+        <Button variant="contained" disabled={finishing} onClick={() => void handleFinish()}>
+          {t('onboarding:finishButton', { count })}
+        </Button>
+      </Stack>
     </Box>
   )
 }

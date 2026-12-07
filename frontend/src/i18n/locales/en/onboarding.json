@@ -13,6 +13,8 @@
   "addCustomHeading": "Add your own",
   "customCategoryTypeLabel": "Category type",
   "addCustomButton": "Add",
-  "finishButton": "Finish",
+  "finishButton_zero": "Finish",
+  "finishButton_one": "Finish · {{count}} category",
+  "finishButton_other": "Finish · {{count}} categories",
   "removeCustomCategory": "Remove {{name}}"
 }

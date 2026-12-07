@@ -29,7 +29,7 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [x] Implement `src/features/settings/SettingsPage.tsx`, the `embedded` prop on the six list pages, the routes in `lazyPages.ts` / `AuthenticatedRoutes.tsx`.
 - [x] Test first, `LegacyRedirects`: the three old System values URLs land on `/settings/system-values` with their anchor.
 - [x] Implement the redirects.
-- [ ] Restyle `LoginPage` and `OnboardingPage` / `CategorySuggestionsStep`; their tests pass with updated selectors only.
+- [x] Restyle `LoginPage` and `OnboardingPage` / `CategorySuggestionsStep`; their tests pass with updated selectors only.
 - [ ] e2e: `shell.spec.ts` (per viewport project: the right navigation shape; no add action outside the Ledger), `settings.spec.ts` (tab URLs, redirects), `login.spec.ts`, `onboarding.spec.ts`.
 - [ ] `scripts/verify.sh frontend e2e`.
 

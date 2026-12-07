@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Paper, Step, StepLabel, Stepper, Typography } from '@mui/material'
+import { Box, Stack, Step, StepLabel, Stepper, Typography } from '@mui/material'
 import type { Account } from '../../api/accounts/accounts'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
+import { APP_NAME, Logo } from '../../components/brand/Logo'
+import { PageSection } from '../../components/layout/PageSection'
+import { HEADING_FONT } from '../../theme'
 import { AccountCreateForm } from '../accounts/components/AccountCreateForm'
 import { CategorySuggestionsStep } from './CategorySuggestionsStep'
 
@@ -48,12 +51,20 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
   }
 
   return (
-    <Box sx={{ maxWidth: 720, mx: 'auto', px: 2, py: { xs: 4, sm: 6 } }}>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {t('title')}
-      </Typography>
+    <Stack
+      sx={{ maxWidth: 760, mx: 'auto', px: 2, py: { xs: 4, sm: 5 }, alignItems: 'center', gap: 3 }}
+    >
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25 }}>
+        <Logo size={36} decorative />
+        <Typography
+          component="span"
+          sx={{ fontFamily: HEADING_FONT, fontWeight: 800, fontSize: '1.125rem' }}
+        >
+          {APP_NAME}
+        </Typography>
+      </Stack>
 
-      <Stepper activeStep={activeStep} sx={{ mb: 3 }}>
+      <Stepper activeStep={activeStep} sx={{ width: '100%', maxWidth: 360 }}>
         <Step>
           <StepLabel>{t('steps.account')}</StepLabel>
         </Step>
@@ -62,29 +73,36 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
         </Step>
       </Stepper>
 
-      <ErrorAlert message={error} onDismiss={() => setError(null)} />
+      <Box sx={{ width: '100%' }}>
+        <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
-      {activeStep === 0 ? (
-        <>
-          <Typography color="text.secondary" sx={{ mb: 3 }}>
-            {t('intro')}
-          </Typography>
-          <Paper variant="outlined" sx={{ p: 2 }}>
-            <Typography variant="subtitle1" gutterBottom>
-              {t('formHeading')}
-            </Typography>
-            <AccountCreateForm
-              onCreated={handleAccountCreated}
+        <PageSection>
+          {activeStep === 0 ? (
+            <>
+              <Typography variant="h4" component="h1" gutterBottom>
+                {t('title')}
+              </Typography>
+              <Typography color="text.secondary" sx={{ mb: 3 }}>
+                {t('intro')}
+              </Typography>
+              <Typography variant="subtitle1" component="h2" gutterBottom>
+                {t('formHeading')}
+              </Typography>
+              <AccountCreateForm
+                onCreated={handleAccountCreated}
+                onError={setError}
+                submitLabel={t('submitLabel')}
+              />
+            </>
+          ) : (
+            <CategorySuggestionsStep
+              pageHeading
               onError={setError}
-              submitLabel={t('submitLabel')}
+              onCompleted={handleCategoriesCompleted}
             />
-          </Paper>
-        </>
-      ) : (
-        <Paper variant="outlined" sx={{ p: 2 }}>
-          <CategorySuggestionsStep onError={setError} onCompleted={handleCategoriesCompleted} />
-        </Paper>
-      )}
-    </Box>
+          )}
+        </PageSection>
+      </Box>
+    </Stack>
   )
 }
