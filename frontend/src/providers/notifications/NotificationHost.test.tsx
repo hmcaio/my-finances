@@ -105,11 +105,14 @@ describe('NotificationHost', () => {
     render(<NotificationHost />)
     act(() => publish('Saved'))
 
-    const css = emittedCss().replace(/\s+/g, '')
-    expect(css).toMatch(
-      new RegExp(
-        `@media\\(min-width:${minWidth}px\\)\\{[^}]*left:calc\\(${width + 24}px\\+env\\(safe-area-inset-left,0px\\)\\)`,
-      ),
+    // Split on the text, not a built RegExp, which Semgrep blocks.
+    const rules = emittedCss()
+      .replace(/\s+/g, '')
+      .split(`@media(min-width:${minWidth}px){`)
+      .slice(1)
+      .map((after) => after.split('}')[0])
+    expect(rules).toContainEqual(
+      expect.stringContaining(`left:calc(${width + 24}px+env(safe-area-inset-left,0px))`),
     )
   })
 
