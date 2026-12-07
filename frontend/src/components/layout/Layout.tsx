@@ -52,6 +52,10 @@ export function Layout({ children }: PropsWithChildren) {
   const band = useBreakpointBand()
   const isMobile = band === 'mobile'
   const activeItem = activeNavItem(pathname)
+  // The top bar already names a destination's own page (Settings: any tab). A page below one keeps
+  // its h1 in view, since the bar shows only the parent.
+  const titledByTopBar =
+    isMobile && (activeItem?.path === pathname || activeItem?.key === 'settings')
   // The sheet closes as soon as the pathname changes from whatever it was open on, without an
   // effect: comparing against the *current* pathname (not a remembered one) means a later
   // navigation back to that same pathname can't make it reopen by itself.
@@ -92,6 +96,8 @@ export function Layout({ children }: PropsWithChildren) {
             pb: isMobile ? `calc(16px + ${TAB_BAR_OFFSET})` : 3,
             // Focused by the skip link only: a ring around the whole page would be noise.
             '&:focus': { outline: 'none' },
+            // Still read by screen readers.
+            '& h1': titledByTopBar ? VISUALLY_HIDDEN_SX : undefined,
           }}
         >
           {children}

@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Box, Tab, Tabs, Typography } from '@mui/material'
 import { ErrorBoundary } from '../../components/feedback/ErrorBoundary'
 import { PageContainer } from '../../components/layout/PageContainer'
-import { VISUALLY_HIDDEN_SX } from '../../components/layout/layoutSx'
-import { useIsMobile } from '../../hooks/useBreakpointBand'
 import { CategoriesPage } from '../categories/CategoriesPage'
 import { InstitutionsPage } from '../institutions/InstitutionsPage'
 import { VehiclesPage } from '../vehicles/VehiclesPage'
@@ -15,7 +13,7 @@ const TABS = [
   {
     slug: 'categories',
     labelKey: 'settings.tabs.categories',
-    Body: () => <CategoriesPage embedded />,
+    Body: CategoriesPage,
   },
   {
     slug: 'institutions',
@@ -37,15 +35,13 @@ const tabId = (slug: string) => `settings-tab-${slug}`
 export function SettingsPage() {
   const { tab } = useParams()
   const { t } = useTranslation()
-  const isMobile = useIsMobile()
   const current = TABS.find(({ slug }) => slug === tab)
 
   if (!current) return <Navigate replace to={`/settings/${TABS[0].slug}`} />
 
   return (
     <PageContainer>
-      {/* The phone's top bar already shows the title; the h1 stays for the page outline. */}
-      <Typography variant="h4" component="h1" sx={isMobile ? VISUALLY_HIDDEN_SX : { mb: 2 }}>
+      <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
         {t('nav.settings')}
       </Typography>
       <Tabs

@@ -79,7 +79,6 @@ describe('SettingsPage', () => {
   })
 
   it.each([
-    ['categories', 'Categories', 'Groceries', 'Add category'],
     ['institutions', 'Institutions', 'Nubank', 'Add institution'],
     ['vehicles', 'Vehicles', 'Corolla', 'Add vehicle'],
   ])('/settings/%s selects its tab and shows its list', async (slug, name, row, addButton) => {
@@ -92,6 +91,20 @@ describe('SettingsPage', () => {
     expect(within(panel()).getByRole('button', { name: 'About this page' })).toBeVisible()
     // The tab names the list, so it brings no heading of its own.
     expect(screen.getAllByRole('heading')).toHaveLength(1)
+  })
+
+  it('/settings/categories selects its tab and shows an Expense and an Income card', async () => {
+    renderAt('/settings/categories')
+
+    expect(tab('Categories')).toHaveAttribute('aria-selected', 'true')
+    expect(panel()).toHaveAccessibleName('Categories')
+    expect(await within(panel()).findByRole('cell', { name: 'Groceries' })).toBeInTheDocument()
+    expect(within(panel()).getAllByRole('button', { name: 'Add category' })).toHaveLength(2)
+    expect(
+      within(panel())
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Expense', 'Income'])
   })
 
   it.each(['/settings', '/settings/nonsense'])('redirects %s to Categories', (from) => {
@@ -190,15 +203,5 @@ describe('SettingsPage', () => {
 
     expect(mode.getByRole('radio', { name: 'Dark' })).toBeChecked()
     expect(screen.getByTestId('mode')).toHaveTextContent('dark')
-  })
-
-  it('hides the heading visually on a phone, where the top bar already names the page', () => {
-    setViewportWidth(VIEWPORT.mobile)
-    renderAt('/settings/preferences')
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toHaveStyle({
-      position: 'absolute',
-      width: '1px',
-    })
   })
 })

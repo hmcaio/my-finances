@@ -19,7 +19,9 @@ test.describe('settings - categories', () => {
     await page.goto('/settings/categories')
 
     await expect(page.getByRole('tab', { name: 'Categories', selected: true })).toBeVisible()
-    await expect(page.getByRole('table')).toBeVisible()
+    for (const name of ['Expense', 'Income']) {
+      await expect(page.getByRole('region', { name }).getByRole('table')).toBeVisible()
+    }
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)
@@ -28,11 +30,12 @@ test.describe('settings - categories', () => {
   test('adds through the header dialog, full screen only on mobile', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/settings/categories')
-    await expect(page.getByRole('table')).toBeVisible()
+    const expense = page.getByRole('region', { name: 'Expense' })
+    await expect(expense.getByRole('table')).toBeVisible()
     // No form panel below the table at any size: the fields only exist inside the dialog.
     await expect(page.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Add category' }).click()
+    await expense.getByRole('button', { name: 'Add category' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByLabel('Name')).toBeVisible()
     const box = await dialog.boundingBox()
@@ -43,6 +46,18 @@ test.describe('settings - categories', () => {
       expect(box?.width).toBeLessThan(viewport.width)
     }
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('puts the two cards side by side only where there is room', async ({ page }, testInfo) => {
+    await page.goto('/settings/categories')
+    const box = (name: string) => page.getByRole('region', { name }).boundingBox()
+    await expect(page.getByRole('region', { name: 'Income' }).getByRole('table')).toBeVisible()
+
+    const [expense, income] = [(await box('Expense'))!, (await box('Income'))!]
+
+    // `md` is 900px: the desktop project only.
+    if (testInfo.project.name === 'desktop') expect(income.x).toBeGreaterThan(expense.x)
+    else expect(income.y).toBeGreaterThan(expense.y)
   })
 
   test('renames inline in the table row at every size', async ({ page }) => {

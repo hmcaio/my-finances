@@ -95,8 +95,8 @@ The label of a transaction, either income or expense. Distinct from an investmen
 _Avoid_: Tag
 
 **Protected category**:
-A category the user can neither rename nor delete: the two "Other" fallbacks, the fuel category and the dividend category.
-_Avoid_: System category, built-in category (built-in names only the two fallbacks)
+A category the user can neither rename nor delete: the two "Other" fallbacks, the fuel category and the dividend category. Its row in Settings reads "Built-in" ("Integrada").
+_Avoid_: System category; built-in category outside that label (the `built_in` flag names only the two fallbacks)
 
 ### Investments
 

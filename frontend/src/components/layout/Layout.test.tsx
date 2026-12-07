@@ -267,6 +267,39 @@ describe('Layout', () => {
     })
   })
 
+  describe('the page title', () => {
+    const title = () => screen.getByRole('heading', { level: 1, name: 'Title' })
+    const renderTitled = (width: number, path: string) => {
+      setViewportWidth(width)
+      renderLayout({ path, pageContent: <h1>Title</h1> })
+    }
+
+    it.each(['/', '/accounts', '/recurring', '/settings/categories'])(
+      'is only for screen readers on a phone at %s, where the top bar shows it',
+      (path) => {
+        renderTitled(PHONE, path)
+
+        expect(title()).toHaveStyle({ position: 'absolute', width: '1px' })
+      },
+    )
+
+    // The top bar names the parent there, not the account, goal or product.
+    it.each(['/accounts/42', '/goals/3', '/investments/snapshots', '/investment-products/7'])(
+      'stays in view on a phone at %s',
+      (path) => {
+        renderTitled(PHONE, path)
+
+        expect(title()).not.toHaveStyle({ position: 'absolute' })
+      },
+    )
+
+    it.each([TABLET, DESKTOP])('stays in view at %ipx', (width) => {
+      renderTitled(width, '/accounts')
+
+      expect(title()).not.toHaveStyle({ position: 'absolute' })
+    })
+  })
+
   describe('the active item', () => {
     it.each([
       [DESKTOP, '/accounts/42', 'Accounts'],
