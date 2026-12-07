@@ -22,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class LedgerQueryStatementCountTest {
 
   private static final LocalDate FROM = LocalDate.of(2012, 1, 1);
+  private static final int MAX_STATEMENTS = 8;
 
   @Autowired private LedgerQuery ledgerQuery;
   @Autowired private AccountRepository accountRepository;
@@ -56,6 +57,7 @@ class LedgerQueryStatementCountTest {
     long thirtyDays = statementsFor(FROM.plusDays(29));
 
     assertThat(ledgerQuery.find(until(FROM.plusDays(29))).dayTotals()).hasSize(30);
+    assertThat(oneDay).isLessThanOrEqualTo(MAX_STATEMENTS);
     assertThat(thirtyDays).isEqualTo(oneDay);
   }
 
