@@ -39,7 +39,7 @@ See ADR 0039 for the navigation rationale. Implementation-level decisions not al
 - `package.json`: add `@fontsource-variable/inter` and `@fontsource-variable/manrope` (OFL-1.1).
 - `src/main.tsx`: the two font imports, before `./index.css`.
 - `index.html`: the apple-touch-icon `<link>`; `<meta name="theme-color">` for light (`#F6F7F9`) and dark (`#0B1220`) with `media="(prefers-color-scheme: …)"`.
-- `public/favicon.svg` (new artwork), `public/apple-touch-icon.png` (new, 180 x 180, exported from the same SVG). `public/icons.svg` stays if still referenced, else removed.
+- `public/favicon.svg` (copied from [`logo/logo.svg`](logo/logo.svg)), `public/apple-touch-icon.png` (new, 180 x 180, exported from the same SVG). The rejected concepts are in [`logo/`](logo/README.md). `public/icons.svg` stays if still referenced, else removed.
 - `src/theme.ts`: palette, typography, `shape`, component overrides per the Decisions table; the existing coarse-pointer and reduced-motion overrides stay. `src/theme.test.ts` asserts both modes' primary, background and the heading font family.
 - `src/components/brand/Logo.tsx` (+ test: renders an `img` role with the accessible name "My Finances" when not decorative, `aria-hidden` when `decorative`).
 - `src/components/layout/navItems.ts`: the list and `activeNavItem(pathname)` (+ test for the matching rule above).
