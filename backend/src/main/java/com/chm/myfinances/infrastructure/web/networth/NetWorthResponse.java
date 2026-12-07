@@ -15,10 +15,7 @@ public record NetWorthResponse(
     BigDecimal assets,
     BigDecimal liabilities,
     BigDecimal investments,
-    Change change) {
-
-  /** {@code percent} is {@code null} when the net worth at {@code comparedTo} was zero. */
-  public record Change(LocalDate comparedTo, BigDecimal amount, BigDecimal percent) {}
+    NetWorthChangeResponse change) {
 
   public static NetWorthResponse from(NetWorthPoint point, NetWorthChange change) {
     return new NetWorthResponse(
@@ -27,6 +24,6 @@ public record NetWorthResponse(
         point.assets(),
         point.liabilities(),
         point.investments(),
-        change == null ? null : new Change(change.comparedTo(), change.amount(), change.percent()));
+        change == null ? null : NetWorthChangeResponse.from(change));
   }
 }

@@ -20,7 +20,7 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Implement `reportFor`, `BudgetReport`, `BudgetReportTotals`; `GET /api/budgets/report` returns `{ lines, totals }`; controller test.
 - [x] Test first, `MonthlySpendByCategoryQuery.withTotal`: total equals the lines' `BigDecimal` sum, `0.00` for a month with no spend.
 - [x] Implement `withTotal`; `GET /api/transactions/spend-by-category` returns `{ lines, total }`; controller test.
-- [ ] Regenerate `frontend/src/api/generated/schema.ts`.
+- [x] Regenerate `frontend/src/api/generated/schema.ts`.
 - [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 2 — Frontend: API layer

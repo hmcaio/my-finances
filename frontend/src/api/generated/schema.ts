@@ -774,6 +774,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ledger_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/investments/value-series": {
         parameters: {
             query?: never;
@@ -1087,6 +1103,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["auditLog_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account_totals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1690,6 +1722,10 @@ export interface components {
             categoryId?: string;
             total?: number;
         };
+        MonthlySpendResponse: {
+            lines?: components["schemas"]["CategorySpendResponse"][];
+            total?: number;
+        };
         TransactionDescriptionSuggestionResponse: {
             description?: string;
             /** Format: uuid */
@@ -1719,13 +1755,27 @@ export interface components {
             id?: string;
             name?: string;
         };
-        NetWorthPointResponse: {
+        NetWorthChangeResponse: {
+            /** Format: date */
+            comparedTo?: string;
+            amount?: number;
+            percent?: number;
+        };
+        NetWorthResponse: {
             /** Format: date */
             date?: string;
             netWorth?: number;
             assets?: number;
             liabilities?: number;
             investments?: number;
+            change?: components["schemas"]["NetWorthChangeResponse"];
+        };
+        LedgerDayTotalResponse: {
+            /** Format: date */
+            date?: string;
+            income?: number;
+            expense?: number;
+            net?: number;
         };
         LedgerEntryResponse: {
             /** Format: uuid */
@@ -1748,11 +1798,13 @@ export interface components {
             /** Format: uuid */
             toAccountId?: string;
             tradeLines?: components["schemas"]["LedgerTradeLineResponse"][];
+            liters?: number;
         };
         LedgerResponse: {
             entries?: components["schemas"]["LedgerEntryResponse"][];
             summary?: components["schemas"]["LedgerSummaryResponse"];
             truncated?: boolean;
+            dayTotals?: components["schemas"]["LedgerDayTotalResponse"][];
         };
         LedgerSummaryResponse: {
             income?: number;
@@ -1952,6 +2004,17 @@ export interface components {
             categoryId?: string;
             cap?: number;
             actual?: number;
+            remaining?: number;
+            overBudget?: boolean;
+        };
+        BudgetReportResponse: {
+            lines?: components["schemas"]["BudgetReportLineResponse"][];
+            totals?: components["schemas"]["BudgetReportTotalsResponse"];
+        };
+        BudgetReportTotalsResponse: {
+            cap?: number;
+            actual?: number;
+            remaining?: number;
         };
         BackupStatusResponse: {
             /** @enum {string} */
@@ -1998,6 +2061,11 @@ export interface components {
         PagedModelAuditLogEntryResponse: {
             content?: components["schemas"]["AuditLogEntryResponse"][];
             page?: components["schemas"]["PageMetadata"];
+        };
+        AccountGroupTotalsResponse: {
+            cashAndBank?: number;
+            creditCardsOwed?: number;
+            investments?: number;
         };
         AccountCountResponse: {
             /** Format: int64 */
@@ -4577,7 +4645,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CategorySpendResponse"][];
+                    "*/*": components["schemas"]["MonthlySpendResponse"];
                 };
             };
         };
@@ -4681,7 +4749,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["NetWorthPointResponse"];
+                    "*/*": components["schemas"]["NetWorthResponse"];
                 };
             };
         };
@@ -4727,13 +4795,50 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The newest-first entries, the scope's summary and the truncated flag */
+            /** @description The newest-first entries, the scope's summary, the truncated flag and the day totals */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "*/*": components["schemas"]["LedgerResponse"];
+                };
+            };
+            /** @description type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum or UUID), urn:my-finances:error:handler-method-validation (q longer than 100 characters) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    ledger_summary: {
+        parameters: {
+            query?: {
+                dateFrom?: string;
+                dateTo?: string;
+                type?: "INCOME" | "EXPENSE" | "TRANSFER";
+                accountId?: string[];
+                categoryId?: string[];
+                paymentMethodId?: string[];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Income, expense and net of the filtered scope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LedgerSummaryResponse"];
                 };
             };
             /** @description type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum or UUID), urn:my-finances:error:handler-method-validation (q longer than 100 characters) */
@@ -5184,7 +5289,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BudgetReportLineResponse"][];
+                    "*/*": components["schemas"]["BudgetReportResponse"];
                 };
             };
         };
@@ -5262,6 +5367,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PagedModelAuditLogEntryResponse"];
+                };
+            };
+        };
+    };
+    account_totals: {
+        parameters: {
+            query?: {
+                includeClosed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountGroupTotalsResponse"];
                 };
             };
         };
