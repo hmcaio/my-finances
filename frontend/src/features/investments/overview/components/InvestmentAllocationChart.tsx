@@ -267,7 +267,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
                       {percentage}%
                     </Typography>
                   ) : (
-                    <Typography component="span" color="text.secondary">
+                    <Typography component="span" sx={{ color: 'text.secondary' }}>
                       {formatMoney(slice.value, locale)} ({percentage}%)
                     </Typography>
                   )}

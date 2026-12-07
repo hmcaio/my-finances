@@ -5,7 +5,7 @@ import { Box, Link as MuiLink, Paper, Stack, Typography } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import { InitialsAvatar } from '../../../components/display/InitialsAvatar'
 import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
-import { formatDate, formatMoney } from '../../../i18n/format'
+import { formatMoney, formatMonth } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { HEADING_FONT } from '../../../theme'
 import { initials } from '../../../utils/initials'
@@ -17,11 +17,6 @@ interface AccountCardProps {
   institution: string | undefined
   /** The account's menu. */
   actions: ReactNode
-}
-
-function monthOf(date: string, locale: Parameters<typeof formatDate>[1]): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return formatDate(new Date(year, month - 1, day), locale, { month: 'short', year: 'numeric' })
 }
 
 /**
@@ -37,7 +32,13 @@ export function AccountCard({ account, institution, actions }: AccountCardProps)
   const details = [
     institution,
     accountTypeLabel(account.type, t),
-    account.closedDate && t('card.closedIn', { month: monthOf(account.closedDate, locale) }),
+    account.closedDate &&
+      t('card.closedIn', {
+        month: formatMonth(account.closedDate.slice(0, 7), locale, {
+          month: 'short',
+          year: 'numeric',
+        }),
+      }),
   ].filter(Boolean)
 
   return (

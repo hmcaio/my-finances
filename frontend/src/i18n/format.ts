@@ -82,3 +82,18 @@ export function formatMonth(
   // A local date: parsing the string would give UTC midnight, the month before west of Greenwich.
   return formatDate(new Date(year, number - 1, 1), locale, options)
 }
+
+/** A `YYYY-MM-DD` day in the active locale, with the year only when it is not `today`'s. */
+export function formatDay(
+  date: string,
+  today: string,
+  locale: Locale,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const [year, month, day] = date.split('-').map(Number)
+  // A local Date: `new Date(date)` is UTC midnight, the previous day west of Greenwich.
+  return formatDate(new Date(year, month - 1, day), locale, {
+    ...options,
+    ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+  })
+}

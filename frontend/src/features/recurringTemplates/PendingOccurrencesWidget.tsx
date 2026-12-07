@@ -18,7 +18,7 @@ import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
 import { VISUALLY_HIDDEN_SX } from '../../components/layout/layoutSx'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { formatDate, formatMoney } from '../../i18n/format'
+import { formatDay, formatMoney } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
 import { useLocale } from '../../providers/locale/useLocale'
 import { initials } from '../../utils/initials'
@@ -95,14 +95,8 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
   if (block && loaded && pending?.length === 0 && error === null) return null
   if (block && state.loading && !showSkeleton) return null
 
-  /** The due date's month and day, with the year only when it is not this one. */
-  function dueDate(date: string, options: Intl.DateTimeFormatOptions) {
-    const [year, month, day] = date.split('-').map(Number)
-    return formatDate(new Date(year, month - 1, day), locale, {
-      ...options,
-      ...(date.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }),
-    })
-  }
+  const dueDate = (date: string, options: Intl.DateTimeFormatOptions) =>
+    formatDay(date, today(), locale, options)
 
   function row(occurrence: PendingRecurringOccurrence) {
     const template = templateById(occurrence.templateId)
