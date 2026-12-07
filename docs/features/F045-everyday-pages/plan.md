@@ -64,4 +64,4 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Recurring: the pending block confirms and dismisses; the strip marks each template's day and today.
 - [x] Reports → Budgets and spending CSV for the month: same columns and values as before the change.
 - [x] Desktop, tablet and phone widths in dark mode: pages match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; the Dashboard in light mode matches F044's `mocks/dashboard-light-*.png`.
-- [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
+- [x] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
