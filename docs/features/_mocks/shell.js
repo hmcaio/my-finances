@@ -55,7 +55,13 @@
   const topbar = `<header class="topbar">${logo(28)}<span class="title">${body.dataset.title || active}</span></header>`;
 
   const main = document.querySelector('main');
-  main.querySelectorAll('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+  // Clone from a template rather than inject markup built from the attribute (Semgrep's XSS rule).
+  const iconTpl = document.createElement('template');
+  iconTpl.innerHTML = Object.keys(icons).map((k) => icon(k).replace('<svg ', `<svg data-k="${k}" `)).join('');
+  main.querySelectorAll('[data-icon]').forEach((el) => {
+    const svg = iconTpl.content.querySelector(`[data-k="${el.dataset.icon}"]`);
+    if (svg) el.prepend(svg.cloneNode(true));
+  });
   const app = document.createElement('div');
   app.className = 'app';
   app.innerHTML = sidebar + rail;
