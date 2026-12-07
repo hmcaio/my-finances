@@ -31,12 +31,12 @@ Branch `feature/f044-brand-and-app-shell`. Frontend only. Theme and fonts first,
 - [x] Implement the redirects.
 - [x] Restyle `LoginPage` and `OnboardingPage` / `CategorySuggestionsStep`; their tests pass with updated selectors only.
 - [x] e2e: `shell.spec.ts` (per viewport project: the right navigation shape; no add action outside the Ledger), `settings.spec.ts` (tab URLs, redirects), `login.spec.ts`, `onboarding.spec.ts`.
-- [ ] `scripts/verify.sh frontend e2e`.
+- [x] `scripts/verify.sh frontend e2e`.
 
 ## Phase 4 — Docs
-- [ ] `docs/conventions/frontend-structure.md`: `components/brand`, the Settings page tabs.
-- [ ] `docs/features/README.md` row verified against what was built, and F044 removed from its "Status" list.
-- [ ] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
+- [x] `docs/conventions/frontend-structure.md`: `components/brand`, the Settings page tabs.
+- [x] `docs/features/README.md` row verified against what was built, and F044 removed from its "Status" list.
+- [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
 - [ ] Desktop (1440px), dark mode: the grouped sidebar with the logo, the active item highlighted, footer with language, colour mode and log out; no top bar. Matches `mocks/shell-desktop.png`.

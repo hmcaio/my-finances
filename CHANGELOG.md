@@ -11,11 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **F042 — Description Suggestions** — Typing a description in a new expense, income, transfer or recurring template now suggests the ones you used before (ignoring case and accents), and picking one fills its category, account and payment method (From and To for a transfer, vehicle and fuel type for fuel) from the latest use, never the amount or a field you already chose. Description now comes right after Amount in the entry form and first in the recurring template form.
 - The login form has a button that shows or hides the password; signing in hides it again. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - The Ledger's account, category and payment-method filters and the FII dividend ticker filter take several values at once; older Ledger links still work. (closes [#325](https://github.com/hmcaio/my-finances/issues/325))
-- The "My Finances" title in the top bar now takes you to the Dashboard. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
+- The "My Finances" logo in the navigation now takes you to the Dashboard. (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
 - The Investments Products list shows the latest snapshot of each open holding (account, value and date), without opening the product. (closes [#327](https://github.com/hmcaio/my-finances/issues/327))
 
 ### Changed
 
+- **F044 — Brand and App Shell** — A new logo, favicon and home-screen icon, a teal and gold theme with Inter and Manrope served by the app, and new navigation (a grouped sidebar on desktop, an icon rail on tablets, a tab bar on phones); Settings is one page with tabs (old addresses still work), and sign-in and first-run setup are restyled.
 - Every date and month field now uses the app's own picker, so the language toggle changes its date order and month names in every browser, and the day, month and year of a date are one Tab stop (arrow keys move between them). (closes [#326](https://github.com/hmcaio/my-finances/issues/326))
 - FII dividend history now opens on the current month, with the Ledger's month arrows and custom range / all time in place of the two date fields, and the Budgets report month and the FII portfolio month have previous and next arrows. (closes [#325](https://github.com/hmcaio/my-finances/issues/325))
 - A goal's time to target reads in years and months ("2 years 3 months") instead of "27 months". (closes [#324](https://github.com/hmcaio/my-finances/issues/324))
