@@ -16,8 +16,10 @@ import { TAB_BAR_OFFSET, TOP_BAR_HEIGHT, VISUALLY_HIDDEN_SX } from './layoutSx'
 const MAIN_CONTENT_ID = 'main-content'
 
 /** Keeps a scrolled-to or focused element out from under the phone's two bars. */
-const PHONE_SCROLL_STYLES = {
+const PHONE_GLOBAL_STYLES = {
   html: { scrollPaddingTop: TOP_BAR_HEIGHT, scrollPaddingBottom: TAB_BAR_OFFSET },
+  // Dev builds only: the Query devtools toggle floats over the More tab.
+  '.tsqd-open-btn-container': { marginBottom: TAB_BAR_OFFSET },
 }
 
 /** Hidden until it takes keyboard focus, then drawn above the shell (F040). */
@@ -97,7 +99,7 @@ export function Layout({ children }: PropsWithChildren) {
       </Stack>
       {isMobile && (
         <>
-          <GlobalStyles styles={PHONE_SCROLL_STYLES} />
+          <GlobalStyles styles={PHONE_GLOBAL_STYLES} />
           <TabBar
             activeKey={activeItem?.key}
             moreOpen={more.open}
