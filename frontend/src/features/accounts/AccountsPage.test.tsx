@@ -15,8 +15,9 @@ import {
 import { BUILT_IN_INSTITUTION_ID, seedInstitutions } from '../../mocks/handlers/institutions'
 import { formatMoney } from '../../i18n/format'
 import { resolveErrorMessage } from '../../test/utils/errorMessages'
-import { findRow, renderWithRouter } from '../../test/utils/testUtils'
+import { renderWithRouter } from '../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
+import { seedNetWorth } from '../../mocks/handlers/netWorth'
 import { AccountsPage } from './AccountsPage'
 import { pickerField, pickerInput, shownAs } from '../../test/utils/pickers'
 
@@ -34,6 +35,28 @@ function institutionName(id: string) {
   return seedInstitutions.find((i) => i.id === id)!.name
 }
 
+type User = ReturnType<typeof userEvent.setup>
+
+/** The card of the account with this name. */
+async function findCard(name: string) {
+  const link = await screen.findByRole('link', { name })
+  return within(link.closest('li') as HTMLElement)
+}
+
+async function openMenu(user: User, name: string) {
+  await user.click((await findCard(name)).getByRole('button', { name: `Actions for ${name}` }))
+  return screen.findByRole('menu')
+}
+
+async function menuAction(user: User, name: string, action: 'Edit' | 'Close' | 'Delete') {
+  const menu = await openMenu(user, name)
+  await user.click(within(menu).getByRole('menuitem', { name: action }))
+}
+
+const showClosed = (user: User) => user.click(screen.getByRole('checkbox', { name: 'Show closed' }))
+
+const section = (name: string) => within(screen.getByRole('region', { name }))
+
 /**
  * Records the body of the next `POST /api/accounts`, then falls through to the default (stateful)
  * handler, so the created row is in the store the follow-up refetch reads.
@@ -49,8 +72,6 @@ function captureCreateBody() {
 }
 
 describe('AccountsPage', () => {
-  // jsdom has no viewport, which MUI treats as the tablet band (Type column hidden): these tests
-  // assert the full desktop table.
   beforeEach(() => setViewportWidth(VIEWPORT.desktop))
   afterEach(restoreViewport)
 
@@ -71,9 +92,130 @@ describe('AccountsPage', () => {
     const closedAccount = seedAccounts.find((a) => a.closed)!
     await screen.findByText(openAccount.name)
 
-    await user.click(screen.getByRole('switch', { name: 'Show closed accounts' }))
+    await showClosed(user)
 
     expect(await screen.findByText(closedAccount.name)).toBeInTheDocument()
+  })
+
+  describe('totals strip and groups (F045)', () => {
+    const strip = () => screen.getByRole('group', { name: 'Totals' })
+
+    it('shows the group totals of /accounts/totals and the net worth of /net-worth', async () => {
+      server.use(
+        http.get('/api/accounts/totals', () =>
+          // Not the sum of the cards, so the figures can only come from the endpoint.
+          HttpResponse.json({ cashAndBank: 111, creditCardsOwed: 22, investments: 333 }),
+        ),
+        http.get('/api/net-worth', () => HttpResponse.json({ ...seedNetWorth, netWorth: 4444 })),
+      )
+      renderPage()
+
+      await waitFor(() => expect(strip()).toHaveTextContent('Net worth4,444.00'))
+      expect(strip()).toHaveTextContent('Cash and bank111.00')
+      expect(strip()).toHaveTextContent('Invested333.00')
+      expect(strip()).toHaveTextContent('Owed on cards22.00')
+    })
+
+    it('asks for the totals of open accounts only, also with closed ones shown', async () => {
+      const asked: (string | null)[] = []
+      server.use(
+        http.get('/api/accounts/totals', ({ request }) => {
+          asked.push(new URL(request.url).searchParams.get('includeClosed'))
+          return undefined
+        }),
+      )
+      const user = userEvent.setup({ delay: null })
+      renderPage()
+      await screen.findByText(seedCheckingAccount.name)
+
+      await showClosed(user)
+      await screen.findByRole('region', { name: 'Closed' })
+
+      expect(asked).not.toContain('true')
+    })
+
+    it('has one section per group, with its accounts and its total', async () => {
+      server.use(accountsWithInvestmentHandler)
+      renderPage()
+      await screen.findByText(seedCheckingAccount.name)
+
+      const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+      expect(headings).toEqual(['Cash and bank', 'Credit cards', 'Investment accounts'])
+      expect(section('Cash and bank').getByRole('link')).toHaveTextContent('Itau Checking')
+      expect(section('Credit cards').getByRole('link')).toHaveTextContent('Nubank Credit Card')
+      expect(section('Investment accounts').getByRole('link')).toHaveTextContent(
+        seedInvestmentAccount.name,
+      )
+      await waitFor(() =>
+        expect(section('Credit cards').getByTestId('group-total')).toHaveTextContent('200.00 owed'),
+      )
+      expect(section('Cash and bank').getByTestId('group-total')).toHaveTextContent('1,000.00')
+    })
+
+    it('leaves out a group with no account', async () => {
+      renderPage()
+      await screen.findByText(seedCheckingAccount.name)
+
+      expect(screen.queryByRole('region', { name: 'Investment accounts' })).not.toBeInTheDocument()
+    })
+
+    it('adds a muted Closed section, last, when "Show closed" is checked', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderPage()
+      await screen.findByText(seedCheckingAccount.name)
+      expect(screen.queryByRole('region', { name: 'Closed' })).not.toBeInTheDocument()
+
+      await showClosed(user)
+
+      await screen.findByRole('region', { name: 'Closed' })
+      const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+      expect(headings.at(-1)).toBe('Closed')
+      const card = await findCard('Old Savings')
+      expect(card.getByText('Nubank · Savings · closed Jan 2026')).toBeInTheDocument()
+      expect(section('Cash and bank').queryByText('Old Savings')).not.toBeInTheDocument()
+    })
+
+    it('shows institution, type and balance on the card, a card balance as owed', async () => {
+      renderPage()
+
+      const checking = await findCard(seedCheckingAccount.name)
+      expect(checking.getByText('Itau · Checking')).toBeInTheDocument()
+      expect(checking.getByText('1,000.00')).toBeInTheDocument()
+      expect((await findCard('Nubank Credit Card')).getByText('200.00 owed')).toBeInTheDocument()
+    })
+
+    it('names only the type of an account with no institution', async () => {
+      server.use(
+        http.get('/api/accounts', () =>
+          HttpResponse.json([{ ...seedCheckingAccount, institutionId: BUILT_IN_INSTITUTION_ID }]),
+        ),
+      )
+      renderPage()
+
+      expect((await findCard(seedCheckingAccount.name)).getByText('Checking')).toBeInTheDocument()
+    })
+
+    it('links the card to the account page', async () => {
+      renderPage()
+
+      expect(await screen.findByRole('link', { name: seedCheckingAccount.name })).toHaveAttribute(
+        'href',
+        `/accounts/${seedCheckingAccount.id}`,
+      )
+    })
+
+    it('offers Edit, Close and Delete in the card menu', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderPage()
+
+      const menu = await openMenu(user, seedCheckingAccount.name)
+
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual(['Edit', 'Close', 'Delete'])
+    })
   })
 
   it('adds a new account with the create form', async () => {
@@ -96,7 +238,9 @@ describe('AccountsPage', () => {
     await screen.findByText(openAccount.name)
 
     expect(
-      (await findRow(openAccount.name)).getByText(institutionName(openAccount.institutionId)),
+      (await findCard(openAccount.name)).getByText(
+        `${institutionName(openAccount.institutionId)} · Checking`,
+      ),
     ).toBeInTheDocument()
   })
 
@@ -146,7 +290,7 @@ describe('AccountsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(sent.body).toMatchObject({ institutionId: 'inst-2' }))
-    expect((await findRow('Nu Wallet')).getByText('Nubank')).toBeInTheDocument()
+    expect((await findCard('Nu Wallet')).getByText('Nubank · Checking')).toBeInTheDocument()
   })
 
   it('creates an institution inline from the add form and assigns it to the new account', async () => {
@@ -167,44 +311,7 @@ describe('AccountsPage', () => {
 
     await waitFor(() => expect(sent.body).toMatchObject({ institutionId: 'inst-new' }))
     // The list column resolves the brand-new institution, not a raw id.
-    expect((await findRow('Inter Account')).getByText('Inter')).toBeInTheDocument()
-  })
-
-  it('edits an account name and institution inline', async () => {
-    const user = userEvent.setup({ delay: null })
-    renderPage()
-    const openAccount = seedAccounts.find((a) => !a.closed)!
-    await screen.findByText(openAccount.name)
-
-    const row = await findRow(openAccount.name)
-    await user.click(row.getByRole('button', { name: 'Edit' }))
-    const nameInput = row.getByRole('textbox', { name: 'Name' })
-    await user.clear(nameInput)
-    await user.type(nameInput, 'Renamed Account')
-    // The institution picker starts from the account's current institution.
-    const picker = row.getByRole('combobox', { name: 'Institution' })
-    expect(picker).toHaveValue(institutionName(openAccount.institutionId))
-    await user.click(picker)
-    await user.click(await screen.findByRole('option', { name: 'Nubank' }))
-    await user.click(row.getByRole('button', { name: 'Save' }))
-
-    expect(await screen.findByText('Renamed Account')).toBeInTheDocument()
-    expect((await findRow('Renamed Account')).getByText('Nubank')).toBeInTheDocument()
-  })
-
-  it('does not offer a type/opening-balance input when editing - only name/institution', async () => {
-    const user = userEvent.setup({ delay: null })
-    renderPage()
-    const openAccount = seedAccounts.find((a) => !a.closed)!
-    await screen.findByText(openAccount.name)
-
-    const row = await findRow(openAccount.name)
-    await user.click(row.getByRole('button', { name: 'Edit' }))
-
-    // Only the two editable fields render as inputs in the row: the name and the institution picker.
-    expect(row.getAllByRole('textbox')).toHaveLength(1)
-    expect(row.getAllByRole('combobox')).toHaveLength(1)
-    await user.click(row.getByRole('button', { name: 'Cancel' }))
+    expect((await findCard('Inter Account')).getByText('Inter · Checking')).toBeInTheDocument()
   })
 
   it('closes an account after confirming the dialog', async () => {
@@ -213,8 +320,7 @@ describe('AccountsPage', () => {
     const openAccount = seedAccounts.find((a) => !a.closed)!
     await screen.findByText(openAccount.name)
 
-    const row = await findRow(openAccount.name)
-    await user.click(row.getByRole('button', { name: 'Close' }))
+    await menuAction(user, openAccount.name, 'Close')
 
     expect(await screen.findByText(/not reversible/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Close account' }))
@@ -228,8 +334,7 @@ describe('AccountsPage', () => {
     const openAccount = seedAccounts.find((a) => !a.closed)!
     await screen.findByText(openAccount.name)
 
-    const row = await findRow(openAccount.name)
-    await user.click(row.getByRole('button', { name: 'Close' }))
+    await menuAction(user, openAccount.name, 'Close')
     await screen.findByText(/not reversible/)
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -244,8 +349,7 @@ describe('AccountsPage', () => {
     const openAccount = seedAccounts.find((a) => !a.closed)!
     await screen.findByText(openAccount.name)
 
-    const row = await findRow(openAccount.name)
-    await user.click(row.getByRole('button', { name: 'Close' }))
+    await menuAction(user, openAccount.name, 'Close')
     await user.click(screen.getByRole('button', { name: 'Close account' }))
 
     // The backend sends no message text, so the client supplies one covering the 409 cases.
@@ -260,10 +364,9 @@ describe('AccountsPage', () => {
     renderPage()
     const closedAccount = seedAccounts.find((a) => a.closed)!
     await screen.findByText(seedAccounts.find((a) => !a.closed)!.name)
-    await user.click(screen.getByRole('switch', { name: 'Show closed accounts' }))
+    await showClosed(user)
 
-    const row = await findRow(closedAccount.name)
-    await user.click(row.getByRole('button', { name: 'Delete' }))
+    await menuAction(user, closedAccount.name, 'Delete')
 
     expect(await screen.findByText(/changes your past net worth/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Delete account' }))
@@ -277,8 +380,7 @@ describe('AccountsPage', () => {
     const openAccount = seedAccounts.find((a) => !a.closed)!
     await screen.findByText(openAccount.name)
 
-    const row = await findRow(openAccount.name)
-    await user.click(row.getByRole('button', { name: 'Delete' }))
+    await menuAction(user, openAccount.name, 'Delete')
     await screen.findByText(/permanently removes/)
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -292,8 +394,7 @@ describe('AccountsPage', () => {
     const openAccount = seedAccounts.find((a) => !a.closed)!
     await screen.findByText(openAccount.name)
 
-    const row = await findRow(openAccount.name)
-    await user.click(row.getByRole('button', { name: 'Delete' }))
+    await menuAction(user, openAccount.name, 'Delete')
     await user.click(screen.getByRole('button', { name: 'Delete account' }))
 
     expect(
@@ -369,10 +470,9 @@ describe('AccountsPage', () => {
     server.use(accountsWithInvestmentHandler)
     renderPage()
 
-    expect(await screen.findByText(seedInvestmentAccount.name)).toBeInTheDocument()
-    const row = await findRow(seedInvestmentAccount.name)
-    expect(row.getByText('Investment')).toBeInTheDocument()
-    expect(row.getByText('0.00')).toBeInTheDocument()
+    const card = await findCard(seedInvestmentAccount.name)
+    expect(card.getByText('Nubank · Investment')).toBeInTheDocument()
+    expect(card.getByText('0.00')).toBeInTheDocument()
   })
 })
 
@@ -404,33 +504,22 @@ describe('AccountsPage responsive layout (F021)', () => {
 
   const target = seedCheckingAccount
 
-  async function findCard(name: string) {
-    const list = await screen.findByRole('list', { name: 'Accounts' })
-    await within(list).findByText(name)
-    const items = within(list).getAllByRole('listitem')
-    return within(items.find((item) => within(item).queryByText(name))!)
-  }
-
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
-
-    it('renders cards instead of a table, with institution, type, balance and status', async () => {
+  it.each([VIEWPORT.mobile, VIEWPORT.tablet, VIEWPORT.desktop])(
+    'shows the same cards, and no table or inline input, at %i px',
+    async (width) => {
+      setViewportWidth(width)
       renderPage()
 
       const card = await findCard(target.name)
       expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      expect(card.getByRole('link', { name: target.name })).toHaveAttribute(
-        'href',
-        `/accounts/${target.id}`,
-      )
-      expect(card.getByText(institutionName(target.institutionId))).toBeInTheDocument()
-      expect(card.getByText('Checking')).toBeInTheDocument()
       expect(card.getByText(formatMoney(target.balance, 'en'))).toBeInTheDocument()
-      expect(card.getByText('Open')).toBeInTheDocument()
-      for (const name of ['Edit', 'Close', 'Delete']) {
-        expect(card.getByRole('button', { name })).toBeInTheDocument()
-      }
-    })
+      expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Add account' })).toBeInTheDocument()
+    },
+  )
+
+  describe('on a phone', () => {
+    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
 
     it('Add opens a dialog that creates an account', async () => {
       const user = userEvent.setup({ delay: null })
@@ -469,9 +558,7 @@ describe('AccountsPage responsive layout (F021)', () => {
     it('Edit opens a dialog with the name and institution, and saves them', async () => {
       const user = userEvent.setup({ delay: null })
       renderPage()
-      const card = await findCard(target.name)
-
-      await user.click(card.getByRole('button', { name: 'Edit' }))
+      await menuAction(user, target.name, 'Edit')
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByText('Edit account')).toBeInTheDocument()
@@ -490,14 +577,13 @@ describe('AccountsPage responsive layout (F021)', () => {
 
       expect(await screen.findByText('Renamed Account')).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      expect((await findCard('Renamed Account')).getByText('Nubank')).toBeInTheDocument()
+      expect((await findCard('Renamed Account')).getByText('Nubank · Checking')).toBeInTheDocument()
     })
 
     it('does not save an empty name from the edit dialog', async () => {
       const user = userEvent.setup({ delay: null })
       renderPage()
-      const card = await findCard(target.name)
-      await user.click(card.getByRole('button', { name: 'Edit' }))
+      await menuAction(user, target.name, 'Edit')
 
       const dialog = await screen.findByRole('dialog')
       await user.clear(within(dialog).getByRole('textbox', { name: 'Name' }))
@@ -509,8 +595,7 @@ describe('AccountsPage responsive layout (F021)', () => {
       server.use(accountEditConflictHandler)
       const user = userEvent.setup({ delay: null })
       renderPage()
-      const card = await findCard(target.name)
-      await user.click(card.getByRole('button', { name: 'Edit' }))
+      await menuAction(user, target.name, 'Edit')
 
       const dialog = await screen.findByRole('dialog')
       await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' 2')
@@ -526,8 +611,7 @@ describe('AccountsPage responsive layout (F021)', () => {
     it('Cancel closes the edit dialog without saving', async () => {
       const user = userEvent.setup({ delay: null })
       renderPage()
-      const card = await findCard(target.name)
-      await user.click(card.getByRole('button', { name: 'Edit' }))
+      await menuAction(user, target.name, 'Edit')
 
       const dialog = await screen.findByRole('dialog')
       await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -536,160 +620,34 @@ describe('AccountsPage responsive layout (F021)', () => {
       expect(screen.getByText(target.name)).toBeInTheDocument()
     })
 
-    it('keeps the delete confirmation on the card', async () => {
+    it('asks for confirmation before deleting', async () => {
       const user = userEvent.setup({ delay: null })
       renderPage()
-      const card = await findCard(target.name)
 
-      await user.click(card.getByRole('button', { name: 'Delete' }))
+      await menuAction(user, target.name, 'Delete')
 
       expect(await screen.findByText(/permanently removes/)).toBeInTheDocument()
     })
   })
-
-  describe('tablet', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.tablet))
-
-    it('keeps the table without the Type column, reachable through the row expander', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderPage()
-
-      const row = await findRow(target.name)
-      expect(screen.getByRole('table')).toBeInTheDocument()
-      expect(screen.getByRole('columnheader', { name: 'Balance' })).toBeInTheDocument()
-      expect(screen.queryByRole('columnheader', { name: 'Type' })).not.toBeInTheDocument()
-
-      await user.click(row.getByRole('button', { name: 'Show details' }))
-      expect(await screen.findByText('Checking')).toBeInTheDocument()
-    })
-
-    it('still renames inline in the row, with no edit dialog', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderPage()
-      const row = await findRow(target.name)
-
-      await user.click(row.getByRole('button', { name: 'Edit' }))
-
-      expect(row.getByRole('textbox', { name: 'Name' })).toHaveValue(target.name)
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('desktop', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.desktop))
-
-    it('shows every column with no form panel below the table', async () => {
-      renderPage()
-
-      await screen.findByText(target.name)
-      for (const name of ['Name', 'Institution', 'Type', 'Balance', 'Status', 'Actions']) {
-        expect(screen.getByRole('columnheader', { name })).toBeInTheDocument()
-      }
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Add account' })).toBeInTheDocument()
-    })
-  })
 })
 
-describe('AccountsPage row states', () => {
-  const open = seedAccounts.find((a) => !a.closed)!
+describe('AccountsPage closed accounts', () => {
   const closed = seedAccounts.find((a) => a.closed)!
 
-  afterEach(restoreViewport)
+  it('cannot close a closed account again, but can delete it', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderPage()
+    await screen.findByText(seedCheckingAccount.name)
+    await showClosed(user)
 
-  describe('desktop', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.desktop))
+    const menu = await openMenu(user, closed.name)
 
-    it('links each row name to the account detail page and shows the type label', async () => {
-      renderPage()
-
-      const row = await findRow(open.name)
-      expect(row.getByRole('link', { name: open.name })).toHaveAttribute(
-        'href',
-        `/accounts/${open.id}`,
-      )
-      expect(row.getByText('Checking')).toBeInTheDocument()
-      expect(row.getByText(formatMoney(open.balance, 'en'))).toBeInTheDocument()
-    })
-
-    it('shows a closed account as Closed with its Close button disabled', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderPage()
-      await screen.findByText(open.name)
-      await user.click(screen.getByRole('switch', { name: 'Show closed accounts' }))
-
-      const closedRow = await findRow(closed.name)
-      expect(closedRow.getByText('Closed')).toBeInTheDocument()
-      expect(closedRow.getByRole('button', { name: 'Close' })).toBeDisabled()
-      expect(closedRow.getByRole('button', { name: 'Delete' })).toBeEnabled()
-      expect((await findRow(open.name)).getByText('Open')).toBeInTheDocument()
-    })
-
-    it('hides Close and Delete while the row is edited inline, and the name link comes back after Cancel', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderPage()
-      const row = await findRow(open.name)
-
-      await user.click(row.getByRole('button', { name: 'Edit' }))
-
-      expect(row.queryByRole('link', { name: open.name })).not.toBeInTheDocument()
-      expect(row.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
-      expect(row.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-      await user.click(row.getByRole('button', { name: 'Cancel' }))
-      expect(row.getByRole('link', { name: open.name })).toBeInTheDocument()
-      expect(row.getByRole('button', { name: 'Close' })).toBeInTheDocument()
-    })
-
-    it('saves the inline rename on Enter and cancels it on Escape', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderPage()
-      const row = await findRow(open.name)
-
-      await user.click(row.getByRole('button', { name: 'Edit' }))
-      await user.type(row.getByRole('textbox', { name: 'Name' }), '{Escape}')
-      expect(row.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
-      expect(row.getByRole('link', { name: open.name })).toBeInTheDocument()
-
-      await user.click(row.getByRole('button', { name: 'Edit' }))
-      const nameInput = row.getByRole('textbox', { name: 'Name' })
-      await user.clear(nameInput)
-      await user.type(nameInput, 'Via Enter{Enter}')
-
-      expect(await screen.findByRole('link', { name: 'Via Enter' })).toBeInTheDocument()
-    })
-  })
-
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
-
-    it('shows a closed account card as Closed with Close disabled, and no inline inputs while editing', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderPage()
-      await screen.findByRole('list', { name: 'Accounts' })
-      await user.click(screen.getByRole('switch', { name: 'Show closed accounts' }))
-      const list = screen.getByRole('list', { name: 'Accounts' })
-      await within(list).findByText(closed.name)
-      const closedCard = within(
-        within(list)
-          .getAllByRole('listitem')
-          .find((item) => within(item).queryByText(closed.name))!,
-      )
-
-      expect(closedCard.getByText('Closed')).toBeInTheDocument()
-      expect(closedCard.getByRole('button', { name: 'Close' })).toBeDisabled()
-
-      const openCard = within(
-        within(list)
-          .getAllByRole('listitem')
-          .find((item) => within(item).queryByText(open.name))!,
-      )
-      await user.click(openCard.getByRole('button', { name: 'Edit' }))
-      await screen.findByRole('dialog')
-      // The only name input is the dialog's; the card keeps its link and its Close/Delete buttons.
-      expect(screen.getAllByRole('textbox', { name: 'Name', hidden: true })).toHaveLength(1)
-      expect(openCard.getByRole('link', { name: open.name, hidden: true })).toBeInTheDocument()
-      expect(openCard.getByRole('button', { name: 'Close', hidden: true })).toBeInTheDocument()
-    })
+    expect(within(menu).getByRole('menuitem', { name: 'Close' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(within(menu).getByRole('menuitem', { name: 'Delete' })).not.toHaveAttribute(
+      'aria-disabled',
+    )
   })
 })

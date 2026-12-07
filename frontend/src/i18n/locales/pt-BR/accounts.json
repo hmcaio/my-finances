@@ -4,15 +4,8 @@
   "addButton": "Adicionar conta",
   "addDialogTitle": "Adicionar conta",
   "editDialogTitle": "Editar conta",
-  "showClosed": "Mostrar contas encerradas",
+  "showClosed": "Mostrar encerradas",
   "emptyList": "Nenhuma conta ainda.",
-  "columns": {
-    "name": "Nome",
-    "institution": "Instituição",
-    "type": "Tipo",
-    "balance": "Saldo",
-    "status": "Status"
-  },
   "status": {
     "open": "Aberta",
     "closed": "Encerrada"
@@ -59,5 +52,23 @@
     "updated": "Conta atualizada",
     "closed": "Conta encerrada",
     "deleted": "Conta excluída"
+  },
+  "cardActions": "Ações de {{name}}",
+  "card": {
+    "owed": "{{amount}} devido",
+    "closedIn": "encerrada em {{month}}"
+  },
+  "totals": {
+    "aria": "Totais",
+    "cashAndBank": "Bancos e dinheiro",
+    "invested": "Investido",
+    "owed": "Devido nos cartões",
+    "netWorth": "Patrimônio líquido"
+  },
+  "groups": {
+    "cashAndBank": "Bancos e dinheiro",
+    "creditCards": "Cartões de crédito",
+    "investmentAccounts": "Contas de investimento",
+    "closed": "Encerradas"
   }
 }

@@ -33,8 +33,8 @@ Branch `feature/f045-everyday-pages`. Backend first: every figure the pages show
 - [x] Implement the dialog changes, and the single "New entry" header button on `LedgerPage` (opens on Expense; preset category hand-off still works; visible on phones).
 
 ## Phase 4 — Frontend: Accounts, Budgets, Recurring
-- [ ] Test first, `AccountsPage`: totals strip from `/accounts/totals` and net worth from `/net-worth`; one section per group with its accounts; "Show closed" adds the muted Closed section; the ⋮ menu offers Edit, Close, Delete; the card links to the account page.
-- [ ] Implement `AccountsPage` and `AccountCard`.
+- [x] Test first, `AccountsPage`: totals strip from `/accounts/totals` and net worth from `/net-worth`; one section per group with its accounts; "Show closed" adds the muted Closed section; the ⋮ menu offers Edit, Close, Delete; the card links to the account page.
+- [x] Implement `AccountsPage` and `AccountCard`.
 - [ ] Test first, `BudgetsPage`: overview from `totals`; per-line `actual / cap` and "Over budget" chip only when `overBudget`; no pace or per-day text.
 - [ ] Implement the Budgets changes.
 - [ ] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F043 already did; the widget's tests pass unchanged.

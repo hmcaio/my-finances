@@ -1,60 +1,43 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconButton } from '@mui/material'
-import DeleteIcon from '@mui/icons-material/Delete'
-import LockIcon from '@mui/icons-material/Lock'
+import { IconButton, Menu, MenuItem } from '@mui/material'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
 import type { Account } from '../../../api/accounts/accounts'
-import { InlineEditActions } from '../../../components/table/InlineEditActions'
 
 interface Props {
   account: Account
-  /** This row is renamed inline (never true on mobile): Save/Cancel replace Edit, Close and Delete. */
-  editingInline: boolean
-  onStartEdit: (account: Account) => void
-  onSave: (id: string) => void
-  onCancel: () => void
+  onEdit: (account: Account) => void
   onClose: (account: Account) => void
   onDelete: (account: Account) => void
 }
 
-/** Edit / save / cancel plus Close and Delete: the table's actions column and the card footer. */
-export function AccountRowActions({
-  account,
-  editingInline,
-  onStartEdit,
-  onSave,
-  onCancel,
-  onClose,
-  onDelete,
-}: Props) {
+/** An account's menu: Edit, Close (once) and Delete. Close and Delete ask for confirmation. */
+export function AccountRowActions({ account, onEdit, onClose, onDelete }: Props) {
   const { t } = useTranslation(['accounts', 'common'])
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+
+  function choose(action: (account: Account) => void) {
+    setAnchor(null)
+    action(account)
+  }
+
   return (
     <>
-      <InlineEditActions
-        editing={editingInline}
-        onEdit={() => onStartEdit(account)}
-        onSave={() => onSave(account.id)}
-        onCancel={onCancel}
-        editLabel={t('accounts:editAction')}
-      />
-      {!editingInline && (
-        <IconButton
-          size="small"
-          aria-label={t('accounts:closeAction')}
-          disabled={account.closed}
-          onClick={() => onClose(account)}
-        >
-          <LockIcon fontSize="small" />
-        </IconButton>
-      )}
-      {!editingInline && (
-        <IconButton
-          size="small"
-          aria-label={t('common:actions.delete')}
-          onClick={() => onDelete(account)}
-        >
-          <DeleteIcon fontSize="small" />
-        </IconButton>
-      )}
+      <IconButton
+        size="small"
+        aria-haspopup="menu"
+        aria-label={t('accounts:cardActions', { name: account.name })}
+        onClick={(event) => setAnchor(event.currentTarget)}
+      >
+        <MoreVertIcon fontSize="small" />
+      </IconButton>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+        <MenuItem onClick={() => choose(onEdit)}>{t('accounts:editAction')}</MenuItem>
+        <MenuItem disabled={account.closed} onClick={() => choose(onClose)}>
+          {t('accounts:closeAction')}
+        </MenuItem>
+        <MenuItem onClick={() => choose(onDelete)}>{t('common:actions.delete')}</MenuItem>
+      </Menu>
     </>
   )
 }

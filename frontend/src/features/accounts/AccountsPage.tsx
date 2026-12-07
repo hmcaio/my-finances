@@ -1,65 +1,75 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, DialogActions, DialogTitle, FormControlLabel, Switch } from '@mui/material'
+import {
+  Button,
+  Checkbox,
+  DialogActions,
+  DialogTitle,
+  FormControlLabel,
+  Stack,
+} from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import type { Account } from '../../api/accounts/accounts'
 import {
   useAccounts,
+  useAccountTotals,
   useCloseAccount,
   useDeleteAccount,
   useEditAccount,
 } from '../../api/accounts/accountsQueries'
 import { useInstitutions } from '../../api/institutions/institutionsQueries'
+import { useNetWorth } from '../../api/netWorth/netWorthQueries'
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
 import { FormGrid, ResponsiveDialog } from '../../components/feedback/ResponsiveDialog'
-import { ResponsiveTable } from '../../components/table/ResponsiveTable'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useAction } from '../../hooks/useAction'
-import { useIsMobile } from '../../hooks/useBreakpointBand'
 import { useInlineEdit } from '../../hooks/useInlineEdit'
-import { useLocale } from '../../providers/locale/useLocale'
 import { translateSeedName } from '../../i18n/seedNames'
-import { nameLookup } from '../../utils/nameLookup'
 import { AccountCreateForm } from './components/AccountCreateForm'
 import { isAccountEditValid } from './lib/accountEdit'
-import { buildAccountColumns } from './components/accountColumns'
+import { AccountCard } from './components/AccountCard'
 import { AccountEditFields } from './components/AccountEditFields'
 import { AccountRowActions } from './components/AccountRowActions'
+import { AccountSections } from './components/AccountSections'
+import { AccountTotalsStrip } from './components/AccountTotalsStrip'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { FormDialogContent } from '../../components/feedback/FormDialogContent'
 
 /**
- * Account list/management screen (F003 spec): table with name, institution, type, running
- * balance; a toggle to show/hide closed accounts (default: hide, PRD S5.4); inline rename of
- * name/institution (the only editable fields - type and opening balance/date are immutable once
- * an account exists, so they render as plain text, never an input, in this table); an add-account
- * form; a close action gated behind a non-reversible confirmation dialog; and a delete action,
- * allowed by the backend only for an account with no history (ADR 0017).
- *
- * Responsive (F021): the header's Add button opens the create form in a `ResponsiveDialog` at
- * every size (there is no form panel below the table). The rename stays inline in the row on
- * tablet/desktop; on mobile the card's Edit opens the same fields in a full-screen dialog.
+ * Account list/management screen (F003, redesigned by F045): a totals strip (group totals and net
+ * worth, both the API's), then a card per account in its account group, closed ones apart behind
+ * "Show closed" (default: hidden, PRD S5.4). A card opens the account page; its menu edits
+ * name/institution (the only editable fields), closes behind a non-reversible confirmation, or
+ * deletes, which the backend allows only for an account with no history (ADR 0017). The edit and
+ * add forms are dialogs at every size.
  */
 export function AccountsPage() {
   const { t } = useTranslation(['accounts', 'common'])
-  const { locale } = useLocale()
   const [includeClosed, setIncludeClosed] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const isMobile = useIsMobile()
   const accountsQuery = useAccounts(includeClosed)
   const accounts = accountsQuery.data
   const accountsState = useQueryState(accountsQuery, setError)
   const institutionsQuery = useInstitutions()
   const institutions = institutionsQuery.data
   const institutionsState = useQueryState(institutionsQuery, setError)
+  // Open accounts only, whatever is shown: closed ones are their own section, and the strip has
+  // to agree with net worth.
+  const totalsQuery = useAccountTotals(false)
+  useQueryState(totalsQuery, setError)
+  const netWorthQuery = useNetWorth()
+  useQueryState(netWorthQuery, setError)
   const editMutation = useEditAccount()
   const closeMutation = useCloseAccount()
   const deleteMutation = useDeleteAccount()
-  const institutionName = useMemo(
-    () => nameLookup(institutions ?? [], (i) => translateSeedName('institutions', i.name, t)),
-    [institutions, t],
-  )
+  function institutionName(id: string): string | undefined {
+    const institution = institutions?.find((i) => i.id === id)
+    return institution && !institution.builtIn
+      ? translateSeedName('institutions', institution.name, t)
+      : undefined
+  }
 
   const edit = useInlineEdit<{ name: string; institutionId: string | undefined }>({
     name: '',
@@ -110,55 +120,41 @@ export function AccountsPage() {
     setDeleteTarget(null)
   }
 
-  // One load state for the table plus the institutions behind its Institution column: rows show
-  // only once every name can be resolved. Retry clears the stale banner and reloads what failed.
-  const tableState = combineLoadState(institutionsState, accountsState)
+  // One load state for the cards and the institutions they name: cards show only once every name
+  // can be resolved. Retry clears the stale banner and reloads what failed.
+  const listState = combineLoadState(institutionsState, accountsState)
   function retry() {
     setError(null)
-    tableState.reload()
+    listState.reload()
   }
 
-  // On mobile the edit happens in a dialog opened from the card, so the card stays plain text.
-  const editDialogOpen = isMobile && editingId !== null
-
-  const columns = buildAccountColumns({
-    t,
-    locale,
-    institutionName,
-    inlineEdit:
-      editingId !== null && !isMobile
-        ? {
-            rowId: editingId,
-            name: editingName,
-            institutionId: editingInstitutionId,
-            onNameChange: (name) => edit.setDraft((d) => ({ ...d, name })),
-            onInstitutionChange: (institutionId) => edit.setDraft((d) => ({ ...d, institutionId })),
-            onSave: (id) => void saveEdit(id),
-            onCancel: cancelEdit,
-          }
-        : null,
-  })
-
-  function rowActions(account: Account) {
-    return (
-      <AccountRowActions
-        account={account}
-        editingInline={editingId === account.id && !isMobile}
-        onStartEdit={startEdit}
-        onSave={(id) => void saveEdit(id)}
-        onCancel={cancelEdit}
-        onClose={setCloseTarget}
-        onDelete={setDeleteTarget}
-      />
-    )
-  }
+  const editDialogOpen = editingId !== null
 
   return (
     <PageContainer>
       <PageHeader title={t('accounts:title')} info={t('accounts:description')}>
-        <Button variant="contained" onClick={() => setAddDialogOpen(true)}>
-          {t('accounts:addButton')}
-        </Button>
+        <Stack
+          direction="row"
+          sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1.5 }}
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={includeClosed}
+                onChange={(e) => setIncludeClosed(e.target.checked)}
+              />
+            }
+            label={t('accounts:showClosed')}
+            sx={{ color: 'text.secondary' }}
+          />
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setAddDialogOpen(true)}
+          >
+            {t('accounts:addButton')}
+          </Button>
+        </Stack>
       </PageHeader>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
@@ -167,26 +163,29 @@ export function AccountsPage() {
         onDismiss={() => setError(null)}
       />
 
-      <FormControlLabel
-        control={
-          <Switch checked={includeClosed} onChange={(e) => setIncludeClosed(e.target.checked)} />
-        }
-        label={t('accounts:showClosed')}
-        sx={{ mb: 2 }}
-      />
+      <AccountTotalsStrip totals={totalsQuery.data} netWorth={netWorthQuery.data?.netWorth} />
 
-      <Box sx={{ mb: 3 }}>
-        <ResponsiveTable
-          aria-label={t('accounts:title')}
-          columns={columns}
-          rows={accounts}
-          getRowKey={(account) => account.id}
-          state={tableState}
-          onRetry={retry}
-          actions={rowActions}
-          emptyMessage={t('accounts:emptyList')}
-        />
-      </Box>
+      <AccountSections
+        accounts={accounts}
+        totals={totalsQuery.data}
+        state={listState}
+        onRetry={retry}
+        showClosed={includeClosed}
+        renderCard={(account) => (
+          <AccountCard
+            account={account}
+            institution={institutionName(account.institutionId)}
+            actions={
+              <AccountRowActions
+                account={account}
+                onEdit={startEdit}
+                onClose={setCloseTarget}
+                onDelete={setDeleteTarget}
+              />
+            }
+          />
+        )}
+      />
 
       <ResponsiveDialog open={addDialogOpen} onClose={closeAddDialog} fullWidth maxWidth="sm">
         <DialogTitle>{t('accounts:addDialogTitle')}</DialogTitle>
