@@ -110,7 +110,7 @@ export function LoginPage() {
         </Typography>
       </Stack>
       <PageSection sx={{ width: '100%' }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+        <Typography variant="h4" component="h2" sx={{ mb: 2, fontSize: '1.375rem' }}>
           {t('login.heading')}
         </Typography>
         <ErrorAlert message={error} onDismiss={() => setError(null)} />
