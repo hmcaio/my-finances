@@ -124,6 +124,15 @@ test.describe('fii', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
 
+    // None cut off, so the last one is found without scrolling.
+    await page.waitForLoadState('networkidle')
+    const tabs = (await page.getByRole('tablist', { name: 'FII views' }).boundingBox())!
+    for (const name of ['Holdings', 'Dividends', 'Allocation plan']) {
+      const box = (await page.getByRole('tab', { name }).boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(tabs.x - 1)
+      expect(box.x + box.width).toBeLessThanOrEqual(tabs.x + tabs.width + 1)
+    }
+
     for (const name of ['Holdings', 'Dividends', 'Allocation plan']) {
       await page.getByRole('tab', { name }).click()
       await expect(page.getByRole('tabpanel', { name })).toBeVisible()

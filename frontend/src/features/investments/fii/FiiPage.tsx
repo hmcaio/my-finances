@@ -170,7 +170,13 @@ export function FiiPage() {
           aria-label={t('tabs.aria')}
           variant="scrollable"
           allowScrollButtonsMobile
-          sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}
+          sx={{
+            borderBottom: 1,
+            borderColor: 'divider',
+            mb: 2,
+            // Narrow padding on a phone, so the three tabs fit inside the card at 360px.
+            '& .MuiTab-root': { px: { xs: 0.75, sm: 2 }, minWidth: { xs: 0, sm: 90 } },
+          }}
         >
           {TABS.map((value) => (
             <Tab
