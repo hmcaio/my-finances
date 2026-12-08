@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.stereotype.Service;
 
 /**
@@ -101,6 +102,22 @@ public class FiiPortfolioQuery {
     return rows.stream()
         .sorted(Comparator.comparing(r -> r.ticker() != null ? r.ticker() : r.name()))
         .toList();
+  }
+
+  /** {@link #portfolio}'s rows with their totals (F046, ADR 0038). */
+  public FiiPortfolio portfolioWithTotals(InvestmentProductStatus status, LocalDate asOf) {
+    List<FiiPortfolioRow> rows = portfolio(status, asOf);
+    return new FiiPortfolio(
+        rows,
+        new FiiPortfolioTotals(
+            sum(rows, FiiPortfolioRow::currentValue),
+            sum(rows, FiiPortfolioRow::amountContributed),
+            sum(rows, FiiPortfolioRow::cotasHeld)));
+  }
+
+  private static BigDecimal sum(
+      List<FiiPortfolioRow> rows, Function<FiiPortfolioRow, BigDecimal> figure) {
+    return rows.stream().map(figure).reduce(BigDecimal.ZERO, BigDecimal::add);
   }
 
   private FiiPortfolioRow rowFor(

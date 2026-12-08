@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.investmentreport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.offset;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -12,6 +13,8 @@ import com.chm.myfinances.domain.account.AccountType;
 import com.chm.myfinances.domain.institution.InstitutionRepository;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
+import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
+import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPositionRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
@@ -22,8 +25,10 @@ import com.chm.myfinances.domain.transfer.TradeSide;
 import com.chm.myfinances.domain.transfer.Transfer;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
+import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -49,6 +54,7 @@ class FiiPortfolioControllerTest {
   @Autowired private AccountRepository accountRepository;
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private TransferRepository transferRepository;
+  @Autowired private InvestmentOpeningPositionRepository openingPositionRepository;
 
   private MockMvc mockMvc;
   private UUID fiiSubcategoryId;
@@ -83,8 +89,8 @@ class FiiPortfolioControllerTest {
     mockMvc
         .perform(get("/api/fii/portfolio").param("status", "ALL"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.productId=='" + fii.getId() + "')]").exists())
-        .andExpect(jsonPath("$[?(@.name=='PETR4 Portfolio Controller Test')]").doesNotExist());
+        .andExpect(jsonPath("$.rows[?(@.productId=='" + fii.getId() + "')]").exists())
+        .andExpect(jsonPath("$.rows[?(@.name=='PETR4 Portfolio Controller Test')]").doesNotExist());
   }
 
   @Test
@@ -112,7 +118,7 @@ class FiiPortfolioControllerTest {
     mockMvc
         .perform(get("/api/fii/portfolio"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.productId=='" + fii.getId() + "')]").doesNotExist());
+        .andExpect(jsonPath("$.rows[?(@.productId=='" + fii.getId() + "')]").doesNotExist());
   }
 
   @Test
@@ -165,8 +171,9 @@ class FiiPortfolioControllerTest {
         .perform(
             get("/api/fii/portfolio").param("status", "ALL").param("month", lastMonth.toString()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[?(@.productId=='" + fii.getId() + "')].cotasHeld").value(0))
-        .andExpect(jsonPath("$[?(@.productId=='" + fii.getId() + "')].needsSnapshot").value(false));
+        .andExpect(jsonPath("$.rows[?(@.productId=='" + fii.getId() + "')].cotasHeld").value(0))
+        .andExpect(
+            jsonPath("$.rows[?(@.productId=='" + fii.getId() + "')].needsSnapshot").value(false));
   }
 
   @Test
@@ -199,5 +206,57 @@ class FiiPortfolioControllerTest {
             .getContentAsString();
 
     assertThat(withMonth).isEqualTo(withoutMonth);
+  }
+
+  /** The seeded database may hold other FIIs, so the totals are compared with the rows. */
+  @Test
+  void portfolioComesWithTheTotalsOfItsRows() throws Exception {
+    InvestmentProduct fii =
+        productRepository.save(
+            InvestmentProduct.create(
+                UUID.randomUUID(),
+                variableIncomeId,
+                fiiSubcategoryId,
+                "BTLG11 Portfolio Controller Test",
+                null));
+    Account account =
+        TestFixtures.account(
+            accountRepository,
+            institutionRepository,
+            "BTLG11 Portfolio Controller Test Account",
+            AccountType.INVESTMENT);
+    InvestmentHolding holding =
+        holdingRepository.save(
+            InvestmentHolding.create(UUID.randomUUID(), fii.getId(), account.getId(), null));
+    openingPositionRepository.save(
+        InvestmentOpeningPosition.create(
+            UUID.randomUUID(),
+            holding.getId(),
+            LocalDate.now(),
+            new BigDecimal("7"),
+            new BigDecimal("100.00")));
+
+    JsonNode body =
+        JsonSupport.MAPPER.readTree(
+            mockMvc
+                .perform(get("/api/fii/portfolio"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString());
+
+    double value = 0;
+    double contributed = 0;
+    double cotas = 0;
+    for (JsonNode row : body.get("rows")) {
+      value += row.get("currentValue").asDouble();
+      contributed += row.get("amountContributed").asDouble();
+      cotas += row.get("cotasHeld").asDouble();
+    }
+    assertThat(cotas).isGreaterThanOrEqualTo(7);
+    assertThat(body.get("totals").get("currentValue").asDouble()).isCloseTo(value, offset(0.001));
+    assertThat(body.get("totals").get("contributed").asDouble())
+        .isCloseTo(contributed, offset(0.001));
+    assertThat(body.get("totals").get("cotasHeld").asDouble()).isCloseTo(cotas, offset(0.001));
   }
 }

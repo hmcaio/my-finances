@@ -421,6 +421,60 @@ class FiiPortfolioQueryTest {
     assertThat(fresh.currentValue()).isEqualByComparingTo("6400");
   }
 
+  // --- F046: totals over the returned rows ----------------------------------------------------
+
+  /** An open FII worth 1000.10 on 10 cotas and a closed, fully sold one that still lists. */
+  private void anOpenAndAClosedFii() {
+    InvestmentProduct open = fiiProduct("HGLG11 Fund", "HGLG11");
+    InvestmentHolding openHolding =
+        holdingRepository.save(
+            InvestmentHoldingMother.holding().withProductId(open.getId()).build());
+    position(openHolding, LocalDate.of(2026, 1, 1), "10", "90.00");
+    snapshotRepository.save(
+        InvestmentSnapshot.create(
+            UUID.randomUUID(),
+            openHolding.getId(),
+            LocalDate.of(2026, 6, 1),
+            new BigDecimal("1000.10")));
+
+    InvestmentProduct closed = fiiProduct("KNRI11 Fund", "KNRI11");
+    InvestmentHolding closedHolding =
+        InvestmentHoldingMother.holding().withProductId(closed.getId()).build();
+    closedHolding.close(LocalDate.of(2026, 5, 1));
+    holdingRepository.save(closedHolding);
+    position(closedHolding, LocalDate.of(2026, 1, 1), "3", "50.05");
+    snapshotRepository.save(
+        InvestmentSnapshot.create(
+            UUID.randomUUID(),
+            closedHolding.getId(),
+            LocalDate.of(2026, 5, 1),
+            new BigDecimal("0.20")));
+  }
+
+  private void assertTotals(
+      InvestmentProductStatus status, String value, String contributed, String cotas) {
+    FiiPortfolio portfolio = query.portfolioWithTotals(status, TODAY);
+
+    assertThat(portfolio.rows()).isEqualTo(query.portfolio(status, TODAY));
+    assertThat(portfolio.totals().currentValue()).isEqualByComparingTo(value);
+    assertThat(portfolio.totals().contributed()).isEqualByComparingTo(contributed);
+    assertThat(portfolio.totals().cotasHeld()).isEqualByComparingTo(cotas);
+  }
+
+  @Test
+  void totalsAreTheSumsOfTheReturnedRowsForEveryStatus() {
+    anOpenAndAClosedFii();
+
+    assertTotals(InvestmentProductStatus.OPEN, "1000.10", "900.00", "10");
+    assertTotals(InvestmentProductStatus.CLOSED, "0.20", "150.15", "3");
+    assertTotals(InvestmentProductStatus.ALL, "1000.30", "1050.15", "13");
+  }
+
+  @Test
+  void anEmptyPortfolioHasZeroTotals() {
+    assertTotals(InvestmentProductStatus.ALL, "0", "0", "0");
+  }
+
   private void buy(InvestmentProduct product, UUID brokerId, String unitPrice, String quantity) {
     tradeLineRepository.add(
         new TransferTradeLine(
