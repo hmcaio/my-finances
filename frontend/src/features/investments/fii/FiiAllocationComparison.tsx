@@ -1,147 +1,194 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Skeleton, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material'
-import { Typography } from '@mui/material'
-import { useFiiAllocation } from '../../../api/investments/fii/fiiAllocationQueries'
+import { Box, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import type {
+  FiiAllocationComparisonRow,
+  FiiAllocationGroupBy,
+} from '../../../api/investments/fii/fiiAllocation'
+import { useFiiAllocationComparison } from '../../../api/investments/fii/fiiAllocationQueries'
+import { SEGMENTED_SX } from '../../../components/display/cardSx'
+import { TitledCard } from '../../../components/display/TitledCard'
 import { fadeInSx } from '../../../components/feedback/fadeIn'
 import { LoadFailedNotice } from '../../../components/feedback/LoadFailedNotice'
-import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
-import { combineLoadState, useQueryState } from '../../../hooks/queryState'
+import { VISUALLY_HIDDEN_SX, WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
+import { useQueryState } from '../../../hooks/queryState'
 import { useDelayedFlag } from '../../../hooks/useDelayedFlag'
 import { formatNumber } from '../../../i18n/format'
 import { useLocale, type Locale } from '../../../providers/locale/useLocale'
-import { VISUALLY_HIDDEN } from '../overview/lib/donutGeometry'
-import {
-  buildComparisonRows,
-  buildSegmentSlices,
-  useFiiSegmentPalette,
-} from './fiiAllocationSlices'
 
-/** Shown where a segment or ticker has no value on that basis. */
-const NO_VALUE = '—'
-
-interface FiiAllocationComparisonProps {
-  /** `YYYY-MM`, the same month the donuts above show. */
-  month: string
-}
-
-/** A percentage with one decimal, as the donut tooltips show it. */
-function percent(value: number | null, locale: Locale): string {
-  return value === null ? NO_VALUE : formatNumber(value, locale, 1)
-}
-
-/** Actual minus Planned in percentage points; a side with no value counts as 0, and a zero at the
- * one decimal shown has no sign. */
-function difference(actual: number | null, planned: number | null, locale: Locale): string {
-  const rounded = Math.round(((actual ?? 0) - (planned ?? 0)) * 10) / 10
-  return `${rounded > 0 ? '+' : ''}${formatNumber(rounded === 0 ? 0 : rounded, locale, 1)}`
+/** `+13.5`, `−15.0`, `0.0`: the sign of the backend's figure, which this only formats. */
+function signed(value: number, locale: Locale): string {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  return `${sign}${formatNumber(Math.abs(value), locale, 1)}`
 }
 
 /**
- * The phone-sized replacement for the two donut legends (F040): one table with a row per segment,
- * its tickers beneath, and Actual %, Planned % and the difference side by side, so the two small
- * donuts above it can be read against each other. It makes no request of its own that the donuts
- * do not make (the same four `useFiiAllocation` queries, shared through the query cache), and its
- * color dots are the donuts' slice colors (`fiiAllocationSlices`).
+ * Actual against planned FII allocation (F046): per segment or ticker, an actual bar (filled) over
+ * a planned one (outlined) and the difference in percentage points, all as the backend computes
+ * them (ADR 0038). The shares themselves are each bar's accessible name and tooltip.
  */
-export function FiiAllocationComparison({ month }: FiiAllocationComparisonProps) {
+export function FiiAllocationComparison({ month }: { month: string }) {
   const { t } = useTranslation('fii')
-  const { locale } = useLocale()
-  const actualSegments = useFiiAllocation('ACTUAL', 'SEGMENT', month)
-  const actualTickers = useFiiAllocation('ACTUAL', 'TICKER', month)
-  const plannedSegments = useFiiAllocation('PLANNED', 'SEGMENT', month)
-  const plannedTickers = useFiiAllocation('PLANNED', 'TICKER', month)
-  const state = combineLoadState(
-    useQueryState(actualSegments),
-    useQueryState(actualTickers),
-    useQueryState(plannedSegments),
-    useQueryState(plannedTickers),
-  )
-  const palette = useFiiSegmentPalette(month)
-  const showSkeleton = useDelayedFlag(state.loading || !palette.ready)
+  const [groupBy, setGroupBy] = useState<FiiAllocationGroupBy>('SEGMENT')
 
-  if (state.loadError) {
-    return <LoadFailedNotice message={state.loadError} onRetry={state.reload} />
-  }
+  return (
+    <TitledCard
+      title={t('comparison.title')}
+      action={
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={groupBy}
+          aria-label={t('comparison.groupAria')}
+          onChange={(_event, next: FiiAllocationGroupBy | null) => {
+            if (next) setGroupBy(next)
+          }}
+          sx={SEGMENTED_SX}
+        >
+          <ToggleButton value="SEGMENT">{t('comparison.segment')}</ToggleButton>
+          <ToggleButton value="TICKER">{t('comparison.ticker')}</ToggleButton>
+        </ToggleButtonGroup>
+      }
+    >
+      <ComparisonBody groupBy={groupBy} month={month} />
+    </TitledCard>
+  )
+}
+
+function ComparisonBody({ groupBy, month }: { groupBy: FiiAllocationGroupBy; month: string }) {
+  const { t } = useTranslation('fii')
+  const query = useFiiAllocationComparison(groupBy, month)
+  const rows = query.data
+  const { loading, loadError, reload } = useQueryState(query)
+  const showSkeleton = useDelayedFlag(loading)
+
+  if (loadError) return <LoadFailedNotice message={loadError} onRetry={reload} />
   if (showSkeleton) {
     return (
       <Box role="status" aria-label={t('comparison.loadingAria')}>
-        <Box component="span" sx={VISUALLY_HIDDEN}>
+        <Box component="span" sx={VISUALLY_HIDDEN_SX}>
           {t('comparison.loading')}
         </Box>
         <Skeleton variant="rounded" height={160} />
       </Box>
     )
   }
-  if (
-    !actualSegments.data ||
-    !actualTickers.data ||
-    !plannedSegments.data ||
-    !plannedTickers.data ||
-    !palette.ready
-  ) {
-    return null
-  }
-
-  const rows = buildComparisonRows(
-    buildSegmentSlices(actualSegments.data, actualTickers.data, palette.colorOf),
-    buildSegmentSlices(plannedSegments.data, plannedTickers.data, palette.colorOf),
-  )
+  if (!rows) return null
   if (rows.length === 0) {
     return (
-      <Typography color="text.secondary" sx={fadeInSx}>
-        {t('comparison.empty')}
-      </Typography>
+      <Typography sx={{ ...fadeInSx, color: 'text.secondary' }}>{t('comparison.empty')}</Typography>
     )
   }
 
   return (
-    <Table
-      size="small"
-      aria-label={t('comparison.aria')}
-      // Tight cell padding: this table lives in a 358px column, and the label column takes what the
-      // three numeric columns leave.
-      sx={{ ...fadeInSx, '& .MuiTableCell-root': { px: 1 } }}
-    >
-      <TableHead>
-        <TableRow>
-          <TableCell>{t('comparison.segmentColumn')}</TableCell>
-          <TableCell align="right">{t('comparison.actualColumn')}</TableCell>
-          <TableCell align="right">{t('comparison.plannedColumn')}</TableCell>
-          <TableCell align="right">{t('comparison.differenceColumn')}</TableCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
+    <Box sx={fadeInSx}>
+      <Stack direction="row" aria-hidden="true" sx={{ gap: 2, mb: 1.5 }}>
+        <Legend label={t('comparison.actual')} />
+        <Legend label={t('comparison.planned')} planned />
+      </Stack>
+      <Stack
+        component="ul"
+        aria-label={t('comparison.aria')}
+        sx={{ listStyle: 'none', m: 0, p: 0, gap: 1.5 }}
+      >
         {rows.map((row) => (
-          <TableRow key={row.key}>
-            <TableCell
-              component={row.isSegment ? 'th' : 'td'}
-              scope={row.isSegment ? 'row' : undefined}
-              sx={{
-                ...WRAP_ANYWHERE,
-                pl: row.isSegment ? 1 : 3,
-                fontWeight: row.isSegment ? 700 : 400,
-              }}
-            >
-              <Box
-                component="span"
-                aria-hidden="true"
-                sx={{
-                  display: 'inline-block',
-                  width: 12,
-                  height: 12,
-                  borderRadius: '50%',
-                  bgcolor: row.color,
-                  mr: 1,
-                }}
-              />
-              {row.label}
-            </TableCell>
-            <TableCell align="right">{percent(row.actual, locale)}</TableCell>
-            <TableCell align="right">{percent(row.planned, locale)}</TableCell>
-            <TableCell align="right">{difference(row.actual, row.planned, locale)}</TableCell>
-          </TableRow>
+          <ComparisonRow key={row.key ?? 'none'} row={row} />
         ))}
-      </TableBody>
-    </Table>
+      </Stack>
+      <Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: 'text.secondary' }}>
+        {t('comparison.footnote')}
+      </Typography>
+    </Box>
+  )
+}
+
+function ComparisonRow({ row }: { row: FiiAllocationComparisonRow }) {
+  const { t } = useTranslation('fii')
+  const { locale } = useLocale()
+  const percent = (value: number) => formatNumber(value, locale, 1)
+  return (
+    // On a phone the name and the difference share a line and the bars take the next one.
+    <Box
+      component="li"
+      sx={{
+        display: 'grid',
+        alignItems: 'center',
+        columnGap: 2,
+        rowGap: 0.75,
+        gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', sm: '150px minmax(0, 1fr) 90px' },
+        gridTemplateAreas: { xs: '"name difference" "bars bars"', sm: '"name bars difference"' },
+      }}
+    >
+      <Typography
+        data-label
+        variant="body2"
+        sx={{ gridArea: 'name', fontWeight: 600, ...WRAP_ANYWHERE }}
+      >
+        {row.label}
+      </Typography>
+      <Stack sx={{ gridArea: 'bars', gap: 0.5, minWidth: 0 }}>
+        <Bar
+          percent={row.actualPercent}
+          label={t('comparison.actualBar', { percent: percent(row.actualPercent) })}
+        />
+        <Bar
+          planned
+          percent={row.plannedPercent}
+          label={t('comparison.plannedBar', { percent: percent(row.plannedPercent) })}
+        />
+      </Stack>
+      <Typography
+        data-difference
+        variant="body2"
+        sx={{ gridArea: 'difference', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap' }}
+      >
+        {t('comparison.difference', { value: signed(row.differencePoints, locale) })}
+      </Typography>
+    </Box>
+  )
+}
+
+/** One share of 100% as a bar: filled for actual, outlined for planned. */
+function Bar({ percent, label, planned }: { percent: number; label: string; planned?: boolean }) {
+  return (
+    <Box
+      role="img"
+      aria-label={label}
+      title={label}
+      sx={{ height: 10, borderRadius: 99, bgcolor: planned ? 'transparent' : 'raised' }}
+    >
+      <Box
+        sx={{
+          height: '100%',
+          width: `${Math.min(100, Math.max(0, percent))}%`,
+          borderRadius: 99,
+          boxSizing: 'border-box',
+          ...(planned
+            ? { border: '1.5px solid', borderColor: percent > 0 ? 'text.secondary' : 'transparent' }
+            : { bgcolor: 'primary.main' }),
+        }}
+      />
+    </Box>
+  )
+}
+
+function Legend({ label, planned }: { label: string; planned?: boolean }) {
+  return (
+    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+      <Box
+        component="span"
+        sx={{
+          display: 'inline-block',
+          width: 10,
+          height: 10,
+          mr: 0.75,
+          borderRadius: '3px',
+          ...(planned
+            ? { border: '1.5px solid', borderColor: 'text.secondary' }
+            : { bgcolor: 'primary.main' }),
+        }}
+      />
+      {label}
+    </Typography>
   )
 }

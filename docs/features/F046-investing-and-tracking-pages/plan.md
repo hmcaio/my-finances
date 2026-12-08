@@ -25,8 +25,8 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 ## Phase 3 — Frontend: Investments and FII
 - [x] Test first, `InvestmentsPage`: total and contributed from the latest total-series point; the value chart draws six months; no gain figure anywhere.
 - [x] Implement the tile, `InvestmentValueChart`, the restyled sections.
-- [ ] Test first, `FiiPage`: four tiles from `totals` and the month's dividend total; tabs switch Holdings / Dividends / Allocation plan; `FiiAllocationComparison` draws one actual and one planned bar per row with the difference text from the API and a Segment / Ticker switch; no pie charts.
-- [ ] Implement the FII changes; remove the donut chart and slice builder if unused.
+- [x] Test first, `FiiPage`: four tiles from `totals` and the month's dividend total; tabs switch Holdings / Dividends / Allocation plan; `FiiAllocationComparison` draws one actual and one planned bar per row with the difference text from the API and a Segment / Ticker switch; no pie charts.
+- [x] Implement the FII changes; remove the donut chart and slice builder if unused.
 
 ## Phase 4 — Frontend: Goals and Fuel
 - [ ] Test first, `GoalCard`: ring label, values, status chip On track / Short, the status line for reached-in-months and short-by cases, the band drawn from the projection's scenarios, a goal without a target date.

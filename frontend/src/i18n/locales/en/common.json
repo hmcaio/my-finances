@@ -209,5 +209,10 @@
   },
   "suggestion": {
     "fills": "Fills {{values}}"
+  },
+  "snapshot": {
+    "none": "No snapshot",
+    "needed": "Needs snapshot",
+    "neededSince": "{{date}} · Needs snapshot"
   }
 }

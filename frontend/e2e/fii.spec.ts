@@ -31,6 +31,7 @@ test.describe('fii', () => {
   test('the dividend period control fits a 360px screen', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
+    await page.getByRole('tab', { name: 'Dividends' }).click()
 
     const controls = [
       page.getByRole('button', { name: 'Previous dividend month' }),
@@ -53,7 +54,7 @@ test.describe('fii', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  // Issue #325: the portfolio month steps with arrows, beside the status filter.
+  // Issue #325: the portfolio month steps with arrows.
   test('the portfolio month navigator fits a 360px screen', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
@@ -74,50 +75,60 @@ test.describe('fii', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  // F040: below `sm` the two donuts sit side by side with no legend, above one comparison table;
-  // from `sm` up each donut keeps a legend beside it and there is no table.
-  test('the allocation donuts sit side by side above a comparison table on a phone', async ({
+  // F046: four totals tiles, then the actual-vs-planned bars; a row's bars move under its name on
+  // a phone.
+  test('the tiles sit two across on a phone and four across at desktop width', async ({
     page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
+  }, testInfo) => {
     await page.goto('/fii')
-
-    const actual = page.getByRole('img', { name: 'Actual allocation' })
-    const planned = page.getByRole('img', { name: 'Planned allocation' })
-    const comparison = page.getByRole('table', { name: 'Actual versus planned allocation' })
-    await expect(actual).toBeVisible()
-    await expect(planned).toBeVisible()
-    await expect(comparison).toBeVisible()
+    const first = page.getByRole('group', { name: 'Current value' })
+    const third = page.getByRole('group', { name: 'Cotas held' })
+    await expect(third).toBeVisible()
     await page.waitForLoadState('networkidle')
 
-    const [actualBox, plannedBox, tableBox] = await Promise.all([
-      actual.boundingBox(),
-      planned.boundingBox(),
-      comparison.boundingBox(),
-    ])
-    expect(Math.abs(actualBox!.y - plannedBox!.y), 'donuts share a row').toBeLessThan(5)
-    expect(plannedBox!.x, 'planned donut is right of the actual one').toBeGreaterThan(
-      actualBox!.x + actualBox!.width - 1,
-    )
-    expect(tableBox!.y, 'table is below the donuts').toBeGreaterThanOrEqual(
-      actualBox!.y + actualBox!.height - 1,
-    )
-    await expect(page.getByRole('list', { name: 'Actual allocation legend' })).toHaveCount(0)
-    await expect(comparison.getByText('KNRI11')).toBeVisible()
+    const [firstBox, thirdBox] = await Promise.all([first.boundingBox(), third.boundingBox()])
+    if (testInfo.project.name === 'mobile') {
+      expect(thirdBox!.y).toBeGreaterThan(firstBox!.y + firstBox!.height - 1)
+    } else if (testInfo.project.name === 'desktop') {
+      expect(Math.abs(thirdBox!.y - firstBox!.y)).toBeLessThan(2)
+    }
     await expectNoHorizontalOverflow(page)
   })
 
-  test('from tablet width up each donut keeps its legend and there is no comparison table', async ({
+  test('the comparison bars fit under each name on a phone and beside it otherwise', async ({
     page,
-  }) => {
-    await page.setViewportSize({ width: 1366, height: 800 })
+  }, testInfo) => {
+    await page.goto('/fii')
+    const row = page
+      .getByRole('list', { name: 'Actual versus planned allocation' })
+      .getByRole('listitem')
+      .first()
+    await expect(row).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    const [name, bar] = await Promise.all([
+      row.getByText('Shoppings').boundingBox(),
+      row.getByRole('img').first().boundingBox(),
+    ])
+    if (testInfo.project.name === 'mobile') {
+      expect(bar!.y).toBeGreaterThan(name!.y + name!.height - 1)
+    } else {
+      expect(bar!.x).toBeGreaterThan(name!.x + name!.width - 1)
+    }
+    await page.getByRole('button', { name: 'Ticker', exact: true }).click()
+    await expect(row.getByText('KNRI11')).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('all three tabs fit a 360px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
 
-    await expect(page.getByRole('list', { name: 'Actual allocation legend' })).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Planned allocation legend' })).toBeVisible()
-    await expect(page.getByRole('table', { name: 'Actual versus planned allocation' })).toHaveCount(
-      0,
-    )
-    await expectNoHorizontalOverflow(page)
+    for (const name of ['Holdings', 'Dividends', 'Allocation plan']) {
+      await page.getByRole('tab', { name }).click()
+      await expect(page.getByRole('tabpanel', { name })).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      await expectNoHorizontalOverflow(page)
+    }
   })
 })

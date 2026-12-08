@@ -61,10 +61,7 @@
       "latestSnapshot": "Latest snapshot",
       "account": "Account",
       "value": "Value"
-    },
-    "noSnapshot": "No snapshot",
-    "needsSnapshot": "Needs snapshot",
-    "needsSnapshotSince": "{{date}} · Needs snapshot"
+    }
   },
   "total": {
     "label": "Total value",

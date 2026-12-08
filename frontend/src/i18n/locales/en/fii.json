@@ -2,12 +2,6 @@
   "title": "FII Portfolio",
   "registerDividendButton": "Register dividend",
   "description": "FIIs classified under the \"REITs (FIIs)\" sub-category: cotas held and amount contributed are computed from recorded trades, never price-derived.",
-  "actualAllocationTitle": "Actual allocation",
-  "actualAllocationAria": "Actual allocation",
-  "actualEmptyMessage": "No FII value yet.",
-  "plannedAllocationTitle": "Planned allocation",
-  "plannedAllocationAria": "Planned allocation",
-  "plannedEmptyMessage": "No allocation plan set yet.",
   "monthLabel": "Month",
   "previousMonth": "Previous portfolio month",
   "nextMonth": "Next portfolio month",
@@ -25,10 +19,6 @@
     "value": "Current value",
     "snapshot": "Latest snapshot"
   },
-  "noSnapshotYet": "None yet",
-  "tabsAria": "FII views",
-  "dividendsTab": "Dividends",
-  "allocationTab": "Allocation Plan",
   "allocationPlan": {
     "title": "Target allocation",
     "description": "A percentage per FII, effective from the month below. Entries must sum to exactly 100%.",
@@ -58,18 +48,18 @@
     "totalsByTickerTitle": "Totals by ticker",
     "totalsByMonthTitle": "Totals by month"
   },
-  "donut": {
-    "loadingAria": "Loading {{label}}",
-    "loading": "Loading…",
-    "legendAriaSuffix": " legend",
-    "sliceTooltip": "{{label}}: {{percentage}}%"
-  },
   "comparison": {
+    "title": "Actual vs planned",
     "aria": "Actual versus planned allocation",
-    "segmentColumn": "Segment / ticker",
-    "actualColumn": "Actual %",
-    "plannedColumn": "Planned %",
-    "differenceColumn": "Difference (pp)",
+    "groupAria": "Compare by",
+    "segment": "Segment",
+    "ticker": "Ticker",
+    "actual": "Actual",
+    "planned": "Planned",
+    "actualBar": "Actual {{percent}}%",
+    "plannedBar": "Planned {{percent}}%",
+    "difference": "{{value}} pp",
+    "footnote": "Share of the FII portfolio by value. The figure on the right is actual minus planned, in percentage points.",
     "empty": "Nothing to compare yet.",
     "loading": "Loading…",
     "loadingAria": "Loading allocation comparison"
@@ -93,5 +83,18 @@
   "toast": {
     "planSaved": "Allocation plan saved",
     "dividendRegistered": "Dividend registered"
+  },
+  "tiles": {
+    "aria": "FII totals",
+    "currentValue": "Current value",
+    "contributed": "Contributed",
+    "cotas": "Cotas held",
+    "dividends": "Dividends this month"
+  },
+  "tabs": {
+    "aria": "FII views",
+    "holdings": "Holdings",
+    "dividends": "Dividends",
+    "allocationPlan": "Allocation plan"
   }
 }

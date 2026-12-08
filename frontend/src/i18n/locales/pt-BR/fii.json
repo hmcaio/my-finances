@@ -2,12 +2,6 @@
   "title": "Carteira de FIIs",
   "registerDividendButton": "Registrar dividendo",
   "description": "FIIs classificados na subcategoria \"REITs (FIIs)\": cotas detidas e valor aportado são calculados a partir das negociações registradas, nunca derivados do preço.",
-  "actualAllocationTitle": "Alocação atual",
-  "actualAllocationAria": "Alocação atual",
-  "actualEmptyMessage": "Nenhum valor de FII ainda.",
-  "plannedAllocationTitle": "Alocação planejada",
-  "plannedAllocationAria": "Alocação planejada",
-  "plannedEmptyMessage": "Nenhum plano de alocação definido ainda.",
   "monthLabel": "Mês",
   "previousMonth": "Mês anterior da carteira",
   "nextMonth": "Próximo mês da carteira",
@@ -25,10 +19,6 @@
     "value": "Valor atual",
     "snapshot": "Último registro"
   },
-  "noSnapshotYet": "Nenhum ainda",
-  "tabsAria": "Visões de FII",
-  "dividendsTab": "Dividendos",
-  "allocationTab": "Plano de Alocação",
   "allocationPlan": {
     "title": "Alocação alvo",
     "description": "Uma porcentagem por FII, vigente a partir do mês abaixo. Os itens devem somar exatamente 100%.",
@@ -58,21 +48,21 @@
     "totalsByTickerTitle": "Totais por ticker",
     "totalsByMonthTitle": "Totais por mês"
   },
-  "donut": {
-    "loadingAria": "Carregando {{label}}",
-    "loading": "Carregando…",
-    "legendAriaSuffix": " legenda",
-    "sliceTooltip": "{{label}}: {{percentage}}%"
-  },
   "comparison": {
-    "aria": "Alocação atual versus planejada",
-    "segmentColumn": "Segmento / ticker",
-    "actualColumn": "Atual %",
-    "plannedColumn": "Planejada %",
-    "differenceColumn": "Diferença (p.p.)",
+    "title": "Real x planejado",
+    "aria": "Alocação real versus planejada",
+    "groupAria": "Comparar por",
+    "segment": "Segmento",
+    "ticker": "Ticker",
+    "actual": "Real",
+    "planned": "Planejado",
+    "actualBar": "Real {{percent}}%",
+    "plannedBar": "Planejado {{percent}}%",
+    "difference": "{{value}} p.p.",
+    "footnote": "Participação na carteira de FIIs por valor. O número à direita é o real menos o planejado, em pontos percentuais.",
     "empty": "Nada para comparar ainda.",
     "loading": "Carregando…",
-    "loadingAria": "Carregando comparação da alocação"
+    "loadingAria": "Carregando comparação de alocação"
   },
   "registerDialog": {
     "title": "Registrar dividendo",
@@ -93,5 +83,18 @@
   "toast": {
     "planSaved": "Plano de alocação salvo",
     "dividendRegistered": "Dividendo registrado"
+  },
+  "tiles": {
+    "aria": "Totais de FIIs",
+    "currentValue": "Valor atual",
+    "contributed": "Aportado",
+    "cotas": "Cotas em carteira",
+    "dividends": "Proventos no mês"
+  },
+  "tabs": {
+    "aria": "Visões de FIIs",
+    "holdings": "Posições",
+    "dividends": "Proventos",
+    "allocationPlan": "Plano de alocação"
   }
 }

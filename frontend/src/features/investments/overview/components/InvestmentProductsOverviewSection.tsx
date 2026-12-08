@@ -11,7 +11,6 @@ import {
   Stack,
   TextField,
   Typography,
-  type Theme,
 } from '@mui/material'
 import { useAccounts } from '../../../../api/accounts/accountsQueries'
 import { useInvestmentCategories } from '../../../../api/investments/taxonomy/investmentCategoriesQueries'
@@ -30,19 +29,17 @@ import {
   type ResponsiveColumn,
 } from '../../../../components/table/ResponsiveTable'
 import { combineLoadState, useQueryState } from '../../../../hooks/queryState'
-import { formatDate, formatMoney } from '../../../../i18n/format'
+import { formatMoney } from '../../../../i18n/format'
 import { translateSeedName } from '../../../../i18n/seedNames'
 import { useLocale } from '../../../../providers/locale/useLocale'
 import { nameLookup } from '../../../../utils/nameLookup'
 import { WRAP_ANYWHERE } from '../../../../components/layout/layoutSx'
 import { SELECT_MIN_WIDTH } from '../../../../components/layout/layoutSx'
 import { TitledCard } from '../../../../components/display/TitledCard'
-import type { Tone } from '../../../../theme'
+import { SnapshotChip } from '../../../../components/display/SnapshotChip'
+import { toneSx } from '../../../../components/display/toneSx'
 
 const PAGE_SIZE = 20
-
-/** A plain `YYYY-MM-DD` date: formatted in UTC so no local time zone shifts it a day. */
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeZone: 'UTC' }
 
 /** A row's own derived status (the response's `closed` field, F023). */
 function statusChip(product: InvestmentProduct, t: TFunction<'investments'>) {
@@ -53,15 +50,6 @@ function statusChip(product: InvestmentProduct, t: TFunction<'investments'>) {
       sx={toneSx(product.closed ? 'grey' : 'teal')}
     />
   )
-}
-
-function toneSx(tone: Tone) {
-  return (theme: Theme) => ({
-    fontWeight: 600,
-    // Optional: a component rendered outside the app's ThemeProvider (tests) has no tones.
-    bgcolor: theme.palette.tones?.[tone].background,
-    color: theme.palette.tones?.[tone].text,
-  })
 }
 
 /** One line per open holding, at one height so the account, value and date columns line up. */
@@ -182,22 +170,7 @@ export function InvestmentProductsOverviewSection() {
   }
 
   function freshnessChip({ latestSnapshot, needsSnapshot }: SnapshotSheetRow) {
-    const date = latestSnapshot && formatDate(latestSnapshot.date, locale, DATE_OPTIONS)
-    const label = needsSnapshot
-      ? date
-        ? t('productsList.needsSnapshotSince', { date })
-        : t('productsList.needsSnapshot')
-      : (date ?? t('productsList.noSnapshot'))
-    return (
-      <Chip
-        label={label}
-        size="small"
-        sx={[
-          toneSx(needsSnapshot ? 'gold' : latestSnapshot ? 'teal' : 'grey'),
-          { alignSelf: 'flex-start', maxWidth: '100%' },
-        ]}
-      />
-    )
+    return <SnapshotChip date={latestSnapshot?.date ?? null} needsSnapshot={needsSnapshot} />
   }
 
   function classification(product: InvestmentProduct) {

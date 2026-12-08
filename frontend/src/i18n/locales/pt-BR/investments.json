@@ -61,10 +61,7 @@
       "latestSnapshot": "Último registro",
       "account": "Conta",
       "value": "Valor"
-    },
-    "noSnapshot": "Sem registro",
-    "needsSnapshot": "Precisa de registro",
-    "needsSnapshotSince": "{{date}} · Precisa de registro"
+    }
   },
   "total": {
     "label": "Valor total",
