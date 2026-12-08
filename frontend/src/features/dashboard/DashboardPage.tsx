@@ -38,7 +38,8 @@ export function DashboardPage() {
         {/* Three columns from `lg`: net worth beside the accounts, then spend, budgets and
             allocation. One column below; the cards of one row end level. */}
         <Box
-          data-testid="widget-grid"
+          role="group"
+          aria-label={t('sections.overview')}
           sx={{
             display: 'grid',
             gap: 2,

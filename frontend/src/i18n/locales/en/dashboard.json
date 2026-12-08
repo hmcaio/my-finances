@@ -4,7 +4,8 @@
     "spendByCategory": "Spend by category",
     "budgets": "Budgets",
     "accounts": "Accounts",
-    "investmentAllocation": "Investment allocation"
+    "investmentAllocation": "Investment allocation",
+    "overview": "Overview"
   },
   "accountBalances": {
     "loadingAria": "Loading account balances",

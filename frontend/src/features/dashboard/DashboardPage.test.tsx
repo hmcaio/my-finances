@@ -113,7 +113,7 @@ describe('DashboardPage', () => {
   })
 
   describe('layout (F045)', () => {
-    const grid = () => screen.getByTestId('widget-grid')
+    const grid = () => screen.getByRole('group', { name: 'Overview' })
     const css = () => emittedCss().replace(/\s+/g, '')
     const names = (elements: Element[]) =>
       elements.map((element) => element.querySelector('h2')?.textContent)
