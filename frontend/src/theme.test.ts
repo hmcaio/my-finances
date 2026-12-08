@@ -71,6 +71,11 @@ describe('getTheme', () => {
     expect(palette.text.secondary).toBe(expected.textSecondary)
   })
 
+  // Issue #353: MUI's default orange is 3.1:1 on white, too faint for status text.
+  it('uses a dark amber for warnings in light mode', () => {
+    expect(getTheme('light').palette.warning.main).toBe('#92400E')
+  })
+
   it.each(['h1', 'h2', 'h3', 'h4'] as const)('sets %s in Manrope, bold', (variant) => {
     const { typography } = getTheme('light')
 
