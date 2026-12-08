@@ -19,7 +19,7 @@ import {
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
 import { MultiSelectFilter } from '../../../components/inputs/MultiSelectFilter'
 import { PeriodControl } from '../../../components/inputs/PeriodControl'
-import { PageSection } from '../../../components/layout/PageSection'
+import { CARD_TITLE_SX } from '../../../components/display/cardSx'
 import { DataTableBody } from '../../../components/table/DataTableBody'
 import { useQueryState } from '../../../hooks/queryState'
 import { useLocale } from '../../../providers/locale/useLocale'
@@ -55,8 +55,8 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
   }
 
   return (
-    <PageSection sx={{ mb: 3 }}>
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+    <Box>
+      <Typography component="h2" sx={{ ...CARD_TITLE_SX, mb: 1 }}>
         {t('dividendHistory.title')}
       </Typography>
 
@@ -138,6 +138,6 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
           </Table>
         </Box>
       </Stack>
-    </PageSection>
+    </Box>
   )
 }

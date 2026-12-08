@@ -22,6 +22,18 @@ export interface FiiPortfolioRow {
   hasOpenHolding: boolean
 }
 
+/** Sums over the returned rows (F046): computed by the backend, never here. */
+export interface FiiPortfolioTotals {
+  currentValue: number
+  contributed: number
+  cotasHeld: number
+}
+
+export interface FiiPortfolio {
+  rows: FiiPortfolioRow[]
+  totals: FiiPortfolioTotals
+}
+
 /**
  * Fetches the FII portfolio summary, filtered by holding status (defaults to `OPEN`), as of
  * `month` (`YYYY-MM`, defaults to the current month - Addendum: Month Selector). A past month's
@@ -31,6 +43,6 @@ export interface FiiPortfolioRow {
 export async function getFiiPortfolio(
   status: InvestmentProductStatus = 'OPEN',
   month?: string,
-): Promise<FiiPortfolioRow[]> {
-  return unwrap(apiClient.get<FiiPortfolioRow[]>('/fii/portfolio', { params: { status, month } }))
+): Promise<FiiPortfolio> {
+  return unwrap(apiClient.get<FiiPortfolio>('/fii/portfolio', { params: { status, month } }))
 }

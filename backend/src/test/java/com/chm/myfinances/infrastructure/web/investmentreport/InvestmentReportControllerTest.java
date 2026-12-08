@@ -1,5 +1,7 @@
 package com.chm.myfinances.infrastructure.web.investmentreport;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.offset;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -19,8 +21,10 @@ import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -343,5 +347,57 @@ class InvestmentReportControllerTest {
         .perform(
             get("/api/investments/value-series").param("productId", UUID.randomUUID().toString()))
         .andExpect(status().isNotFound());
+  }
+
+  /** One field of a month of the total series. Other tests' committed rows are in the same sums. */
+  private double totalOf(int month, String field) throws Exception {
+    String body =
+        mockMvc
+            .perform(
+                get("/api/investments/value-series/total")
+                    .param("from", "2026-01")
+                    .param("to", "2026-02"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    JsonNode value = JsonSupport.MAPPER.readTree(body).get(month).get(field);
+    return value == null || value.isNull() ? 0 : value.asDouble();
+  }
+
+  @Test
+  void totalValueSeriesSumsEveryProductPerMonth() throws Exception {
+    double valueBefore = totalOf(1, "value");
+    double contributedBefore = totalOf(1, "contributed");
+    double toDateBefore = totalOf(1, "contributedToDate");
+
+    snapshot(cdbHoldingId, "2026-02-28", "150.00");
+    snapshot(bareHoldingId, "2026-02-28", "25.50");
+    trade(checkingId, brokerId, cdbProductId, "2026-01-10", "100.00", "1");
+    trade(checkingId, brokerId, bareProductId, "2026-02-10", "20.00", "1");
+
+    assertThat(totalOf(1, "value") - valueBefore).isCloseTo(175.50, offset(0.001));
+    assertThat(totalOf(1, "contributed") - contributedBefore).isCloseTo(20.00, offset(0.001));
+    assertThat(totalOf(1, "contributedToDate") - toDateBefore).isCloseTo(120.00, offset(0.001));
+  }
+
+  @Test
+  void totalValueSeriesDefaultsToTheLastSixMonths() throws Exception {
+    mockMvc
+        .perform(get("/api/investments/value-series/total"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(6))
+        .andExpect(jsonPath("$[5].month").value(YearMonth.now().toString()));
+  }
+
+  @Test
+  void totalValueSeriesRejectsAReversedRange() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/investments/value-series/total")
+                .param("from", "2026-03")
+                .param("to", "2026-01"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.type").value("urn:my-finances:error:invalid-value-series-range"));
   }
 }

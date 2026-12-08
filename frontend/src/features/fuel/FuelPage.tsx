@@ -1,45 +1,37 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { Button, MenuItem, Select, Typography, useTheme } from '@mui/material'
-import type { Theme } from '@mui/material/styles'
+import { Button, Chip, Stack, Typography } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import { useCategories } from '../../api/categories/categoriesQueries'
 import { useVehicleFuelHistory, useVehicles } from '../../api/vehicles/vehiclesQueries'
+import { NEUTRAL_BUTTON } from '../../components/display/cardSx'
+import { FilterChipButton } from '../../components/display/FilterChipButton'
+import { TitledCard } from '../../components/display/TitledCard'
+import { toneSx } from '../../components/display/toneSx'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
 import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
 import { ResponsiveTable, type ResponsiveColumn } from '../../components/table/ResponsiveTable'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useLocale } from '../../providers/locale/useLocale'
-import { formatMoney, formatNumber } from '../../i18n/format'
+import { formatDate, formatMoney, formatNumber } from '../../i18n/format'
 import { fuelTypeLabel } from '../../utils/fuelType'
 import type { Transaction } from '../../api/transactions/transactions'
-import { FuelTimeSeriesChart, type FuelSeries } from './FuelTimeSeriesChart'
+import { FUEL_DATE_OPTIONS } from './fuelDate'
+import { FuelStatsTiles } from './FuelStatsTiles'
+import { FuelTrendsCard } from './FuelTrendsCard'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
-import { PageSection } from '../../components/layout/PageSection'
-
-/** One color per fuel type (F024 spec: "price/liter chart shows separate lines per fuel type
- * used"), drawn from the theme's existing palette slots rather than inventing new brand colors. */
-function fuelTypeColors(theme: Theme): Record<string, string> {
-  return {
-    ETANOL: theme.palette.primary.main,
-    ETANOL_ADITIVADO: theme.palette.secondary.main,
-    GASOLINA: theme.palette.warning.main,
-    GASOLINA_ADITIVADA: theme.palette.success.main,
-  }
-}
 
 /**
- * Fuel page (F024 spec, PRD S6.11): a vehicle selector, that vehicle's fuel-purchase list, and
- * three hand-rolled per-fill time-series charts (price/liter by fuel type, km/L, spend/km) - raw
- * points, no date aggregation, always scoped to one vehicle (ADR 0021: km-based ratios are
- * meaningless mixed across vehicles). "Add fuel transaction" hands off to the Transactions page
- * with the fuel category pre-selected via navigation state.
+ * Fuel page (F024, F046, PRD S6.11): vehicle chips, that vehicle's statistics tiles, its three
+ * time series as tabs and its fill-ups, always scoped to one vehicle (ADR 0021: km-based ratios
+ * are meaningless mixed across vehicles). "Add fill-up" hands off to the Ledger with the fuel
+ * category pre-selected via navigation state.
  */
 export function FuelPage() {
   const { t } = useTranslation('fuel')
   const { locale } = useLocale()
-  const theme = useTheme()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [vehicleId, setVehicleId] = useState<string>('')
@@ -69,67 +61,38 @@ export function FuelPage() {
     navigate('/ledger', { state: { presetCategoryId: fuelCategory?.id } })
   }
 
-  const colors = fuelTypeColors(theme)
-
-  const priceByFuelType: FuelSeries[] = useMemo(() => {
-    const byType = new Map<string, FuelSeries>()
-    for (const t of history ?? []) {
-      if (!t.fuelType || t.pricePerLiter === null) continue
-      if (!byType.has(t.fuelType)) {
-        byType.set(t.fuelType, {
-          label: fuelTypeLabel(t.fuelType),
-          color: colors[t.fuelType] ?? theme.palette.primary.main,
-          points: [],
-        })
-      }
-      byType.get(t.fuelType)!.points.push({ date: t.date, value: t.pricePerLiter })
-    }
-    return [...byType.values()]
-  }, [history, colors, theme])
-
-  const kmPerLiterSeries: FuelSeries[] = useMemo(
-    () => [
-      {
-        label: t('kmPerLiterSeriesLabel'),
-        color: theme.palette.primary.main,
-        points: (history ?? [])
-          .filter((t) => t.kmPerLiter !== null)
-          .map((t) => ({ date: t.date, value: t.kmPerLiter! })),
-      },
-    ],
-    [history, theme, t],
-  )
-
-  const spendPerKmSeries: FuelSeries[] = useMemo(
-    () => [
-      {
-        label: t('spendPerKmSeriesLabel'),
-        color: theme.palette.primary.main,
-        points: (history ?? [])
-          .filter((t) => t.amountPerKm !== null)
-          .map((t) => ({ date: t.date, value: t.amountPerKm! })),
-      },
-    ],
-    [history, theme, t],
-  )
-
   const columns: ResponsiveColumn<Transaction>[] = [
-    { key: 'date', header: t('columns.date'), render: (tx) => tx.date, role: 'secondary' },
+    {
+      key: 'date',
+      header: t('columns.date'),
+      render: (tx) => formatDate(tx.date, locale, FUEL_DATE_OPTIONS),
+      role: 'secondary',
+    },
     {
       key: 'fuelType',
       header: t('columns.fuelType'),
-      render: (tx) => fuelTypeLabel(tx.fuelType),
+      render: (tx) =>
+        tx.fuelType && (
+          <Chip
+            size="small"
+            label={fuelTypeLabel(tx.fuelType)}
+            sx={toneSx(tx.fuelType.startsWith('ETANOL') ? 'gold' : 'teal')}
+          />
+        ),
       role: 'primary',
     },
     {
       key: 'liters',
       header: t('columns.liters'),
+      align: 'right',
       render: (tx) => (tx.liters !== null ? formatNumber(tx.liters, locale, 3) : ''),
     },
     {
       key: 'pricePerLiter',
       header: t('columns.pricePerLiter'),
+      align: 'right',
       render: (tx) => (tx.pricePerLiter !== null ? formatNumber(tx.pricePerLiter, locale, 3) : ''),
+      tabletPriority: 'low',
     },
     {
       key: 'amount',
@@ -140,18 +103,20 @@ export function FuelPage() {
     {
       key: 'kmPerLiter',
       header: t('columns.kmPerLiter'),
+      align: 'right',
       render: (tx) => (tx.kmPerLiter !== null ? formatNumber(tx.kmPerLiter, locale, 2) : '—'),
-      tabletPriority: 'low',
     },
     {
       key: 'amountPerKm',
       header: t('columns.amountPerKm'),
+      align: 'right',
       render: (tx) => (tx.amountPerKm !== null ? formatMoney(tx.amountPerKm, locale) : '—'),
       tabletPriority: 'low',
     },
     {
       key: 'kmSinceLastFill',
       header: t('columns.kmSinceLastFill'),
+      align: 'right',
       render: (tx) =>
         tx.kmSinceLastFill !== null ? formatNumber(tx.kmSinceLastFill, locale, 1) : '—',
       tabletPriority: 'low',
@@ -159,6 +124,7 @@ export function FuelPage() {
     {
       key: 'odometer',
       header: t('columns.odometer'),
+      align: 'right',
       render: (tx) => (tx.odometer !== null ? formatNumber(tx.odometer, locale, 1) : '—'),
       tabletPriority: 'low',
     },
@@ -172,9 +138,37 @@ export function FuelPage() {
   return (
     <PageContainer>
       <PageHeader title={t('title')} info={t('description')}>
-        <Button variant="contained" onClick={addFuelTransaction} disabled={!fuelCategory}>
-          {t('addFuelTransactionButton')}
-        </Button>
+        <Stack
+          direction="row"
+          sx={{ flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'flex-end' }}
+        >
+          {vehicles && vehicles.length > 0 && (
+            <Stack
+              direction="row"
+              role="group"
+              aria-label={t('vehicleAria')}
+              sx={{ flexWrap: 'wrap', gap: 1 }}
+            >
+              {vehicles.map((vehicle) => (
+                <FilterChipButton
+                  key={vehicle.id}
+                  selected={vehicle.id === selectedVehicleId}
+                  onClick={() => setVehicleId(vehicle.id)}
+                >
+                  {vehicle.name}
+                </FilterChipButton>
+              ))}
+            </Stack>
+          )}
+          <Button
+            {...NEUTRAL_BUTTON}
+            startIcon={<AddIcon />}
+            onClick={addFuelTransaction}
+            disabled={!fuelCategory}
+          >
+            {t('addFuelTransactionButton')}
+          </Button>
+        </Stack>
       </PageHeader>
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
@@ -182,74 +176,25 @@ export function FuelPage() {
       {vehiclesState.loadError ? (
         <LoadFailedNotice message={vehiclesState.loadError} onRetry={retry} />
       ) : vehicles?.length === 0 ? (
-        <Typography color="text.secondary">{t('emptyVehicles')}</Typography>
+        <Typography sx={{ color: 'text.secondary' }}>{t('emptyVehicles')}</Typography>
       ) : (
         <>
-          <Select
-            size="small"
-            value={selectedVehicleId ?? ''}
-            onChange={(e) => setVehicleId(e.target.value)}
-            aria-label={t('vehicleAria')}
-            sx={{ minWidth: 200, mb: 3 }}
-          >
-            {vehicles?.map((v) => (
-              <MenuItem key={v.id} value={v.id}>
-                {v.name}
-              </MenuItem>
-            ))}
-          </Select>
+          <FuelStatsTiles vehicleId={selectedVehicleId} />
 
-          <PageSection sx={{ mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              {t('pricePerLiterTitle')}
-            </Typography>
-            <FuelTimeSeriesChart
-              series={priceByFuelType}
-              label={t('pricePerLiterChartLabel')}
-              formatValue={(v) => formatMoney(v, locale)}
-              axisColor={theme.palette.text.secondary}
-              gridColor={theme.palette.divider}
-              zeroBaseline={false}
+          {history && <FuelTrendsCard history={history} />}
+
+          <TitledCard title={t('fillUpsTitle')}>
+            <ResponsiveTable
+              embedded
+              aria-label={t('historyAria')}
+              columns={columns}
+              rows={historyNewestFirst}
+              getRowKey={(tx) => tx.id}
+              state={tableState}
+              onRetry={retry}
+              emptyMessage={t('emptyHistory')}
             />
-          </PageSection>
-
-          <PageSection sx={{ mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              {t('kmPerLiterTitle')}
-            </Typography>
-            <FuelTimeSeriesChart
-              series={kmPerLiterSeries}
-              label={t('kmPerLiterChartLabel')}
-              formatValue={(v) => formatNumber(v, locale, 1)}
-              axisColor={theme.palette.text.secondary}
-              gridColor={theme.palette.divider}
-              zeroBaseline={false}
-            />
-          </PageSection>
-
-          <PageSection sx={{ mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              {t('spendPerKmTitle')}
-            </Typography>
-            <FuelTimeSeriesChart
-              series={spendPerKmSeries}
-              label={t('spendPerKmChartLabel')}
-              formatValue={(v) => formatMoney(v, locale)}
-              axisColor={theme.palette.text.secondary}
-              gridColor={theme.palette.divider}
-              zeroBaseline={false}
-            />
-          </PageSection>
-
-          <ResponsiveTable
-            aria-label={t('historyAria')}
-            columns={columns}
-            rows={historyNewestFirst}
-            getRowKey={(tx) => tx.id}
-            state={tableState}
-            onRetry={retry}
-            emptyMessage={t('emptyHistory')}
-          />
+          </TitledCard>
         </>
       )}
     </PageContainer>

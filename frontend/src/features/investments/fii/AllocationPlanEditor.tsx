@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Stack, TextField, Typography } from '@mui/material'
+import { Box, Button, Stack, TextField, Typography } from '@mui/material'
 import {
   useCurrentAllocationPlan,
   useSetAllocationPlan,
@@ -8,7 +8,7 @@ import {
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
 import { MonthPicker } from '../../../components/inputs/MonthPicker'
-import { PageSection } from '../../../components/layout/PageSection'
+import { CARD_TITLE_SX } from '../../../components/display/cardSx'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { useAction } from '../../../hooks/useAction'
 import { formatNumber } from '../../../i18n/format'
@@ -23,8 +23,8 @@ interface AllocationPlanEditorProps {
  * The target allocation-plan editor (F026 spec, ADR 0023): a percentage input per FII product,
  * a live running total, and a month to apply it from - editing the current month twice replaces
  * the same version (same-month correction), editing a future month creates a new one. Submit is
- * disabled unless the entries sum to exactly 100, so the planned pie chart always fills the
- * circle once saved.
+ * disabled unless the entries sum to exactly 100, so the planned shares always add up to
+ * the whole once saved.
  */
 export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps) {
   const { t } = useTranslation('fii')
@@ -73,11 +73,11 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
   const sumIsValid = roundedTotal === 100
 
   return (
-    <PageSection sx={{ mb: 3 }}>
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+    <Box>
+      <Typography component="h2" sx={{ ...CARD_TITLE_SX, mb: 1 }}>
         {t('allocationPlan.title')}
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
+      <Typography sx={{ mb: 2, color: 'text.secondary' }}>
         {t('allocationPlan.description')}
       </Typography>
 
@@ -130,6 +130,6 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
         </Button>
         {saved && <Typography color="success.main">{t('allocationPlan.savedMessage')}</Typography>}
       </Stack>
-    </PageSection>
+    </Box>
   )
 }

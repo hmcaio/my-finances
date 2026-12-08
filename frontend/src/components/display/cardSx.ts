@@ -30,3 +30,25 @@ export const SEGMENTED_SX = {
     color: 'text.primary',
   },
 } as const
+
+/** MUI `Tabs` in the look of `SEGMENTED_SX`, for a choice that is a real tab list. */
+export const SEGMENTED_TABS_SX = {
+  bgcolor: 'raised',
+  p: 0.5,
+  borderRadius: '10px',
+  minHeight: 0,
+  maxWidth: '100%',
+  '& .MuiTabs-indicator': { display: 'none' },
+  '& .MuiTab-root': {
+    minHeight: 0,
+    minWidth: 0,
+    borderRadius: '8px',
+    px: 1.5,
+    py: 0.5,
+    fontSize: 13,
+    textTransform: 'none',
+    fontWeight: 600,
+    color: 'text.secondary',
+  },
+  '& .MuiTab-root.Mui-selected': { bgcolor: 'background.paper', color: 'text.primary' },
+} as const

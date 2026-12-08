@@ -1,5 +1,8 @@
 import { http, HttpResponse } from 'msw'
-import type { ProductValueSeries } from '../../api/investments/products/investmentValueSeries'
+import type {
+  ProductValueSeries,
+  TotalSeriesPoint,
+} from '../../api/investments/products/investmentValueSeries'
 
 /**
  * Seed series of the seeded Bitcoin product (`iprod-btc`) over June-August 2026: no snapshot yet in
@@ -28,7 +31,19 @@ function emptySeries(productId: string): ProductValueSeries {
   }
 }
 
+/** Six months summed over every product, the latest last: what the Investments tile reads. */
+export const seedTotalSeries: TotalSeriesPoint[] = [
+  { month: '2026-03', value: null, contributed: 0, contributedToDate: 0 },
+  { month: '2026-04', value: 10200, contributed: 10000, contributedToDate: 10000 },
+  { month: '2026-05', value: 10650, contributed: 400, contributedToDate: 10400 },
+  { month: '2026-06', value: 11180, contributed: 600, contributedToDate: 11000 },
+  { month: '2026-07', value: 11975.5, contributed: 700, contributedToDate: 11700 },
+  { month: '2026-08', value: 13057.9, contributed: 700, contributedToDate: 12400 },
+]
+
 export const investmentValueSeriesHandlers = [
+  http.get('/api/investments/value-series/total', () => HttpResponse.json(seedTotalSeries)),
+
   http.get('/api/investments/value-series', ({ request }) => {
     const productId = new URL(request.url).searchParams.get('productId')
     if (!productId) return HttpResponse.json([seedBitcoinSeries])

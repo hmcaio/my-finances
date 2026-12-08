@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { Box, Stack, Typography } from '@mui/material'
-import { CHART_HEIGHT, CHART_WIDTH, ChartSvg, YGrid } from '../../components/charts/ChartSvg'
-import { createDayScale, createYScale } from '../../components/charts/chartMath'
+import { ChartSvg, YGrid } from '../../components/charts/ChartSvg'
+import { createDayScale, createYScale, fitChartSize } from '../../components/charts/chartMath'
 
 const MARGIN = { top: 16, right: 16, bottom: 32, left: 64 }
 const X_LABELS = 4
+/** Room for a short date between two label anchors, counting the end labels' inward anchoring. */
+const MIN_LABEL_GAP = 72
 
 export interface FuelSeriesPoint {
   date: string
@@ -28,6 +30,8 @@ interface FuelTimeSeriesChartProps {
    * formatter (`formatMoney`/`formatNumber` from `src/i18n/format.ts`), since this component has
    * no `locale` of its own to fall back on. */
   formatValue: (value: number) => string
+  /** How a point's `YYYY-MM-DD` date reads on the axis and in its tooltip. */
+  formatDate?: (date: string) => string
   /** Shown when every series has no points. */
   emptyMessage?: string
   /** Axis label/gridline colors - the caller passes its theme's `text.secondary`/`divider` (same
@@ -38,6 +42,8 @@ interface FuelTimeSeriesChartProps {
    * spend/km, price/liter) sets this `false` so the axis tracks its actual range instead of always
    * including a baseline it can never reach, which otherwise flattens its real variation. */
   zeroBaseline?: boolean
+  /** The measured width of the container (`useElementWidth`); `null` keeps the fixed frame. */
+  availableWidth?: number | null
 }
 
 /**
@@ -50,10 +56,12 @@ export function FuelTimeSeriesChart({
   series,
   label,
   formatValue,
+  formatDate = (date) => date,
   emptyMessage,
   axisColor,
   gridColor,
   zeroBaseline = true,
+  availableWidth = null,
 }: FuelTimeSeriesChartProps) {
   const { t } = useTranslation('fuel')
   const resolvedEmptyMessage = emptyMessage ?? t('chart.defaultEmptyMessage')
@@ -61,37 +69,40 @@ export function FuelTimeSeriesChart({
   const allPoints = nonEmptySeries.flatMap((s) => s.points)
 
   if (allPoints.length === 0) {
-    return <Typography color="text.secondary">{resolvedEmptyMessage}</Typography>
+    return <Typography sx={{ color: 'text.secondary' }}>{resolvedEmptyMessage}</Typography>
   }
 
+  const { width, height } = fitChartSize(availableWidth)
   const values = allPoints.map((p) => p.value)
   const baseline = zeroBaseline ? [0] : []
   const max = Math.max(...baseline, ...values)
   const min = Math.min(...baseline, ...values)
-  const { ticks, y } = createYScale({ min, max, height: CHART_HEIGHT, margin: MARGIN })
+  const { ticks, y } = createYScale({ min, max, height, margin: MARGIN })
 
   const sortedAllDates = [...new Set(allPoints.map((p) => p.date))].sort()
   const x = createDayScale(
     sortedAllDates[0],
     sortedAllDates[sortedAllDates.length - 1],
     MARGIN.left,
-    CHART_WIDTH - MARGIN.left - MARGIN.right,
+    width - MARGIN.left - MARGIN.right,
   )
-  const labelIndexes = [
-    ...new Set(
-      Array.from({ length: Math.min(X_LABELS, sortedAllDates.length) }, (_, i) =>
-        sortedAllDates.length === 1
-          ? 0
-          : Math.round((i * (sortedAllDates.length - 1)) / (X_LABELS - 1)),
-      ),
-    ),
-  ]
+  const lastDate = sortedAllDates[sortedAllDates.length - 1]
+  // About `X_LABELS` of them on a wide chart, never closer than a date's own width.
+  const gap = Math.max(MIN_LABEL_GAP, (width - MARGIN.left - MARGIN.right) / X_LABELS)
+  // The first and last dates always show; one between shows only where it has room.
+  const labelDates = [sortedAllDates[0]]
+  for (const date of sortedAllDates) {
+    const previous = labelDates[labelDates.length - 1]
+    if (x(date) - x(previous) >= gap && x(lastDate) - x(date) >= gap) labelDates.push(date)
+  }
+  if (lastDate !== labelDates[0]) labelDates.push(lastDate)
 
   return (
     <Box>
-      <ChartSvg label={label}>
+      <ChartSvg label={label} width={width} height={height} fillWidth={availableWidth !== null}>
         <YGrid
           ticks={ticks}
+          width={width}
           y={y}
           marginLeft={MARGIN.left}
           marginRight={MARGIN.right}
@@ -99,24 +110,24 @@ export function FuelTimeSeriesChart({
           axisColor={axisColor}
           formatTick={formatValue}
         />
-        {labelIndexes.map((index) => (
+        {labelDates.map((date) => (
           <text
-            key={sortedAllDates[index]}
-            x={x(sortedAllDates[index])}
-            y={CHART_HEIGHT - MARGIN.bottom + 18}
+            key={date}
+            x={x(date)}
+            y={height - MARGIN.bottom + 18}
             textAnchor={
               sortedAllDates.length === 1
                 ? 'middle'
-                : index === 0
+                : date === sortedAllDates[0]
                   ? 'start'
-                  : index === sortedAllDates.length - 1
+                  : date === lastDate
                     ? 'end'
                     : 'middle'
             }
             fontSize="11"
             fill={axisColor}
           >
-            {sortedAllDates[index]}
+            {formatDate(date)}
           </text>
         ))}
         {nonEmptySeries.map((s) => {
@@ -136,7 +147,7 @@ export function FuelTimeSeriesChart({
                   fill={s.color}
                 >
                   <title>
-                    {`${p.date}: ${formatValue(p.value)}${p.tooltip ? ` (${p.tooltip})` : ''}`}
+                    {`${formatDate(p.date)}: ${formatValue(p.value)}${p.tooltip ? ` (${p.tooltip})` : ''}`}
                   </title>
                 </circle>
               ))}

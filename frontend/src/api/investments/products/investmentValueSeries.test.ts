@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
-import { seedBitcoinSeries } from '../../../mocks/handlers/investmentValueSeries'
-import { getInvestmentValueSeries } from './investmentValueSeries'
+import { seedBitcoinSeries, seedTotalSeries } from '../../../mocks/handlers/investmentValueSeries'
+import { getInvestmentValueSeries, getInvestmentValueTotalSeries } from './investmentValueSeries'
 
 describe('investment value series API client', () => {
   it('returns one series per product when no product is given', async () => {
@@ -34,5 +34,11 @@ describe('investment value series API client', () => {
       contributed: 500,
       units: 0.01,
     })
+  })
+})
+
+describe('investment value total series API client', () => {
+  it('returns the summed months', async () => {
+    await expect(getInvestmentValueTotalSeries()).resolves.toEqual(seedTotalSeries)
   })
 })

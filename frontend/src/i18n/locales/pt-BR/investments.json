@@ -2,9 +2,6 @@
   "title": "Investimentos",
   "description": "Onde seu dinheiro está investido, a partir do último registro de cada posição. Compre e venda a partir da página de um produto (ou em Lançamentos); seu valor só muda quando você registra um novo valor.",
   "recordSnapshots": "Registrar valores",
-  "byCategory": "Por categoria",
-  "bySubcategory": "Por subcategoria",
-  "byAccount": "Por conta",
   "tabsAria": "Visões de investimentos",
   "accountsTab": "Contas",
   "productsTab": "Produtos",
@@ -56,14 +53,35 @@
     "statusAll": "Todos",
     "aria": "Produtos de investimento",
     "emptyList": "Nenhum produto encontrado.",
-    "latestSnapshotLine": "{{account}}: {{balance}} ({{date}})",
-    "noSnapshotLine": "{{account}}: Sem registro",
     "columns": {
       "name": "Nome",
       "category": "Categoria",
       "subcategory": "Subcategoria",
       "status": "Status",
-      "latestSnapshot": "Último registro"
+      "latestSnapshot": "Último registro",
+      "account": "Conta",
+      "value": "Valor"
     }
+  },
+  "total": {
+    "label": "Valor total",
+    "contributed": "Aportado {{amount}}"
+  },
+  "valueChart": {
+    "title": "Valor ao longo do tempo",
+    "period": "Últimos 6 meses",
+    "value": "Valor",
+    "contributed": "Aportado",
+    "tooltip": "{{month}}: valor {{value}}, aportado {{contributed}}",
+    "empty": "Ainda não há valores de investimento: registre um valor ou uma compra para ver o gráfico.",
+    "loading": "Carregando…",
+    "loadingAria": "Carregando valor ao longo do tempo"
+  },
+  "allocationCard": {
+    "title": "Alocação",
+    "groupAria": "Agrupar a alocação por",
+    "category": "Categoria",
+    "subcategory": "Subcategoria",
+    "account": "Conta"
   }
 }

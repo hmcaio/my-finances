@@ -14,6 +14,19 @@
     "dividendIncome": "Dividend income",
     "annualSummary": "Annual summary"
   },
+  "descriptions": {
+    "transactionsTransfers": "Every transaction and transfer in a date range, one row each.",
+    "accountBalances": "Each account's balance as of a date, closed accounts included.",
+    "fiiPortfolio": "Cotas, amount contributed and current value for a month.",
+    "fuelHistory": "Fill-ups with their ratios, and a summary per vehicle.",
+    "budgetsSpending": "Cap, actual and variance per category for a month.",
+    "investments": "Latest snapshots, trades and opening positions.",
+    "netWorthTrend": "Monthly or every change, over a date range.",
+    "recurringTemplates": "Active recurring templates and their next occurrence.",
+    "investmentAllocation": "By institution, and by FII segment.",
+    "dividendIncome": "Dividends in a date range, with totals by ticker and month.",
+    "annualSummary": "A year's income, expense and net worth change."
+  },
   "filters": {
     "from": "From",
     "to": "To",
@@ -28,6 +41,14 @@
     "allVehicles": "All vehicles",
     "monthlyOption": "Monthly",
     "everyChangeOption": "Every change"
+  },
+  "filtersTitle": "Filters used by your selection",
+  "generateBar": {
+    "aria": "Generate reports",
+    "none": "No reports selected",
+    "selected_one": "{{count}} report selected",
+    "selected_other": "{{count}} reports selected",
+    "downloads": "downloads {{fileName}}"
   },
   "generateButton": "Generate",
   "generatingButton": "Generating…",

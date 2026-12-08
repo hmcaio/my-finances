@@ -18,6 +18,16 @@
   "showOnDashboard": "Show on dashboard",
   "showOnDashboardAria": "Show {{name}} on the dashboard",
   "viewAll": "View all",
+  "card": {
+    "by": "By {{date}}",
+    "onTrack": "On track",
+    "short": "Short",
+    "have": "Have",
+    "target": "Target amount",
+    "monthly": "Monthly",
+    "bandAria": "Projection of {{name}}, from the pessimistic to the optimistic case, against the target amount",
+    "footnote": "Estimates compound only the contribution and the real returns you typed. The shaded band runs from the pessimistic to the optimistic case."
+  },
   "editAria": "Edit {{name}}",
   "deleteAria": "Delete {{name}}",
   "status": {

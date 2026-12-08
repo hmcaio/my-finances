@@ -7,14 +7,13 @@ import { seedAccounts, seedInvestmentAccount } from '../../../mocks/handlers/acc
 import { seedInvestmentCategories } from '../../../mocks/handlers/investmentCategories'
 import { investmentHoldingsStore } from '../../../mocks/handlers/investmentHoldings'
 import { investmentProductsStore } from '../../../mocks/handlers/investmentProducts'
-import { seedFiiPortfolio } from '../../../mocks/handlers/fiiPortfolio'
+import { seedFiiPortfolio, seedFiiPortfolioTotals } from '../../../mocks/handlers/fiiPortfolio'
 import { seedDividends } from '../../../mocks/handlers/fiiDividends'
 import type { InvestmentCategory } from '../../../api/investments/taxonomy/investmentCategories'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { selectOption } from '../../../test/utils/testUtils'
 import { currentMonth, shiftMonth } from '../../../utils/localDate'
 import { formatMoney } from '../../../i18n/format'
-import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { FiiPage } from './FiiPage'
 import { pickerInput, setPicker, shownAs } from '../../../test/utils/pickers'
 
@@ -103,25 +102,87 @@ describe('FiiPage', () => {
     expect(table.getByText(formatMoney(seedFiiPortfolio[0].currentValue, 'en'))).toBeInTheDocument()
   })
 
-  it('renders both nested allocation charts with tickers nested under their segment', async () => {
-    renderWithQueryClient(<FiiPage />)
+  describe('totals and tabs (F046)', () => {
+    function tile(name: string) {
+      return within(screen.getByRole('group', { name }))
+    }
 
-    expect(await screen.findByRole('img', { name: 'Actual allocation' })).toBeInTheDocument()
-    const actualLegend = screen.getByRole('list', { name: 'Actual allocation legend' })
-    expect(within(actualLegend).getByText('Shoppings')).toBeInTheDocument()
-    expect(within(actualLegend).getByText('KNRI11')).toBeInTheDocument()
+    it('shows the portfolio totals and the shown month dividends in four tiles', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 7, 20))
+      let asked: Record<string, string> = {}
+      server.use(
+        http.get('/api/fii/portfolio', () =>
+          HttpResponse.json({
+            rows: seedFiiPortfolio,
+            // Not the rows' sums, so a figure summed in the browser would show.
+            totals: { currentValue: 2365.9, contributed: 2240, cotasHeld: 21 },
+          }),
+        ),
+        http.get('/api/fii/dividends/totals', ({ request }) => {
+          asked = Object.fromEntries(new URL(request.url).searchParams)
+          return HttpResponse.json([{ month: '2026-08', amount: 18.4 }])
+        }),
+      )
+      renderWithQueryClient(<FiiPage />)
 
-    expect(screen.getByRole('img', { name: 'Planned allocation' })).toBeInTheDocument()
-    const plannedLegend = screen.getByRole('list', { name: 'Planned allocation legend' })
-    expect(within(plannedLegend).getByText('Logistica')).toBeInTheDocument()
-    expect(within(plannedLegend).getByText('HGLG11')).toBeInTheDocument()
+      await portfolioTable().findByText('KNRI11')
+      expect(tile('Current value').getByText('2,365.90')).toBeInTheDocument()
+      expect(tile('Contributed').getByText('2,240.00')).toBeInTheDocument()
+      expect(tile('Cotas held').getByText('21')).toBeInTheDocument()
+      expect(await tile('Dividends this month').findByText('18.40')).toBeInTheDocument()
+      expect(asked).toEqual({ groupBy: 'MONTH', from: '2026-08-01', to: '2026-08-31' })
+    })
+
+    it('shows zero dividends for a month with none', async () => {
+      server.use(http.get('/api/fii/dividends/totals', () => HttpResponse.json([])))
+      renderWithQueryClient(<FiiPage />)
+
+      await portfolioTable().findByText('KNRI11')
+      expect(await tile('Dividends this month').findByText('0.00')).toBeInTheDocument()
+    })
+
+    it('opens on Holdings and switches to Dividends and Allocation plan', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderWithQueryClient(<FiiPage />)
+      await portfolioTable().findByText('KNRI11')
+      expect(screen.getByRole('tab', { name: 'Holdings' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.queryByText('Totals by ticker')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('tab', { name: 'Dividends' }))
+
+      expect(await screen.findByText('Totals by ticker')).toBeInTheDocument()
+      expect(screen.queryByRole('table', { name: 'FII portfolio' })).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('tab', { name: 'Allocation plan' }))
+
+      expect(screen.queryByText('Totals by ticker')).not.toBeInTheDocument()
+      expect(await screen.findAllByLabelText('Target %')).toHaveLength(2)
+    })
+
+    it('compares actual and planned as bars, with no pie chart', async () => {
+      renderWithQueryClient(<FiiPage />)
+
+      const card = within(await screen.findByRole('region', { name: 'Actual vs planned' }))
+      expect(await card.findByText('Shoppings')).toBeInTheDocument()
+      expect(card.getByText('+13.6 pp')).toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: 'Actual allocation' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: 'Planned allocation' })).not.toBeInTheDocument()
+    })
+
+    it('says "Needs snapshot" in words beside the snapshot date', async () => {
+      renderWithQueryClient(<FiiPage />)
+
+      expect(await portfolioTable().findByText('Jan 1, 2026 · Needs snapshot')).toBeInTheDocument()
+      expect(portfolioTable().getByText('Jan 1, 2026')).toBeInTheDocument()
+    })
   })
 
   it('sets an allocation plan summing to 100% and shows it saved', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<FiiPage />)
     await portfolioTable().findByText('KNRI11')
-    await user.click(screen.getByRole('tab', { name: 'Allocation Plan' }))
+    await user.click(screen.getByRole('tab', { name: 'Allocation plan' }))
 
     const targetInputs = await screen.findAllByLabelText('Target %')
     await user.type(targetInputs[0], '60')
@@ -135,7 +196,7 @@ describe('FiiPage', () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<FiiPage />)
     await portfolioTable().findByText('KNRI11')
-    await user.click(screen.getByRole('tab', { name: 'Allocation Plan' }))
+    await user.click(screen.getByRole('tab', { name: 'Allocation plan' }))
 
     const targetInputs = await screen.findAllByLabelText('Target %')
     await user.type(targetInputs[0], '50')
@@ -156,19 +217,6 @@ describe('FiiPage', () => {
     expect(await screen.findByText('Totals by ticker')).toBeInTheDocument()
     expect(screen.getByText('Totals by month')).toBeInTheDocument()
     expect(await screen.findByText(seedDividends[0].date)).toBeInTheDocument()
-  })
-
-  it('defaults to the Dividends tab, and switching to Allocation Plan hides it', async () => {
-    const user = userEvent.setup({ delay: null })
-    renderWithQueryClient(<FiiPage />)
-    await portfolioTable().findByText('KNRI11')
-
-    expect(await screen.findByText('Totals by ticker')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('tab', { name: 'Allocation Plan' }))
-
-    expect(screen.queryByText('Totals by ticker')).not.toBeInTheDocument()
-    expect(await screen.findAllByLabelText('Target %')).toHaveLength(2)
   })
 
   it('opens the Register Dividend dialog with only FII products in the ticker picker', async () => {
@@ -237,6 +285,11 @@ describe('FiiPage', () => {
   it('names each pair of month arrows after the month it moves', async () => {
     renderWithQueryClient(<FiiPage />)
     await portfolioTable().findByText('KNRI11')
+    for (const name of ['Previous portfolio month', 'Next portfolio month']) {
+      expect(screen.getAllByRole('button', { name }), name).toHaveLength(1)
+    }
+
+    await userEvent.setup({ delay: null }).click(screen.getByRole('tab', { name: 'Dividends' }))
     await screen.findByRole('tabpanel', { name: 'Dividends' })
 
     for (const name of [
@@ -272,67 +325,33 @@ describe('FiiPage', () => {
     expect(pickerInput('Month')).toHaveValue(shownAs(currentMonth()))
   })
 
-  it('hides the needsSnapshot badge once a past month is selected, and shows it again for the current month', async () => {
+  it('hides "Needs snapshot" once a past month is selected, and shows it again for the current month', async () => {
+    // The backend flags today's view only (the mock sends the flag for every month).
+    server.use(
+      http.get('/api/fii/portfolio', ({ request }) => {
+        const past = new URL(request.url).searchParams.get('month') !== currentMonth()
+        return HttpResponse.json({
+          rows: seedFiiPortfolio.map((row) => (past ? { ...row, needsSnapshot: false } : row)),
+          totals: seedFiiPortfolioTotals,
+        })
+      }),
+    )
     renderWithQueryClient(<FiiPage />)
-    const table = portfolioTable()
-    await table.findByText('HGLG11')
-    // HGLG11's seed row has needsSnapshot: true, so today's value carries the "*" badge.
-    const flaggedValue = `${formatMoney(seedFiiPortfolio[1].currentValue, 'en')} *`
-    const plainValue = formatMoney(seedFiiPortfolio[1].currentValue, 'en')
-    expect(table.getByText(flaggedValue)).toBeInTheDocument()
+    const flagged = 'Jan 1, 2026 · Needs snapshot'
+    expect(await portfolioTable().findByText(flagged)).toBeInTheDocument()
 
     setPicker('Month', '2026-01')
 
-    // Wait for the refetch under the new month to land (the table goes through a loading
-    // skeleton in between, where neither value is present) before asserting on its result.
+    // The table goes through a loading skeleton while the new month is fetched.
     await waitFor(() => {
-      expect(portfolioTable().getByText(plainValue)).toBeInTheDocument()
+      expect(portfolioTable().getAllByText('Jan 1, 2026')).toHaveLength(2)
     })
-    expect(portfolioTable().queryByText(flaggedValue)).not.toBeInTheDocument()
+    expect(portfolioTable().queryByText(flagged)).not.toBeInTheDocument()
 
     setPicker('Month', currentMonth())
 
     await waitFor(() => {
-      expect(portfolioTable().getByText(flaggedValue)).toBeInTheDocument()
-    })
-  })
-
-  describe('allocation charts by width (F040)', () => {
-    afterEach(restoreViewport)
-
-    it('on a phone shows both donuts without legends and one comparison table', async () => {
-      setViewportWidth(VIEWPORT.mobile)
-      renderWithQueryClient(<FiiPage />)
-
-      expect(await screen.findByRole('img', { name: 'Actual allocation' })).toBeInTheDocument()
-      expect(screen.getByRole('img', { name: 'Planned allocation' })).toBeInTheDocument()
-      expect(
-        screen.queryByRole('list', { name: 'Actual allocation legend' }),
-      ).not.toBeInTheDocument()
-      expect(
-        screen.queryByRole('list', { name: 'Planned allocation legend' }),
-      ).not.toBeInTheDocument()
-      const comparison = await screen.findByRole('table', {
-        name: 'Actual versus planned allocation',
-      })
-      expect(await within(comparison).findByText('Shoppings')).toBeInTheDocument()
-      expect(within(comparison).getByText('KNRI11')).toBeInTheDocument()
-    })
-
-    it.each([
-      ['tablet', VIEWPORT.tablet],
-      ['desktop', VIEWPORT.desktop],
-    ])('on %s keeps a legend beside each donut and no comparison table', async (_band, width) => {
-      setViewportWidth(width)
-      renderWithQueryClient(<FiiPage />)
-
-      expect(
-        await screen.findByRole('list', { name: 'Actual allocation legend' }),
-      ).toBeInTheDocument()
-      expect(screen.getByRole('list', { name: 'Planned allocation legend' })).toBeInTheDocument()
-      expect(
-        screen.queryByRole('table', { name: 'Actual versus planned allocation' }),
-      ).not.toBeInTheDocument()
+      expect(portfolioTable().getByText(flagged)).toBeInTheDocument()
     })
   })
 })

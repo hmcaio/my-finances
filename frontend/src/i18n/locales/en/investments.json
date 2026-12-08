@@ -2,9 +2,6 @@
   "title": "Investments",
   "description": "Where your money is invested, from the latest snapshot of each holding. Buy and sell from a product's page (or the Ledger); its value only changes when you record a snapshot.",
   "recordSnapshots": "Record snapshots",
-  "byCategory": "By category",
-  "bySubcategory": "By sub-category",
-  "byAccount": "By account",
   "tabsAria": "Investments views",
   "accountsTab": "Accounts",
   "productsTab": "Products",
@@ -56,14 +53,35 @@
     "statusAll": "All",
     "aria": "Investment products",
     "emptyList": "No products found.",
-    "latestSnapshotLine": "{{account}}: {{balance}} ({{date}})",
-    "noSnapshotLine": "{{account}}: No snapshot",
     "columns": {
       "name": "Name",
       "category": "Category",
       "subcategory": "Sub-category",
       "status": "Status",
-      "latestSnapshot": "Latest snapshot"
+      "latestSnapshot": "Latest snapshot",
+      "account": "Account",
+      "value": "Value"
     }
+  },
+  "total": {
+    "label": "Total value",
+    "contributed": "Contributed {{amount}}"
+  },
+  "valueChart": {
+    "title": "Value over time",
+    "period": "Last 6 months",
+    "value": "Value",
+    "contributed": "Contributed",
+    "tooltip": "{{month}}: value {{value}}, contributed {{contributed}}",
+    "empty": "No investment values yet - record a snapshot or a buy to see the chart.",
+    "loading": "Loading…",
+    "loadingAria": "Loading value over time"
+  },
+  "allocationCard": {
+    "title": "Allocation",
+    "groupAria": "Group allocation by",
+    "category": "Category",
+    "subcategory": "Sub-category",
+    "account": "Account"
   }
 }

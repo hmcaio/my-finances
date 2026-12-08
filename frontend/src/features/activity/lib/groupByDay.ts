@@ -1,21 +1,14 @@
 import type { AuditLogEntry } from '../../../api/auditLog/auditLog'
 import type { Locale } from '../../../providers/locale/useLocale'
-import { formatDate } from '../../../i18n/format'
+import { formatDay } from '../../../i18n/format'
+import { toLocalDate } from '../../../utils/localDate'
 
 export interface AuditLogDayGroup {
-  /** `YYYY-MM-DD` in the viewer's local time zone - a stable React key, not shown. */
+  /** `YYYY-MM-DD` in the viewer's local time zone. */
   dateKey: string
-  /** Human-readable heading for the group, e.g. "March 16, 2026" / "16 de março de 2026". */
+  /** The day in words, with its weekday, and its year when it is not today's. */
   label: string
   entries: AuditLogEntry[]
-}
-
-/** `YYYY-MM-DD` for `date` in the browser's local time zone (not UTC). */
-function localDateKey(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 /**
@@ -25,26 +18,28 @@ function localDateKey(date: Date): string {
  * are expected newest-first (the API's own order); groups come out in that same order, and each
  * group's entries keep their relative order.
  *
- * <p>The day *boundary* follows the viewer's local time zone (via plain {@link Date} getters,
- * which read the runtime's zone - `TZ`); the *label* follows `locale` via `formatDate` (F033/ADR
- * 0027 - was always formatted in hardcoded `en-US` before this feature, regardless of the active
- * UI language).
+ * <p>The day *boundary* follows the viewer's local time zone (`toLocalDate`, which reads the
+ * runtime's zone); the *label* follows `locale` (F033/ADR 0027).
  */
 export function groupEntriesByLocalDay(
   entries: AuditLogEntry[],
   locale: Locale,
+  today: string,
 ): AuditLogDayGroup[] {
   const groups: AuditLogDayGroup[] = []
   for (const entry of entries) {
-    const occurredAt = new Date(entry.occurredAt)
-    const dateKey = localDateKey(occurredAt)
+    const dateKey = toLocalDate(new Date(entry.occurredAt))
     const lastGroup = groups.at(-1)
     if (lastGroup && lastGroup.dateKey === dateKey) {
       lastGroup.entries.push(entry)
     } else {
       groups.push({
         dateKey,
-        label: formatDate(occurredAt, locale),
+        label: formatDay(dateKey, today, locale, {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+        }),
         entries: [entry],
       })
     }

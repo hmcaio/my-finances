@@ -1,51 +1,46 @@
 import { useMemo, useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Grid, MenuItem, Select, Stack, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Button, MenuItem, Select, Stack, Tab, Tabs } from '@mui/material'
 import { useInvestmentCategories } from '../../../api/investments/taxonomy/investmentCategoriesQueries'
 import { useFiiPortfolio } from '../../../api/investments/fii/fiiPortfolioQueries'
 import { useInvestmentProducts } from '../../../api/investments/products/investmentProductsQueries'
 import type { InvestmentProductStatus } from '../../../api/investments/products/investmentProducts'
-import { useIsMobile } from '../../../hooks/useBreakpointBand'
 import { useQueryState } from '../../../hooks/queryState'
 import { MonthNavigator } from '../../../components/inputs/MonthNavigator'
 import { ResponsiveTable, type ResponsiveColumn } from '../../../components/table/ResponsiveTable'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatMoney, formatNumber } from '../../../i18n/format'
-import { currentMonth } from '../../../utils/localDate'
+import { currentMonth, monthRange } from '../../../utils/localDate'
 import { AllocationPlanEditor } from './AllocationPlanEditor'
 import { DividendHistorySection } from './DividendHistorySection'
 import { FiiAllocationComparison } from './FiiAllocationComparison'
-import { FiiNestedAllocationDonutChart } from './FiiNestedAllocationDonutChart'
 import { RegisterDividendDialog } from './RegisterDividendDialog'
 import type { FiiPortfolioRow } from '../../../api/investments/fii/fiiPortfolio'
 import { PageContainer } from '../../../components/layout/PageContainer'
 import { PageHeader } from '../../../components/layout/PageHeader'
+import { PageSection } from '../../../components/layout/PageSection'
+import { NEUTRAL_BUTTON } from '../../../components/display/cardSx'
+import { SnapshotChip } from '../../../components/display/SnapshotChip'
+import { StatTile } from '../../../components/display/StatTile'
+import { useDividendTotalsByMonth } from '../../../api/investments/fii/fiiDividendsQueries'
 
 /** The sub-category name every FII product is classified under (mirrors `AllocationPlanService`). */
 const FII_SUBCATEGORY_NAME = 'REITs (FIIs)'
 
-type FiiTab = 'allocation' | 'dividends'
+type FiiTab = 'holdings' | 'dividends' | 'allocationPlan'
+
+const TABS: FiiTab[] = ['holdings', 'dividends', 'allocationPlan']
 
 /**
- * The FII portfolio page (F026 spec, ADR 0023): two nested (two-ring) allocation donuts - Actual
- * and Planned, inner ring by segment, outer ring by ticker within each segment (Addendum - Nested
- * Allocation Charts, replacing the four original flat single-ring charts) - at the top, then the
- * portfolio list (one row per FII, closed holdings hidden by default) with its month/status
- * filters, then two sub-tabs - "Dividends" (default; dividend history - the register-dividend
- * dialog trigger lives in the header, not this tab) and "Allocation Plan" (the target-allocation
- * editor) - mirroring F023's Investments-page layout (charts above tabs). The month navigator
- * (Addendum: Month Selector) drives the portfolio list and both charts, defaulting to (and clamped
- * to) the current month; the `needsSnapshot` badge is hidden whenever a past month is selected,
- * since it's a "today" concept the backend never recomputes against a past date.
- *
- * Phones (F040, below `sm`): the two donuts sit side by side in two half-width columns with their
- * legends left out, followed by `FiiAllocationComparison`, one table that replaces both legends and
- * lines Actual up against Planned. From `sm` up each donut keeps its own legend beside it.
+ * The FII portfolio page (F026, ADR 0023, redesigned by F046): totals tiles, the actual-vs-planned
+ * bars, then one card with three tabs - Holdings (one row per FII, closed ones hidden by default),
+ * Dividends and Allocation plan. The header's month drives the tiles, the bars and the holdings;
+ * the dividend history keeps its own period. The totals cover the rows the status filter lists, and
+ * every figure is the backend's (ADR 0038).
  */
 export function FiiPage() {
   const { t } = useTranslation('fii')
   const { locale } = useLocale()
-  const isMobile = useIsMobile()
   const categoriesQuery = useInvestmentCategories()
   const categories = categoriesQuery.data
   const productsQuery = useInvestmentProducts()
@@ -65,42 +60,38 @@ export function FiiPage() {
 
   const [status, setStatus] = useState<InvestmentProductStatus>('OPEN')
   const [month, setMonth] = useState(currentMonth())
-  const isCurrentMonth = month === currentMonth()
   const portfolioQuery = useFiiPortfolio(status, month)
-  const portfolio = portfolioQuery.data
+  const portfolio = portfolioQuery.data?.rows
+  const totals = portfolioQuery.data?.totals
   const portfolioState = useQueryState(portfolioQuery)
+  const dividendsQuery = useDividendTotalsByMonth(monthRange(month))
+  // While another month loads, the previous one's total must not stand in for it.
+  const dividends = dividendsQuery.isPlaceholderData ? undefined : dividendsQuery.data
 
   const [registerOpen, setRegisterOpen] = useState(false)
-  const [tab, setTab] = useState<FiiTab>('dividends')
+  const [tab, setTab] = useState<FiiTab>('holdings')
 
   function handleTabChange(_: SyntheticEvent, value: FiiTab) {
     setTab(value)
   }
 
-  const allocationCharts = [
-    {
-      basis: 'ACTUAL',
-      title: t('actualAllocationTitle'),
-      ariaLabel: t('actualAllocationAria'),
-      emptyMessage: t('actualEmptyMessage'),
-    },
-    {
-      basis: 'PLANNED',
-      title: t('plannedAllocationTitle'),
-      ariaLabel: t('plannedAllocationAria'),
-      emptyMessage: t('plannedEmptyMessage'),
-    },
-  ] as const
+  const money = (value: number | undefined) =>
+    value === undefined ? '—' : formatMoney(value, locale)
 
   const columns: ResponsiveColumn<FiiPortfolioRow>[] = [
     { key: 'ticker', header: t('columns.ticker'), render: (r) => r.ticker ?? '-', role: 'primary' },
-    { key: 'name', header: t('columns.name'), render: (r) => r.name, role: 'secondary' },
+    {
+      key: 'name',
+      header: t('columns.name'),
+      render: (r) => r.name,
+      role: 'secondary',
+      tabletPriority: 'low',
+    },
     {
       key: 'cotas',
       header: t('columns.cotas'),
       render: (r) => formatNumber(r.cotasHeld, locale, 0),
       align: 'right',
-      tabletPriority: 'low',
     },
     {
       key: 'contributed',
@@ -112,131 +103,134 @@ export function FiiPage() {
     {
       key: 'value',
       header: t('columns.value'),
-      render: (r) =>
-        `${formatMoney(r.currentValue, locale)}${r.needsSnapshot && isCurrentMonth ? ' *' : ''}`,
+      render: (r) => formatMoney(r.currentValue, locale),
       align: 'right',
     },
     {
       key: 'snapshot',
       header: t('columns.snapshot'),
-      render: (r) => r.latestSnapshotDate ?? t('noSnapshotYet'),
-      align: 'right',
-      tabletPriority: 'low',
+      render: (r) => <SnapshotChip date={r.latestSnapshotDate} needsSnapshot={r.needsSnapshot} />,
     },
   ]
 
   return (
     <PageContainer>
       <PageHeader title={t('title')} info={t('description')}>
-        <Button variant="contained" onClick={() => setRegisterOpen(true)}>
-          {t('registerDividendButton')}
-        </Button>
+        <Stack
+          direction="row"
+          sx={{ flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'flex-end' }}
+        >
+          <MonthNavigator
+            label={t('monthLabel')}
+            previousLabel={t('previousMonth')}
+            nextLabel={t('nextMonth')}
+            value={month}
+            onChange={setMonth}
+            clampToCurrentMonth
+          />
+          <Button {...NEUTRAL_BUTTON} onClick={() => setRegisterOpen(true)}>
+            {t('registerDividendButton')}
+          </Button>
+        </Stack>
       </PageHeader>
 
-      {isMobile ? (
-        <Box sx={{ mb: 3 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-            {allocationCharts.map((chart) => (
-              <Box key={chart.basis}>
-                <Typography variant="subtitle1" component="h2" sx={{ mb: 1 }}>
-                  {chart.title}
-                </Typography>
-                <FiiNestedAllocationDonutChart
-                  basis={chart.basis}
-                  month={month}
-                  ariaLabel={chart.ariaLabel}
-                  emptyMessage={chart.emptyMessage}
-                  compact
-                />
-              </Box>
-            ))}
-          </Box>
-          <Box sx={{ mt: 2 }}>
-            <FiiAllocationComparison month={month} />
-          </Box>
-        </Box>
-      ) : (
-        <Grid container spacing={3} sx={{ mb: 3 }}>
-          {allocationCharts.map((chart) => (
-            <Grid key={chart.basis} size={{ xs: 12, md: 6 }}>
-              <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-                {chart.title}
-              </Typography>
-              <FiiNestedAllocationDonutChart
-                basis={chart.basis}
-                month={month}
-                ariaLabel={chart.ariaLabel}
-                emptyMessage={chart.emptyMessage}
-              />
-            </Grid>
-          ))}
-        </Grid>
-      )}
-
-      <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', gap: 2, mb: 2 }}>
-        <MonthNavigator
-          label={t('monthLabel')}
-          previousLabel={t('previousMonth')}
-          nextLabel={t('nextMonth')}
-          value={month}
-          onChange={setMonth}
-          clampToCurrentMonth
+      <Box
+        component="section"
+        aria-label={t('tiles.aria')}
+        sx={{
+          display: 'grid',
+          gap: { xs: 1.5, sm: 2 },
+          gridTemplateColumns: {
+            xs: 'repeat(2, minmax(0, 1fr))',
+            md: 'repeat(4, minmax(0, 1fr))',
+          },
+          mb: 2,
+        }}
+      >
+        <StatTile label={t('tiles.currentValue')} value={money(totals?.currentValue)} />
+        <StatTile label={t('tiles.contributed')} value={money(totals?.contributed)} />
+        <StatTile
+          label={t('tiles.cotas')}
+          value={totals ? formatNumber(totals.cotasHeld, locale, 0) : '—'}
         />
-        <Select
-          size="small"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as InvestmentProductStatus)}
-          aria-label={t('statusAria')}
+        <StatTile
+          label={t('tiles.dividends')}
+          // The endpoint lists only the months that have dividends.
+          value={money(dividends && (dividends.find((d) => d.month === month)?.amount ?? 0))}
+          valueColor="primary.main"
+        />
+      </Box>
+
+      <FiiAllocationComparison month={month} />
+
+      <PageSection sx={{ mt: 2 }}>
+        <Tabs
+          value={tab}
+          onChange={handleTabChange}
+          aria-label={t('tabs.aria')}
+          variant="scrollable"
+          allowScrollButtonsMobile
+          sx={{
+            borderBottom: 1,
+            borderColor: 'divider',
+            mb: 2,
+            // Narrow padding on a phone, so the three tabs fit inside the card at 360px.
+            '& .MuiTab-root': { px: { xs: 0.75, sm: 2 }, minWidth: { xs: 0, sm: 90 } },
+          }}
         >
-          <MenuItem value="OPEN">{t('statusOpen')}</MenuItem>
-          <MenuItem value="CLOSED">{t('statusClosed')}</MenuItem>
-          <MenuItem value="ALL">{t('statusAll')}</MenuItem>
-        </Select>
-      </Stack>
+          {TABS.map((value) => (
+            <Tab
+              key={value}
+              value={value}
+              label={t(`tabs.${value}`)}
+              id={`fii-tab-${value}`}
+              aria-controls={`fii-tabpanel-${value}`}
+            />
+          ))}
+        </Tabs>
 
-      <ResponsiveTable
-        columns={columns}
-        rows={portfolio}
-        getRowKey={(r) => r.productId}
-        state={portfolioState}
-        emptyMessage={t('emptyPortfolio')}
-        aria-label={t('portfolioAria')}
-      />
-
-      <Tabs value={tab} onChange={handleTabChange} aria-label={t('tabsAria')} sx={{ mt: 3 }}>
-        <Tab
-          value="dividends"
-          label={t('dividendsTab')}
-          id="fii-tab-dividends"
-          aria-controls="fii-tabpanel-dividends"
-        />
-        <Tab
-          value="allocation"
-          label={t('allocationTab')}
-          id="fii-tab-allocation"
-          aria-controls="fii-tabpanel-allocation"
-        />
-      </Tabs>
-
-      <Box
-        role="tabpanel"
-        id="fii-tabpanel-dividends"
-        aria-labelledby="fii-tab-dividends"
-        hidden={tab !== 'dividends'}
-        sx={{ mt: 3 }}
-      >
-        {tab === 'dividends' && <DividendHistorySection fiiProducts={fiiProducts} />}
-      </Box>
-
-      <Box
-        role="tabpanel"
-        id="fii-tabpanel-allocation"
-        aria-labelledby="fii-tab-allocation"
-        hidden={tab !== 'allocation'}
-        sx={{ mt: 3 }}
-      >
-        {tab === 'allocation' && <AllocationPlanEditor fiiProducts={fiiProducts} />}
-      </Box>
+        {TABS.map((value) => (
+          <Box
+            key={value}
+            role="tabpanel"
+            id={`fii-tabpanel-${value}`}
+            aria-labelledby={`fii-tab-${value}`}
+            hidden={tab !== value}
+          >
+            {tab === value && value === 'holdings' && (
+              <>
+                <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 1 }}>
+                  <Select
+                    size="small"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as InvestmentProductStatus)}
+                    aria-label={t('statusAria')}
+                  >
+                    <MenuItem value="OPEN">{t('statusOpen')}</MenuItem>
+                    <MenuItem value="CLOSED">{t('statusClosed')}</MenuItem>
+                    <MenuItem value="ALL">{t('statusAll')}</MenuItem>
+                  </Select>
+                </Stack>
+                <ResponsiveTable
+                  embedded
+                  columns={columns}
+                  rows={portfolio}
+                  getRowKey={(r) => r.productId}
+                  state={portfolioState}
+                  emptyMessage={t('emptyPortfolio')}
+                  aria-label={t('portfolioAria')}
+                />
+              </>
+            )}
+            {tab === value && value === 'dividends' && (
+              <DividendHistorySection fiiProducts={fiiProducts} />
+            )}
+            {tab === value && value === 'allocationPlan' && (
+              <AllocationPlanEditor fiiProducts={fiiProducts} />
+            )}
+          </Box>
+        ))}
+      </PageSection>
 
       <RegisterDividendDialog
         open={registerOpen}

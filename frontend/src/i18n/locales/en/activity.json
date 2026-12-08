@@ -1,6 +1,6 @@
 {
   "title": "Activity",
-  "subtitle": "Every committed change, newest first - what changed, when, and by what (a direct action or a system-generated one).",
+  "subtitle": "Every saved change, newest first: what changed, when, and whether you or the app did it.",
   "filters": {
     "from": "From",
     "to": "To",
@@ -9,23 +9,14 @@
     "originAria": "Origin filter",
     "allEntityTypes": "All entity types",
     "allActions": "All actions",
-    "allOrigins": "All origins"
-  },
-  "columns": {
-    "time": "Time",
-    "action": "Action",
-    "entityType": "Entity type",
-    "label": "Label",
-    "origin": "Origin"
+    "allOrigins": "You and the app"
   },
   "expandDetails": "Expand details",
   "collapseDetails": "Collapse details",
   "changesForAria": "Changes for {{entityType}}",
-  "activityOnAria": "Activity on {{date}}",
-  "diffTable": {
-    "field": "Field",
-    "from": "From",
-    "to": "To"
+  "diffTo": "to",
+  "day": {
+    "today": "Today · {{date}}"
   },
   "noFieldChanges": "No field changes recorded.",
   "noActivity": "No activity found.",
@@ -63,8 +54,8 @@
     "generated": "Generated"
   },
   "origins": {
-    "user": "User",
-    "system": "System"
+    "user": "You",
+    "system": "App"
   },
   "fields": {
     "common": {

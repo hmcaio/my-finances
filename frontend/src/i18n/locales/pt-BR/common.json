@@ -209,5 +209,10 @@
   },
   "suggestion": {
     "fills": "Preenche {{values}}"
+  },
+  "snapshot": {
+    "none": "Sem registro",
+    "needed": "Precisa de registro",
+    "neededSince": "{{date}} · Precisa de registro"
   }
 }

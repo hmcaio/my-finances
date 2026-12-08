@@ -17,6 +17,9 @@ import {
   startOfDayIso,
 } from '../lib/activityFilters'
 import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
+
+/** The selects as pills, like the other filter rows of the redesign. */
+const PILL_SX = { borderRadius: 999, bgcolor: 'background.paper' } as const
 import { DateField } from '../../../components/inputs/DateField'
 
 interface ActivityFilterBarProps {
@@ -52,7 +55,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         value={filters.entityType ?? ''}
         onChange={(e) => onChange({ entityType: (e.target.value || undefined) as AuditEntityType })}
         aria-label={t('filters.entityTypeAria')}
-        sx={SELECT_MIN_WIDTH}
+        sx={{ ...SELECT_MIN_WIDTH, ...PILL_SX }}
       >
         <MenuItem value="">{t('filters.allEntityTypes')}</MenuItem>
         {ENTITY_TYPES.map((entityType) => (
@@ -67,7 +70,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         value={filters.action ?? ''}
         onChange={(e) => onChange({ action: (e.target.value || undefined) as AuditAction })}
         aria-label={t('filters.actionAria')}
-        sx={SELECT_MIN_WIDTH}
+        sx={{ ...SELECT_MIN_WIDTH, ...PILL_SX }}
       >
         <MenuItem value="">{t('filters.allActions')}</MenuItem>
         {ACTIONS.map((action) => (
@@ -82,7 +85,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         value={filters.origin ?? ''}
         onChange={(e) => onChange({ origin: (e.target.value || undefined) as AuditOrigin })}
         aria-label={t('filters.originAria')}
-        sx={{ minWidth: 120 }}
+        sx={{ ...SELECT_MIN_WIDTH, ...PILL_SX }}
       >
         <MenuItem value="">{t('filters.allOrigins')}</MenuItem>
         {ORIGINS.map((origin) => (

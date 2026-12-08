@@ -33,3 +33,19 @@ export async function getInvestmentValueSeries(
 ): Promise<ProductValueSeries[]> {
   return unwrap(apiClient.get<ProductValueSeries[]>('/investments/value-series', { params }))
 }
+
+/** One month summed over every product (F046). `value` is `null` while no product has one;
+ * `contributed` is the month's net contributions and `contributedToDate` the running total. */
+export interface TotalSeriesPoint {
+  month: string
+  value: number | null
+  contributed: number
+  contributedToDate: number
+}
+
+/** `from` defaults to five months before `to`, `to` to the current month. */
+export async function getInvestmentValueTotalSeries(
+  params: Pick<ValueSeriesParams, 'from' | 'to'> = {},
+): Promise<TotalSeriesPoint[]> {
+  return unwrap(apiClient.get<TotalSeriesPoint[]>('/investments/value-series/total', { params }))
+}

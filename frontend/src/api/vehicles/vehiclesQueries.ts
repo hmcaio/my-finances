@@ -3,6 +3,7 @@ import { API_KEY_ROOT, STALE_TIME } from '../core/queryClient'
 import {
   createVehicle,
   deleteVehicle,
+  getFuelStats,
   getVehicleFuelHistory,
   getVehicles,
   renameVehicle,
@@ -15,6 +16,7 @@ export const vehicleKeys = {
   list: () => [...vehicleKeys.all, 'list'] as const,
   fuelHistory: (vehicleId: string, filter: FuelHistoryFilter) =>
     [...vehicleKeys.all, 'fuel-history', vehicleId, filter] as const,
+  fuelStats: (vehicleId: string) => [...vehicleKeys.all, 'fuel-stats', vehicleId] as const,
 }
 
 export function useVehicles() {
@@ -30,6 +32,15 @@ export function useVehicleFuelHistory(vehicleId: string | null, filter: FuelHist
   return useQuery({
     queryKey: vehicleKeys.fuelHistory(vehicleId ?? '', filter),
     queryFn: () => getVehicleFuelHistory(vehicleId!, filter),
+    enabled: vehicleId !== null,
+  })
+}
+
+/** Disabled until a vehicle is selected, like the history. */
+export function useFuelStats(vehicleId: string | null) {
+  return useQuery({
+    queryKey: vehicleKeys.fuelStats(vehicleId ?? ''),
+    queryFn: () => getFuelStats(vehicleId!),
     enabled: vehicleId !== null,
   })
 }

@@ -45,40 +45,43 @@ test.describe('investments', () => {
     await expect(page.getByRole('table', { name: 'Investment accounts' })).toBeVisible()
   })
 
-  // F023: the three-chart row (category, kept; sub-category and account, new) above the
-  // Accounts/Products tabs.
-  test('shows all three allocation charts without horizontal overflow', async ({ page }) => {
+  // F046: the total tile and one allocation donut beside the value chart.
+  test('each allocation grouping and the value chart fit without horizontal overflow', async ({
+    page,
+  }) => {
     await mockApi(page, [accountsWithInvestmentHandler])
     await page.goto('/investments')
+    await expect(page.getByRole('img', { name: 'Value over time' })).toBeVisible()
 
-    await expect(page.getByRole('img', { name: 'Allocation by category' })).toBeVisible()
-    await expect(page.getByRole('img', { name: 'Allocation by sub-category' })).toBeVisible()
-    await expect(page.getByRole('img', { name: 'Allocation by account' })).toBeVisible()
-    await page.waitForLoadState('networkidle')
-
-    await expectNoHorizontalOverflow(page)
+    for (const [button, chart] of [
+      ['Category', 'Allocation by category'],
+      ['Sub-category', 'Allocation by sub-category'],
+      ['Account', 'Allocation by account'],
+    ]) {
+      await page.getByRole('button', { name: button, exact: true }).click()
+      await expect(page.getByRole('img', { name: chart })).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      await expectNoHorizontalOverflow(page)
+    }
   })
 
-  test('the three-chart row stacks to one column below desktop and sits side by side at desktop width', async ({
+  test('the value chart sits beside the allocation card at desktop width and below it otherwise', async ({
     page,
   }, testInfo) => {
     await mockApi(page, [accountsWithInvestmentHandler])
     await page.goto('/investments')
-    const category = page.getByRole('img', { name: 'Allocation by category' })
-    const account = page.getByRole('img', { name: 'Allocation by account' })
-    await expect(category).toBeVisible()
-    await expect(account).toBeVisible()
+    const allocation = page.getByRole('region', { name: 'Allocation' })
+    const value = page.getByRole('region', { name: 'Value over time' })
+    await expect(allocation).toBeVisible()
+    await expect(value).toBeVisible()
 
-    const categoryBox = await category.boundingBox()
-    const accountBox = await account.boundingBox()
+    const allocationBox = await allocation.boundingBox()
+    const valueBox = await value.boundingBox()
     if (testInfo.project.name === 'desktop') {
-      // Three across (the grid switches at `lg`, 1200px - `Layout`'s own nav breakpoint): the
-      // account chart sits to the right of the category chart, roughly on the same row.
-      expect(accountBox!.x).toBeGreaterThan(categoryBox!.x)
-      expect(Math.abs(accountBox!.y - categoryBox!.y)).toBeLessThan(20)
+      // The grid switches at `lg`, 1200px - `Layout`'s own nav breakpoint.
+      expect(valueBox!.x).toBeGreaterThan(allocationBox!.x + allocationBox!.width - 1)
     } else {
-      // Mobile and tablet both stack to one column: the account chart is below the category one.
-      expect(accountBox!.y).toBeGreaterThan(categoryBox!.y)
+      expect(valueBox!.y).toBeGreaterThan(allocationBox!.y + allocationBox!.height - 1)
     }
   })
 
@@ -95,8 +98,9 @@ test.describe('investments', () => {
     const cards = page.getByRole('list', { name: 'Investment products' })
     await expect(table.or(cards)).toBeVisible()
     await expect(page.getByText('Bitcoin')).toBeVisible()
-    // Issue #327: the column from `sm`, a labelled card field below it.
-    await expect(page.getByText('XP Investimentos: 900.00 (Aug 5, 2026)')).toBeVisible()
+    // Issue #327: each open holding's latest value and date, in the columns or on the card.
+    await expect(page.getByText('900.00', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('Aug 5, 2026').first()).toBeVisible()
     // "Old CDB"'s only holding is closed, so it's excluded under the default Open status filter.
     await expect(page.getByText('Old CDB')).toHaveCount(0)
     await page.waitForLoadState('networkidle')

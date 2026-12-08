@@ -5,7 +5,6 @@ import com.chm.myfinances.application.investmentreport.FiiPortfolioQuery;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,15 +31,13 @@ public class FiiPortfolioController {
   }
 
   @GetMapping
-  public List<FiiPortfolioRowResponse> portfolio(
+  public FiiPortfolioResponse portfolio(
       @RequestParam(required = false, defaultValue = "OPEN") InvestmentProductStatus status,
       @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
     YearMonth effectiveMonth = month != null ? month : YearMonth.now(clock);
     LocalDate today = LocalDate.now(clock);
     LocalDate monthEnd = effectiveMonth.atEndOfMonth();
     LocalDate asOf = monthEnd.isAfter(today) ? today : monthEnd;
-    return portfolioQuery.portfolio(status, asOf).stream()
-        .map(FiiPortfolioRowResponse::from)
-        .toList();
+    return FiiPortfolioResponse.from(portfolioQuery.portfolioWithTotals(status, asOf));
   }
 }

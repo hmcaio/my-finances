@@ -7,6 +7,7 @@ import type { Account } from '../../../api/accounts/accounts'
 import type { Category } from '../../../api/categories/categories'
 import type { PaymentMethod } from '../../../api/paymentMethods/paymentMethods'
 import { MultiSelectFilter } from '../../../components/inputs/MultiSelectFilter'
+import { FilterChipButton } from '../../../components/display/FilterChipButton'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { translateSeedName } from '../../../i18n/seedNames'
 import {
@@ -127,24 +128,9 @@ export function LedgerFilters({
         {TYPE_CHIPS.map(([type, key]) => {
           const selected = view.type === type
           return (
-            <Button
-              key={key}
-              variant="outlined"
-              color={selected ? 'primary' : 'inherit'}
-              aria-pressed={selected}
-              onClick={() => changeType(type)}
-              sx={{
-                borderRadius: 999,
-                height: 34,
-                minWidth: 0,
-                px: 1.75,
-                fontWeight: selected ? 600 : 500,
-                bgcolor: selected ? 'brandSoft' : 'background.paper',
-                borderColor: selected ? 'primary.main' : 'divider',
-              }}
-            >
+            <FilterChipButton key={key} selected={selected} onClick={() => changeType(type)}>
               {t(`ledger:typeChips.${key}`)}
-            </Button>
+            </FilterChipButton>
           )
         })}
       </Stack>

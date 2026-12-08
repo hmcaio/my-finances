@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -51,12 +52,18 @@ public class InvestmentSnapshotFreshnessQuery {
   /** Ids of every holding that {@code needsSnapshot} as of {@code asOfDate}. */
   public Set<UUID> staleHoldingIds(LocalDate asOfDate) {
     Map<UUID, InvestmentSnapshot> latest = latestSnapshotQuery.latestByHolding(asOfDate);
+    Map<ProductInAccount, UUID> holdings =
+        holdingRepository.findAll().stream()
+            .collect(
+                Collectors.toMap(
+                    h -> new ProductInAccount(h.getProductId(), h.getAccountId()),
+                    InvestmentHolding::getId));
     Set<UUID> stale = new HashSet<>();
     for (TransferTradeLine line : tradeLineRepository.findAll()) {
       if (line.date().isAfter(asOfDate)) {
         continue;
       }
-      UUID holdingId = resolveHoldingId(line);
+      UUID holdingId = resolveHoldingId(line, holdings);
       if (holdingId == null) {
         continue;
       }
@@ -87,12 +94,14 @@ public class InvestmentSnapshotFreshnessQuery {
    * holding of the line's product. {@code null} for an orphaned line (shouldn't happen once
    * holdings are required, but defensive against stale data).
    */
-  private UUID resolveHoldingId(TransferTradeLine line) {
-    UUID productId = line.productId();
-    return holdingRepository
-        .findByProductIdAndAccountId(productId, line.fromAccountId())
-        .or(() -> holdingRepository.findByProductIdAndAccountId(productId, line.toAccountId()))
-        .map(InvestmentHolding::getId)
-        .orElse(null);
+  private static UUID resolveHoldingId(
+      TransferTradeLine line, Map<ProductInAccount, UUID> holdings) {
+    UUID from = holdings.get(new ProductInAccount(line.productId(), line.fromAccountId()));
+    return from != null
+        ? from
+        : holdings.get(new ProductInAccount(line.productId(), line.toAccountId()));
   }
+
+  /** A holding's natural key: unique per product and account. */
+  private record ProductInAccount(UUID productId, UUID accountId) {}
 }

@@ -33,18 +33,79 @@ function renderInvestments(entry: InitialEntry = '/investments') {
 const url = () => screen.getByTestId('url').textContent
 
 describe('InvestmentsPage', () => {
-  it('shows the three allocation charts and, by default, the investment accounts tab', async () => {
+  describe('total value and value over time (F046)', () => {
+    it('reads total value and contributed from the latest point of the total series', async () => {
+      renderWithRouter(<InvestmentsPage />)
+
+      const tile = await screen.findByRole('group', { name: 'Total value' })
+      expect(await within(tile).findByText('13,057.90')).toBeInTheDocument()
+      // The running total, not the latest month's own 700.00.
+      expect(within(tile).getByText('Contributed 12,400.00')).toBeInTheDocument()
+    })
+
+    it('shows a dash while no product has a value', async () => {
+      server.use(
+        http.get('/api/investments/value-series/total', () =>
+          HttpResponse.json([
+            { month: '2026-08', value: null, contributed: 500, contributedToDate: 500 },
+          ]),
+        ),
+      )
+      renderWithRouter(<InvestmentsPage />)
+
+      const tile = await screen.findByRole('group', { name: 'Total value' })
+      expect(await within(tile).findByText('Contributed 500.00')).toBeInTheDocument()
+      expect(within(tile).getByText('—')).toBeInTheDocument()
+    })
+
+    it('draws value and contributed over the six months of the series', async () => {
+      renderWithRouter(<InvestmentsPage />)
+
+      const chart = await screen.findByRole('img', { name: 'Value over time' })
+      for (const month of ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug']) {
+        expect(within(chart).getByText(month)).toBeInTheDocument()
+      }
+      expect(
+        within(chart).getByText('Aug 2026: value 13,057.90, contributed 12,400.00'),
+      ).toBeInTheDocument()
+      // A month with no value yet has a contributed figure only.
+      expect(within(chart).getByText('Mar 2026: value —, contributed 0.00')).toBeInTheDocument()
+      expect(screen.getByText('Last 6 months')).toBeInTheDocument()
+    })
+
+    it('shows no gain or return figure', async () => {
+      renderWithRouter(<InvestmentsPage />)
+      await screen.findByRole('img', { name: 'Value over time' })
+
+      expect(screen.queryByText(/gain|return|profit/i)).not.toBeInTheDocument()
+      // 13,057.90 - 12,400.00
+      expect(screen.queryByText(/657\.90/)).not.toBeInTheDocument()
+    })
+  })
+
+  it('switches the one allocation chart between category, sub-category and account', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithRouter(<InvestmentsPage />)
+
+    const card = within(await screen.findByRole('region', { name: 'Allocation' }))
+    expect(await card.findByRole('img', { name: 'Allocation by category' })).toBeInTheDocument()
+    expect(card.queryByRole('img', { name: 'Allocation by account' })).not.toBeInTheDocument()
+
+    await user.click(card.getByRole('button', { name: 'Sub-category' }))
+    expect(await card.findByRole('img', { name: 'Allocation by sub-category' })).toBeInTheDocument()
+
+    await user.click(card.getByRole('button', { name: 'Account' }))
+    expect(await card.findByRole('img', { name: 'Allocation by account' })).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'Account' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows, by default, the investment accounts tab', async () => {
     server.use(
       http.get('/api/accounts', () => HttpResponse.json([...seedAccounts, seedInvestmentAccount])),
     )
     renderWithRouter(<InvestmentsPage />)
 
     expect(await screen.findByRole('heading', { name: 'Investments' })).toBeInTheDocument()
-    expect(await screen.findByRole('img', { name: 'Allocation by category' })).toBeInTheDocument()
-    expect(
-      await screen.findByRole('img', { name: 'Allocation by sub-category' }),
-    ).toBeInTheDocument()
-    expect(await screen.findByRole('img', { name: 'Allocation by account' })).toBeInTheDocument()
 
     const accounts = await screen.findByRole('table', { name: 'Investment accounts' })
     const link = await within(accounts).findByRole('link', { name: seedInvestmentAccount.name })

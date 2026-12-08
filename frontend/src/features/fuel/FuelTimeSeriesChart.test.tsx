@@ -89,4 +89,69 @@ describe('FuelTimeSeriesChart', () => {
 
     expect(screen.getByText('No fills yet.')).toBeInTheDocument()
   })
+
+  it('formats the date labels and drops those that would overlap in a narrow chart', () => {
+    // Two fills a day apart in the middle of the range, in a phone-width chart.
+    const series: FuelSeries[] = [
+      {
+        label: 'Km/L',
+        color: '#f00',
+        points: ['2026-09-06', '2026-10-04', '2026-10-05', '2026-12-03'].map((date) => ({
+          date,
+          value: 10,
+        })),
+      },
+    ]
+
+    const { container } = render(
+      <FuelTimeSeriesChart
+        series={series}
+        label="Km per liter"
+        axisColor={axisColor}
+        gridColor={gridColor}
+        formatValue={(v) => v.toFixed(2)}
+        formatDate={(date) => `day ${date.slice(5)}`}
+        availableWidth={316}
+      />,
+    )
+
+    const labels = Array.from(container.querySelectorAll('text')).filter((t) =>
+      t.textContent?.startsWith('day '),
+    )
+    expect(labels.map((t) => t.textContent)).toEqual(['day 09-06', 'day 10-04', 'day 12-03'])
+  })
+
+  it('labels a date with room even where an even spread over the fills would skip it', () => {
+    const series: FuelSeries[] = [
+      {
+        label: 'Km/L',
+        color: '#f00',
+        points: ['2026-09-06', '2026-10-04', '2026-11-04', '2026-12-03', '2026-12-08'].map(
+          (date) => ({ date, value: 10 }),
+        ),
+      },
+    ]
+
+    const { container } = render(
+      <FuelTimeSeriesChart
+        series={series}
+        label="Km per liter"
+        axisColor={axisColor}
+        gridColor={gridColor}
+        formatValue={(v) => v.toFixed(2)}
+        formatDate={(date) => `day ${date.slice(5)}`}
+        availableWidth={600}
+      />,
+    )
+
+    const labels = Array.from(container.querySelectorAll('text')).filter((t) =>
+      t.textContent?.startsWith('day '),
+    )
+    expect(labels.map((t) => t.textContent)).toEqual([
+      'day 09-06',
+      'day 10-04',
+      'day 11-04',
+      'day 12-08',
+    ])
+  })
 })
