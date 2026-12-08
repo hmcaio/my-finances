@@ -25,7 +25,13 @@ export function BrandLink({ size, wordmark = false }: { size: number; wordmark?:
       {wordmark && (
         <Typography
           component="span"
-          sx={{ fontFamily: HEADING_FONT, fontWeight: 800, fontSize: '1.125rem' }}
+          // 28px: the inherited 27px would centre on a half pixel beside the 32px mark.
+          sx={{
+            fontFamily: HEADING_FONT,
+            fontWeight: 800,
+            fontSize: '1.125rem',
+            lineHeight: '28px',
+          }}
         >
           {APP_NAME}
         </Typography>

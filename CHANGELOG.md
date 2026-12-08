@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Sidebar icons no longer shift up slightly when a page is scrolled to the end. (closes [#365](https://github.com/hmcaio/my-finances/issues/365))
+- Icons and labels in the navigation (desktop sidebar, tablet rail, phone top bar) no longer sit on half pixels, which could make them shift slightly when a page is scrolled. (closes [#365](https://github.com/hmcaio/my-finances/issues/365))
 
 ## [0.4.0] - 2026-12-08
 

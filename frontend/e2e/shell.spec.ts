@@ -22,6 +22,15 @@ async function scrollToEndOfALongPage(page: Page) {
   })
 }
 
+/** An element on a half pixel snaps to its neighbour when the browser lands on a fractional offset. */
+async function expectOnWholePixels(...locators: Locator[]) {
+  for (const locator of locators) {
+    await expect(locator.first()).toBeVisible()
+    const tops = await locator.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().y))
+    expect(tops.filter((y) => !Number.isInteger(y))).toEqual([])
+  }
+}
+
 test.describe('shell', () => {
   test('shows the navigation shape of the viewport', async ({ page }, testInfo) => {
     await openDashboard(page)
@@ -153,16 +162,13 @@ test.describe('shell', () => {
       expect((await nav(page).boundingBox())!.width).toBe(248)
     })
 
-    test('puts every item icon on a whole pixel', async ({ page }) => {
+    test('puts the wordmark and every item icon on a whole pixel', async ({ page }) => {
       await openDashboard(page)
-      const icons = nav(page).getByRole('listitem').locator('svg')
-      await expect(icons.first()).toBeVisible()
 
-      // An icon on a half pixel snaps to its neighbour when the browser lands on a fractional offset.
-      const tops = await icons.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().y))
-
-      expect(tops.length).toBeGreaterThan(0)
-      expect(tops.filter((y) => !Number.isInteger(y))).toEqual([])
+      await expectOnWholePixels(
+        nav(page).getByText('My Finances'),
+        nav(page).getByRole('listitem').locator('svg'),
+      )
     })
   })
 
@@ -184,12 +190,37 @@ test.describe('shell', () => {
       // By name: the previous tooltip is still fading out.
       await expect(page.getByRole('tooltip', { name: 'Budgets' })).toBeVisible()
     })
+
+    // Tall: the footer sits at the bottom. Short: it follows the items and the rail scrolls.
+    for (const height of [1024, 768]) {
+      test(`puts the footer actions on whole pixels, ${height}px high`, async ({ page }) => {
+        await page.setViewportSize({ width: 768, height })
+        await openDashboard(page)
+        const button = (name: string | RegExp) => nav(page).getByRole('button', { name })
+
+        await expectOnWholePixels(
+          button(/Portuguese/).getByText('PT'),
+          button('Toggle dark mode').locator('svg'),
+          button('Log out').locator('svg'),
+        )
+      })
+    }
   })
 
   test.describe('tab bar and More sheet', () => {
     test.skip(({ viewport }) => viewport!.width >= 600, 'phone shape')
 
     const more = (page: Page) => page.getByRole('dialog', { name: 'More' })
+
+    test('puts the logo and the help button of the top bar on whole pixels', async ({ page }) => {
+      await page.goto('/budgets')
+      const bar = page.getByRole('banner')
+
+      await expectOnWholePixels(
+        bar.getByRole('link').locator('svg'),
+        bar.getByRole('button', { name: 'About this page' }).locator('svg'),
+      )
+    })
 
     test('opens the rest above the tab bar and closes after navigating', async ({ page }) => {
       await openDashboard(page)
