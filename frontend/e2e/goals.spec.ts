@@ -86,7 +86,8 @@ test.describe('goals', () => {
   })
 
   // 834px puts two cards across, the narrowest a card's figures get beside its ring.
-  test('a seven-figure target is not broken across lines', async ({ page }) => {
+  test('a seven-figure target is not broken across lines', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'tablet', 'sets its own 834px viewport')
     await page.setViewportSize({ width: 834, height: 1112 })
     await mockApi(page, [
       http.get('/api/goals', () =>

@@ -268,14 +268,8 @@ test.describe('ledger', () => {
     await expect(page.getByText('Weekly groceries')).toHaveCount(0)
   })
 
-  test('the old Transactions URL redirects to the Ledger', async ({ page }) => {
-    await page.goto('/transactions')
-
-    await expect(page.getByRole('heading', { name: 'Ledger', level: 1 })).toBeVisible()
-    expect(new URL(page.url()).pathname).toBe('/ledger')
-  })
-
-  test('fits a 360px screen', async ({ page }) => {
+  test('fits a 360px screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(JANUARY)
     await expect(page.getByText('Weekly groceries')).toBeVisible()

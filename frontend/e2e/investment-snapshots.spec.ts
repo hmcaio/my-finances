@@ -5,7 +5,8 @@ import { expect, expectNoHorizontalOverflow, test } from './support'
 test.describe('investment snapshot sheet', () => {
   test('renders the rows as cards with a reachable balance input per card at 360px', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/investments/snapshots')
 

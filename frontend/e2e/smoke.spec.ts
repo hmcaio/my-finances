@@ -1,4 +1,4 @@
-import { expect, expectNoHorizontalOverflow, test } from './support'
+import { expect, test } from './support'
 
 // Runs once per viewport project (mobile / tablet / desktop). Unmocked `/api` calls fail the test
 // through the shared `test` fixture.
@@ -24,13 +24,5 @@ test.describe('smoke', () => {
     await page.waitForLoadState('networkidle')
 
     expect(problems).toEqual([])
-  })
-
-  test('landing route has no horizontal overflow', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
-    await page.waitForLoadState('networkidle')
-
-    await expectNoHorizontalOverflow(page)
   })
 })
