@@ -47,11 +47,11 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
-- [ ] Investments on the dev seed: the total equals the sum of the products' latest snapshot values; the chart shows six months of value and contributed.
-- [ ] FII: tiles match the holdings table; dividends this month match the Dividends tab for the month; the bars and differences match the allocation plan; switching to Ticker lists tickers.
-- [ ] Goals: each card's line matches the goal detail page; a reached goal shows On track.
-- [ ] Fuel: add a fill-up: last price and spent this year change; a new vehicle with one fill shows "—" for km/L.
-- [ ] Reports: select three reports: one ZIP downloads with the same files as before; select one: one file.
-- [ ] Activity: edit a budget cap: today's group shows an Update row whose expanded diff reads old → new cap.
-- [ ] Desktop, tablet and phone widths in dark mode: pages match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; Investments in light mode matches F044's `mocks/investments-light-*.png`.
+- [x] Investments on the dev seed: the total equals the sum of the products' latest snapshot values; the chart shows six months of value and contributed.
+- [x] FII: tiles match the holdings table; dividends this month match the Dividends tab for the month; the bars and differences match the allocation plan; switching to Ticker lists tickers.
+- [x] Goals: each card's line matches the goal detail page; a reached goal shows On track.
+- [x] Fuel: add a fill-up: last price and spent this year change; a new vehicle with one fill shows "—" for km/L.
+- [x] Reports: select three reports: one ZIP downloads with the same files as before; select one: one file. (FII portfolio and Budgets produce CSV and PDF, so each alone is still a ZIP.)
+- [x] Activity: edit a budget cap: today's group shows an Update row whose expanded diff reads old → new cap.
+- [x] Desktop, tablet and phone widths in dark mode: pages match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; Investments in light mode matches F044's `mocks/investments-light-*.png`. (Compared; layouts match, with differences in detail: no "+ Add product" or latest-snapshot line on Investments, Accounts/Products tabs, the existing donut palette, and existing controls kept where the mocks draw pills or leave them out.)
 - [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
