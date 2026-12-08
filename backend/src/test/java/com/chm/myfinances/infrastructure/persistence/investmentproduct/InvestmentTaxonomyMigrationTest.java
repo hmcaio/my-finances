@@ -1,7 +1,6 @@
 package com.chm.myfinances.infrastructure.persistence.investmentproduct;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.TestcontainersConfiguration;
 import com.chm.myfinances.testsupport.migration.AbstractMigrationTest;
@@ -24,12 +23,13 @@ import org.springframework.context.annotation.Import;
 
 /**
  * Proves {@code V13__investment_accounts_products_taxonomy.sql} (F008) at the constraint level: the
- * {@code accounts} CHECKs accept and reject as specified, the composite foreign key on {@code
- * investment_products} rejects a sub-category from another category and accepts none at all, and
- * the seed holds exactly the Brazilian defaults with no duplicates; and {@code
- * V26__expand_investment_taxonomy_seeds.sql} (issue #227) adds its sub-categories without touching
- * the existing ones or duplicating a name already there. The test of V13's one-off "existing
- * accounts keep their values" backfill was retired (issue #89, B6).
+ * composite foreign key on {@code investment_products} rejects a sub-category from another category
+ * and accepts none at all, and the seed holds exactly the Brazilian defaults with no duplicates;
+ * and {@code V26__expand_investment_taxonomy_seeds.sql} (issue #227) adds its sub-categories
+ * without touching the existing ones. The {@code accounts} CHECKs are asserted on the latest schema
+ * by {@code AccountsSchemaTest}. Retired: V13's "existing accounts keep their values" backfill
+ * (issue #89, B6), V13's per-account product-name uniqueness (V17 made names globally unique) and
+ * V26's skip-an-existing-name backfill (issue #373).
  *
  * <p>Runs Flyway by hand in its own schema of the shared Testcontainers Postgres (see {@link
  * AbstractMigrationTest}). The seed is asserted here, in a fresh schema, rather than against the
@@ -44,51 +44,6 @@ class InvestmentTaxonomyMigrationTest extends AbstractMigrationTest {
 
   InvestmentTaxonomyMigrationTest() {
     super(SCHEMA);
-  }
-
-  @Test
-  void theAccountsChecksAcceptAndRejectAsSpecified() throws Exception {
-    flyway("13").migrate();
-    try (Connection connection = connection()) {
-      // Accepted: an INVESTMENT row with neither value, every other type with both.
-      insertAccount(connection, UUID.randomUUID(), "Broker", "INVESTMENT", null, null);
-      insertAccount(connection, UUID.randomUUID(), "Wallet", "CASH_WALLET", "1.00", "2026-01-01");
-
-      // Rejected: an INVESTMENT row carrying either or both values.
-      assertRejected(
-          () ->
-              insertAccount(
-                  connection, UUID.randomUUID(), "Bad 1", "INVESTMENT", "1.00", "2026-01-01"),
-          "chk_accounts_opening_values_by_type");
-      assertRejected(
-          () -> insertAccount(connection, UUID.randomUUID(), "Bad 2", "INVESTMENT", "1.00", null),
-          "chk_accounts_opening_values_by_type");
-      assertRejected(
-          () ->
-              insertAccount(
-                  connection, UUID.randomUUID(), "Bad 3", "INVESTMENT", null, "2026-01-01"),
-          "chk_accounts_opening_values_by_type");
-
-      // Rejected: a non-INVESTMENT row missing either or both values.
-      assertRejected(
-          () -> insertAccount(connection, UUID.randomUUID(), "Bad 4", "CHECKING", null, null),
-          "chk_accounts_opening_values_by_type");
-      assertRejected(
-          () -> insertAccount(connection, UUID.randomUUID(), "Bad 5", "SAVINGS", "1.00", null),
-          "chk_accounts_opening_values_by_type");
-      assertRejected(
-          () ->
-              insertAccount(
-                  connection, UUID.randomUUID(), "Bad 6", "CREDIT_CARD", null, "2026-01-01"),
-          "chk_accounts_opening_values_by_type");
-
-      // Rejected: a type nobody knows about.
-      assertRejected(
-          () ->
-              insertAccount(
-                  connection, UUID.randomUUID(), "Bad 7", "PENSION", "1.00", "2026-01-01"),
-          "chk_accounts_type");
-    }
   }
 
   @Test
@@ -109,25 +64,6 @@ class InvestmentTaxonomyMigrationTest extends AbstractMigrationTest {
       assertRejected(
           () -> insertProduct(connection, accountId, crypto, cdb, "Mismatched"),
           "fk_investment_products_subcategory_of_category");
-    }
-  }
-
-  @Test
-  void productNamesAreUniquePerAccountButReusableAcrossAccounts() throws Exception {
-    flyway("13").migrate();
-    try (Connection connection = connection()) {
-      UUID xp = UUID.randomUUID();
-      UUID nubank = UUID.randomUUID();
-      insertAccount(connection, xp, "XP", "INVESTMENT", null, null);
-      insertAccount(connection, nubank, "Nubank", "INVESTMENT", null, null);
-      UUID fixedIncome = categoryId(connection, "Fixed Income");
-
-      insertProduct(connection, xp, fixedIncome, null, "Tesouro Selic 2029");
-      insertProduct(connection, nubank, fixedIncome, null, "Tesouro Selic 2029");
-
-      assertRejected(
-          () -> insertProduct(connection, xp, fixedIncome, null, "Tesouro Selic 2029"),
-          "uq_investment_products_account_name");
     }
   }
 
@@ -255,43 +191,6 @@ class InvestmentTaxonomyMigrationTest extends AbstractMigrationTest {
     }
   }
 
-  @Test
-  void theExpansionSkipsASubcategoryThatAlreadyExistsInItsCategory() throws Exception {
-    flyway("25").migrate();
-    try (Connection connection = connection();
-        PreparedStatement statement =
-            connection.prepareStatement(
-                "INSERT INTO investment_subcategories (id, investment_category_id, name,"
-                    + " created_at, last_modified_at) VALUES (?, ?, 'RDB', now(), now())")) {
-      statement.setObject(1, UUID.randomUUID());
-      statement.setObject(2, categoryId(connection, "Fixed Income"));
-      statement.executeUpdate();
-    }
-
-    flyway("26").migrate();
-
-    try (Connection connection = connection()) {
-      assertThat(subcategoriesByCategory(connection).get("Fixed Income"))
-          .containsExactlyInAnyOrder(
-              "Tesouro Selic",
-              "Tesouro IPCA+",
-              "Tesouro Prefixado",
-              "CDB",
-              "LCI",
-              "LCA",
-              "CRI",
-              "CRA",
-              "Debentures",
-              "Savings (Poupança)",
-              "RDB",
-              "Tesouro RendA+",
-              "Tesouro Educa+");
-      assertThat(
-              count(connection, "SELECT count(*) FROM investment_subcategories WHERE name = 'RDB'"))
-          .isEqualTo(1);
-    }
-  }
-
   private static Map<String, Set<String>> subcategoriesByCategory(Connection connection)
       throws SQLException {
     Map<String, Set<String>> byCategory = new HashMap<>();
@@ -308,18 +207,6 @@ class InvestmentTaxonomyMigrationTest extends AbstractMigrationTest {
       }
     }
     return byCategory;
-  }
-
-  /** Runs the statement and asserts the database refused it with the named constraint. */
-  private static void assertRejected(SqlAction action, String constraintName) {
-    assertThatThrownBy(action::run)
-        .isInstanceOf(SQLException.class)
-        .hasMessageContaining(constraintName);
-  }
-
-  @FunctionalInterface
-  private interface SqlAction {
-    void run() throws SQLException;
   }
 
   private static void insertAccount(

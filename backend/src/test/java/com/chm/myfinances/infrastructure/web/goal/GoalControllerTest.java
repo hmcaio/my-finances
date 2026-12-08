@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.goal;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -39,8 +40,6 @@ import org.springframework.web.context.WebApplicationContext;
  */
 @WebIntegrationTest
 class GoalControllerTest {
-
-  private static final String TYPE_PREFIX = "urn:my-finances:error:";
 
   @Autowired private WebApplicationContext webApplicationContext;
   @Autowired private InvestmentProductRepository productRepository;
@@ -115,10 +114,6 @@ class GoalControllerTest {
     return share;
   }
 
-  private void assertType(ResultActions result, String slug) throws Exception {
-    result.andExpect(jsonPath("$.type").value(TYPE_PREFIX + slug));
-  }
-
   // --- create / read ---
 
   @Test
@@ -153,9 +148,10 @@ class GoalControllerTest {
         .perform(get("/api/goals/" + id))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(id));
-    assertType(
-        mockMvc.perform(get("/api/goals/" + UUID.randomUUID())).andExpect(status().isNotFound()),
-        "goal-not-found");
+    mockMvc
+        .perform(get("/api/goals/" + UUID.randomUUID()))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("goal-not-found"));
   }
 
   @Test
@@ -182,7 +178,9 @@ class GoalControllerTest {
   void aBlankOrTooLongNameOrTooLongNotesIs400WithTheViolationCodes() throws Exception {
     Map<String, Object> blank = goalBody();
     blank.put("name", " ");
-    assertType(postGoal(blank).andExpect(status().isBadRequest()), "method-argument-not-valid");
+    postGoal(blank)
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
     postGoal(blank)
         .andExpect(jsonPath("$.errors[0].field").value("name"))
         .andExpect(jsonPath("$.errors[0].code").value("not-blank"));
@@ -191,6 +189,7 @@ class GoalControllerTest {
     longName.put("name", "n".repeat(101));
     postGoal(longName)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("name"))
         .andExpect(jsonPath("$.errors[0].code").value("size"));
 
@@ -198,6 +197,7 @@ class GoalControllerTest {
     longNotes.put("notes", "n".repeat(501));
     postGoal(longNotes)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("notes"))
         .andExpect(jsonPath("$.errors[0].code").value("size"));
   }
@@ -208,6 +208,7 @@ class GoalControllerTest {
     zeroTarget.put("targetAmount", "0");
     postGoal(zeroTarget)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("targetAmount"))
         .andExpect(jsonPath("$.errors[0].code").value("positive"));
 
@@ -215,6 +216,7 @@ class GoalControllerTest {
     negative.put("plannedMonthlyContribution", "-1");
     postGoal(negative)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("plannedMonthlyContribution"))
         .andExpect(jsonPath("$.errors[0].code").value("positive-or-zero"));
 
@@ -222,18 +224,21 @@ class GoalControllerTest {
     highReturn.put("returnOptimistic", "100.01");
     postGoal(highReturn)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("returnOptimistic"));
 
     Map<String, Object> lowReturn = goalBody();
     lowReturn.put("returnPessimistic", "-50.01");
     postGoal(lowReturn)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("returnPessimistic"));
 
     Map<String, Object> missing = goalBody();
     missing.remove("returnBase");
     postGoal(missing)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].code").value("not-null"));
   }
 
@@ -241,11 +246,11 @@ class GoalControllerTest {
   void unorderedReturnsAndAPastTargetDateAreInvalidGoal() throws Exception {
     Map<String, Object> unordered = goalBody();
     unordered.put("returnPessimistic", "5");
-    assertType(postGoal(unordered).andExpect(status().isBadRequest()), "invalid-goal");
+    postGoal(unordered).andExpect(status().isBadRequest()).andExpect(problemType("invalid-goal"));
 
     Map<String, Object> past = goalBody();
     past.put("targetDate", LocalDate.now().toString());
-    assertType(postGoal(past).andExpect(status().isBadRequest()), "invalid-goal");
+    postGoal(past).andExpect(status().isBadRequest()).andExpect(problemType("invalid-goal"));
   }
 
   // --- edit / dashboard flag / delete ---
@@ -261,9 +266,9 @@ class GoalControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("House"))
         .andExpect(jsonPath("$.status").value("ACHIEVED"));
-    assertType(
-        patchGoal(UUID.randomUUID().toString(), body).andExpect(status().isNotFound()),
-        "goal-not-found");
+    patchGoal(UUID.randomUUID().toString(), body)
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("goal-not-found"));
   }
 
   @Test
@@ -274,6 +279,7 @@ class GoalControllerTest {
 
     patchGoal(id, body)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("status"));
   }
 
@@ -292,26 +298,27 @@ class GoalControllerTest {
     Map<String, Object> archive = updateBody();
     archive.put("status", "ARCHIVED");
     patchGoal(id, archive).andExpect(status().isOk());
-    assertType(
-        mockMvc
-            .perform(
-                patch("/api/goals/" + id + "/show-on-dashboard")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"showOnDashboard\": true}"))
-            .andExpect(status().isConflict()),
-        "goal-archived");
+    mockMvc
+        .perform(
+            patch("/api/goals/" + id + "/show-on-dashboard")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"showOnDashboard\": true}"))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("goal-archived"));
     mockMvc
         .perform(
             patch("/api/goals/" + id + "/show-on-dashboard")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
     mockMvc
         .perform(
             patch("/api/goals/" + UUID.randomUUID() + "/show-on-dashboard")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"showOnDashboard\": false}"))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("goal-not-found"));
   }
 
   @Test
@@ -324,13 +331,17 @@ class GoalControllerTest {
     // cascade) visible to the next request's existence query.
     entityManager.flush();
 
-    mockMvc.perform(get("/api/goals/" + id)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/goals/" + id))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("goal-not-found"));
     mockMvc
         .perform(delete("/api/investment-products/" + productId))
         .andExpect(status().isNoContent());
-    assertType(
-        mockMvc.perform(delete("/api/goals/" + id)).andExpect(status().isNotFound()),
-        "goal-not-found");
+    mockMvc
+        .perform(delete("/api/goals/" + id))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("goal-not-found"));
   }
 
   // --- allocations ---
@@ -355,12 +366,15 @@ class GoalControllerTest {
 
     putAllocations(id, List.of(share(productId, "0")))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].code").value("positive"));
     putAllocations(id, List.of(share(productId, "100.01")))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].code").value("decimal-max"));
     putAllocations(id, List.of(share(productId, "10.123")))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].code").value("digits"));
   }
 
@@ -368,24 +382,21 @@ class GoalControllerTest {
   void aRepeatedProductIsInvalidGoal() throws Exception {
     String id = createGoal();
 
-    assertType(
-        putAllocations(id, List.of(share(productId, "10"), share(productId, "20")))
-            .andExpect(status().isBadRequest()),
-        "invalid-goal");
+    putAllocations(id, List.of(share(productId, "10"), share(productId, "20")))
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("invalid-goal"));
   }
 
   @Test
   void anUnknownProductOrGoalIs404() throws Exception {
     String id = createGoal();
 
-    assertType(
-        putAllocations(id, List.of(share(UUID.randomUUID(), "10")))
-            .andExpect(status().isNotFound()),
-        "investment-product-not-found");
-    assertType(
-        putAllocations(UUID.randomUUID().toString(), List.of(share(productId, "10")))
-            .andExpect(status().isNotFound()),
-        "goal-not-found");
+    putAllocations(id, List.of(share(UUID.randomUUID(), "10")))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
+    putAllocations(UUID.randomUUID().toString(), List.of(share(productId, "10")))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("goal-not-found"));
   }
 
   @Test
@@ -394,17 +405,17 @@ class GoalControllerTest {
     String second = createGoal();
     putAllocations(first, List.of(share(productId, "70"))).andExpect(status().isOk());
 
-    assertType(
-        putAllocations(second, List.of(share(productId, "40"))).andExpect(status().isConflict()),
-        "goal-allocation-exceeds-product");
+    putAllocations(second, List.of(share(productId, "40")))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("goal-allocation-exceeds-product"));
 
     Map<String, Object> archive = updateBody();
     archive.put("status", "ARCHIVED");
     patchGoal(first, archive).andExpect(status().isOk());
     putAllocations(second, List.of(share(productId, "40"))).andExpect(status().isOk());
-    assertType(
-        putAllocations(first, List.of(share(productId, "10"))).andExpect(status().isConflict()),
-        "goal-archived");
+    putAllocations(first, List.of(share(productId, "10")))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("goal-archived"));
   }
 
   @Test
@@ -417,9 +428,9 @@ class GoalControllerTest {
     patchGoal(first, archive).andExpect(status().isOk());
     putAllocations(second, List.of(share(productId, "50"))).andExpect(status().isOk());
 
-    assertType(
-        patchGoal(first, updateBody()).andExpect(status().isConflict()),
-        "goal-allocation-exceeds-product");
+    patchGoal(first, updateBody())
+        .andExpect(status().isConflict())
+        .andExpect(problemType("goal-allocation-exceeds-product"));
   }
 
   @Test
@@ -427,12 +438,9 @@ class GoalControllerTest {
     String id = createGoal();
     putAllocations(id, List.of(share(productId, "30"))).andExpect(status().isOk());
 
-    ResultActions result =
-        mockMvc
-            .perform(delete("/api/investment-products/" + productId))
-            .andExpect(status().isConflict());
-
-    result.andExpect(
-        jsonPath("$.type").value(TYPE_PREFIX + "investment-product-allocated-to-goal"));
+    mockMvc
+        .perform(delete("/api/investment-products/" + productId))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-product-allocated-to-goal"));
   }
 }

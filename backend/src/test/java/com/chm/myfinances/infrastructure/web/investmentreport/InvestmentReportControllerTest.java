@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentreport;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
 import static org.hamcrest.Matchers.contains;
@@ -237,10 +238,12 @@ class InvestmentReportControllerTest {
   void allocationRejectsAnUnknownGroupByOrBadDateWith400() throws Exception {
     mockMvc
         .perform(get("/api/investments/allocation").param("groupBy", "NOT_A_GROUPING"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
     mockMvc
         .perform(get("/api/investments/allocation").param("asOf", "not-a-date"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
   }
 
   @Test
@@ -339,14 +342,17 @@ class InvestmentReportControllerTest {
     mockMvc
         .perform(
             get("/api/investments/value-series").param("from", "2026-03").param("to", "2026-01"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("invalid-value-series-range"));
     mockMvc
         .perform(get("/api/investments/value-series").param("from", "2026-13"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
     mockMvc
         .perform(
             get("/api/investments/value-series").param("productId", UUID.randomUUID().toString()))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
   }
 
   /** One field of a month of the total series. Other tests' committed rows are in the same sums. */
@@ -398,6 +404,6 @@ class InvestmentReportControllerTest {
                 .param("from", "2026-03")
                 .param("to", "2026-01"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:invalid-value-series-range"));
+        .andExpect(problemType("invalid-value-series-range"));
   }
 }

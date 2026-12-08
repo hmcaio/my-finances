@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.config;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,12 +40,21 @@ class ProdOpenApiDisabledTest {
 
   @Test
   void theOpenApiDocumentIsNotServedEvenToALoggedInSession() throws Exception {
-    mockMvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
   }
 
   @Test
   void swaggerUiIsNotServedEvenToALoggedInSession() throws Exception {
-    mockMvc.perform(get("/swagger-ui.html")).andExpect(status().isNotFound());
-    mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/swagger-ui.html"))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
+    mockMvc
+        .perform(get("/swagger-ui/index.html"))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
   }
 }

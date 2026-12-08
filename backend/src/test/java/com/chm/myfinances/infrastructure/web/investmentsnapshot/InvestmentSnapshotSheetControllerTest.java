@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentsnapshot;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
@@ -172,7 +173,7 @@ class InvestmentSnapshotSheetControllerTest {
 
     postSheet(body("2026-05-31", entryJson(first, "10.00"), entryJson(second, "-0.01")))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:method-argument-not-valid"))
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors", hasSize(1)))
         .andExpect(jsonPath("$.errors[0].field").value("entries[1].balance"))
         .andExpect(jsonPath("$.errors[0].code").value("positive-or-zero"));
@@ -188,6 +189,7 @@ class InvestmentSnapshotSheetControllerTest {
 
     postSheet(body("2026-05-31", entryJson(first, "10.001")))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("entries[0].balance"))
         .andExpect(jsonPath("$.errors[0].code").value("digits"));
   }
@@ -198,6 +200,7 @@ class InvestmentSnapshotSheetControllerTest {
 
     postSheet(body("2026-05-31", "{\"holdingId\":\"" + first + "\"}", "{\"balance\":1.00}"))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors", hasSize(2)))
         .andExpect(jsonPath("$.errors[*].code", everyItem(is("not-null"))))
         .andExpect(
@@ -210,6 +213,7 @@ class InvestmentSnapshotSheetControllerTest {
   void anEmptyEntryListIsRejected() throws Exception {
     postSheet(body("2026-05-31"))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("entries"))
         .andExpect(jsonPath("$.errors[0].code").value("not-empty"));
   }
@@ -220,6 +224,7 @@ class InvestmentSnapshotSheetControllerTest {
 
     postSheet("{\"entries\":[" + entryJson(first, "1.00") + "]}")
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("date"))
         .andExpect(jsonPath("$.errors[0].code").value("not-null"));
   }
@@ -233,6 +238,7 @@ class InvestmentSnapshotSheetControllerTest {
 
     postSheet(body("2026-05-31", entries.toArray(String[]::new)))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors", hasSize(1)))
         .andExpect(jsonPath("$.errors[0].field").value("entries"))
         .andExpect(jsonPath("$.errors[0].code").value("size"));
@@ -244,6 +250,7 @@ class InvestmentSnapshotSheetControllerTest {
 
     postSheet(body("2026-05-31", entryJson(first, "1.00"), entryJson(first, "2.00")))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors", hasSize(1)))
         .andExpect(jsonPath("$.errors[0].field").value(nullValue()))
         .andExpect(jsonPath("$.errors[0].code").value("holding-ids-unique"));
@@ -266,9 +273,7 @@ class InvestmentSnapshotSheetControllerTest {
                 entryJson(second, "3.00"),
                 entryJson(gone2, "4.00")))
         .andExpect(status().isNotFound())
-        .andExpect(
-            jsonPath("$.type")
-                .value("urn:my-finances:error:investment-snapshot-sheet-holdings-not-found"))
+        .andExpect(problemType("investment-snapshot-sheet-holdings-not-found"))
         .andExpect(jsonPath("$.status").value(404))
         .andExpect(jsonPath("$.detail").doesNotExist())
         .andExpect(jsonPath("$.errors", hasSize(2)))

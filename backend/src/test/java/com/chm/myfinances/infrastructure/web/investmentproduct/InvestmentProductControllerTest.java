@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentproduct;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -26,6 +27,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -169,6 +171,7 @@ class InvestmentProductControllerTest {
                         "FII Bad Position Test",
                         Map.of("asOfDate", "2026-03-01", "quantity", "0", "unitPrice", "1"))))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("openingPosition.quantity"))
         .andExpect(jsonPath("$.errors[0].code").value("positive"));
     mockMvc
@@ -186,7 +189,7 @@ class InvestmentProductControllerTest {
                             "unitPrice",
                             "1"))))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:invalid-opening-position"));
+        .andExpect(problemType("invalid-opening-position"));
   }
 
   @Test
@@ -268,17 +271,20 @@ class InvestmentProductControllerTest {
             post("/api/investment-products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(content))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
-  private static Stream<String> unknownReferenceCases() {
+  private static Stream<Arguments> unknownReferenceCases() {
     return Stream.of(
-        "unknown accountId", "unknown investmentCategoryId", "unknown investmentSubcategoryId");
+        Arguments.of("unknown accountId", "account-not-found"),
+        Arguments.of("unknown investmentCategoryId", "investment-category-not-found"),
+        Arguments.of("unknown investmentSubcategoryId", "investment-subcategory-not-found"));
   }
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("unknownReferenceCases")
-  void createRejectsUnknownReferencesWith404(String caseName) throws Exception {
+  void createRejectsUnknownReferencesWith404(String caseName, String problemType) throws Exception {
     String content =
         switch (caseName) {
           case "unknown accountId" -> body(UUID.randomUUID(), cryptoId, null, "Bitcoin Test");
@@ -294,7 +300,8 @@ class InvestmentProductControllerTest {
             post("/api/investment-products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(content))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType(problemType));
   }
 
   @Test
@@ -304,7 +311,8 @@ class InvestmentProductControllerTest {
             post("/api/investment-products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(checkingId, cryptoId, null, "Bitcoin Test")))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-account-required"));
   }
 
   @Test
@@ -314,7 +322,8 @@ class InvestmentProductControllerTest {
             post("/api/investment-products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(accountId, cryptoId, cdbId, "Bitcoin Test")))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-subcategory-mismatch"));
   }
 
   @Test
@@ -326,13 +335,15 @@ class InvestmentProductControllerTest {
             post("/api/investment-products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(accountId, cryptoId, null, "Bitcoin Test")))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-product-name-already-exists"));
     mockMvc
         .perform(
             post("/api/investment-products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(otherAccountId, cryptoId, null, "Bitcoin Test")))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-product-name-already-exists"));
   }
 
   @Test
@@ -463,7 +474,8 @@ class InvestmentProductControllerTest {
   void getOfUnknownIdReturns404() throws Exception {
     mockMvc
         .perform(get("/api/investment-products/" + UUID.randomUUID()))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
   }
 
   @Test
@@ -492,32 +504,39 @@ class InvestmentProductControllerTest {
             patch("/api/investment-products/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(accountId, cryptoId, cdbId, "CDB Test")))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-subcategory-mismatch"));
     mockMvc
         .perform(
             patch("/api/investment-products/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(accountId, fixedIncomeId, cdbId, "Bitcoin Test")))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-product-name-already-exists"));
     mockMvc
         .perform(
             patch("/api/investment-products/" + UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(accountId, cryptoId, null, "Anything Test")))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
     mockMvc
         .perform(
             patch("/api/investment-products/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(accountId, null, null, "CDB Test")))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void deleteIsBlockedWhileTheProductHasAHoldingButSucceedsOnceRemoved() throws Exception {
     String id = createProduct(accountId, cryptoId, null, "Bitcoin Test");
 
-    mockMvc.perform(delete("/api/investment-products/" + id)).andExpect(status().isConflict());
+    mockMvc
+        .perform(delete("/api/investment-products/" + id))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-product-has-holdings"));
 
     MvcResult holdingsResult =
         mockMvc
@@ -535,13 +554,17 @@ class InvestmentProductControllerTest {
         .andExpect(status().isNoContent());
 
     mockMvc.perform(delete("/api/investment-products/" + id)).andExpect(status().isNoContent());
-    mockMvc.perform(get("/api/investment-products/" + id)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/investment-products/" + id))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
   }
 
   @Test
   void deleteOfUnknownIdReturns404() throws Exception {
     mockMvc
         .perform(delete("/api/investment-products/" + UUID.randomUUID()))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
   }
 }

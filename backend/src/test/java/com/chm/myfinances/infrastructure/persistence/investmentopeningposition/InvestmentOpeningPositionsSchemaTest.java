@@ -1,95 +1,67 @@
 package com.chm.myfinances.infrastructure.persistence.investmentopeningposition;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chm.myfinances.TestcontainersConfiguration;
-import com.chm.myfinances.testsupport.migration.AbstractMigrationTest;
+import com.chm.myfinances.testsupport.migration.AbstractSchemaTest;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.UUID;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 
 /**
  * Proves the constraints {@code V27__investment_opening_positions.sql} (F038, ADR 0033) adds: at
- * most one position per holding, and a strictly positive quantity and unit price. Runs Flyway by
- * hand in its own schema of the shared Testcontainers Postgres (see {@link AbstractMigrationTest}).
+ * most one position per holding, and a strictly positive quantity and unit price. Runs against the
+ * latest schema (see {@link AbstractSchemaTest}).
  */
-@Tag("integration")
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-class InvestmentOpeningPositionsMigrationTest extends AbstractMigrationTest {
-
-  private static final String SCHEMA = "migration_test_opening_positions";
-
-  InvestmentOpeningPositionsMigrationTest() {
-    super(SCHEMA);
-  }
+class InvestmentOpeningPositionsSchemaTest extends AbstractSchemaTest {
 
   @Test
   void aSecondPositionForTheSameHoldingIsRejected() throws Exception {
-    flyway("27").migrate();
-    try (Connection connection = connection()) {
-      UUID holdingId = insertHolding(connection);
-      insertPosition(connection, holdingId, "10", "5.00");
+    UUID holdingId = insertHolding(connection);
+    insertPosition(connection, holdingId, "10", "5.00");
 
-      assertRejected(
-          () -> insertPosition(connection, holdingId, "20", "6.00"),
-          "uq_investment_opening_positions_holding");
-    }
+    assertRejected(
+        () -> insertPosition(connection, holdingId, "20", "6.00"),
+        "uq_investment_opening_positions_holding");
   }
 
   @Test
   void aZeroOrNegativeQuantityIsRejected() throws Exception {
-    flyway("27").migrate();
-    try (Connection connection = connection()) {
-      UUID holdingId = insertHolding(connection);
+    UUID holdingId = insertHolding(connection);
 
-      assertRejected(
-          () -> insertPosition(connection, holdingId, "0", "5.00"),
-          "chk_investment_opening_positions_quantity_positive");
-      assertRejected(
-          () -> insertPosition(connection, holdingId, "-1", "5.00"),
-          "chk_investment_opening_positions_quantity_positive");
-    }
+    assertRejected(
+        () -> insertPosition(connection, holdingId, "0", "5.00"),
+        "chk_investment_opening_positions_quantity_positive");
+    assertRejected(
+        () -> insertPosition(connection, holdingId, "-1", "5.00"),
+        "chk_investment_opening_positions_quantity_positive");
   }
 
   @Test
   void aZeroOrNegativeUnitPriceIsRejected() throws Exception {
-    flyway("27").migrate();
-    try (Connection connection = connection()) {
-      UUID holdingId = insertHolding(connection);
+    UUID holdingId = insertHolding(connection);
 
-      assertRejected(
-          () -> insertPosition(connection, holdingId, "10", "0"),
-          "chk_investment_opening_positions_unit_price_positive");
-      assertRejected(
-          () -> insertPosition(connection, holdingId, "10", "-0.01"),
-          "chk_investment_opening_positions_unit_price_positive");
-    }
+    assertRejected(
+        () -> insertPosition(connection, holdingId, "10", "0"),
+        "chk_investment_opening_positions_unit_price_positive");
+    assertRejected(
+        () -> insertPosition(connection, holdingId, "10", "-0.01"),
+        "chk_investment_opening_positions_unit_price_positive");
   }
 
   @Test
   void eightDecimalQuantityAndPriceAreAccepted() throws Exception {
-    flyway("27").migrate();
-    try (Connection connection = connection()) {
-      insertPosition(connection, insertHolding(connection), "0.12345678", "250000.87654321");
-    }
-  }
+    UUID holdingId = insertHolding(connection);
+    insertPosition(connection, holdingId, "0.12345678", "250000.87654321");
 
-  private static void assertRejected(SqlAction action, String constraintName) {
-    assertThatThrownBy(action::run)
-        .isInstanceOf(SQLException.class)
-        .hasMessageContaining(constraintName);
-  }
-
-  @FunctionalInterface
-  private interface SqlAction {
-    void run() throws SQLException;
+    assertThat(
+            count(
+                "SELECT count(*) FROM investment_opening_positions WHERE holding_id = ?"
+                    + " AND quantity = 0.12345678 AND unit_price = 250000.87654321",
+                holdingId))
+        .isEqualTo(1);
   }
 
   private static UUID insertHolding(Connection connection) throws SQLException {

@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.budget;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -122,7 +123,8 @@ class BudgetControllerTest {
 
     mockMvc
         .perform(post("/api/budgets").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("category-not-expense"));
   }
 
   @Test
@@ -131,7 +133,8 @@ class BudgetControllerTest {
 
     mockMvc
         .perform(post("/api/budgets").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("category-not-found"));
   }
 
   @Test
@@ -142,7 +145,7 @@ class BudgetControllerTest {
     mockMvc
         .perform(post("/api/budgets").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:budget-already-exists"));
+        .andExpect(problemType("budget-already-exists"));
   }
 
   @Test
@@ -151,7 +154,8 @@ class BudgetControllerTest {
 
     mockMvc
         .perform(post("/api/budgets").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -193,7 +197,8 @@ class BudgetControllerTest {
             patch("/api/budgets/" + UUID.randomUUID() + "/cap")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(patchBody))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("budget-not-found"));
   }
 
   @Test
@@ -280,7 +285,8 @@ class BudgetControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     createBudgetBody(groceriesCategoryId, "100.00", YearMonthNow.currentMonth())))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("budget-already-exists"));
 
     String resume =
         objectMapper.writeValueAsString(
@@ -303,7 +309,7 @@ class BudgetControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(stopBody(YearMonthNow.currentMonth())))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:budget-not-found"));
+        .andExpect(problemType("budget-not-found"));
   }
 
   @Test
@@ -315,7 +321,8 @@ class BudgetControllerTest {
             post("/api/budgets/" + id + "/stop")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   /** Small helper so tests always compare against "now" the same way the controller does. */

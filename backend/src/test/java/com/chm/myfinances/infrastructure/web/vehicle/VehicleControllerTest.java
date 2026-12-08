@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.vehicle;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -129,7 +130,10 @@ class VehicleControllerTest {
                     null))
             .build());
 
-    mockMvc.perform(delete("/api/vehicles/" + id)).andExpect(status().isConflict());
+    mockMvc
+        .perform(delete("/api/vehicles/" + id))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("vehicle-in-use"));
   }
 
   @Test
@@ -141,7 +145,8 @@ class VehicleControllerTest {
 
     mockMvc
         .perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(createBody))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("vehicle-name-already-exists"));
   }
 
   @Test
@@ -151,14 +156,16 @@ class VehicleControllerTest {
 
     mockMvc
         .perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(createBody))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void fuelHistoryOfUnknownVehicleReturns404() throws Exception {
     mockMvc
         .perform(get("/api/vehicles/" + UUID.randomUUID() + "/fuel-history"))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("vehicle-not-found"));
   }
 
   @Test
@@ -231,7 +238,8 @@ class VehicleControllerTest {
   void fuelStatsOfUnknownVehicleReturns404() throws Exception {
     mockMvc
         .perform(get("/api/vehicles/" + UUID.randomUUID() + "/fuel-stats"))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("vehicle-not-found"));
   }
 
   @Test

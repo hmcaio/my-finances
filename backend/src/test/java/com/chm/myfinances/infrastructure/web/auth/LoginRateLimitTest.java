@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.auth;
 
 import static com.chm.myfinances.testsupport.web.MockMvcSupport.csrfToken;
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -22,10 +23,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.context.WebApplicationContext;
@@ -38,17 +35,7 @@ import org.springframework.web.context.WebApplicationContext;
  * count only, never the username or password (ADR 0011).
  */
 @WebIntegrationTest
-@Import(LoginRateLimitTest.FixedClockTestConfig.class)
 class LoginRateLimitTest {
-
-  @TestConfiguration(proxyBeanMethods = false)
-  public static class FixedClockTestConfig {
-    @Bean
-    @Primary
-    public MutableClock loginRateLimitTestClock() {
-      return new MutableClock();
-    }
-  }
 
   private static final Instant T0 = Instant.parse("2026-10-15T12:00:00Z");
   private static final String ATTACKER_PASSWORD = "an-attackers-guess-xyzzy";
@@ -111,7 +98,7 @@ class LoginRateLimitTest {
                             TestCredentials.PASSWORD))))
         .andExpect(status().isTooManyRequests())
         .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:too-many-login-attempts"))
+        .andExpect(problemType("too-many-login-attempts"))
         .andExpect(jsonPath("$.title").value("Too many login attempts"))
         .andExpect(jsonPath("$.status").value(429))
         .andExpect(jsonPath("$.instance").value("/api/auth/login"))

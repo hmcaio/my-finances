@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.transfer;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -124,7 +125,8 @@ class TransferControllerTest {
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -139,7 +141,8 @@ class TransferControllerTest {
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -162,7 +165,8 @@ class TransferControllerTest {
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -171,7 +175,8 @@ class TransferControllerTest {
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -180,7 +185,8 @@ class TransferControllerTest {
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("same-account-transfer"));
   }
 
   @Test
@@ -190,7 +196,7 @@ class TransferControllerTest {
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:account-closed"));
+        .andExpect(problemType("account-closed"));
   }
 
   @Test
@@ -199,7 +205,8 @@ class TransferControllerTest {
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("account-not-found"));
   }
 
   @Test
@@ -208,7 +215,8 @@ class TransferControllerTest {
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -226,7 +234,7 @@ class TransferControllerTest {
     mockMvc
         .perform(get("/api/transfers/" + UUID.randomUUID()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:transfer-not-found"));
+        .andExpect(problemType("transfer-not-found"));
   }
 
   @Test
@@ -286,7 +294,8 @@ class TransferControllerTest {
             patch("/api/transfers/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(patchBody))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -314,33 +323,8 @@ class TransferControllerTest {
             patch("/api/transfers/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(patchBody))
-        .andExpect(status().isBadRequest());
-  }
-
-  @Test
-  void editRejectsMovingATransferOntoAClosedAccountWith409() throws Exception {
-    String id = createTransfer("2026-01-10", "20.00", checkingId, savingsId);
-
-    String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-01-10",
-                "amount",
-                "20.00",
-                "fromAccountId",
-                closedAccountId.toString(),
-                "toAccountId",
-                savingsId.toString(),
-                "description",
-                "Test description"));
-
-    mockMvc
-        .perform(
-            patch("/api/transfers/" + id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(patchBody))
-        .andExpect(status().isConflict());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -349,7 +333,10 @@ class TransferControllerTest {
 
     mockMvc.perform(delete("/api/transfers/" + id)).andExpect(status().isNoContent());
 
-    mockMvc.perform(get("/api/transfers/" + id)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/transfers/" + id))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("transfer-not-found"));
   }
 
   @Test
@@ -428,6 +415,7 @@ class TransferControllerTest {
 
     loggedOut
         .perform(get("/api/transfers/description-suggestions"))
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
   }
 }

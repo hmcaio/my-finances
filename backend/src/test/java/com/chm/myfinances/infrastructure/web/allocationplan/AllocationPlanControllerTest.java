@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.allocationplan;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -106,7 +107,8 @@ class AllocationPlanControllerTest {
             put("/api/fii/allocation-plan")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(putBody(List.of(entry(knri, "99.00")), YearMonth.of(2026, 3))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("allocation-plan-sum-invalid"));
   }
 
   @Test
@@ -123,7 +125,8 @@ class AllocationPlanControllerTest {
             put("/api/fii/allocation-plan")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(putBody(List.of(entry(nonFii, "100.00")), YearMonth.of(2026, 3))))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("allocation-plan-entry-not-fii"));
   }
 
   @Test
@@ -190,7 +193,8 @@ class AllocationPlanControllerTest {
                     putBody(
                         List.of(entry(knri, "60.00"), entry(knri, "40.00")),
                         YearMonth.of(2026, 3))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("allocation-plan-duplicate-product"));
   }
 
   @Test
@@ -201,6 +205,7 @@ class AllocationPlanControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     putBody(List.of(entry(UUID.randomUUID(), "100.00")), YearMonth.of(2026, 3))))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
   }
 }

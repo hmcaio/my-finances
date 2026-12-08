@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.transaction;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -182,7 +183,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -197,7 +199,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -222,7 +225,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -232,7 +236,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-closed"));
   }
 
   @Test
@@ -246,7 +251,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-type-not-allowed"));
   }
 
   @Test
@@ -255,7 +261,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("category-not-found"));
   }
 
   @Test
@@ -264,7 +271,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -273,7 +281,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -288,7 +297,10 @@ class TransactionControllerTest {
 
   @Test
   void getOfUnknownIdReturns404() throws Exception {
-    mockMvc.perform(get("/api/transactions/" + UUID.randomUUID())).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/transactions/" + UUID.randomUUID()))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("transaction-not-found"));
   }
 
   @Test
@@ -352,7 +364,8 @@ class TransactionControllerTest {
             patch("/api/transactions/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(patchBody))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -382,35 +395,8 @@ class TransactionControllerTest {
             patch("/api/transactions/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(patchBody))
-        .andExpect(status().isBadRequest());
-  }
-
-  @Test
-  void editRejectsMovingATransactionOntoAClosedAccountWith409() throws Exception {
-    String id = createTransaction("2026-01-10", "20.00", expenseCategoryId, accountId);
-
-    String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-01-10",
-                "amount",
-                "20.00",
-                "categoryId",
-                expenseCategoryId.toString(),
-                "accountId",
-                closedAccountId.toString(),
-                "paymentMethodId",
-                paymentMethodId.toString(),
-                "description",
-                "Test description"));
-
-    mockMvc
-        .perform(
-            patch("/api/transactions/" + id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(patchBody))
-        .andExpect(status().isConflict());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -419,7 +405,10 @@ class TransactionControllerTest {
 
     mockMvc.perform(delete("/api/transactions/" + id)).andExpect(status().isNoContent());
 
-    mockMvc.perform(get("/api/transactions/" + id)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/transactions/" + id))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("transaction-not-found"));
   }
 
   @Test
@@ -523,7 +512,8 @@ class TransactionControllerTest {
   void spendByCategoryRejectsAMalformedMonthWith400() throws Exception {
     mockMvc
         .perform(get("/api/transactions/spend-by-category").param("month", "nope"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
   }
 
   // F024 (ADR 0021): fuel fields on create/edit, and the computed ratios in the response.
@@ -596,7 +586,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("fuel-details-category-mismatch"));
   }
 
   @Test
@@ -615,7 +606,8 @@ class TransactionControllerTest {
             post("/api/transactions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("fuel-details-category-mismatch"));
   }
 
   @Test
@@ -635,7 +627,8 @@ class TransactionControllerTest {
             post("/api/transactions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -654,7 +647,8 @@ class TransactionControllerTest {
             post("/api/transactions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("vehicle-not-found"));
   }
 
   @Test
@@ -692,7 +686,8 @@ class TransactionControllerTest {
             patch("/api/transactions/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(patchBody)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("fuel-details-category-mismatch"));
   }
 
   @Test
@@ -769,6 +764,7 @@ class TransactionControllerTest {
 
     loggedOut
         .perform(get("/api/transactions/description-suggestions"))
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
   }
 }

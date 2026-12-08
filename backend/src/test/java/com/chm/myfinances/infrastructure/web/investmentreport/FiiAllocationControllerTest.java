@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentreport;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -144,7 +145,8 @@ class FiiAllocationControllerTest {
   void missingBasisReturns400() throws Exception {
     mockMvc
         .perform(get("/api/fii/allocation").param("groupBy", "TICKER"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("missing-servlet-request-parameter"));
   }
 
   @Test
@@ -218,9 +220,13 @@ class FiiAllocationControllerTest {
 
   @Test
   void comparisonWithoutAKnownGroupByReturns400() throws Exception {
-    mockMvc.perform(get("/api/fii/allocation/comparison")).andExpect(status().isBadRequest());
+    mockMvc
+        .perform(get("/api/fii/allocation/comparison"))
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("missing-servlet-request-parameter"));
     mockMvc
         .perform(get("/api/fii/allocation/comparison").param("groupBy", "NOPE"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
   }
 }

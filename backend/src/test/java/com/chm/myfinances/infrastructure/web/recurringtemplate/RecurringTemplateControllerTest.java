@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.recurringtemplate;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,10 +33,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -48,32 +45,20 @@ import org.springframework.web.context.WebApplicationContext;
  * BudgetControllerTest}.
  */
 @WebIntegrationTest
-@Import(RecurringTemplateControllerTest.FixedClockTestConfig.class)
 class RecurringTemplateControllerTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
-
-  /**
-   * Overrides the app's {@code Clock} bean (issue #31, B1) with a {@link MutableClock},
-   * {@code @Primary} so every constructor-injected {@code Clock} in this context (including {@code
-   * RecurringOccurrenceCatchUpService}'s and {@code RecurringTemplateService}'s) resolves to it
-   * instead of the real one. Every test whose outcome depends on which cycles are due "today" pins
-   * it through {@link #pinTodayToMidMonth()}; the others leave it at its default (a plain system
-   * clock), because they do not depend on the day of the month.
-   */
-  @TestConfiguration(proxyBeanMethods = false)
-  public static class FixedClockTestConfig {
-    @Bean
-    @Primary
-    public MutableClock testClock() {
-      return new MutableClock();
-    }
-  }
 
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private WebApplicationContext webApplicationContext;
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private AccountRepository accountRepository;
+
+  /**
+   * The shared test {@code Clock} ({@code TestcontainersConfiguration}). A test whose outcome
+   * depends on which cycles are due "today" pins it through {@link #pinTodayToMidMonth()}; the
+   * others leave it on the system clock.
+   */
   @Autowired private MutableClock testClock;
 
   private final ObjectMapper objectMapper = JsonSupport.MAPPER;
@@ -153,7 +138,7 @@ class RecurringTemplateControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(createRequestBody(YearMonth.now().toString())))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:dividend-category-not-allowed"));
+        .andExpect(problemType("dividend-category-not-allowed"));
   }
 
   @Test
@@ -175,7 +160,8 @@ class RecurringTemplateControllerTest {
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-type-not-allowed"));
   }
 
   @Test
@@ -208,7 +194,8 @@ class RecurringTemplateControllerTest {
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -226,7 +213,8 @@ class RecurringTemplateControllerTest {
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("category-not-found"));
   }
 
   @Test
@@ -406,7 +394,8 @@ class RecurringTemplateControllerTest {
             post("/api/recurring-templates/pending/" + UUID.randomUUID() + "/confirm")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(confirmBody))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("pending-recurring-occurrence-not-found"));
   }
 
   @Test

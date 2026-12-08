@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.account;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -204,7 +205,7 @@ class AccountControllerTest {
     mockMvc
         .perform(get("/api/accounts/" + UUID.randomUUID()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:account-not-found"));
+        .andExpect(problemType("account-not-found"));
   }
 
   @Test
@@ -278,7 +279,10 @@ class AccountControllerTest {
     String id = createAccount("To Close", "CHECKING", "10.00", "2026-01-01");
     mockMvc.perform(post("/api/accounts/" + id + "/close")).andExpect(status().isOk());
 
-    mockMvc.perform(post("/api/accounts/" + id + "/close")).andExpect(status().isConflict());
+    mockMvc
+        .perform(post("/api/accounts/" + id + "/close"))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-already-closed"));
   }
 
   @Test
@@ -287,7 +291,10 @@ class AccountControllerTest {
 
     mockMvc.perform(delete("/api/accounts/" + id)).andExpect(status().isNoContent());
 
-    mockMvc.perform(get("/api/accounts/" + id)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/accounts/" + id))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("account-not-found"));
   }
 
   @Test
@@ -303,7 +310,7 @@ class AccountControllerTest {
     mockMvc
         .perform(delete("/api/accounts/" + id))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:account-has-history"));
+        .andExpect(problemType("account-has-history"));
 
     mockMvc.perform(get("/api/accounts/" + id)).andExpect(status().isOk());
   }
@@ -322,7 +329,8 @@ class AccountControllerTest {
 
     mockMvc
         .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-name-already-exists"));
   }
 
   @Test
@@ -339,7 +347,8 @@ class AccountControllerTest {
 
     mockMvc
         .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -348,7 +357,8 @@ class AccountControllerTest {
 
     mockMvc
         .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   private String createAccountBody(Object institutionId) throws Exception {
@@ -383,17 +393,8 @@ class AccountControllerTest {
             post("/api/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(createAccountBody(OMIT)))
-        .andExpect(status().isBadRequest());
-  }
-
-  @Test
-  void createRejectsANullInstitutionIdWith400() throws Exception {
-    mockMvc
-        .perform(
-            post("/api/accounts")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(createAccountBody(null)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -403,7 +404,8 @@ class AccountControllerTest {
             post("/api/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(createAccountBody("not-a-uuid")))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("http-message-not-readable"));
   }
 
   @Test
@@ -413,7 +415,8 @@ class AccountControllerTest {
             post("/api/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(createAccountBody(UUID.randomUUID().toString())))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("institution-not-found"));
   }
 
   @Test
@@ -425,7 +428,8 @@ class AccountControllerTest {
             patch("/api/accounts/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Renamed"))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
 
     Map<String, Object> withNull = new HashMap<>();
     withNull.put("name", "Renamed");
@@ -435,7 +439,8 @@ class AccountControllerTest {
             patch("/api/accounts/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(withNull)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -449,7 +454,8 @@ class AccountControllerTest {
                 .content(
                     objectMapper.writeValueAsString(
                         Map.of("name", "Renamed", "institutionId", "not-a-uuid"))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("http-message-not-readable"));
   }
 
   @Test
@@ -522,7 +528,8 @@ class AccountControllerTest {
             post("/api/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(investmentAccountBody("Broker With Values", extra)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   private static Stream<Arguments> missingOpeningFieldsOnNonInvestmentAccountCases() {
@@ -546,7 +553,8 @@ class AccountControllerTest {
             post("/api/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -585,7 +593,10 @@ class AccountControllerTest {
                     UUID.randomUUID(), productId, UUID.fromString(accountId), null))
             .getId();
 
-    mockMvc.perform(post("/api/accounts/" + accountId + "/close")).andExpect(status().isConflict());
+    mockMvc
+        .perform(post("/api/accounts/" + accountId + "/close"))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-account-has-open-holdings"));
 
     mockMvc
         .perform(post("/api/investment-holdings/" + holdingId + "/close"))

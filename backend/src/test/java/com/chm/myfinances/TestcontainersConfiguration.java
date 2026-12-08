@@ -1,8 +1,12 @@
 package com.chm.myfinances;
 
+import com.chm.myfinances.testsupport.MutableClock;
+import com.chm.myfinances.testsupport.TestBackupStatusFiles;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -25,5 +29,29 @@ public class TestcontainersConfiguration {
   @ServiceConnection
   public PostgreSQLContainer postgresContainer() {
     return new PostgreSQLContainer(DockerImageName.parse("postgres:18.6-alpine"));
+  }
+
+  /**
+   * Replaces the app's {@code Clock} in every test context, so a test that must pin "today"
+   * autowires this one instead of declaring a {@code Clock} bean of its own: a per-class bean keys
+   * a Spring context of its own (~3 s each). It runs on the system clock until a test calls {@link
+   * MutableClock#set}; that test resets it in {@code @AfterEach}. {@code TestConventionsTest} keeps
+   * this the only test {@code Clock} bean.
+   */
+  @Bean
+  @Primary
+  public MutableClock testClock() {
+    return new MutableClock();
+  }
+
+  /** Backup status marker paths every context shares ({@link TestBackupStatusFiles}). */
+  @Bean
+  public DynamicPropertyRegistrar backupStatusPaths() {
+    return registry -> {
+      registry.add(
+          "myfinances.backup.status-path", () -> TestBackupStatusFiles.marker().toString());
+      registry.add(
+          "myfinances.backup.mountinfo-path", () -> TestBackupStatusFiles.noMountInfo().toString());
+    };
   }
 }

@@ -4,6 +4,7 @@ import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.conditions.ArchConditions.callMethodWhere;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -11,6 +12,8 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 
 /**
@@ -42,4 +45,19 @@ class TestConventionsTest {
                       .and(target(nameMatching("csrf|user")))))
           .because(
               "MockMvcSupport.build is already authenticated, and csrf() poisons the shared filter chain (F036)");
+
+  /**
+   * A test {@code Clock} bean declared anywhere else keys a Spring context of its own (~3 s of the
+   * integration tier each); the shared {@code MutableClock} already lets a test pin "today".
+   */
+  @ArchTest
+  static final ArchRule onlyTheSharedTestConfigurationDeclaresAClockBean =
+      methods()
+          .that()
+          .areAnnotatedWith(Bean.class)
+          .and()
+          .haveRawReturnType(JavaClass.Predicates.assignableTo(Clock.class))
+          .should()
+          .beDeclaredIn(TestcontainersConfiguration.class)
+          .because("a per-class Clock bean builds its own Spring context (issue #373)");
 }

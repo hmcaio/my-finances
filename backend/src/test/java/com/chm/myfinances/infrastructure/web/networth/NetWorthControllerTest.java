@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.networth;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -116,7 +117,8 @@ class NetWorthControllerTest {
         .andExpect(jsonPath("$.date").value(LocalDate.now().toString()));
     mockMvc
         .perform(get("/api/net-worth").param("asOf", "not-a-date"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
   }
 
   @Test
@@ -147,12 +149,15 @@ class NetWorthControllerTest {
   void trendRejectsAReversedRangeAnUnknownGranularityAndABadDateWith400() throws Exception {
     mockMvc
         .perform(get("/api/net-worth/trend").param("from", "2001-03-01").param("to", "2001-01-01"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("invalid-net-worth-range"));
     mockMvc
         .perform(get("/api/net-worth/trend").param("granularity", "WEEK"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
     mockMvc
         .perform(get("/api/net-worth/trend").param("from", "2001-13-01"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
   }
 }

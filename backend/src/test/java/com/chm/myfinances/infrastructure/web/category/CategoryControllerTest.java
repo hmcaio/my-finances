@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.category;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -131,7 +132,7 @@ class CategoryControllerTest {
     mockMvc
         .perform(delete("/api/categories/" + builtInId))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:built-in-category"));
+        .andExpect(problemType("built-in-category"));
 
     mockMvc
         .perform(get("/api/categories"))
@@ -149,7 +150,7 @@ class CategoryControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Renamed Income Test"))))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:built-in-category"));
+        .andExpect(problemType("built-in-category"));
 
     mockMvc
         .perform(get("/api/categories"))
@@ -218,7 +219,10 @@ class CategoryControllerTest {
             .withDescription("In-use transaction")
             .build());
 
-    mockMvc.perform(delete("/api/categories/" + id)).andExpect(status().isConflict());
+    mockMvc
+        .perform(delete("/api/categories/" + id))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("category-in-use"));
   }
 
   @Test
@@ -236,7 +240,10 @@ class CategoryControllerTest {
     String id = JsonSupport.idOf(createResult);
     budgetRepository.save(BudgetMother.budget().withCategoryId(UUID.fromString(id)).build());
 
-    mockMvc.perform(delete("/api/categories/" + id)).andExpect(status().isConflict());
+    mockMvc
+        .perform(delete("/api/categories/" + id))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("category-in-use"));
   }
 
   @Test
@@ -252,7 +259,7 @@ class CategoryControllerTest {
         .perform(
             post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(createBody))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:category-name-already-exists"));
+        .andExpect(problemType("category-name-already-exists"));
   }
 
   @Test
@@ -279,7 +286,8 @@ class CategoryControllerTest {
             patch("/api/categories/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(renameBody))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("category-name-already-exists"));
   }
 
   @Test
@@ -291,7 +299,8 @@ class CategoryControllerTest {
     mockMvc
         .perform(
             post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(createBody))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -313,6 +322,7 @@ class CategoryControllerTest {
             patch("/api/categories/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(renameBody))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 }

@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.ledger;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -308,8 +309,7 @@ class LedgerControllerTest {
       mockMvc
           .perform(get("/api/ledger").param(param[0], param[1]))
           .andExpect(status().isBadRequest())
-          .andExpect(
-              jsonPath("$.type").value("urn:my-finances:error:method-argument-type-mismatch"));
+          .andExpect(problemType("method-argument-type-mismatch"));
     }
   }
 
@@ -404,8 +404,7 @@ class LedgerControllerTest {
       mockMvc
           .perform(get("/api/ledger").param(name, checkingId.toString(), "nope"))
           .andExpect(status().isBadRequest())
-          .andExpect(
-              jsonPath("$.type").value("urn:my-finances:error:method-argument-type-mismatch"));
+          .andExpect(problemType("method-argument-type-mismatch"));
     }
   }
 
@@ -475,7 +474,7 @@ class LedgerControllerTest {
     mockMvc
         .perform(ledger().param("q", "a".repeat(TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH + 1)))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:handler-method-validation"))
+        .andExpect(problemType("handler-method-validation"))
         .andExpect(jsonPath("$.detail").doesNotExist());
 
     mockMvc
@@ -535,21 +534,23 @@ class LedgerControllerTest {
       mockMvc
           .perform(get("/api/ledger/summary").param(name, "bogus"))
           .andExpect(status().isBadRequest())
-          .andExpect(
-              jsonPath("$.type").value("urn:my-finances:error:method-argument-type-mismatch"));
+          .andExpect(problemType("method-argument-type-mismatch"));
     }
     mockMvc
         .perform(
             get("/api/ledger/summary")
                 .param("q", "a".repeat(TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH + 1)))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:handler-method-validation"));
+        .andExpect(problemType("handler-method-validation"));
   }
 
   @Test
   void anUnauthenticatedRequestIs401() throws Exception {
     MockMvc loggedOut = MockMvcSupport.buildUnauthenticated(webApplicationContext);
 
-    loggedOut.perform(get("/api/ledger")).andExpect(status().isUnauthorized());
+    loggedOut
+        .perform(get("/api/ledger"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
   }
 }
