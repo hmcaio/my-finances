@@ -40,7 +40,7 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] Test first, `ActivityPage`: entries grouped under day headers in the user's time zone; Update rows expand to their before → after list; paging keeps groups across a page boundary correct.
 - [x] Implement the Activity changes.
 - [x] i18n keys in `en` and `pt-BR`; e2e specs updated.
-- [ ] `scripts/verify.sh frontend e2e`.
+- [x] `scripts/verify.sh frontend e2e`.
 
 ## Phase 6 — Docs
 - [x] `docs/features/README.md` row verified against what was built, and F046 removed from its "Status" list.
@@ -54,4 +54,4 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] Reports: select three reports: one ZIP downloads with the same files as before; select one: one file. (FII portfolio and Budgets produce CSV and PDF, so each alone is still a ZIP.)
 - [x] Activity: edit a budget cap: today's group shows an Update row whose expanded diff reads old → new cap.
 - [x] Desktop, tablet and phone widths in dark mode: pages match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; Investments in light mode matches F044's `mocks/investments-light-*.png`. (Compared; layouts match, with differences in detail: no "+ Add product" or latest-snapshot line on Investments, Accounts/Products tabs, the existing donut palette, and existing controls kept where the mocks draw pills or leave them out.)
-- [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
+- [x] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
