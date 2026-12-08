@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.vehicle;
 
+import com.chm.myfinances.application.transaction.FuelStatsQuery;
 import com.chm.myfinances.application.transaction.TransactionService;
 import com.chm.myfinances.application.vehicle.VehicleService;
 import com.chm.myfinances.domain.transaction.Transaction;
@@ -34,9 +35,15 @@ public class VehicleController {
   private final VehicleService vehicleService;
   private final TransactionService transactionService;
 
-  public VehicleController(VehicleService vehicleService, TransactionService transactionService) {
+  private final FuelStatsQuery fuelStatsQuery;
+
+  public VehicleController(
+      VehicleService vehicleService,
+      TransactionService transactionService,
+      FuelStatsQuery fuelStatsQuery) {
     this.vehicleService = vehicleService;
     this.transactionService = transactionService;
+    this.fuelStatsQuery = fuelStatsQuery;
   }
 
   @GetMapping
@@ -113,5 +120,16 @@ public class VehicleController {
     vehicleService.findById(id);
     List<Transaction> history = transactionService.findFuelHistory(id, from, to);
     return history.stream().map(TransactionResponse::from).toList();
+  }
+
+  /** The Fuel page's statistics tiles for one vehicle (F046). 404 for an unknown vehicle. */
+  @GetMapping("/{id}/fuel-stats")
+  @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
+  @ApiResponse(
+      responseCode = "404",
+      description = "type: urn:my-finances:error:vehicle-not-found",
+      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+  public FuelStatsResponse fuelStats(@PathVariable UUID id) {
+    return FuelStatsResponse.from(fuelStatsQuery.statsFor(id));
   }
 }

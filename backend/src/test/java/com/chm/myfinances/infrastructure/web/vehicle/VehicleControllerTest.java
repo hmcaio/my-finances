@@ -226,4 +226,31 @@ class VehicleControllerTest {
         .andExpect(jsonPath("$[1].date").value("2026-02-01"))
         .andExpect(jsonPath("$[1].kmPerLiter").value(10.0));
   }
+
+  @Test
+  void fuelStatsOfUnknownVehicleReturns404() throws Exception {
+    mockMvc
+        .perform(get("/api/vehicles/" + UUID.randomUUID() + "/fuel-stats"))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void fuelStatsOfAVehicleWithNoFillReturnsNullsAndZeroTotals() throws Exception {
+    String createBody = objectMapper.writeValueAsString(Map.of("name", "Stats Vehicle"));
+    MvcResult createResult =
+        mockMvc
+            .perform(
+                post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(createBody))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+    mockMvc
+        .perform(get("/api/vehicles/" + JsonSupport.idOf(createResult) + "/fuel-stats"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.avgKmPerLiterLast3Fills").isEmpty())
+        .andExpect(jsonPath("$.spendPerKmLast90Days").isEmpty())
+        .andExpect(jsonPath("$.lastFill").isEmpty())
+        .andExpect(jsonPath("$.spentThisYear").value(0.0))
+        .andExpect(jsonPath("$.fillUpsThisYear").value(0));
+  }
 }
