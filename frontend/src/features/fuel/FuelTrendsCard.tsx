@@ -6,9 +6,10 @@ import type { Transaction } from '../../api/transactions/transactions'
 import { SEGMENTED_TABS_SX } from '../../components/display/cardSx'
 import { TitledCard } from '../../components/display/TitledCard'
 import { useElementWidth } from '../../hooks/useElementWidth'
-import { formatMoney, formatNumber } from '../../i18n/format'
+import { formatDate, formatMoney, formatNumber } from '../../i18n/format'
 import { useLocale } from '../../providers/locale/useLocale'
 import { fuelTypeLabel } from '../../utils/fuelType'
+import { fuelAxisDateOptions } from './fuelDate'
 import { FuelTimeSeriesChart, type FuelSeries } from './FuelTimeSeriesChart'
 
 const TABS = ['kmPerLiter', 'spendPerKm', 'pricePerLiter'] as const
@@ -36,6 +37,7 @@ export function FuelTrendsCard({ history }: { history: Transaction[] }) {
   const [tab, setTab] = useState<TrendTab>('kmPerLiter')
   const [ref, width] = useElementWidth<HTMLDivElement>()
   const colors = fuelTypeColors(theme)
+  const axisDates = fuelAxisDateOptions(history.map((fill) => fill.date))
 
   function priceByFuelType(): FuelSeries[] {
     const byType = new Map<string, FuelSeries>()
@@ -112,6 +114,7 @@ export function FuelTrendsCard({ history }: { history: Transaction[] }) {
           series={chart.series}
           label={chart.label}
           formatValue={chart.format}
+          formatDate={(date) => formatDate(date, locale, axisDates)}
           axisColor={theme.palette.text.secondary}
           gridColor={theme.palette.divider}
           zeroBaseline={false}

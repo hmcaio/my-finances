@@ -5,6 +5,8 @@ import { createDayScale, createYScale, fitChartSize } from '../../components/cha
 
 const MARGIN = { top: 16, right: 16, bottom: 32, left: 64 }
 const X_LABELS = 4
+/** Room for a short date between two label anchors, counting the end labels' inward anchoring. */
+const MIN_LABEL_GAP = 72
 
 export interface FuelSeriesPoint {
   date: string
@@ -28,6 +30,8 @@ interface FuelTimeSeriesChartProps {
    * formatter (`formatMoney`/`formatNumber` from `src/i18n/format.ts`), since this component has
    * no `locale` of its own to fall back on. */
   formatValue: (value: number) => string
+  /** How a point's `YYYY-MM-DD` date reads on the axis and in its tooltip. */
+  formatDate?: (date: string) => string
   /** Shown when every series has no points. */
   emptyMessage?: string
   /** Axis label/gridline colors - the caller passes its theme's `text.secondary`/`divider` (same
@@ -52,6 +56,7 @@ export function FuelTimeSeriesChart({
   series,
   label,
   formatValue,
+  formatDate = (date) => date,
   emptyMessage,
   axisColor,
   gridColor,
@@ -81,15 +86,20 @@ export function FuelTimeSeriesChart({
     MARGIN.left,
     width - MARGIN.left - MARGIN.right,
   )
-  const labelIndexes = [
-    ...new Set(
-      Array.from({ length: Math.min(X_LABELS, sortedAllDates.length) }, (_, i) =>
-        sortedAllDates.length === 1
-          ? 0
-          : Math.round((i * (sortedAllDates.length - 1)) / (X_LABELS - 1)),
-      ),
-    ),
-  ]
+  const lastDate = sortedAllDates[sortedAllDates.length - 1]
+  const spaced = Array.from(
+    { length: X_LABELS },
+    (_, i) => sortedAllDates[Math.round((i * (sortedAllDates.length - 1)) / (X_LABELS - 1))],
+  )
+  // The first and last dates always show; one between shows only where it has room.
+  const labelDates = [sortedAllDates[0]]
+  for (const date of spaced) {
+    const previous = labelDates[labelDates.length - 1]
+    if (x(date) - x(previous) >= MIN_LABEL_GAP && x(lastDate) - x(date) >= MIN_LABEL_GAP) {
+      labelDates.push(date)
+    }
+  }
+  if (lastDate !== labelDates[0]) labelDates.push(lastDate)
 
   return (
     <Box>
@@ -104,24 +114,24 @@ export function FuelTimeSeriesChart({
           axisColor={axisColor}
           formatTick={formatValue}
         />
-        {labelIndexes.map((index) => (
+        {labelDates.map((date) => (
           <text
-            key={sortedAllDates[index]}
-            x={x(sortedAllDates[index])}
+            key={date}
+            x={x(date)}
             y={height - MARGIN.bottom + 18}
             textAnchor={
               sortedAllDates.length === 1
                 ? 'middle'
-                : index === 0
+                : date === sortedAllDates[0]
                   ? 'start'
-                  : index === sortedAllDates.length - 1
+                  : date === lastDate
                     ? 'end'
                     : 'middle'
             }
             fontSize="11"
             fill={axisColor}
           >
-            {sortedAllDates[index]}
+            {formatDate(date)}
           </text>
         ))}
         {nonEmptySeries.map((s) => {
@@ -141,7 +151,7 @@ export function FuelTimeSeriesChart({
                   fill={s.color}
                 >
                   <title>
-                    {`${p.date}: ${formatValue(p.value)}${p.tooltip ? ` (${p.tooltip})` : ''}`}
+                    {`${formatDate(p.date)}: ${formatValue(p.value)}${p.tooltip ? ` (${p.tooltip})` : ''}`}
                   </title>
                 </circle>
               ))}
