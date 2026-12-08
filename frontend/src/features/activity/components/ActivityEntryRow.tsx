@@ -47,28 +47,55 @@ function DiffList({ entry }: { entry: AuditLogEntry }) {
         borderRadius: '10px',
         bgcolor: 'background.default',
         typography: 'body2',
+        // One set of columns for every row (subgrid below). On a phone the field name takes its own
+        // line and only old, arrow and new are columns.
+        display: 'grid',
+        columnGap: 1.5,
+        gridTemplateColumns: {
+          xs: 'fit-content(45%) auto minmax(0, 1fr)',
+          sm: 'fit-content(30%) fit-content(35%) auto minmax(0, 1fr)',
+        },
       }}
     >
       {fields.map((field) => {
         const { from, to } = entry.changes[field]
         const set = (value: unknown) => value !== null && value !== undefined
         return (
-          <Stack
+          <Box
             component="li"
             key={field}
-            direction="row"
-            sx={{ flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.25, py: 0.25, ...WRAP_ANYWHERE }}
+            sx={{
+              display: 'grid',
+              gridColumn: '1 / -1',
+              gridTemplateColumns: 'subgrid',
+              alignItems: 'baseline',
+              py: 0.25,
+              ...WRAP_ANYWHERE,
+            }}
           >
-            <Box component="span" sx={{ color: 'text.secondary', minWidth: { sm: 140 } }}>
+            <Box
+              component="span"
+              sx={{
+                color: 'text.secondary',
+                minWidth: 0,
+                gridColumn: { xs: '1 / -1', sm: 'auto' },
+              }}
+            >
               {fieldLabel(entry.entityType, field, t)}
             </Box>
             <Box
               component={set(from) ? 'del' : 'span'}
+              data-column="from"
               sx={{ minWidth: 0, color: set(from) ? 'error.main' : 'text.secondary' }}
             >
               {formatDiffValue(from, locale, t)}
             </Box>
-            <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary' }}>
+            <Box
+              component="span"
+              data-column="arrow"
+              aria-hidden="true"
+              sx={{ color: 'text.secondary' }}
+            >
               →
             </Box>
             <Box component="span" sx={VISUALLY_HIDDEN_SX}>
@@ -76,6 +103,7 @@ function DiffList({ entry }: { entry: AuditLogEntry }) {
             </Box>
             <Box
               component={set(to) ? 'ins' : 'span'}
+              data-column="to"
               sx={{
                 minWidth: 0,
                 textDecoration: 'none',
@@ -85,7 +113,7 @@ function DiffList({ entry }: { entry: AuditLogEntry }) {
             >
               {formatDiffValue(to, locale, t)}
             </Box>
-          </Stack>
+          </Box>
         )
       })}
     </Box>
