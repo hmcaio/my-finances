@@ -1,0 +1,114 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../mocks/server'
+import { seedGroceriesTransaction } from '../../mocks/handlers/transactions'
+import { seedCreditCardPaymentTransfer } from '../../mocks/handlers/transfers'
+import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
+import { renderLedger, findEntry } from './LedgerPage.testSupport'
+
+/** Opens a row's menu and picks one of its actions. */
+async function rowAction(
+  user: ReturnType<typeof userEvent.setup>,
+  description: string,
+  action: 'Edit' | 'Delete',
+) {
+  const row = await findEntry(description)
+  await user.click(row.getByRole('button', { name: `Actions for ${description}` }))
+  await user.click(await screen.findByRole('menuitem', { name: action }))
+}
+
+describe('LedgerPage', () => {
+  // jsdom has no viewport, which MUI treats as the tablet band: pin the desktop layout.
+  beforeEach(() => setViewportWidth(VIEWPORT.desktop))
+  afterEach(restoreViewport)
+
+  describe('editing', () => {
+    it('fetches a transaction by id and opens its dialog prefilled, then saves', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await rowAction(user, seedGroceriesTransaction.description, 'Edit')
+
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText('Edit transaction')).toBeInTheDocument()
+      const description = within(dialog).getByRole('combobox', { name: 'Description' })
+      expect(description).toHaveValue(seedGroceriesTransaction.description)
+      await user.clear(description)
+      await user.type(description, 'Updated note')
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+      expect(await screen.findByText('Updated note')).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('fetches a transfer by id and opens the transfer dialog prefilled, then saves', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await rowAction(user, seedCreditCardPaymentTransfer.description, 'Edit')
+
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText('Edit transfer')).toBeInTheDocument()
+      const description = within(dialog).getByRole('combobox', { name: 'Description' })
+      expect(description).toHaveValue(seedCreditCardPaymentTransfer.description)
+      await user.clear(description)
+      await user.type(description, 'Updated transfer')
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+      expect(await screen.findByText('Updated transfer')).toBeInTheDocument()
+    })
+
+    it('Cancel closes the dialog without saving', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await rowAction(user, seedGroceriesTransaction.description, 'Edit')
+
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.getByText(seedGroceriesTransaction.description)).toBeInTheDocument()
+    })
+
+    it('reports an entry that vanished before its edit dialog could load', async () => {
+      server.use(http.get('/api/transactions/:id', () => new HttpResponse(null, { status: 404 })))
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await rowAction(user, seedGroceriesTransaction.description, 'Edit')
+
+      expect(await screen.findByText(/could not be found/i)).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('deleting', () => {
+    it('deletes a transaction after confirming', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await rowAction(user, seedGroceriesTransaction.description, 'Delete')
+      await screen.findByText('Delete this transaction?')
+      await user.click(screen.getByRole('button', { name: 'Delete transaction' }))
+
+      await waitFor(() =>
+        expect(screen.queryByText(seedGroceriesTransaction.description)).not.toBeInTheDocument(),
+      )
+      // The transfer next to it is untouched.
+      expect(screen.getByText(seedCreditCardPaymentTransfer.description)).toBeInTheDocument()
+    })
+
+    it('deletes a transfer after confirming, through the transfer endpoint', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await rowAction(user, seedCreditCardPaymentTransfer.description, 'Delete')
+      await screen.findByText('Delete this transfer?')
+      await user.click(screen.getByRole('button', { name: 'Delete transfer' }))
+
+      await waitFor(() =>
+        expect(
+          screen.queryByText(seedCreditCardPaymentTransfer.description),
+        ).not.toBeInTheDocument(),
+      )
+      expect(screen.getByText(seedGroceriesTransaction.description)).toBeInTheDocument()
+    })
+  })
+})

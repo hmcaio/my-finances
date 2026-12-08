@@ -46,7 +46,10 @@ test.describe('fuel', () => {
   })
 
   // pt-BR has the longest field label ("Km Desde o Último Abastecimento"): it wraps, not the value.
-  test('a fill-up card keeps each value on one line on a 360px screen', async ({ page }) => {
+  test('a fill-up card keeps each value on one line on a 360px screen', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.addInitScript(() => localStorage.setItem('my-finances:locale', 'pt-BR'))
     await mockApi(page, [

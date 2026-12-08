@@ -7,18 +7,7 @@ import { seedCheckingAccount } from './mocks/handlers/accounts'
 import { emittedCss } from './test/utils/emittedCss'
 import App from './App'
 import { renderWithQueryClient } from './test/utils/renderWithQueryClient'
-
-// jsdom does not implement `matchMedia`, and ColorModeProvider (rendered by App) reads it to pick
-// the initial theme - same stub as useColorMode.test.tsx. `min-width` queries match so Layout
-// renders its desktop (permanent) drawer and the nav links are in the DOM without opening it.
-function stubMatchMedia() {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('min-width'),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia
-}
+import { stubMatchMedia } from './test/utils/viewport'
 
 const FIRST_LOAD = { timeout: 4000 }
 

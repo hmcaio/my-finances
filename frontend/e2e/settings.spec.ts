@@ -148,7 +148,13 @@ test.describe('settings - system values', () => {
 })
 
 test.describe('settings - tabs', () => {
-  test('/settings lands on Categories, and back returns to the previous tab', async ({ page }) => {
+  test('/settings lands on Categories, and back returns to the previous tab', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile',
+      'viewport-independent; mobile keeps the overflow check',
+    )
     await page.goto('/settings')
     await expect(page).toHaveURL(/\/settings\/categories$/)
 
@@ -161,7 +167,8 @@ test.describe('settings - tabs', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('moves along the tabs with the keyboard', async ({ page }) => {
+  test('moves along the tabs with the keyboard', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'viewport-independent behaviour')
     await page.goto('/settings/categories')
     await page.getByRole('tab', { name: 'Categories' }).focus()
 
@@ -174,7 +181,8 @@ test.describe('settings - tabs', () => {
 
   test('keeps the language and colour mode chosen in Preferences across a reload', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'viewport-independent behaviour')
     await page.goto('/settings/preferences')
     await page.getByRole('radio', { name: 'Português' }).check()
     await page.getByRole('radio', { name: 'Escuro' }).check()

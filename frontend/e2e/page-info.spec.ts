@@ -55,8 +55,11 @@ test.describe('page info', () => {
       await expect(info).toHaveCount(0)
       // Closed, the text is nowhere on the page.
       await expect(page.getByText(text, { exact: true })).toHaveCount(0)
-      await page.waitForLoadState('networkidle')
-      await expectNoHorizontalOverflow(page)
+      // Every other route's own spec checks overflow at the project width; this one's only at 360px.
+      if (route === '/investments/snapshots') {
+        await page.waitForLoadState('networkidle')
+        await expectNoHorizontalOverflow(page)
+      }
     })
   }
 })

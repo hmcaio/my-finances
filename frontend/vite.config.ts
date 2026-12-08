@@ -45,9 +45,12 @@ export default defineConfig({
         'src/api/generated/**',
         'src/mocks/**',
         'src/test/**',
+        'src/**/*.testSupport.{ts,tsx}',
         'src/**/*.d.ts',
         'src/api/core/schemaDrift.ts',
       ],
+      // A floor about a point under the totals of 2026-12-08 (issue #371): a drop fails verify.
+      thresholds: { lines: 95, statements: 94, functions: 93, branches: 90 },
     },
   },
 })

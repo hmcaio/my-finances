@@ -90,7 +90,7 @@ stage_frontend() {
   # tsc -b: Vitest and ESLint don't type-check, so a broken type (e.g. a duplicate operation id in
   # the generated API schema) would otherwise only fail in the Docker image build.
   run "frontend: type-check and build" in_dir frontend npm run build
-  # Same pass/fail as `npm test`, and the coverage report is informational (no thresholds).
+  # `npm test` plus a gate: coverage under vite.config.ts's `coverage.thresholds` fails the stage.
   run "frontend: tests with coverage" in_dir frontend npm run test:coverage
 }
 

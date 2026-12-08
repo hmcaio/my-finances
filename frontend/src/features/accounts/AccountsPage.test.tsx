@@ -146,10 +146,10 @@ describe('AccountsPage', () => {
       expect(section('Investment accounts').getByRole('link')).toHaveTextContent(
         seedInvestmentAccount.name,
       )
-      await waitFor(() =>
-        expect(section('Credit cards').getByTestId('group-total')).toHaveTextContent('200.00 owed'),
-      )
-      expect(section('Cash and bank').getByTestId('group-total')).toHaveTextContent('1,000.00')
+      // The total is the group's accessible description.
+      const region = (name: string) => screen.getByRole('region', { name })
+      await waitFor(() => expect(region('Credit cards')).toHaveAccessibleDescription('200.00 owed'))
+      expect(region('Cash and bank')).toHaveAccessibleDescription('1,000.00')
     })
 
     it('leaves out a group with no account', async () => {

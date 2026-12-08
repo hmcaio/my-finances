@@ -122,8 +122,13 @@ function Section({
   children: ReactNode
 }) {
   const headingId = useId()
+  const totalId = useId()
   return (
-    <Box component="section" aria-labelledby={headingId}>
+    <Box
+      component="section"
+      aria-labelledby={headingId}
+      aria-describedby={total ? totalId : undefined}
+    >
       <Stack direction="row" sx={{ alignItems: 'baseline', flexWrap: 'wrap', gap: 1.5, mb: 1.5 }}>
         <Typography
           id={headingId}
@@ -138,7 +143,7 @@ function Section({
           {title}
         </Typography>
         {total && (
-          <Typography variant="caption" data-testid="group-total" sx={{ color: 'text.secondary' }}>
+          <Typography variant="caption" id={totalId} sx={{ color: 'text.secondary' }}>
             {total}
           </Typography>
         )}

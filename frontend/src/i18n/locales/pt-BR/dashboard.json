@@ -4,7 +4,8 @@
     "spendByCategory": "Gastos por categoria",
     "budgets": "Orçamentos",
     "accounts": "Contas",
-    "investmentAllocation": "Alocação de investimentos"
+    "investmentAllocation": "Alocação de investimentos",
+    "overview": "Visão geral"
   },
   "accountBalances": {
     "loadingAria": "Carregando saldos das contas",

@@ -133,5 +133,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // A split test file's shared helpers mix probe components with functions; never hot-reloaded.
+    files: ['**/*.testSupport.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
   prettierConfig,
 )

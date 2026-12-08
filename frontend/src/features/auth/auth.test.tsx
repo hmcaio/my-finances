@@ -10,17 +10,8 @@ import {
   signOutMockSession,
 } from '../../mocks/handlers/auth'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
+import { stubMatchMedia } from '../../test/utils/viewport'
 import App from '../../App'
-
-// jsdom has no matchMedia; ColorModeProvider and Layout read it (same stub as App.test.tsx).
-function stubMatchMedia() {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('min-width'),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  })) as unknown as typeof window.matchMedia
-}
 
 function problem(status: number, slug: string) {
   return HttpResponse.json(

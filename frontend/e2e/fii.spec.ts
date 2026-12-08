@@ -3,7 +3,8 @@ import { expect, expectNoHorizontalOverflow, test } from './support'
 // F040 / F044: on a 360px phone the top bar names the page and holds its (i) button, so the header
 // row is the action alone; the h1 is drawn for screen readers only.
 test.describe('fii', () => {
-  test('the page header leaves the title to the top bar at 360px', async ({ page }) => {
+  test('the page header leaves the title to the top bar at 360px', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
 
@@ -28,7 +29,8 @@ test.describe('fii', () => {
   })
 
   // Issue #325: dividend history is scoped by the Ledger's month / range control.
-  test('the dividend period control fits a 360px screen', async ({ page }) => {
+  test('the dividend period control fits a 360px screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
     await page.getByRole('tab', { name: 'Dividends' }).click()
@@ -55,7 +57,8 @@ test.describe('fii', () => {
   })
 
   // Issue #325: the portfolio month steps with arrows.
-  test('the portfolio month navigator fits a 360px screen', async ({ page }) => {
+  test('the portfolio month navigator fits a 360px screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
 
@@ -120,7 +123,8 @@ test.describe('fii', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('all three tabs fit a 360px screen', async ({ page }) => {
+  test('all three tabs fit a 360px screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/fii')
 

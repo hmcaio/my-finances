@@ -17,7 +17,8 @@ test.describe('budgets', () => {
   })
 
   // Issue #325: the report month steps with the Ledger's arrows.
-  test('the report month arrows fit a 360px screen', async ({ page }) => {
+  test('the report month arrows fit a 360px screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/budgets')
     await expect(page.getByText('Groceries').first()).toBeVisible()
