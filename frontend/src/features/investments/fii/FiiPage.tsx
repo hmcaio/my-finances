@@ -67,7 +67,7 @@ export function FiiPage() {
   const [month, setMonth] = useState(currentMonth())
   const isCurrentMonth = month === currentMonth()
   const portfolioQuery = useFiiPortfolio(status, month)
-  const portfolio = portfolioQuery.data
+  const portfolio = portfolioQuery.data?.rows
   const portfolioState = useQueryState(portfolioQuery)
 
   const [registerOpen, setRegisterOpen] = useState(false)

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { Vehicle } from '../../api/vehicles/vehicles'
+import type { FuelStats, Vehicle } from '../../api/vehicles/vehicles'
 import { createStore } from '../store'
 
 /**
@@ -23,12 +23,34 @@ interface VehicleRequestBody {
 
 const vehicles = createStore(seedVehicles)
 
+/** A vehicle with no fill-up: nothing to show but the zero year totals. */
+export const noFillsFuelStats: FuelStats = {
+  avgKmPerLiterLast3Fills: null,
+  spendPerKmLast90Days: null,
+  lastFill: null,
+  spentThisYear: 0,
+  fillUpsThisYear: 0,
+}
+
+/** The Civic has two fill-ups; every other vehicle has none. */
+export const seedCivicFuelStats: FuelStats = {
+  avgKmPerLiterLast3Fills: 11.43,
+  spendPerKmLast90Days: 0.52,
+  lastFill: { date: '2026-02-20', fuelType: 'GASOLINA', pricePerLiter: 5.899 },
+  spentThisYear: 412.5,
+  fillUpsThisYear: 2,
+}
+
 /**
  * Default success-path handlers for every vehicles endpoint (F024's REST API), backed by an
  * in-memory store restored after each test (see `categories.ts`).
  */
 export const vehiclesHandlers = [
   http.get(VEHICLES_URL, () => HttpResponse.json(vehicles.list())),
+
+  http.get(`${VEHICLES_URL}/:id/fuel-stats`, ({ params }) =>
+    HttpResponse.json(params.id === seedCivicVehicle.id ? seedCivicFuelStats : noFillsFuelStats),
+  ),
 
   http.post(VEHICLES_URL, async ({ request }) => {
     const body = (await request.json()) as VehicleRequestBody

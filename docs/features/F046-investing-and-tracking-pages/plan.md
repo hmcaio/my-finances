@@ -20,7 +20,7 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 2 — Frontend: API layer
-- [ ] API modules, hooks, MSW handlers and fixtures for the four endpoints; existing FII portfolio consumers compile against `{ rows, totals }`.
+- [x] API modules, hooks, MSW handlers and fixtures for the four endpoints; existing FII portfolio consumers compile against `{ rows, totals }`.
 
 ## Phase 3 — Frontend: Investments and FII
 - [ ] Test first, `InvestmentsPage`: total and contributed from the latest total-series point; the value chart draws six months; no gain figure anywhere.

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { FiiPortfolioRow } from '../../api/investments/fii/fiiPortfolio'
+import type { FiiPortfolioRow, FiiPortfolioTotals } from '../../api/investments/fii/fiiPortfolio'
 import type { InvestmentProductStatus } from '../../api/investments/products/investmentProducts'
 
 const PORTFOLIO_URL = '/api/fii/portfolio'
@@ -36,6 +36,15 @@ export const seedFiiPortfolio: FiiPortfolioRow[] = [
   },
 ]
 
+/** The totals of the open rows above, as the backend would send them. */
+export const seedFiiPortfolioTotals: FiiPortfolioTotals = {
+  currentValue: 17500,
+  contributed: 15000,
+  cotasHeld: 150,
+}
+
+const NO_TOTALS: FiiPortfolioTotals = { currentValue: 0, contributed: 0, cotasHeld: 0 }
+
 export const fiiPortfolioHandlers = [
   http.get(PORTFOLIO_URL, ({ request }) => {
     const url = new URL(request.url)
@@ -43,6 +52,6 @@ export const fiiPortfolioHandlers = [
     const rows = seedFiiPortfolio.filter((row) =>
       status === 'ALL' ? true : status === 'OPEN' ? row.hasOpenHolding : !row.hasOpenHolding,
     )
-    return HttpResponse.json(rows)
+    return HttpResponse.json({ rows, totals: rows.length > 0 ? seedFiiPortfolioTotals : NO_TOTALS })
   }),
 ]

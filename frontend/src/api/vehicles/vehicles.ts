@@ -1,7 +1,7 @@
 import { apiClient } from '../core/client'
 import { unwrap } from '../core/apiError'
 import type { components } from '../generated/schema'
-import type { Transaction } from '../transactions/transactions'
+import type { FuelType, Transaction } from '../transactions/transactions'
 
 /** A Vehicle as returned by the API (PRD S5.11, F024 spec). Flat taxonomy, name only. */
 export interface Vehicle {
@@ -53,4 +53,17 @@ export async function getVehicleFuelHistory(
   return unwrap(
     apiClient.get<Transaction[]>(`/vehicles/${vehicleId}/fuel-history`, { params: filter }),
   )
+}
+
+/** A vehicle's fuel statistics (F046). A figure with no data behind it is `null`, never 0. */
+export interface FuelStats {
+  avgKmPerLiterLast3Fills: number | null
+  spendPerKmLast90Days: number | null
+  lastFill: { date: string; fuelType: FuelType; pricePerLiter: number } | null
+  spentThisYear: number
+  fillUpsThisYear: number
+}
+
+export async function getFuelStats(vehicleId: string): Promise<FuelStats> {
+  return unwrap(apiClient.get<FuelStats>(`/vehicles/${vehicleId}/fuel-stats`))
 }
