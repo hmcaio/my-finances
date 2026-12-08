@@ -15,7 +15,7 @@ Read when changing compose files, Dockerfiles, CI, git hooks, a pinned tool vers
 
 ## Worktrees
 
-Every worktree a skill or script creates lives under `<root>/.claude/worktrees/<name>` (gitignored), `<root>` being the **main** checkout, never a sibling folder, so the parent directory stays clean and worktrees never nest. Find `<root>` from any worktree with `dirname "$(git rev-parse --path-format=absolute --git-common-dir)"`. Today: `release-vX.Y.Z` (the `release` skill via `scripts/release/prepare.sh`), `verify-<tag>` (`scripts/verify-release-images.sh`), `<id>-docs` (`design-feature`); `implement-feature`'s subagent isolation (`isolation: "worktree"`) lands there by itself. Remove one with `git worktree remove <path>` once its work is merged; a squash-merge leaves the branch unmerged in git's view, so deleting it needs `git branch -D`.
+Every worktree a skill or script creates lives under `<root>/.claude/worktrees/<name>` (gitignored), `<root>` being the **main** checkout, never a sibling folder, so the parent directory stays clean and worktrees never nest. Find `<root>` from any worktree with `dirname "$(git rev-parse --path-format=absolute --git-common-dir)"`. Today: `release-vX.Y.Z` (the `release` skill via `scripts/release/prepare.sh`), `verify-<tag>` (`scripts/verify-release-images.sh`), `<id>-docs` (`design-feature`), `<fxxx>-<slug>` (`implement-feature`). Remove one with `git worktree remove <path>` once its work is merged; a squash-merge leaves the branch unmerged in git's view, so deleting it needs `git branch -D`.
 
 ## Stacks side by side
 
