@@ -132,6 +132,7 @@ class InvestmentSnapshotSheetControllerTest {
               assertThat(row.get("ticker")).isNull();
               assertThat(row.get("latestSnapshot"))
                   .isEqualTo(Map.of("date", "2026-05-31", "balance", 120.5));
+              assertThat(row.get("needsSnapshot")).isEqualTo(false);
             });
     List<Map<String, Object>> noSnapshotRows =
         JsonPath.read(json, "$[?(@.holdingId=='" + without + "')]");

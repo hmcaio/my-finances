@@ -14,6 +14,8 @@ export interface SnapshotSheetRow {
   accountId: string
   accountName: string
   latestSnapshot: { date: string; balance: number } | null
+  /** A trade or opening position newer than that snapshot, as of today (backend's flag). */
+  needsSnapshot: boolean
 }
 
 export type RecordSnapshotSheetRequest = components['schemas']['RecordSnapshotSheetRequest']

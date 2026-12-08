@@ -1,15 +1,20 @@
 package com.chm.myfinances.application.investmentsnapshot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
+import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
+import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentHoldingRepository;
+import com.chm.myfinances.testsupport.fakes.FakeInvestmentOpeningPositionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentProductRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
+import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
@@ -31,12 +36,22 @@ class OpenHoldingSnapshotSheetQueryTest {
   private final FakeAccountRepository accountRepository = new FakeAccountRepository();
   private final FakeInvestmentSnapshotRepository snapshotRepository =
       new FakeInvestmentSnapshotRepository();
+  private final FakeInvestmentOpeningPositionRepository openingPositionRepository =
+      new FakeInvestmentOpeningPositionRepository();
+  private final LatestInvestmentSnapshotQuery latestSnapshotQuery =
+      new LatestInvestmentSnapshotQuery(snapshotRepository, holdingRepository);
   private final OpenHoldingSnapshotSheetQuery query =
       new OpenHoldingSnapshotSheetQuery(
           holdingRepository,
           productRepository,
           accountRepository,
-          new LatestInvestmentSnapshotQuery(snapshotRepository, holdingRepository));
+          latestSnapshotQuery,
+          new InvestmentSnapshotFreshnessQuery(
+              latestSnapshotQuery,
+              new FakeTransferTradeLineRepository(),
+              holdingRepository,
+              openingPositionRepository),
+          TestClocks.fixedAtStartOf(LocalDate.of(2026, 6, 15)));
 
   private Account account(String name) {
     return accountRepository.save(AccountMother.investment().withName(name).build());
@@ -124,5 +139,25 @@ class OpenHoldingSnapshotSheetQueryTest {
   @Test
   void isEmptyWithoutAnyOpenHolding() {
     assertThat(query.openHoldings()).isEmpty();
+  }
+
+  @Test
+  void flagsTheHoldingsThatNeedASnapshot() {
+    Account xp = account("XP");
+    InvestmentHolding stale = holding(product("Alpha", null), xp);
+    InvestmentHolding fresh = holding(product("Beta", null), xp);
+    snapshot(stale, LocalDate.of(2026, 5, 31), "10.00");
+    snapshot(fresh, LocalDate.of(2026, 5, 31), "10.00");
+    openingPositionRepository.save(
+        InvestmentOpeningPosition.create(
+            UUID.randomUUID(),
+            stale.getId(),
+            LocalDate.of(2026, 6, 10),
+            BigDecimal.TEN,
+            BigDecimal.ONE));
+
+    assertThat(query.openHoldings())
+        .extracting(OpenHoldingSnapshotRow::productName, OpenHoldingSnapshotRow::needsSnapshot)
+        .containsExactly(tuple("Alpha", true), tuple("Beta", false));
   }
 }

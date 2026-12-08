@@ -1932,6 +1932,7 @@ export interface components {
             accountId?: string;
             accountName?: string;
             latestSnapshot?: components["schemas"]["LatestSnapshotResponse"];
+            needsSnapshot?: boolean;
         };
         InvestmentSegmentResponse: {
             /** Format: uuid */

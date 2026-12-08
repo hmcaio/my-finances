@@ -17,9 +17,11 @@ function table() {
 }
 
 function sheetRow(
-  row: Pick<SnapshotSheetRow, 'productId' | 'accountId' | 'accountName' | 'latestSnapshot'>,
+  row: Pick<SnapshotSheetRow, 'productId' | 'accountId' | 'accountName' | 'latestSnapshot'> &
+    Partial<Pick<SnapshotSheetRow, 'needsSnapshot'>>,
 ): SnapshotSheetRow {
   return {
+    needsSnapshot: false,
     ...row,
     holdingId: `${row.productId}-${row.accountId}`,
     productName: row.productId,

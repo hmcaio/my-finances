@@ -15,7 +15,8 @@ public record SnapshotSheetRowResponse(
     String ticker,
     UUID accountId,
     String accountName,
-    LatestSnapshotResponse latestSnapshot) {
+    LatestSnapshotResponse latestSnapshot,
+    boolean needsSnapshot) {
 
   /** The date and balance of the holding's most recent snapshot. */
   public record LatestSnapshotResponse(LocalDate date, BigDecimal balance) {}
@@ -29,6 +30,7 @@ public record SnapshotSheetRowResponse(
         row.ticker(),
         row.accountId(),
         row.accountName(),
-        latest == null ? null : new LatestSnapshotResponse(latest.date(), latest.balance()));
+        latest == null ? null : new LatestSnapshotResponse(latest.date(), latest.balance()),
+        row.needsSnapshot());
   }
 }

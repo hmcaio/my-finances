@@ -39,6 +39,7 @@ export const investmentSnapshotSheetHandlers = [
           accountId: holding.accountId,
           accountName: account?.name ?? '',
           latestSnapshot: holding.latestSnapshot,
+          needsSnapshot: holding.needsSnapshot,
         }
       })
       .sort(
