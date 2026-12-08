@@ -22,6 +22,8 @@ const GROUP_HEADING_SX = {
   pb: 0.75,
   color: 'text.secondary',
   fontSize: '0.6875rem',
+  // The inherited 1.5 gives 16.5px, which puts the icons below on half pixels.
+  lineHeight: '16px',
   fontWeight: 600,
   letterSpacing: '0.06em',
   textTransform: 'uppercase',

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Sidebar icons no longer shift up slightly when a page is scrolled to the end. (closes [#365](https://github.com/hmcaio/my-finances/issues/365))
+
 ## [0.4.0] - 2026-12-08
 
 Redesigns the whole app, with a new brand and navigation (F044) and rebuilt everyday, investing and tracking pages (F045, F046), and adds description suggestions (F042), multi-value filters and the app's own date pickers. **Three `/api` responses change shape** (see the Changed entries), and a synced `BACKUP_DIR` now has to be declared (see the `Upgrade:` note under Fixed).

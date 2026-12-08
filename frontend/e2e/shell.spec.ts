@@ -152,6 +152,18 @@ test.describe('shell', () => {
       }
       expect((await nav(page).boundingBox())!.width).toBe(248)
     })
+
+    test('puts every item icon on a whole pixel', async ({ page }) => {
+      await openDashboard(page)
+      const icons = nav(page).getByRole('listitem').locator('svg')
+      await expect(icons.first()).toBeVisible()
+
+      // An icon on a half pixel snaps to its neighbour when the browser lands on a fractional offset.
+      const tops = await icons.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().y))
+
+      expect(tops.length).toBeGreaterThan(0)
+      expect(tops.filter((y) => !Number.isInteger(y))).toEqual([])
+    })
   })
 
   test.describe('rail', () => {
