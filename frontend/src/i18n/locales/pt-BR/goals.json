@@ -18,6 +18,16 @@
   "showOnDashboard": "Mostrar no painel",
   "showOnDashboardAria": "Mostrar {{name}} no painel",
   "viewAll": "Ver todas",
+  "card": {
+    "by": "Até {{date}}",
+    "onTrack": "No caminho",
+    "short": "Vai faltar",
+    "have": "Acumulado",
+    "target": "Valor alvo",
+    "monthly": "Mensal",
+    "bandAria": "Projeção de {{name}}, do cenário pessimista ao otimista, comparada ao valor alvo",
+    "footnote": "As estimativas compõem apenas o aporte e os retornos reais que você informou. A faixa sombreada vai do cenário pessimista ao otimista."
+  },
   "editAria": "Editar {{name}}",
   "deleteAria": "Excluir {{name}}",
   "status": {

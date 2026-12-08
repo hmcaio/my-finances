@@ -45,14 +45,27 @@ describe('GoalsPage', () => {
     renderPage()
 
     const car = await cardOf('Car')
-    expect(car.getByText('30,000.00 of 80,000.00 (37.5%)')).toBeInTheDocument()
-    expect(car.getByText('Target date: November 15, 2028')).toBeInTheDocument()
+    expect(car.getByText('37.5%')).toBeInTheDocument()
+    expect(car.getByText('By November 2028')).toBeInTheDocument()
     expect(car.getByText('Short by 5,000.00 by November 15, 2028')).toBeInTheDocument()
     expect(car.getByRole('progressbar', { name: 'Progress of Car' })).toHaveAttribute(
       'aria-valuenow',
       '37.5',
     )
     expect(car.queryByText('Target reached')).not.toBeInTheDocument()
+  })
+
+  it('draws a band on each card and says what the estimates assume', async () => {
+    renderPage()
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('img', { name: /^Projection of / })).toHaveLength(2),
+    )
+    expect(
+      screen.getByText(
+        'Estimates compound only the contribution and the real returns you typed. The shaded band runs from the pessimistic to the optimistic case.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('shows when a dateless goal is reached', async () => {
@@ -76,8 +89,9 @@ describe('GoalsPage', () => {
 
     const car = await cardOf('Car')
     expect(car.getByText('Target reached')).toBeInTheDocument()
-    expect(car.getByText('On track')).toBeInTheDocument()
-    expect(car.getByText('30,000.00 of 80,000.00 (125.0%)')).toBeInTheDocument()
+    // The chip and the status line.
+    expect(car.getAllByText('On track')).toHaveLength(2)
+    expect(car.getByText('125.0%')).toBeInTheDocument()
     expect(car.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
   })
 
@@ -165,7 +179,7 @@ describe('GoalsPage', () => {
     const user = renderPage()
     await screen.findByRole('heading', { name: 'Car' })
 
-    await user.click(screen.getByRole('switch', { name: 'Show archived' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Show archived' }))
 
     const old = await cardOf('Old project')
     expect(old.getByText('Archived')).toBeInTheDocument()

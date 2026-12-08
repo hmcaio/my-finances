@@ -29,8 +29,8 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] Implement the FII changes; remove the donut chart and slice builder if unused.
 
 ## Phase 4 — Frontend: Goals and Fuel
-- [ ] Test first, `GoalCard`: ring label, values, status chip On track / Short, the status line for reached-in-months and short-by cases, the band drawn from the projection's scenarios, a goal without a target date.
-- [ ] Implement `GoalCard` and the `GoalsPage` grid.
+- [x] Test first, `GoalCard`: ring label, values, status chip On track / Short, the status line for reached-in-months and short-by cases, the band drawn from the projection's scenarios, a goal without a target date.
+- [x] Implement `GoalCard` and the `GoalsPage` grid.
 - [ ] Test first, `FuelPage`: vehicle chips switch the tiles and chart; tiles show "—" for `null` stats; chart tabs switch series.
 - [ ] Implement `FuelStatsTiles`, tabs, the restyled table.
 

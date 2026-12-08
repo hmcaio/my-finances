@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
-import { Box, Button, CircularProgress, Link as MuiLink, Skeleton, Stack } from '@mui/material'
+import { Box, Button, Link as MuiLink, Skeleton, Stack } from '@mui/material'
 import { useGoalDashboard } from '../../api/goals/goalsQueries'
 import { TitledCard } from '../../components/display/TitledCard'
 import { fadeInSx } from '../../components/feedback/fadeIn'
@@ -9,8 +9,9 @@ import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
 import { useLocale } from '../../providers/locale/useLocale'
+import { GoalRing } from '../goals/components/GoalRing'
 import { GoalStatusLine } from '../goals/components/GoalStatusLine'
-import { barValue, formatProgress } from '../goals/lib/goalFormat'
+import { formatProgress } from '../goals/lib/goalFormat'
 import { goalStatusLine } from '../goals/lib/goalStatusLine'
 
 type DashboardGoal = NonNullable<ReturnType<typeof useGoalDashboard>['data']>[number]
@@ -72,10 +73,8 @@ export function GoalsWidget() {
 }
 
 function GoalTile({ goal }: { goal: DashboardGoal }) {
-  const { t } = useTranslation('goals')
   const { locale } = useLocale()
   const behind = ['short', 'notWithin50Years'].includes(goalStatusLine(goal).kind)
-  const ring = { size: RING_SIZE, thickness: 5, variant: 'determinate' } as const
 
   return (
     <Stack
@@ -89,20 +88,13 @@ function GoalTile({ goal }: { goal: DashboardGoal }) {
         bgcolor: 'background.default',
       }}
     >
-      <Box sx={{ position: 'relative', flexShrink: 0, width: RING_SIZE, height: RING_SIZE }}>
-        <CircularProgress {...ring} value={100} aria-hidden="true" sx={{ color: 'divider' }} />
-        <CircularProgress
-          {...ring}
-          value={barValue(goal.progressPercent)}
-          aria-label={t('progressAria', { name: goal.name })}
-          sx={(theme) => ({
-            position: 'absolute',
-            inset: 0,
-            color: behind ? theme.palette.gold : theme.palette.primary.main,
-            '& circle': { strokeLinecap: 'round' },
-          })}
-        />
-      </Box>
+      <GoalRing
+        name={goal.name}
+        progressPercent={goal.progressPercent}
+        behind={behind}
+        size={RING_SIZE}
+        thickness={5}
+      />
       <Box sx={{ minWidth: 0, color: 'text.secondary', typography: 'caption' }}>
         <Box sx={{ typography: 'body2', ...WRAP_ANYWHERE }}>
           <MuiLink

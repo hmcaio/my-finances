@@ -1,6 +1,6 @@
 import { expect, expectNoHorizontalOverflow, test } from './support'
 
-// F039: the goals list, a goal's page (summary, timeline chart (history and
+// F039, F046: the goals list (cards with a ring and a projection band), a goal's page (summary, timeline chart (history and
 // projection), results table and allocation editor) and the dashboard's goals card at each viewport project (mobile 390,
 // tablet 768, desktop 1280): none of them may scroll sideways, and the projection results become
 // cards on a phone like every other 3+ column table.
@@ -10,6 +10,7 @@ test.describe('goals', () => {
 
     await expect(page.getByRole('heading', { name: 'Goals', level: 1 })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Car', level: 2 })).toBeVisible()
+    await expect(page.getByRole('img', { name: /^Projection of / })).toHaveCount(2)
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)
