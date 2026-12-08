@@ -45,6 +45,7 @@ export default defineConfig({
         'src/api/generated/**',
         'src/mocks/**',
         'src/test/**',
+        'src/**/*.testSupport.{ts,tsx}',
         'src/**/*.d.ts',
         'src/api/core/schemaDrift.ts',
       ],
