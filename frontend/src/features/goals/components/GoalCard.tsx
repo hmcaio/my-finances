@@ -135,19 +135,14 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
             {formatProgress(goal.progressPercent, locale)}%
           </Typography>
         </GoalRing>
-        <Box
+        {/* Sized by content, so a long amount takes its own line instead of breaking apart. */}
+        <Stack
           component="dl"
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            m: 0,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))',
-            gap: 1.5,
-          }}
+          direction="row"
+          sx={{ flex: 1, minWidth: 0, m: 0, flexWrap: 'wrap', gap: 1.5 }}
         >
           {figures.map(([label, value]) => (
-            <Box key={label} sx={{ minWidth: 0 }}>
+            <Box key={label} sx={{ flex: '1 0 auto', minWidth: 92, maxWidth: '100%' }}>
               <Box component="dt" sx={OVERLINE_SX}>
                 {label}
               </Box>
@@ -156,7 +151,7 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
               </Box>
             </Box>
           ))}
-        </Box>
+        </Stack>
       </Stack>
 
       {!archived && (

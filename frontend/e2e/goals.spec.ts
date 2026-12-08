@@ -1,4 +1,6 @@
-import { expect, expectNoHorizontalOverflow, test } from './support'
+import { http, HttpResponse } from 'msw'
+import { seedGoals } from '../src/mocks/handlers/goals'
+import { expect, expectNoHorizontalOverflow, mockApi, test } from './support'
 
 // F039, F046: the goals list (cards with a ring and a projection band), a goal's page (summary, timeline chart (history and
 // projection), results table and allocation editor) and the dashboard's goals card at each viewport project (mobile 390,
@@ -81,5 +83,40 @@ test.describe('goals', () => {
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)
+  })
+
+  // 834px puts two cards across, the narrowest a card's figures get beside its ring.
+  test('a seven-figure target is not broken across lines', async ({ page }) => {
+    await page.setViewportSize({ width: 834, height: 1112 })
+    await mockApi(page, [
+      http.get('/api/goals', () =>
+        HttpResponse.json([{ ...seedGoals[0], targetAmount: 1200000 }, seedGoals[1]]),
+      ),
+    ])
+    await page.goto('/goals')
+
+    const amount = page.getByRole('definition').filter({ hasText: '1,200,000.00' })
+    await expect(amount).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    const oneLine = (await page
+      .getByRole('definition')
+      .filter({ hasText: '30,000.00' })
+      .first()
+      .boundingBox())!.height
+    expect((await amount.boundingBox())!.height).toBeLessThan(oneLine * 1.5)
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('"Show archived" sits beside "New goal"', async ({ page }) => {
+    await page.goto('/goals')
+
+    const checkbox = page.getByText('Show archived')
+    const button = page.getByRole('button', { name: 'New goal' })
+    await expect(button).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    const [a, b] = await Promise.all([checkbox.boundingBox(), button.boundingBox()])
+    expect(b!.x - (a!.x + a!.width)).toBeLessThan(32)
   })
 })

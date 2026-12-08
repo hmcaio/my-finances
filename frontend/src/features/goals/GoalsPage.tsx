@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, Checkbox, FormControlLabel, Paper, Skeleton, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  Checkbox,
+  FormControlLabel,
+  Paper,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import type { Goal } from '../../api/goals/goals'
 import { useDeleteGoal, useGoals, useSetGoalShowOnDashboard } from '../../api/goals/goalsQueries'
@@ -71,21 +80,27 @@ export function GoalsPage() {
   return (
     <PageContainer>
       <PageHeader title={t('goals:title')} info={t('goals:description')}>
-        <FormControlLabel
-          control={
-            <Checkbox
-              size="small"
-              checked={includeArchived}
-              onChange={(e) => setIncludeArchived(e.target.checked)}
-            />
-          }
-          label={t('goals:showArchived')}
-          slotProps={{ typography: { variant: 'body2', sx: { color: 'text.secondary' } } }}
-          sx={{ mr: 0 }}
-        />
-        <Button {...NEUTRAL_BUTTON} startIcon={<AddIcon />} onClick={() => setFormTarget({})}>
-          {t('goals:newGoal')}
-        </Button>
+        {/* One group, so the header's space-between does not strand the checkbox mid-row. */}
+        <Stack
+          direction="row"
+          sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                size="small"
+                checked={includeArchived}
+                onChange={(e) => setIncludeArchived(e.target.checked)}
+              />
+            }
+            label={t('goals:showArchived')}
+            slotProps={{ typography: { variant: 'body2', sx: { color: 'text.secondary' } } }}
+            sx={{ mr: 0 }}
+          />
+          <Button {...NEUTRAL_BUTTON} startIcon={<AddIcon />} onClick={() => setFormTarget({})}>
+            {t('goals:newGoal')}
+          </Button>
+        </Stack>
       </PageHeader>
 
       {/* While the form is open a save error shows inside it: this one sits behind it. */}
