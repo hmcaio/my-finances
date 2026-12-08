@@ -614,6 +614,22 @@ export interface paths {
         patch: operations["account_edit"];
         trace?: never;
     };
+    "/api/vehicles/{id}/fuel-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["vehicle_fuelStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vehicles/{id}/fuel-history": {
         parameters: {
             query?: never;
@@ -798,6 +814,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["investmentValueSeries_valueSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/investments/value-series/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["investmentValueSeries_totalValueSeries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1022,6 +1054,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["fiiAllocation_allocation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fii/allocation/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fiiAllocation_compareAllocation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1685,6 +1733,21 @@ export interface components {
             /** Format: uuid */
             institutionId: string;
         };
+        FuelStatsResponse: {
+            avgKmPerLiterLast3Fills?: number;
+            spendPerKmLast90Days?: number;
+            lastFill?: components["schemas"]["LastFillResponse"];
+            spentThisYear?: number;
+            /** Format: int32 */
+            fillUpsThisYear?: number;
+        };
+        LastFillResponse: {
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            fuelType?: "ETANOL" | "ETANOL_ADITIVADO" | "GASOLINA" | "GASOLINA_ADITIVADA";
+            pricePerLiter?: number;
+        };
         Pageable: {
             /** Format: int32 */
             page?: number;
@@ -1836,6 +1899,12 @@ export interface components {
             contributed?: number;
             units?: number;
         };
+        TotalSeriesPointResponse: {
+            month?: string;
+            value?: number;
+            contributed?: number;
+            contributedToDate?: number;
+        };
         AllocationRowResponse: {
             /** Format: uuid */
             categoryId?: string;
@@ -1956,6 +2025,10 @@ export interface components {
             /** Format: int32 */
             monthsToTarget?: number;
         };
+        FiiPortfolioResponse: {
+            rows?: components["schemas"]["FiiPortfolioRowResponse"][];
+            totals?: components["schemas"]["FiiPortfolioTotalsResponse"];
+        };
         FiiPortfolioRowResponse: {
             /** Format: uuid */
             productId?: string;
@@ -1970,6 +2043,11 @@ export interface components {
             latestSnapshotDate?: string;
             needsSnapshot?: boolean;
             hasOpenHolding?: boolean;
+        };
+        FiiPortfolioTotalsResponse: {
+            currentValue?: number;
+            contributed?: number;
+            cotasHeld?: number;
         };
         DividendRowResponse: {
             /** Format: uuid */
@@ -1993,6 +2071,16 @@ export interface components {
             percentage?: number;
             /** Format: uuid */
             segmentId?: string;
+        };
+        FiiAllocationComparisonRowResponse: {
+            /** Format: uuid */
+            key?: string;
+            label?: string;
+            /** Format: uuid */
+            segmentId?: string;
+            actualPercent?: number;
+            plannedPercent?: number;
+            differencePoints?: number;
         };
         AllocationPlanEntryResponse: {
             /** Format: uuid */
@@ -4591,6 +4679,37 @@ export interface operations {
             };
         };
     };
+    vehicle_fuelStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FuelStatsResponse"];
+                };
+            };
+            /** @description type: urn:my-finances:error:vehicle-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     vehicle_fuelHistory: {
         parameters: {
             query?: {
@@ -4902,6 +5021,38 @@ export interface operations {
             };
         };
     };
+    investmentValueSeries_totalValueSeries: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One point per month, summed over every product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TotalSeriesPointResponse"][];
+                };
+            };
+            /** @description type: urn:my-finances:error:invalid-value-series-range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     investmentAllocation_allocation: {
         parameters: {
             query?: {
@@ -5192,7 +5343,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["FiiPortfolioRowResponse"][];
+                    "*/*": components["schemas"]["FiiPortfolioResponse"];
                 };
             };
         };
@@ -5265,6 +5416,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FiiAllocationRowResponse"][];
+                };
+            };
+        };
+    };
+    fiiAllocation_compareAllocation: {
+        parameters: {
+            query: {
+                groupBy: "TICKER" | "SEGMENT";
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FiiAllocationComparisonRowResponse"][];
                 };
             };
         };

@@ -16,7 +16,7 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] Implement it; `GET /api/fii/allocation/comparison`; controller test (`200`, `400`).
 - [x] Test first, `FuelStatsQuery` (fixed `Clock`): total-over-total km/L across the last three fills with a ratio; fewer fills use what exists; no ratio gives `null`; spend/km over 90 days; `lastFill` from the latest fill; year totals reset on January 1; unknown vehicle `404`.
 - [x] Implement `FuelStatsQuery`; `GET /api/vehicles/{id}/fuel-stats`; controller test.
-- [ ] Regenerate `frontend/src/api/generated/schema.ts`.
+- [x] Regenerate `frontend/src/api/generated/schema.ts`.
 - [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 2 — Frontend: API layer
