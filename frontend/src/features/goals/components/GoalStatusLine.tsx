@@ -44,7 +44,7 @@ export function GoalStatusLine({ goal, omitReached = false }: GoalStatusLineProp
   })()
   const good = line.kind === 'onTrack' || line.kind === 'reached' || line.kind === 'reachedInMonths'
   return (
-    <Typography variant="body2" color={good ? 'success.main' : 'warning.main'}>
+    <Typography variant="body2" sx={{ color: good ? 'success.main' : 'warning.main' }}>
       {text}
     </Typography>
   )

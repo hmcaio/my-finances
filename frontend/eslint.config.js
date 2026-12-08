@@ -112,6 +112,7 @@ export default tseslint.config(
   {
     // Layout (issue #340): a flex row or column is a `Stack` (`direction="row"`, `gap` in `sx`),
     // not a `Box` hand-built with `display: 'flex'`. Tests assert the emitted CSS, so they keep it.
+    // Colour (issue #353): `Typography`'s `color` prop silently ignores a dotted palette path.
     files: ['src/**/*.tsx'],
     ignores: ['**/*.test.tsx'],
     rules: {
@@ -122,6 +123,12 @@ export default tseslint.config(
             "JSXAttribute[name.name='sx'] :matches(Property[key.name='display'], Property[key.value='display'])[value.value='flex']",
           message:
             'Use <Stack> (direction="row" for a row, gap in sx) instead of display: \'flex\' in sx.',
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name='Typography'] > JSXAttribute[name.name='color'] Literal[value=/\\./]",
+          message:
+            "Typography's color prop ignores a dotted palette path: use sx={{ color: 'text.secondary' }}.",
         },
       ],
     },

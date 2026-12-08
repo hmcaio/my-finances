@@ -99,7 +99,7 @@ export function ResponsiveTable<T>({
     return (
       <Box sx={fadeInSx}>
         {rows?.length === 0 ? (
-          <Typography color="text.secondary" align="center" sx={{ py: 2 }}>
+          <Typography align="center" sx={{ color: 'text.secondary', py: 2 }}>
             {resolvedEmptyMessage}
           </Typography>
         ) : (
@@ -175,7 +175,7 @@ export function ResponsiveTable<T>({
           {rows?.length === 0 && (
             <TableRow>
               <TableCell colSpan={bodyColumns} align="center">
-                <Typography color="text.secondary">{resolvedEmptyMessage}</Typography>
+                <Typography sx={{ color: 'text.secondary' }}>{resolvedEmptyMessage}</Typography>
               </TableCell>
             </TableRow>
           )}
@@ -263,9 +263,8 @@ function GenericCard<T>({
         <Typography
           key={c.key}
           variant="body2"
-          color="text.secondary"
           component="div"
-          sx={WRAP_ANYWHERE}
+          sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}
         >
           {c.render(row)}
         </Typography>
@@ -318,7 +317,7 @@ function FieldList<T>({
     >
       {columns.map((c) => (
         <Box key={c.key} sx={{ display: 'contents' }}>
-          <Typography component="dt" variant="body2" color="text.secondary">
+          <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>
             {c.header}
           </Typography>
           <Typography

@@ -218,7 +218,7 @@ export function InvestmentProductForm({
             <Typography>{t('investmentProducts:form.openingPositionTitle')}</Typography>
           </AccordionSummary>
           <AccordionDetails>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
               {t('investmentProducts:form.openingPositionHint')}
             </Typography>
             <FormGrid>

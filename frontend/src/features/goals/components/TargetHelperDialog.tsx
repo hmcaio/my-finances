@@ -97,11 +97,13 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
               <Typography color="error">{t('goals:targetHelper.loadFailed')}</Typography>
             )}
             {suggestion && suggestion.monthsAveraged === 0 && (
-              <Typography color="text.secondary">{t('goals:targetHelper.noExpenses')}</Typography>
+              <Typography sx={{ color: 'text.secondary' }}>
+                {t('goals:targetHelper.noExpenses')}
+              </Typography>
             )}
             {suggestion && suggestion.monthsAveraged > 0 && (
               <>
-                <Typography color="text.secondary">
+                <Typography sx={{ color: 'text.secondary' }}>
                   {t('goals:targetHelper.averageExpense', {
                     months: suggestion.monthsAveraged,
                     amount: formatMoney(suggestion.averageMonthlyExpense, locale),
@@ -138,7 +140,7 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
             )}
           </Box>
         )}
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
           {t('goals:targetHelper.hint')}
         </Typography>
       </FormDialogContent>

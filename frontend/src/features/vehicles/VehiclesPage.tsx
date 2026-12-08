@@ -117,7 +117,9 @@ export function VehiclesPage() {
               {vehicles?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={2} align="center">
-                    <Typography color="text.secondary">{t('vehicles:emptyList')}</Typography>
+                    <Typography sx={{ color: 'text.secondary' }}>
+                      {t('vehicles:emptyList')}
+                    </Typography>
                   </TableCell>
                 </TableRow>
               )}

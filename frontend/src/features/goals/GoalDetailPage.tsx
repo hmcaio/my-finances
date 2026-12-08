@@ -113,11 +113,9 @@ function GoalSummary({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
         </Button>
       </Stack>
       {goal.notes && (
-        <Typography color="text.secondary" sx={WRAP_ANYWHERE}>
-          {goal.notes}
-        </Typography>
+        <Typography sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}>{goal.notes}</Typography>
       )}
-      <Typography color="text.secondary">
+      <Typography sx={{ color: 'text.secondary' }}>
         {goal.targetDate
           ? t('targetDate', { date: formatGoalDate(goal.targetDate, locale) })
           : t('noDate')}
@@ -137,12 +135,12 @@ function GoalSummary({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
         })}
       </Typography>
       {goal.status !== 'ARCHIVED' && <GoalStatusLine goal={goal} omitReached />}
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
         {t('detail.plannedContribution', {
           amount: formatMoney(goal.plannedMonthlyContribution, locale),
         })}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {t('detail.returns', {
           pessimistic: rate(goal.returnPessimistic),
           base: rate(goal.returnBase),

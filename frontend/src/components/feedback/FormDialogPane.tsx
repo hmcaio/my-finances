@@ -38,7 +38,7 @@ export function FormDialogSections({
     <>
       <FormDialogContent>
         {children}
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
           {t('form.requiredHint')}
         </Typography>
       </FormDialogContent>

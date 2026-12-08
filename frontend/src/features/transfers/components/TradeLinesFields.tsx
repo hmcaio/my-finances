@@ -166,7 +166,7 @@ export function TradeLinesFields({
       <Button size="small" startIcon={<AddIcon />} onClick={lineActions.add} sx={{ mt: 1 }}>
         {t('transfers:form.addLineButton')}
       </Button>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }} aria-live="polite">
+      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }} aria-live="polite">
         {netPreview === null
           ? t('transfers:form.previewEnterValues')
           : netPreview === 0

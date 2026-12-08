@@ -39,6 +39,7 @@ const PALETTES: Record<PaletteMode, PaletteOptions> = {
   light: {
     primary: { main: '#0F766E', contrastText: '#FFFFFF' },
     error: { main: '#B93815' },
+    warning: { main: '#92400E' },
     background: { default: '#F6F7F9', paper: '#FFFFFF' },
     divider: '#E4E7EC',
     text: { primary: '#101828', secondary: '#475467' },

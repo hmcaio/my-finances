@@ -244,7 +244,7 @@ export function CategoriesPage() {
                       {categories && rows.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={2} align="center">
-                            <Typography color="text.secondary">
+                            <Typography sx={{ color: 'text.secondary' }}>
                               {t('categories:emptyList')}
                             </Typography>
                           </TableCell>

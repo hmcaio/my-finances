@@ -87,7 +87,7 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
   if (archived) {
     return (
       <Box>
-        <Typography color="text.secondary" sx={{ mb: 1 }}>
+        <Typography sx={{ color: 'text.secondary', mb: 1 }}>
           {t('goals:allocation.archivedNote')}
         </Typography>
         {goal.allocations.map((a) => (
@@ -149,13 +149,13 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
 
   return (
     <Box>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
+      <Typography sx={{ color: 'text.secondary', mb: 2 }}>
         {t('goals:allocation.description')}
       </Typography>
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
       {rows.length === 0 && (
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
+        <Typography sx={{ color: 'text.secondary', mb: 2 }}>
           {t('goals:allocation.empty')}
         </Typography>
       )}
@@ -207,10 +207,10 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
               </IconButton>
               {available !== null && (
                 <Box sx={{ flexBasis: '100%' }}>
-                  <Typography variant="caption" color="text.secondary" component="p">
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }} component="p">
                     {t('goals:allocation.available', { percent: percent(available) })}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" component="p">
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }} component="p">
                     {t('goals:allocation.unassigned', {
                       percent: percent(
                         Math.max(0, available - (Number.isFinite(value) ? value : 0)),

@@ -79,7 +79,9 @@ export function SnapshotsPanel({
             {snapshots?.length === 0 && (
               <TableRow>
                 <TableCell colSpan={3} align="center">
-                  <Typography color="text.secondary">{t('detail.emptySnapshots')}</Typography>
+                  <Typography sx={{ color: 'text.secondary' }}>
+                    {t('detail.emptySnapshots')}
+                  </Typography>
                 </TableCell>
               </TableRow>
             )}

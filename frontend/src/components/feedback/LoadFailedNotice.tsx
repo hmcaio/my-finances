@@ -15,7 +15,9 @@ export function LoadFailedNotice({ message, onRetry }: LoadFailedNoticeProps) {
   const { t } = useTranslation()
   return (
     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-      <Typography color="text.secondary">{t('loadFailed.message', { error: message })}</Typography>
+      <Typography sx={{ color: 'text.secondary' }}>
+        {t('loadFailed.message', { error: message })}
+      </Typography>
       <Button size="small" onClick={onRetry}>
         {t('loadFailed.retry')}
       </Button>

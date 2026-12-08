@@ -168,7 +168,7 @@ export function InvestmentProductDetailPage() {
             )}
           </Stack>
           {product.additionalNotes && (
-            <Typography color="text.secondary" sx={{ mb: 2, ...WRAP_ANYWHERE }}>
+            <Typography sx={{ color: 'text.secondary', mb: 2, ...WRAP_ANYWHERE }}>
               {product.additionalNotes}
             </Typography>
           )}

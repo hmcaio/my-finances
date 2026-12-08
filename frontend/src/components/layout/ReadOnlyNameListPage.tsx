@@ -82,7 +82,7 @@ export function ReadOnlyNameListPage({
               {rows?.length === 0 && (
                 <TableRow>
                   <TableCell align="center">
-                    <Typography color="text.secondary">{emptyText}</Typography>
+                    <Typography sx={{ color: 'text.secondary' }}>{emptyText}</Typography>
                   </TableCell>
                 </TableRow>
               )}

@@ -78,7 +78,7 @@ export function InvestmentCategoriesPage({ embedded = false }: { embedded?: bool
               {categories?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={2} align="center">
-                    <Typography color="text.secondary">
+                    <Typography sx={{ color: 'text.secondary' }}>
                       {t('investmentCategories:emptyList')}
                     </Typography>
                   </TableCell>
