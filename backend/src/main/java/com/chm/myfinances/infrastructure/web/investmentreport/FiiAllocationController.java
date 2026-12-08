@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.investmentreport;
 
 import com.chm.myfinances.application.investmentreport.FiiAllocationBasis;
+import com.chm.myfinances.application.investmentreport.FiiAllocationComparisonQuery;
 import com.chm.myfinances.application.investmentreport.FiiAllocationGroupBy;
 import com.chm.myfinances.application.investmentreport.FiiAllocationQuery;
 import java.time.Clock;
@@ -23,10 +24,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class FiiAllocationController {
 
   private final FiiAllocationQuery allocationQuery;
+  private final FiiAllocationComparisonQuery comparisonQuery;
   private final Clock clock;
 
-  public FiiAllocationController(FiiAllocationQuery allocationQuery, Clock clock) {
+  public FiiAllocationController(
+      FiiAllocationQuery allocationQuery,
+      FiiAllocationComparisonQuery comparisonQuery,
+      Clock clock) {
     this.allocationQuery = allocationQuery;
+    this.comparisonQuery = comparisonQuery;
     this.clock = clock;
   }
 
@@ -38,6 +44,16 @@ public class FiiAllocationController {
     YearMonth effectiveMonth = month != null ? month : YearMonth.now(clock);
     return allocationQuery.allocation(basis, groupBy, effectiveMonth).stream()
         .map(FiiAllocationRowResponse::from)
+        .toList();
+  }
+
+  @GetMapping("/comparison")
+  public List<FiiAllocationComparisonRowResponse> compareAllocation(
+      @RequestParam FiiAllocationGroupBy groupBy,
+      @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+    YearMonth effectiveMonth = month != null ? month : YearMonth.now(clock);
+    return comparisonQuery.compare(groupBy, effectiveMonth).stream()
+        .map(FiiAllocationComparisonRowResponse::from)
         .toList();
   }
 }

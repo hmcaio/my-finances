@@ -12,8 +12,8 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] Implement `total` and `TotalSeriesPoint`; `GET /api/investments/value-series/total`; controller test (`200`, `400`).
 - [x] Test first, `FiiPortfolioQuery.portfolioWithTotals`: totals equal the rows' sums for OPEN, CLOSED and ALL; empty portfolio gives zeros; `portfolio` unchanged.
 - [x] Implement it; `GET /api/fii/portfolio` returns `{ rows, totals }`; controller test.
-- [ ] Test first, `FiiAllocationComparisonQuery.compare`: keys from both sides; a planned-only segment has actual `0`; an actual-only ticker has planned `0`; difference rounded `HALF_UP` to one decimal; order by actual descending, then label.
-- [ ] Implement it; `GET /api/fii/allocation/comparison`; controller test (`200`, `400`).
+- [x] Test first, `FiiAllocationComparisonQuery.compare`: keys from both sides; a planned-only segment has actual `0`; an actual-only ticker has planned `0`; difference rounded `HALF_UP` to one decimal; order by actual descending, then label.
+- [x] Implement it; `GET /api/fii/allocation/comparison`; controller test (`200`, `400`).
 - [ ] Test first, `FuelStatsQuery` (fixed `Clock`): total-over-total km/L across the last three fills with a ratio; fewer fills use what exists; no ratio gives `null`; spend/km over 90 days; `lastFill` from the latest fill; year totals reset on January 1; unknown vehicle `404`.
 - [ ] Implement `FuelStatsQuery`; `GET /api/vehicles/{id}/fuel-stats`; controller test.
 - [ ] Regenerate `frontend/src/api/generated/schema.ts`.

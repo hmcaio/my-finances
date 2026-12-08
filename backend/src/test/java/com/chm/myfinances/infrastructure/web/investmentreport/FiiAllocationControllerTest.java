@@ -181,4 +181,46 @@ class FiiAllocationControllerTest {
 
     assertThat(withMonth).isEqualTo(withoutMonth);
   }
+
+  @Test
+  void comparisonReturnsOneRowPerKeyWithBothSharesAndTheDifference() throws Exception {
+    InvestmentProduct fii =
+        productRepository.save(
+            InvestmentProduct.create(
+                UUID.randomUUID(),
+                variableIncomeId,
+                fiiSubcategoryId,
+                "CMPR11 Comparison Controller Test",
+                null,
+                "CMPR11",
+                null));
+    Account account =
+        TestFixtures.account(
+            accountRepository,
+            institutionRepository,
+            "CMPR11 Comparison Controller Test Account",
+            AccountType.INVESTMENT);
+    InvestmentHolding holding =
+        holdingRepository.save(
+            InvestmentHolding.create(UUID.randomUUID(), fii.getId(), account.getId(), null));
+    snapshotRepository.save(
+        InvestmentSnapshot.create(
+            UUID.randomUUID(), holding.getId(), LocalDate.now(), new BigDecimal("500.00")));
+
+    mockMvc
+        .perform(get("/api/fii/allocation/comparison").param("groupBy", "TICKER"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.key=='" + fii.getId() + "')].label").value("CMPR11"))
+        .andExpect(jsonPath("$[?(@.key=='" + fii.getId() + "')].actualPercent").exists())
+        .andExpect(jsonPath("$[?(@.key=='" + fii.getId() + "')].plannedPercent").exists())
+        .andExpect(jsonPath("$[?(@.key=='" + fii.getId() + "')].differencePoints").exists());
+  }
+
+  @Test
+  void comparisonWithoutAKnownGroupByReturns400() throws Exception {
+    mockMvc.perform(get("/api/fii/allocation/comparison")).andExpect(status().isBadRequest());
+    mockMvc
+        .perform(get("/api/fii/allocation/comparison").param("groupBy", "NOPE"))
+        .andExpect(status().isBadRequest());
+  }
 }
