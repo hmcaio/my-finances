@@ -1,27 +1,15 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink } from 'react-router-dom'
-import { Box, Paper, Stack, Typography, type SxProps, type Theme } from '@mui/material'
+import { Box } from '@mui/material'
 import type { NetWorthChange } from '../../../api/netWorth/netWorth'
 import { useLedgerSummary } from '../../../api/ledger/ledgerQueries'
 import { useNetWorth } from '../../../api/netWorth/netWorthQueries'
 import { usePendingRecurringOccurrences } from '../../../api/recurringTemplates/recurringTemplatesQueries'
-import { FIGURE_SX, OVERLINE_SX } from '../../../components/display/figureSx'
+import { StatTile } from '../../../components/display/StatTile'
 import { LoadFailedNotice } from '../../../components/feedback/LoadFailedNotice'
-import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
 import { combineLoadState, useQueryState } from '../../../hooks/queryState'
 import { formatMoney, formatMonth, formatNumber, formatSignedMoney } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { currentMonth, monthRange } from '../../../utils/localDate'
-
-/** The net worth tile is the brand's own gradient in both colour modes. */
-const HERO_SX = {
-  gridColumn: { xs: '1 / -1', sm: 'auto' },
-  background: 'linear-gradient(135deg, #0F766E, #115E59)',
-  borderColor: 'transparent',
-  color: '#FFFFFF',
-  '--tile-muted': '#CCFBF1',
-} as const
 
 /**
  * The dashboard's headline figures (F045): net worth and its change since last month, the current
@@ -60,30 +48,31 @@ export function KeyFigureTiles() {
           },
         }}
       >
-        <Tile
+        <StatTile
           label={t('dashboard:tiles.netWorth')}
           value={netWorth ? formatMoney(netWorth.netWorth, locale) : '—'}
           note={netWorth?.change && <Change change={netWorth.change} />}
-          sx={HERO_SX}
+          hero
+          sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
         />
-        <Tile
+        <StatTile
           label={t('dashboard:tiles.income')}
           value={money(summary?.income)}
           valueColor="primary.main"
           note={monthName}
         />
-        <Tile
+        <StatTile
           label={t('dashboard:tiles.expense')}
           value={money(summary && -summary.expense)}
           valueColor="error.main"
           note={monthName}
         />
-        <Tile
+        <StatTile
           label={t('dashboard:tiles.net')}
           value={money(summary?.net)}
           note={t('dashboard:tiles.transfersNotCounted')}
         />
-        <Tile
+        <StatTile
           label={t('dashboard:tiles.waiting')}
           value={pending ? formatNumber(pending.length, locale, 0) : '—'}
           note={
@@ -96,57 +85,6 @@ export function KeyFigureTiles() {
       </Box>
       {state.loadError && <LoadFailedNotice message={state.loadError} onRetry={state.reload} />}
     </Box>
-  )
-}
-
-interface TileProps {
-  label: string
-  value: string
-  valueColor?: 'primary.main' | 'error.main'
-  note?: ReactNode
-  /** Makes the whole tile a link. */
-  to?: string
-  sx?: SxProps<Theme>
-}
-
-function Tile({ label, value, valueColor, note, to, sx }: TileProps) {
-  // The hero tile overrides the muted colour for its own children.
-  const mutedSx = (theme: Theme) => ({
-    color: `var(--tile-muted, ${theme.palette.text.secondary})`,
-  })
-  return (
-    <Paper
-      variant="outlined"
-      {...(to ? { component: RouterLink, to } : { role: 'group', 'aria-label': label })}
-      sx={[
-        {
-          px: 2.25,
-          py: 2,
-          minWidth: 0,
-          textDecoration: 'none',
-          color: 'text.primary',
-          ...(to && { '&:hover': { borderColor: 'primary.main' } }),
-        },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
-    >
-      <Stack component="span" sx={{ gap: 0.5 }}>
-        <Typography component="span" sx={[OVERLINE_SX, mutedSx]}>
-          {label}
-        </Typography>
-        <Typography
-          component="span"
-          sx={{ ...FIGURE_SX, fontSize: 24, color: valueColor, ...WRAP_ANYWHERE }}
-        >
-          {value}
-        </Typography>
-        {note && (
-          <Typography variant="caption" sx={mutedSx}>
-            {note}
-          </Typography>
-        )}
-      </Stack>
-    </Paper>
   )
 }
 

@@ -23,8 +23,8 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] API modules, hooks, MSW handlers and fixtures for the four endpoints; existing FII portfolio consumers compile against `{ rows, totals }`.
 
 ## Phase 3 — Frontend: Investments and FII
-- [ ] Test first, `InvestmentsPage`: total and contributed from the latest total-series point; the value chart draws six months; no gain figure anywhere.
-- [ ] Implement the tile, `InvestmentValueChart`, the restyled sections.
+- [x] Test first, `InvestmentsPage`: total and contributed from the latest total-series point; the value chart draws six months; no gain figure anywhere.
+- [x] Implement the tile, `InvestmentValueChart`, the restyled sections.
 - [ ] Test first, `FiiPage`: four tiles from `totals` and the month's dividend total; tabs switch Holdings / Dividends / Allocation plan; `FiiAllocationComparison` draws one actual and one planned bar per row with the difference text from the API and a Segment / Ticker switch; no pie charts.
 - [ ] Implement the FII changes; remove the donut chart and slice builder if unused.
 

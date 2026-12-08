@@ -55,8 +55,10 @@ const SHEET_URL = '/api/investment-snapshot-sheet'
 const sheetHandler = http.get(SHEET_URL, () => HttpResponse.json(sheetRows))
 
 // Dates are the plain ones sent, under the suite's non-UTC zone.
-const BTC_NUBANK_LINE = 'Nubank Invest: 250.10 (Jul 1, 2026)'
-const BTC_XP_LINE = 'XP Investimentos: 1,234.50 (Aug 5, 2026)'
+const BTC_NUBANK_DATE = 'Jul 1, 2026'
+const BTC_XP_DATE = 'Aug 5, 2026'
+/** Shown once per latest snapshot, so it marks that the sheet's rows are on screen. */
+const BTC_XP_LINE = '1,234.50'
 
 describe('InvestmentProductsOverviewSection', () => {
   it('defaults to the Open status filter, excluding a product whose only holding is closed', async () => {
@@ -124,27 +126,50 @@ describe('InvestmentProductsOverviewSection', () => {
       await selectOption(user, 'Status filter', 'All')
 
       const closed = await findRow('Old CDB', within(table()))
-      expect(closed.getByText('—')).toBeInTheDocument()
-      expect(
-        within(table()).getByRole('columnheader', { name: 'Latest snapshot' }),
-      ).toBeInTheDocument()
+      expect(closed.getAllByText('—').length).toBeGreaterThan(0)
+      for (const name of ['Account', 'Value', 'Latest snapshot']) {
+        expect(within(table()).getByRole('columnheader', { name })).toBeInTheDocument()
+      }
       const bitcoin = await findRow('Bitcoin', within(table()))
-      expect(bitcoin.getByText(BTC_NUBANK_LINE)).toBeInTheDocument()
-      expect(bitcoin.getByText(BTC_XP_LINE)).toBeInTheDocument()
+      // One line per account in each column, never summed.
+      for (const text of [
+        'Nubank Invest',
+        '250.10',
+        BTC_NUBANK_DATE,
+        'XP Investimentos',
+        '1,234.50',
+        BTC_XP_DATE,
+      ]) {
+        expect(bitcoin.getByText(text)).toBeInTheDocument()
+      }
+      expect(bitcoin.queryByText('1,484.60')).not.toBeInTheDocument()
       const selic = await findRow('Tesouro Selic 2029', within(table()))
-      expect(selic.getByText('XP Investimentos: No snapshot')).toBeInTheDocument()
+      expect(selic.getByText('No snapshot')).toBeInTheDocument()
     })
 
-    it('on a phone card, is one more labelled field', async () => {
+    it('says "Needs snapshot" in words on a holding the backend flags', async () => {
+      server.use(
+        http.get(SHEET_URL, () =>
+          HttpResponse.json([{ ...sheetRows[0], needsSnapshot: true }, sheetRows[1]]),
+        ),
+      )
+      renderWithRouter(<InvestmentProductsOverviewSection />)
+
+      const bitcoin = await findRow('Bitcoin', within(table()))
+      expect(await bitcoin.findByText('Jul 1, 2026 · Needs snapshot')).toBeInTheDocument()
+      expect(bitcoin.getByText(BTC_XP_DATE)).toBeInTheDocument()
+    })
+
+    it('on a phone card, lists each account with its value and snapshot date', async () => {
       server.use(sheetHandler)
       setViewportWidth(VIEWPORT.mobile)
       renderWithRouter(<InvestmentProductsOverviewSection />)
 
       const link = await screen.findByRole('link', { name: 'Bitcoin' })
       const card = within(link.closest('li') as HTMLElement)
-      expect(card.getByRole('term')).toHaveTextContent('Latest snapshot')
-      expect(card.getByText(BTC_NUBANK_LINE)).toBeInTheDocument()
-      expect(card.getByText(BTC_XP_LINE)).toBeInTheDocument()
+      for (const text of ['Nubank Invest', '250.10', BTC_NUBANK_DATE, BTC_XP_DATE]) {
+        expect(card.getByText(text)).toBeInTheDocument()
+      }
     })
 
     it('keeps the rows back until the snapshot sheet has loaded', async () => {
