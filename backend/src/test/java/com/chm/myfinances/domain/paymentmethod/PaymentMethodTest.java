@@ -30,7 +30,8 @@ class PaymentMethodTest {
   @Test
   void reconstituteRejectsBlankName() {
     assertThatThrownBy(() -> PaymentMethod.reconstitute(UUID.randomUUID(), " "))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -47,6 +48,7 @@ class PaymentMethodTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> PaymentMethod.reconstitute(UUID.randomUUID(), tooLongName))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 }

@@ -72,7 +72,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     "Transfer",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("fromAccountId and toAccountId must not be the same");
   }
 
   @Test
@@ -87,7 +88,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     "Transfer",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("date must not be null");
   }
 
   @Test
@@ -102,7 +104,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     "Transfer",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("fromAccountId must not be null");
   }
 
   @Test
@@ -117,7 +120,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     "Transfer",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("toAccountId must not be null");
   }
 
   @Test
@@ -132,7 +136,8 @@ class TransferTest {
                     null,
                     "Transfer",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("amount must not be null");
   }
 
   @Test
@@ -147,7 +152,8 @@ class TransferTest {
                     BigDecimal.ZERO,
                     "Transfer",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("amount must be positive");
   }
 
   @Test
@@ -162,7 +168,8 @@ class TransferTest {
                     new BigDecimal("-10.00"),
                     "Transfer",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("amount must be positive");
   }
 
   @Test
@@ -177,7 +184,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     null,
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not be blank");
   }
 
   @Test
@@ -192,7 +200,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     "   ",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not be blank");
   }
 
   @Test
@@ -209,7 +218,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     tooLong,
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not exceed 150 characters");
   }
 
   @Test
@@ -226,7 +236,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     "Transfer",
                     tooLong))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("additionalNotes must not exceed 500 characters");
   }
 
   @Test
@@ -304,7 +315,8 @@ class TransferTest {
                     BigDecimal.TEN,
                     "Transfer",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("fromAccountId and toAccountId must not be the same");
   }
 
   @Test
@@ -328,7 +340,8 @@ class TransferTest {
                     BigDecimal.ZERO,
                     "Transfer",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("amount must be positive");
   }
 
   @Test
@@ -347,7 +360,8 @@ class TransferTest {
             () ->
                 transfer.edit(
                     LocalDate.now(), FROM_ACCOUNT_ID, TO_ACCOUNT_ID, BigDecimal.TEN, "   ", null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not be blank");
   }
 
   @Test
@@ -502,7 +516,8 @@ class TransferTest {
                     null,
                     BigDecimal.ZERO,
                     confirmation))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("a trade confirmation's net settlement must not be zero");
   }
 
   @Test
@@ -518,7 +533,8 @@ class TransferTest {
                     null,
                     BigDecimal.ZERO,
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("confirmation must not be null");
   }
 
   @Test
@@ -581,7 +597,8 @@ class TransferTest {
                     null,
                     BigDecimal.ZERO,
                     washConfirmation))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("a trade confirmation's net settlement must not be zero");
 
     assertThat(transfer.getDescription()).isEqualTo("Buy");
     assertThat(transfer.getTradeConfirmation()).contains(original);

@@ -17,7 +17,6 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import com.chm.myfinances.domain.transaction.Transaction;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
@@ -27,6 +26,7 @@ import com.chm.myfinances.domain.transfer.TradeSide;
 import com.chm.myfinances.domain.transfer.Transfer;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import com.chm.myfinances.testsupport.MutableClock;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.web.JsonSupport;
@@ -127,16 +127,14 @@ class GoalReportControllerTest {
         holdingRepository
             .save(InvestmentHolding.create(UUID.randomUUID(), productId, brokerId, null))
             .getId();
-    snapshotRepository.save(
-        InvestmentSnapshot.create(UUID.randomUUID(), holdingId, date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holdingId, date, balance));
     return productId;
   }
 
   /** Another snapshot for the product's (single) holding. */
   private void snapshotOf(UUID productId, LocalDate date, String balance) {
     UUID holdingId = holdingRepository.findByProductId(productId).get(0).getId();
-    snapshotRepository.save(
-        InvestmentSnapshot.create(UUID.randomUUID(), holdingId, date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holdingId, date, balance));
   }
 
   private void allocate(String goalId, UUID productId, String percentage) throws Exception {

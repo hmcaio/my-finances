@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.account.AccountNotFoundException;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.category.CategoryNotFoundException;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingNotFoundException;
 import com.chm.myfinances.application.paymentmethod.PaymentMethodNotFoundException;
@@ -44,6 +42,9 @@ import org.springframework.data.domain.PageRequest;
  */
 class TransactionServiceTest {
 
+  /** Pinned so catch-up counts and day-of-month logic do not drift with the run date. */
+  private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
+
   private final FakeTransactionRepository transactionRepository = new FakeTransactionRepository();
   private final FakeCategoryRepository categoryRepository = new FakeCategoryRepository();
   private final FakeAccountRepository accountRepository = new FakeAccountRepository();
@@ -63,7 +64,7 @@ class TransactionServiceTest {
           vehicleRepository,
           investmentHoldingRepository,
           idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
 
   private Category expenseCategory;
   private Category incomeCategory;
@@ -91,7 +92,7 @@ class TransactionServiceTest {
                 UUID.randomUUID(), "Dividends", CategoryType.INCOME, false, false, true));
     openAccount = accountRepository.save(AccountMother.checking().build());
     closedAccount = accountRepository.save(AccountMother.checking().withName("Old").build());
-    closedAccount.close(LocalDate.now());
+    closedAccount.close(TODAY);
     accountRepository.save(closedAccount);
     paymentMethod =
         paymentMethodRepository.save(PaymentMethod.reconstitute(UUID.randomUUID(), "Debit Card"));
@@ -114,7 +115,7 @@ class TransactionServiceTest {
             vehicleRepository,
             investmentHoldingRepository,
             new FakeIdGenerator(nextId),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            auditLog.recorder());
 
     Transaction created =
         service.create(
@@ -137,7 +138,7 @@ class TransactionServiceTest {
 
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -153,7 +154,7 @@ class TransactionServiceTest {
   void createWithoutARecurringTemplateVersionIdLeavesItNull() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -168,7 +169,7 @@ class TransactionServiceTest {
   void createDerivesIncomeTypeFromAnIncomeCategory() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             incomeCategory.getId(),
             openAccount.getId(),
@@ -184,7 +185,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     UUID.randomUUID(),
                     openAccount.getId(),
@@ -199,7 +200,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     UUID.randomUUID(),
@@ -214,7 +215,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     openAccount.getId(),
@@ -229,7 +230,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     closedAccount.getId(),
@@ -246,7 +247,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     investment.getId(),
@@ -254,7 +255,7 @@ class TransactionServiceTest {
                     "Groceries",
                     null))
         .isInstanceOf(AccountTypeNotAllowedException.class);
-    assertThat(transactionRepository.findByAccountIdOnOrBefore(investment.getId(), LocalDate.now()))
+    assertThat(transactionRepository.findByAccountIdOnOrBefore(investment.getId(), TODAY))
         .isEmpty();
   }
 
@@ -263,7 +264,7 @@ class TransactionServiceTest {
     Account investment = accountRepository.save(AccountMother.investment().build());
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -275,7 +276,7 @@ class TransactionServiceTest {
             () ->
                 service.edit(
                     created.getId(),
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     investment.getId(),
@@ -329,7 +330,7 @@ class TransactionServiceTest {
             () ->
                 service.edit(
                     UUID.randomUUID(),
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     openAccount.getId(),
@@ -343,7 +344,7 @@ class TransactionServiceTest {
   void editRejectsMovingATransactionOntoAClosedAccount() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -355,7 +356,7 @@ class TransactionServiceTest {
             () ->
                 service.edit(
                     created.getId(),
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     closedAccount.getId(),
@@ -369,7 +370,7 @@ class TransactionServiceTest {
   void deleteRemovesTheTransaction() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -435,7 +436,7 @@ class TransactionServiceTest {
   void createWithFuelCategoryAndFuelDetailsSucceeds() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             fuelCategory.getId(),
             openAccount.getId(),
@@ -453,7 +454,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     fuelCategory.getId(),
                     openAccount.getId(),
@@ -470,7 +471,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     openAccount.getId(),
@@ -491,7 +492,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     fuelCategory.getId(),
                     openAccount.getId(),
@@ -511,7 +512,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     fuelCategory.getId(),
                     openAccount.getId(),
@@ -525,7 +526,7 @@ class TransactionServiceTest {
   void editWithFuelCategoryAndFuelDetailsSucceeds() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -536,7 +537,7 @@ class TransactionServiceTest {
     Transaction edited =
         service.edit(
             created.getId(),
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             fuelCategory.getId(),
             openAccount.getId(),
@@ -552,7 +553,7 @@ class TransactionServiceTest {
   void editRejectsMovingAFuelTransactionsCategoryAwayWithoutClearingFuelDetails() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             fuelCategory.getId(),
             openAccount.getId(),
@@ -566,7 +567,7 @@ class TransactionServiceTest {
             () ->
                 service.edit(
                     created.getId(),
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     expenseCategory.getId(),
                     openAccount.getId(),
@@ -583,7 +584,7 @@ class TransactionServiceTest {
   void editMovingAFuelTransactionsCategoryAwayAfterClearingFuelDetailsSucceeds() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             fuelCategory.getId(),
             openAccount.getId(),
@@ -596,7 +597,7 @@ class TransactionServiceTest {
     Transaction edited =
         service.edit(
             created.getId(),
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -632,7 +633,7 @@ class TransactionServiceTest {
         null,
         fuelDetails());
     service.create(
-        LocalDate.now(),
+        TODAY,
         BigDecimal.TEN,
         fuelCategory.getId(),
         openAccount.getId(),
@@ -658,7 +659,7 @@ class TransactionServiceTest {
   void createWithDividendCategoryAndInvestmentHoldingIdSucceeds() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             dividendCategory.getId(),
             openAccount.getId(),
@@ -677,7 +678,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     dividendCategory.getId(),
                     openAccount.getId(),
@@ -695,7 +696,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     incomeCategory.getId(),
                     openAccount.getId(),
@@ -713,7 +714,7 @@ class TransactionServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     dividendCategory.getId(),
                     openAccount.getId(),
@@ -730,7 +731,7 @@ class TransactionServiceTest {
   void editWithDividendCategoryAndInvestmentHoldingIdSucceeds() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             incomeCategory.getId(),
             openAccount.getId(),
@@ -741,7 +742,7 @@ class TransactionServiceTest {
     Transaction edited =
         service.edit(
             created.getId(),
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             dividendCategory.getId(),
             openAccount.getId(),
@@ -758,7 +759,7 @@ class TransactionServiceTest {
   void editRejectsMovingADividendTransactionsCategoryAwayWithoutClearingTheHoldingId() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             dividendCategory.getId(),
             openAccount.getId(),
@@ -773,7 +774,7 @@ class TransactionServiceTest {
             () ->
                 service.edit(
                     created.getId(),
-                    LocalDate.now(),
+                    TODAY,
                     BigDecimal.TEN,
                     incomeCategory.getId(),
                     openAccount.getId(),
@@ -793,7 +794,7 @@ class TransactionServiceTest {
   void editMovingADividendTransactionsCategoryAwayAfterClearingTheHoldingIdSucceeds() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             dividendCategory.getId(),
             openAccount.getId(),
@@ -807,7 +808,7 @@ class TransactionServiceTest {
     Transaction edited =
         service.edit(
             created.getId(),
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             incomeCategory.getId(),
             openAccount.getId(),
@@ -846,7 +847,7 @@ class TransactionServiceTest {
   void editRecordsAnUpdateAuditEntryWithTheDiff() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -857,7 +858,7 @@ class TransactionServiceTest {
 
     service.edit(
         created.getId(),
-        LocalDate.now(),
+        TODAY,
         new BigDecimal("20"),
         expenseCategory.getId(),
         openAccount.getId(),
@@ -875,7 +876,7 @@ class TransactionServiceTest {
   void editWithNoActualChangeRecordsNoAuditEntry() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),
@@ -901,7 +902,7 @@ class TransactionServiceTest {
   void deleteRecordsADeleteAuditEntryWithTheLastKnownLabel() {
     Transaction created =
         service.create(
-            LocalDate.now(),
+            TODAY,
             BigDecimal.TEN,
             expenseCategory.getId(),
             openAccount.getId(),

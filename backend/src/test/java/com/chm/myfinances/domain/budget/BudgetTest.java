@@ -42,12 +42,14 @@ class BudgetTest {
   @Test
   void createRejectsNullId() {
     assertThatThrownBy(() -> Budget.create(null, UUID.randomUUID()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
   void createRejectsNullCategoryId() {
     assertThatThrownBy(() -> Budget.create(UUID.randomUUID(), null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("categoryId must not be null");
   }
 }

@@ -32,6 +32,8 @@ class AllocationPlanTest {
 
   @Test
   void createRejectsNullId() {
-    assertThatThrownBy(() -> AllocationPlan.create(null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> AllocationPlan.create(null))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 }

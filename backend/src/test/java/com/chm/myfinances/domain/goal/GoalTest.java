@@ -8,6 +8,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Domain-level unit tests for {@link Goal} (F039, ADR 0034). Pure JUnit, written before the class
@@ -107,12 +110,13 @@ class GoalTest {
     assertThat(goal.getPlannedMonthlyContribution()).isEqualByComparingTo("0");
   }
 
-  @Test
-  void createRejectsABlankOrNullName() {
-    assertThatThrownBy(() -> create(" ", null, "1", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> create(null, null, "1", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {" "})
+  void createRejectsABlankOrNullName(String name) {
+    assertThatThrownBy(() -> create(name, null, "1", "0", "1", "1", "1"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -121,7 +125,8 @@ class GoalTest {
 
     assertThat(create(atLimit, null, "1", "0", "1", "1", "1").getName()).isEqualTo(atLimit);
     assertThatThrownBy(() -> create(atLimit + "n", null, "1", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must be at most 100 characters");
   }
 
   @Test
@@ -130,31 +135,36 @@ class GoalTest {
 
     assertThat(create("Car", atLimit, "1", "0", "1", "1", "1").getNotes()).isEqualTo(atLimit);
     assertThatThrownBy(() -> create("Car", atLimit + "n", "1", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("notes must be at most 500 characters");
   }
 
-  @Test
-  void createRejectsAZeroOrNegativeTarget() {
-    assertThatThrownBy(() -> create("Car", null, "0", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> create("Car", null, "-1", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "-1"})
+  void createRejectsAZeroOrNegativeTarget(String target) {
+    assertThatThrownBy(() -> create("Car", null, target, "0", "1", "1", "1"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("targetAmount must be positive");
   }
 
   @Test
   void createRejectsANegativeContribution() {
     assertThatThrownBy(() -> create("Car", null, "1", "-0.01", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("plannedMonthlyContribution must not be negative");
   }
 
   @Test
   void createRejectsAReturnOutsideTheRange() {
     assertThatThrownBy(() -> create("Car", null, "1", "0", "-50.01", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("returnPessimistic must be between -50 and 100");
     assertThatThrownBy(() -> create("Car", null, "1", "0", "-50", "1", "100.01"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("returnOptimistic must be between -50 and 100");
     assertThatThrownBy(() -> create("Car", null, "1", "0", "1", "100.01", "100.01"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("returnBase must be between -50 and 100");
   }
 
   @Test
@@ -168,9 +178,11 @@ class GoalTest {
   @Test
   void createRejectsUnorderedReturns() {
     assertThatThrownBy(() -> create("Car", null, "1", "0", "5", "4", "6"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("returns must be ordered pessimistic <= base <= optimistic");
     assertThatThrownBy(() -> create("Car", null, "1", "0", "2", "7", "6"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("returns must be ordered pessimistic <= base <= optimistic");
   }
 
   @Test
@@ -182,11 +194,14 @@ class GoalTest {
   @Test
   void createRejectsMoneyAndPercentagesWithTooManyDecimals() {
     assertThatThrownBy(() -> create("Car", null, "1.005", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("at most 2 decimal places are allowed");
     assertThatThrownBy(() -> create("Car", null, "1", "0.001", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("at most 2 decimal places are allowed");
     assertThatThrownBy(() -> create("Car", null, "1", "0", "1.001", "2", "3"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("at most 2 decimal places are allowed");
   }
 
   @Test
@@ -213,7 +228,8 @@ class GoalTest {
                     BigDecimal.ONE,
                     BigDecimal.ONE,
                     true))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
     assertThatThrownBy(
             () ->
                 Goal.create(
@@ -227,7 +243,8 @@ class GoalTest {
                     BigDecimal.ONE,
                     BigDecimal.ONE,
                     true))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("targetAmount must not be null");
   }
 
   @Test
@@ -246,7 +263,8 @@ class GoalTest {
     goal.archive();
 
     assertThatThrownBy(() -> goal.setShowOnDashboard(true))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("an archived goal cannot be shown on the dashboard");
     assertThat(goal.isShowOnDashboard()).isFalse();
   }
 
@@ -342,9 +360,11 @@ class GoalTest {
     Goal goal = goal();
 
     assertThatThrownBy(() -> edit(goal, "0", "0", "1", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("targetAmount must be positive");
     assertThatThrownBy(() -> edit(goal, "10", "0", "9", "1", "1"))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("returns must be ordered pessimistic <= base <= optimistic");
 
     assertThat(goal.getTargetAmount()).isEqualByComparingTo("80000");
     assertThat(goal.getReturnPessimistic()).isEqualByComparingTo("2");

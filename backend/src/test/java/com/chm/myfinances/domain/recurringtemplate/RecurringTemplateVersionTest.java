@@ -44,7 +44,8 @@ class RecurringTemplateVersionTest {
             () ->
                 RecurringTemplateVersion.create(
                     null, TEMPLATE_ID, BigDecimal.TEN, 5, YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
@@ -53,7 +54,8 @@ class RecurringTemplateVersionTest {
             () ->
                 RecurringTemplateVersion.create(
                     UUID.randomUUID(), null, BigDecimal.TEN, 5, YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("templateId must not be null");
   }
 
   @Test
@@ -62,7 +64,8 @@ class RecurringTemplateVersionTest {
             () ->
                 RecurringTemplateVersion.create(
                     UUID.randomUUID(), TEMPLATE_ID, BigDecimal.TEN, 5, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("effectiveFrom must not be null");
   }
 
   @Test
@@ -71,7 +74,8 @@ class RecurringTemplateVersionTest {
             () ->
                 RecurringTemplateVersion.create(
                     UUID.randomUUID(), TEMPLATE_ID, null, 5, YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("amount must not be null");
   }
 
   @Test
@@ -80,7 +84,8 @@ class RecurringTemplateVersionTest {
             () ->
                 RecurringTemplateVersion.create(
                     UUID.randomUUID(), TEMPLATE_ID, BigDecimal.ZERO, 5, YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("amount must be positive");
   }
 
   @Test
@@ -89,7 +94,8 @@ class RecurringTemplateVersionTest {
             () ->
                 RecurringTemplateVersion.create(
                     UUID.randomUUID(), TEMPLATE_ID, BigDecimal.TEN, 0, YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("dayOfMonth must be between 1 and 31");
   }
 
   @Test
@@ -98,7 +104,8 @@ class RecurringTemplateVersionTest {
             () ->
                 RecurringTemplateVersion.create(
                     UUID.randomUUID(), TEMPLATE_ID, BigDecimal.TEN, 32, YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("dayOfMonth must be between 1 and 31");
   }
 
   @Test
@@ -131,7 +138,8 @@ class RecurringTemplateVersionTest {
     RecurringTemplateVersion version = version(5, YearMonth.of(2026, 3));
 
     assertThatThrownBy(() -> version.update(BigDecimal.TEN, 32))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("dayOfMonth must be between 1 and 31");
   }
 
   @Test

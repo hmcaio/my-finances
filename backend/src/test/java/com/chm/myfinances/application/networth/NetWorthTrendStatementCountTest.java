@@ -13,10 +13,10 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
 import com.chm.myfinances.testsupport.StatementCount;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.mothers.TestInstitutions;
@@ -136,8 +136,8 @@ class NetWorthTrendStatementCountTest {
           creditCard.getId());
       InvestmentHolding holding = holdings.get(day % holdings.size());
       snapshotRepository.save(
-          InvestmentSnapshot.create(
-              UUID.randomUUID(), holding.getId(), FROM.plusDays(day), BigDecimal.valueOf(day + 1)));
+          InvestmentSnapshotMother.snapshot(
+              holding.getId(), FROM.plusDays(day), BigDecimal.valueOf(day + 1)));
     }
     entityManager.flush();
     entityManager.clear();

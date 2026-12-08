@@ -8,7 +8,6 @@ import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapsho
 import com.chm.myfinances.domain.goal.Goal;
 import com.chm.myfinances.domain.goal.GoalAllocation;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeGoalAllocationRepository;
 import com.chm.myfinances.testsupport.fakes.FakeGoalRepository;
@@ -20,6 +19,7 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.GoalMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -84,8 +84,7 @@ class GoalProjectionQueryTest {
     InvestmentHolding holding =
         holdingRepository.save(InvestmentHoldingMother.holding().withProductId(productId).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), snapshotDate, new BigDecimal(value)));
+        InvestmentSnapshotMother.snapshot(holding.getId(), snapshotDate, value));
     return productId;
   }
 
@@ -501,8 +500,7 @@ class GoalProjectionQueryTest {
         holdingRepository.save(InvestmentHoldingMother.holding().withProductId(productId).build());
     for (int i = 0; i < balances.length; i++) {
       snapshotRepository.save(
-          InvestmentSnapshot.create(
-              UUID.randomUUID(),
+          InvestmentSnapshotMother.snapshot(
               holding.getId(),
               YearMonth.of(2026, 6).plusMonths(i).atDay(1),
               new BigDecimal(balances[i])));

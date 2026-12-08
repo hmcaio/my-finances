@@ -38,7 +38,8 @@ class PendingRecurringOccurrenceTest {
             () ->
                 PendingRecurringOccurrence.create(
                     null, TEMPLATE_ID, TEMPLATE_VERSION_ID, LocalDate.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
@@ -47,7 +48,8 @@ class PendingRecurringOccurrenceTest {
             () ->
                 PendingRecurringOccurrence.create(
                     UUID.randomUUID(), null, TEMPLATE_VERSION_ID, LocalDate.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("templateId must not be null");
   }
 
   @Test
@@ -56,7 +58,8 @@ class PendingRecurringOccurrenceTest {
             () ->
                 PendingRecurringOccurrence.create(
                     UUID.randomUUID(), TEMPLATE_ID, null, LocalDate.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("templateVersionId must not be null");
   }
 
   @Test
@@ -65,6 +68,7 @@ class PendingRecurringOccurrenceTest {
             () ->
                 PendingRecurringOccurrence.create(
                     UUID.randomUUID(), TEMPLATE_ID, TEMPLATE_VERSION_ID, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("dueDate must not be null");
   }
 }

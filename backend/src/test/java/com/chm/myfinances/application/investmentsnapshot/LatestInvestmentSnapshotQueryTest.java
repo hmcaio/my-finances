@@ -6,7 +6,7 @@ import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentHoldingRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
-import java.math.BigDecimal;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
@@ -32,8 +32,7 @@ class LatestInvestmentSnapshotQueryTest {
   private final UUID holdingB = UUID.randomUUID();
 
   private void snapshot(UUID holdingId, LocalDate date, String balance) {
-    snapshotRepository.save(
-        InvestmentSnapshot.create(UUID.randomUUID(), holdingId, date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holdingId, date, balance));
   }
 
   @Test

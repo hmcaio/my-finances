@@ -85,7 +85,8 @@ class TransactionTest {
                     null,
                     null,
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not be blank");
   }
 
   @Test
@@ -103,7 +104,8 @@ class TransactionTest {
                     null,
                     "   ",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not be blank");
   }
 
   @Test
@@ -123,7 +125,8 @@ class TransactionTest {
                     null,
                     tooLong,
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not exceed 150 characters");
   }
 
   @Test
@@ -143,7 +146,8 @@ class TransactionTest {
                     null,
                     "Salary",
                     tooLong))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("additionalNotes must not exceed 500 characters");
   }
 
   @Test
@@ -202,7 +206,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("date must not be null");
   }
 
   @Test
@@ -220,7 +225,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("amount must not be null");
   }
 
   @Test
@@ -238,7 +244,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("amount must be positive");
   }
 
   @Test
@@ -256,7 +263,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("amount must be positive");
   }
 
   @Test
@@ -274,7 +282,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("categoryId must not be null");
   }
 
   @Test
@@ -292,7 +301,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("type must not be null");
   }
 
   @Test
@@ -310,7 +320,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("accountId must not be null");
   }
 
   @Test
@@ -328,7 +339,8 @@ class TransactionTest {
                     null,
                     "Groceries",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("paymentMethodId must not be null");
   }
 
   @Test
@@ -426,7 +438,8 @@ class TransactionTest {
                     PAYMENT_METHOD_ID,
                     "Groceries",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("amount must be positive");
   }
 
   @Test
@@ -455,7 +468,8 @@ class TransactionTest {
                     PAYMENT_METHOD_ID,
                     "Groceries",
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("date must not be null");
   }
 
   @Test
@@ -484,7 +498,8 @@ class TransactionTest {
                     PAYMENT_METHOD_ID,
                     "   ",
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not be blank");
   }
 
   // F024 (ADR 0021): Transaction gains optional fuelDetails, carried through create/edit

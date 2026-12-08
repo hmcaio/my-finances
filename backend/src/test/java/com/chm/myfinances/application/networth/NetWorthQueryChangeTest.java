@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.networth;
 
+import static com.chm.myfinances.testsupport.Decimals.bd;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.application.account.AccountBalanceQuery;
@@ -7,7 +8,6 @@ import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapsho
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountLedgerActivity;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
@@ -17,10 +17,9 @@ import com.chm.myfinances.testsupport.fakes.FakeTransactionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -52,10 +51,6 @@ class NetWorthQueryChangeTest {
           holdingRepository,
           snapshotRepository,
           TestClocks.fixedAtStartOf(TODAY));
-
-  private static BigDecimal bd(String value) {
-    return new BigDecimal(value);
-  }
 
   private Account checking(String openingBalance, LocalDate opened) {
     return accountRepository.save(
@@ -171,11 +166,11 @@ class NetWorthQueryChangeTest {
         holdingRepository.save(
             InvestmentHoldingMother.holding().withAccountId(broker.getId()).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), LocalDate.of(2026, 3, 1), bd("1000.00")));
+        InvestmentSnapshotMother.snapshot(
+            holding.getId(), LocalDate.of(2026, 3, 1), bd("1000.00")));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), LocalDate.of(2026, 6, 1), bd("1100.00")));
+        InvestmentSnapshotMother.snapshot(
+            holding.getId(), LocalDate.of(2026, 6, 1), bd("1100.00")));
 
     assertThat(query.changeAsOf(TODAY).percent()).isEqualTo(bd("10.0"));
   }

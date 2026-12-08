@@ -94,7 +94,8 @@ class TransferServiceTransactionalTest extends AbstractTransactionalBoundaryTest
                             BigDecimal.TEN,
                             new BigDecimal("1000.00"),
                             false))))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(RuntimeException.class)
+        .hasMessage("simulated failure writing the snapshot");
 
     // The transfer, written first, must have rolled back with the failed snapshot.
     assertThat(

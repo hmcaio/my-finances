@@ -3,8 +3,6 @@ package com.chm.myfinances.application.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.application.allocationplan.AllocationPlanService;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentreport.FiiAllocationQuery;
 import com.chm.myfinances.application.investmentreport.FiiPortfolioQuery;
 import com.chm.myfinances.application.investmentreport.InvestmentAllocationQuery;
@@ -15,7 +13,6 @@ import com.chm.myfinances.domain.institution.Institution;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentsegment.InvestmentSegment;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
 import com.chm.myfinances.testsupport.CsvTestSupport;
 import com.chm.myfinances.testsupport.TestClocks;
@@ -36,7 +33,7 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
-import java.math.BigDecimal;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -109,7 +106,7 @@ class InvestmentAllocationReportGeneratorTest {
           productRepository,
           subcategoryRepository,
           new FakeIdGenerator(),
-          new AuditRecorder(new FakeAuditLog(), AuditReferenceLabels.none()));
+          new FakeAuditLog().recorder());
   private final FiiAllocationQuery fiiAllocationQuery =
       new FiiAllocationQuery(
           portfolioQuery, allocationPlanService, productRepository, segmentRepository, clock);
@@ -160,17 +157,10 @@ class InvestmentAllocationReportGeneratorTest {
                 .withAccountId(broker.getId())
                 .build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            fiiHolding.getId(),
-            LocalDate.of(2026, 5, 31),
-            new BigDecimal("1000.00")));
+        InvestmentSnapshotMother.snapshot(
+            fiiHolding.getId(), LocalDate.of(2026, 5, 31), "1000.00"));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            cdbHolding.getId(),
-            LocalDate.of(2026, 5, 31),
-            new BigDecimal("500.00")));
+        InvestmentSnapshotMother.snapshot(cdbHolding.getId(), LocalDate.of(2026, 5, 31), "500.00"));
 
     List<GeneratedFile> files =
         generator.generate(

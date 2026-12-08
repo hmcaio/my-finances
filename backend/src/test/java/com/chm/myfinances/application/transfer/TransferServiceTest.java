@@ -1,14 +1,13 @@
 package com.chm.myfinances.application.transfer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.account.AccountNotFoundException;
 import com.chm.myfinances.application.auditlog.AuditAction;
 import com.chm.myfinances.application.auditlog.AuditEntityType;
 import com.chm.myfinances.application.auditlog.AuditOrigin;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingService;
 import com.chm.myfinances.application.investmentsnapshot.HoldingAuditLabels;
 import com.chm.myfinances.application.investmentsnapshot.InvestmentSnapshotService;
@@ -66,7 +65,7 @@ class TransferServiceTest {
             snapshotRepository,
             holdingRepository,
             generator,
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()),
+            auditLog.recorder(),
             HoldingAuditLabels.none()),
         new InvestmentHoldingService(
             holdingRepository,
@@ -76,9 +75,9 @@ class TransferServiceTest {
             new LatestInvestmentSnapshotQuery(snapshotRepository, holdingRepository),
             generator,
             Clock.systemUTC(),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none())),
+            auditLog.recorder()),
         generator,
-        new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+        auditLog.recorder());
   }
 
   private Account checking;
@@ -315,14 +314,20 @@ class TransferServiceTest {
 
   @Test
   void requireExactlyOneRequestShapeAcceptsThePlainShapeAlone() {
-    TransferService.requireExactlyOneRequestShape(
-        UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN, null, null, null);
+    assertThatCode(
+            () ->
+                TransferService.requireExactlyOneRequestShape(
+                    UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN, null, null, null))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void requireExactlyOneRequestShapeAcceptsTheConfirmationShapeAlone() {
-    TransferService.requireExactlyOneRequestShape(
-        null, null, null, UUID.randomUUID(), UUID.randomUUID(), ONE_LINE);
+    assertThatCode(
+            () ->
+                TransferService.requireExactlyOneRequestShape(
+                    null, null, null, UUID.randomUUID(), UUID.randomUUID(), ONE_LINE))
+        .doesNotThrowAnyException();
   }
 
   @Test

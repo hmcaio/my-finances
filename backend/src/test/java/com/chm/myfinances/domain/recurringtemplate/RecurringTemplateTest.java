@@ -38,26 +38,30 @@ class RecurringTemplateTest {
   @Test
   void createRejectsNullId() {
     assertThatThrownBy(() -> RecurringTemplate.create(null, CATEGORY_ID, ACCOUNT_ID, "Rent"))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
   void createRejectsNullCategoryId() {
     assertThatThrownBy(() -> RecurringTemplate.create(UUID.randomUUID(), null, ACCOUNT_ID, "Rent"))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("categoryId must not be null");
   }
 
   @Test
   void createRejectsNullAccountId() {
     assertThatThrownBy(() -> RecurringTemplate.create(UUID.randomUUID(), CATEGORY_ID, null, "Rent"))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("accountId must not be null");
   }
 
   @Test
   void createRejectsBlankDescription() {
     assertThatThrownBy(
             () -> RecurringTemplate.create(UUID.randomUUID(), CATEGORY_ID, ACCOUNT_ID, "  "))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not be blank");
   }
 
   @Test
@@ -65,7 +69,8 @@ class RecurringTemplateTest {
     String tooLong = "x".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1);
     assertThatThrownBy(
             () -> RecurringTemplate.create(UUID.randomUUID(), CATEGORY_ID, ACCOUNT_ID, tooLong))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("description must not exceed 150 characters");
   }
 
   @Test

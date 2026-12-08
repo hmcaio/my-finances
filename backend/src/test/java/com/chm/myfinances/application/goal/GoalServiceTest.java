@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.auditlog.AuditAction;
 import com.chm.myfinances.application.auditlog.AuditEntityType;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoundException;
 import com.chm.myfinances.domain.goal.Goal;
 import com.chm.myfinances.domain.goal.GoalAllocation;
@@ -51,7 +49,7 @@ class GoalServiceTest {
           productRepository,
           new FakeIdGenerator(),
           clock,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
 
   private UUID productA;
   private UUID productB;
@@ -112,7 +110,7 @@ class GoalServiceTest {
             productRepository,
             new FakeIdGenerator(nextId),
             clock,
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            auditLog.recorder());
 
     assertThat(seeded.create(input(FUTURE)).getId()).isEqualTo(nextId);
   }

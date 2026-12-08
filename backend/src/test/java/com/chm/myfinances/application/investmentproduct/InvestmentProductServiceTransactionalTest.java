@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willThrow;
 
+import com.chm.myfinances.application.investmentopeningposition.InvalidOpeningPositionException;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.account.AccountType;
@@ -57,7 +58,8 @@ class InvestmentProductServiceTransactionalTest extends AbstractTransactionalBou
                     null,
                     "Product Rollback Test",
                     null))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(RuntimeException.class)
+        .hasMessage("simulated failure writing the holding");
 
     // The product, written first, must have rolled back with the failed holding write.
     assertThat(productRepository.existsByName("Product Rollback Test")).isFalse();
@@ -88,7 +90,8 @@ class InvestmentProductServiceTransactionalTest extends AbstractTransactionalBou
                     null,
                     new OpeningPositionInput(
                         LocalDate.now().plusDays(1), BigDecimal.TEN, BigDecimal.ONE, null)))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(InvalidOpeningPositionException.class)
+        .hasMessage("Invalid opening position: asOfDate must not be in the future");
 
     assertThat(productRepository.existsByName("Product Position Rollback Test")).isFalse();
     assertThat(holdingRepository.existsByAccountId(broker.getId())).isFalse();

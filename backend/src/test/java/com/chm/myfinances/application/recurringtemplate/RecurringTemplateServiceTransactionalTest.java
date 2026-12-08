@@ -85,7 +85,8 @@ class RecurringTemplateServiceTransactionalTest extends AbstractTransactionalBou
                     new BigDecimal("1500.00"),
                     5,
                     YearMonth.of(2026, 1)))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(RuntimeException.class)
+        .hasMessage("simulated failure saving the first version");
 
     // Both writes must have rolled back together: no orphaned template with zero versions.
     assertThat(templateRepository.findByAccountId(account.getId())).isEmpty();
@@ -126,7 +127,8 @@ class RecurringTemplateServiceTransactionalTest extends AbstractTransactionalBou
                       pending.getId(),
                       new ConfirmOccurrenceOverrides(
                           null, null, null, paymentMethodId, null, null)))
-          .isInstanceOf(RuntimeException.class);
+          .isInstanceOf(RuntimeException.class)
+          .hasMessage("simulated failure deleting the pending row");
 
       // Both writes must have rolled back together: the pending row was never consumed...
       assertThat(pendingRepository.findById(pending.getId())).isPresent();
@@ -169,7 +171,9 @@ class RecurringTemplateServiceTransactionalTest extends AbstractTransactionalBou
         .deleteByTemplateId(template.getId());
 
     try {
-      assertThatThrownBy(() -> service.stop(template.getId())).isInstanceOf(RuntimeException.class);
+      assertThatThrownBy(() -> service.stop(template.getId()))
+          .isInstanceOf(RuntimeException.class)
+          .hasMessage("simulated failure deleting pending occurrences");
 
       // Both writes must have rolled back together: the template is still active...
       assertThat(service.findById(template.getId()).isActive()).isTrue();

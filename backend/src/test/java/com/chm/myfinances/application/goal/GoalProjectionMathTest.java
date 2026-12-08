@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.goal;
 
+import static com.chm.myfinances.testsupport.Decimals.bd;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -90,9 +91,5 @@ class GoalProjectionMathTest {
   void beyondSixHundredMonthsIsNotReached() {
     assertThat(GoalProjectionMath.paceMonthsToTarget(bd("0"), bd("10"), bd("6000"))).isEqualTo(600);
     assertThat(GoalProjectionMath.paceMonthsToTarget(bd("0"), bd("10"), bd("6000.01"))).isNull();
-  }
-
-  private static BigDecimal bd(String value) {
-    return new BigDecimal(value);
   }
 }

@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Proves {@code chk_investment_snapshots_balance_non_negative} ({@code
  * V15__investment_snapshots_and_trades.sql}, F009). The per-holding date uniqueness V17 put in
- * place of V15's per-product one is {@code InvestmentHoldingsMigrationTest}'s. Runs against the
- * latest schema (see {@link AbstractSchemaTest}).
+ * place of V15's per-product one is {@code InvestmentHoldingsSchemaTest}'s. Runs against the latest
+ * schema (see {@link AbstractSchemaTest}).
  */
 class InvestmentSnapshotsSchemaTest extends AbstractSchemaTest {
 

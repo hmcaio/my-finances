@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.report;
 
+import static com.chm.myfinances.testsupport.Decimals.bd;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.application.account.AccountBalanceQuery;
@@ -15,7 +16,6 @@ import com.chm.myfinances.testsupport.fakes.FakeTransactionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Year;
 import org.junit.jupiter.api.Test;
@@ -117,9 +117,5 @@ class AnnualSummaryQueryTest {
     assertThat(summary.netWorthStart()).isEqualByComparingTo("1000.00");
     assertThat(summary.netWorthEnd()).isEqualByComparingTo("1300.00");
     assertThat(summary.netWorthDelta()).isEqualByComparingTo("300.00");
-  }
-
-  private static BigDecimal bd(String value) {
-    return new BigDecimal(value);
   }
 }

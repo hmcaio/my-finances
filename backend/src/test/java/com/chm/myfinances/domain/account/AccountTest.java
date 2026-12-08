@@ -1,6 +1,7 @@
 package com.chm.myfinances.domain.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.domain.shared.TextFieldConstraints;
@@ -73,7 +74,8 @@ class AccountTest {
                     AccountType.CASH_WALLET,
                     BigDecimal.ZERO,
                     LocalDate.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("institutionId must not be null");
   }
 
   @Test
@@ -88,7 +90,8 @@ class AccountTest {
                     BigDecimal.ZERO,
                     LocalDate.now(),
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("institutionId must not be null");
   }
 
   @Test
@@ -154,14 +157,15 @@ class AccountTest {
     account.close(LocalDate.now());
 
     assertThatThrownBy(() -> account.close(LocalDate.now()))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageStartingWith("Account is already closed: ");
   }
 
   @Test
   void requireOpenDoesNotThrowWhileOpen() {
     Account account = AccountMother.checking().withInstitutionId(INSTITUTION_ID).build();
 
-    account.requireOpen();
+    assertThatCode(account::requireOpen).doesNotThrowAnyException();
   }
 
   @Test
@@ -172,7 +176,9 @@ class AccountTest {
     Account account = AccountMother.checking().withInstitutionId(INSTITUTION_ID).build();
     account.close(LocalDate.now());
 
-    assertThatThrownBy(account::requireOpen).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(account::requireOpen)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageStartingWith("Account is closed and cannot accept new activity: ");
   }
 
   @Test
@@ -186,7 +192,8 @@ class AccountTest {
                     AccountType.CHECKING,
                     BigDecimal.ZERO,
                     LocalDate.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -200,7 +207,8 @@ class AccountTest {
                     null,
                     BigDecimal.ZERO,
                     LocalDate.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("type must not be null");
   }
 
   @Test
@@ -214,7 +222,8 @@ class AccountTest {
                     AccountType.CHECKING,
                     null,
                     LocalDate.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("openingBalance must not be null");
   }
 
   @Test
@@ -228,7 +237,8 @@ class AccountTest {
                     AccountType.CHECKING,
                     BigDecimal.ZERO,
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("openingBalanceDate must not be null");
   }
 
   @Test
@@ -260,7 +270,8 @@ class AccountTest {
                     AccountType.CHECKING,
                     BigDecimal.ZERO,
                     LocalDate.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test
@@ -268,7 +279,8 @@ class AccountTest {
     Account account = newChecking();
 
     assertThatThrownBy(() -> account.edit(" ", INSTITUTION_ID))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -277,7 +289,8 @@ class AccountTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> account.edit(tooLongName, INSTITUTION_ID))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test
@@ -285,7 +298,8 @@ class AccountTest {
     Account account = newChecking();
 
     assertThatThrownBy(() -> account.edit("Renamed", null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("institutionId must not be null");
     assertThat(account.getInstitutionId()).isEqualTo(INSTITUTION_ID);
   }
 
@@ -317,7 +331,9 @@ class AccountTest {
                     AccountType.INVESTMENT,
                     BigDecimal.TEN,
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "an INVESTMENT account must not have an opening balance or opening balance date");
   }
 
   @Test
@@ -331,7 +347,9 @@ class AccountTest {
                     AccountType.INVESTMENT,
                     null,
                     LocalDate.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "an INVESTMENT account must not have an opening balance or opening balance date");
   }
 
   @Test
@@ -357,7 +375,9 @@ class AccountTest {
                     BigDecimal.ZERO,
                     LocalDate.now(),
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "an INVESTMENT account must not have an opening balance or opening balance date");
     assertThatThrownBy(
             () ->
                 Account.reconstitute(
@@ -368,7 +388,8 @@ class AccountTest {
                     null,
                     null,
                     null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("openingBalance must not be null");
   }
 
   @ParameterizedTest
@@ -380,12 +401,14 @@ class AccountTest {
             () ->
                 Account.create(
                     UUID.randomUUID(), "Any", INSTITUTION_ID, type, null, LocalDate.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("openingBalance must not be null");
     assertThatThrownBy(
             () ->
                 Account.create(
                     UUID.randomUUID(), "Any", INSTITUTION_ID, type, BigDecimal.ZERO, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("openingBalanceDate must not be null");
     assertThat(
             Account.create(
                     UUID.randomUUID(),

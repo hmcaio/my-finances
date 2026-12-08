@@ -8,6 +8,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Domain-level unit tests for {@link InvestmentOpeningPosition} (F038, ADR 0033). Pure JUnit,
@@ -37,47 +39,50 @@ class InvestmentOpeningPositionTest {
   void createRejectsNullFields() {
     BigDecimal one = BigDecimal.ONE;
     assertThatThrownBy(() -> InvestmentOpeningPosition.create(null, HOLDING_ID, AS_OF, one, one))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
     assertThatThrownBy(
             () -> InvestmentOpeningPosition.create(UUID.randomUUID(), null, AS_OF, one, one))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("holdingId must not be null");
     assertThatThrownBy(
             () -> InvestmentOpeningPosition.create(UUID.randomUUID(), HOLDING_ID, null, one, one))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("asOfDate must not be null");
     assertThatThrownBy(
             () -> InvestmentOpeningPosition.create(UUID.randomUUID(), HOLDING_ID, AS_OF, null, one))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("quantity must not be null");
     assertThatThrownBy(
             () -> InvestmentOpeningPosition.create(UUID.randomUUID(), HOLDING_ID, AS_OF, one, null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("unitPrice must not be null");
   }
 
-  @Test
-  void createRejectsANonPositiveQuantity() {
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "-1"})
+  void createRejectsANonPositiveQuantity(String quantity) {
     assertThatThrownBy(
             () ->
                 InvestmentOpeningPosition.create(
-                    UUID.randomUUID(), HOLDING_ID, AS_OF, BigDecimal.ZERO, BigDecimal.ONE))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () ->
-                InvestmentOpeningPosition.create(
-                    UUID.randomUUID(), HOLDING_ID, AS_OF, new BigDecimal("-1"), BigDecimal.ONE))
-        .isInstanceOf(IllegalArgumentException.class);
+                    UUID.randomUUID(), HOLDING_ID, AS_OF, new BigDecimal(quantity), BigDecimal.ONE))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("quantity must be positive");
   }
 
-  @Test
-  void createRejectsANonPositiveUnitPrice() {
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "-0.01"})
+  void createRejectsANonPositiveUnitPrice(String unitPrice) {
     assertThatThrownBy(
             () ->
                 InvestmentOpeningPosition.create(
-                    UUID.randomUUID(), HOLDING_ID, AS_OF, BigDecimal.ONE, BigDecimal.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () ->
-                InvestmentOpeningPosition.create(
-                    UUID.randomUUID(), HOLDING_ID, AS_OF, BigDecimal.ONE, new BigDecimal("-0.01")))
-        .isInstanceOf(IllegalArgumentException.class);
+                    UUID.randomUUID(),
+                    HOLDING_ID,
+                    AS_OF,
+                    BigDecimal.ONE,
+                    new BigDecimal(unitPrice)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("unitPrice must be positive");
   }
 
   @Test
@@ -118,9 +123,11 @@ class InvestmentOpeningPositionTest {
             UUID.randomUUID(), HOLDING_ID, AS_OF, new BigDecimal("40"), new BigDecimal("150"));
 
     assertThatThrownBy(() -> position.edit(AS_OF, BigDecimal.ZERO, BigDecimal.ONE))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("quantity must be positive");
     assertThatThrownBy(() -> position.edit(null, BigDecimal.ONE, BigDecimal.ONE))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("asOfDate must not be null");
 
     assertThat(position.getQuantity()).isEqualByComparingTo("40");
     assertThat(position.getAsOfDate()).isEqualTo(AS_OF);

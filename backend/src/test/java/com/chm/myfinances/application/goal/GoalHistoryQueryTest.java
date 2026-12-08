@@ -9,7 +9,6 @@ import com.chm.myfinances.domain.goal.Goal;
 import com.chm.myfinances.domain.goal.GoalAllocation;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeGoalAllocationRepository;
 import com.chm.myfinances.testsupport.fakes.FakeGoalRepository;
@@ -21,6 +20,7 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.GoalMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -74,9 +74,7 @@ class GoalHistoryQueryTest {
 
   private void snapshot(UUID productId, LocalDate date, String balance) {
     InvestmentHolding holding = holdingRepository.findByProductId(productId).get(0);
-    snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holding.getId(), date, balance));
   }
 
   private Goal goalSplit(UUID first, String firstPct, UUID second, String secondPct) {

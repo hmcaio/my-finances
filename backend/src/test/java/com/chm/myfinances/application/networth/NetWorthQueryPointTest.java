@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.networth;
 
+import static com.chm.myfinances.testsupport.Decimals.bd;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.application.account.AccountBalanceQuery;
@@ -7,7 +8,6 @@ import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapsho
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountLedgerActivity;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
@@ -17,10 +17,9 @@ import com.chm.myfinances.testsupport.fakes.FakeTransactionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -61,13 +60,7 @@ class NetWorthQueryPointTest {
     InvestmentHolding holding =
         holdingRepository.save(
             InvestmentHoldingMother.holding().withAccountId(investment.getId()).build());
-    snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), date, new BigDecimal(balance)));
-  }
-
-  private static BigDecimal bd(String value) {
-    return new BigDecimal(value);
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holding.getId(), date, balance));
   }
 
   @Test

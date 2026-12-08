@@ -15,15 +15,14 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategoryRepository;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -124,8 +123,7 @@ class FiiAllocationControllerTest {
         holdingRepository.save(
             InvestmentHolding.create(UUID.randomUUID(), fii.getId(), account.getId(), null));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), LocalDate.now(), new BigDecimal("500.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.now(), "500.00"));
 
     mockMvc
         .perform(get("/api/fii/allocation").param("basis", "ACTUAL").param("groupBy", "TICKER"))
@@ -206,8 +204,7 @@ class FiiAllocationControllerTest {
         holdingRepository.save(
             InvestmentHolding.create(UUID.randomUUID(), fii.getId(), account.getId(), null));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), LocalDate.now(), new BigDecimal("500.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.now(), "500.00"));
 
     mockMvc
         .perform(get("/api/fii/allocation/comparison").param("groupBy", "TICKER"))

@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoundException;
-import com.chm.myfinances.domain.transfer.TradeSide;
 import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentProductRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -27,16 +27,12 @@ class TradeConfirmationLineQueryTest {
       productRepository.save(InvestmentProductMother.product().build()).getId();
 
   private TransferTradeLine line(UUID product, LocalDate date) {
-    return new TransferTradeLine(
-        UUID.randomUUID(),
-        date,
-        UUID.randomUUID(),
-        UUID.randomUUID(),
-        product,
-        TradeSide.BUY,
-        BigDecimal.ONE,
-        BigDecimal.TEN,
-        BigDecimal.TEN);
+    return TransferTradeLineMother.tradeLine()
+        .withProductId(product)
+        .on(date)
+        .withUnitPrice(BigDecimal.TEN)
+        .withResultingBalance(BigDecimal.TEN)
+        .build();
   }
 
   @Test

@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Domain-level unit tests for {@link FuelDetails} (F024 spec, ADR 0021): {@code vehicleId}, {@code
@@ -52,56 +54,59 @@ class FuelDetailsTest {
     assertThatThrownBy(
             () ->
                 new FuelDetails(null, FuelType.ETANOL, BigDecimal.TEN, BigDecimal.ONE, null, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("vehicleId must not be null");
   }
 
   @Test
   void rejectsNullFuelType() {
     assertThatThrownBy(
             () -> new FuelDetails(VEHICLE_ID, null, BigDecimal.TEN, BigDecimal.ONE, null, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("fuelType must not be null");
   }
 
   @Test
   void rejectsNullLiters() {
     assertThatThrownBy(
             () -> new FuelDetails(VEHICLE_ID, FuelType.ETANOL, null, BigDecimal.ONE, null, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("liters must not be null");
   }
 
   @Test
   void rejectsNullPricePerLiter() {
     assertThatThrownBy(
             () -> new FuelDetails(VEHICLE_ID, FuelType.ETANOL, BigDecimal.TEN, null, null, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("pricePerLiter must not be null");
   }
 
-  @Test
-  void rejectsNonPositiveLiters() {
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "-1"})
+  void rejectsNonPositiveLiters(String liters) {
     assertThatThrownBy(
             () ->
                 new FuelDetails(
-                    VEHICLE_ID, FuelType.ETANOL, BigDecimal.ZERO, BigDecimal.ONE, null, null))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () ->
-                new FuelDetails(
-                    VEHICLE_ID, FuelType.ETANOL, new BigDecimal("-1"), BigDecimal.ONE, null, null))
-        .isInstanceOf(IllegalArgumentException.class);
+                    VEHICLE_ID,
+                    FuelType.ETANOL,
+                    new BigDecimal(liters),
+                    BigDecimal.ONE,
+                    null,
+                    null))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("liters must be positive");
   }
 
-  @Test
-  void rejectsNonPositivePricePerLiter() {
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "-1"})
+  void rejectsNonPositivePricePerLiter(String price) {
     assertThatThrownBy(
             () ->
                 new FuelDetails(
-                    VEHICLE_ID, FuelType.ETANOL, BigDecimal.ONE, BigDecimal.ZERO, null, null))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () ->
-                new FuelDetails(
-                    VEHICLE_ID, FuelType.ETANOL, BigDecimal.ONE, new BigDecimal("-1"), null, null))
-        .isInstanceOf(IllegalArgumentException.class);
+                    VEHICLE_ID, FuelType.ETANOL, BigDecimal.ONE, new BigDecimal(price), null, null))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("pricePerLiter must be positive");
   }
 
   @Test
@@ -115,7 +120,8 @@ class FuelDetailsTest {
                     BigDecimal.ONE,
                     BigDecimal.ZERO,
                     null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("kmSinceLastFill must be positive when present");
   }
 
   @Test
@@ -129,6 +135,7 @@ class FuelDetailsTest {
                     BigDecimal.ONE,
                     null,
                     BigDecimal.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("odometer must be positive when present");
   }
 }

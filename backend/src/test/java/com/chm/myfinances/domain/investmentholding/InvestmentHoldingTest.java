@@ -46,11 +46,14 @@ class InvestmentHoldingTest {
   @Test
   void createRejectsNullIdProductIdOrAccountId() {
     assertThatThrownBy(() -> InvestmentHolding.create(null, PRODUCT_ID, ACCOUNT_ID, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
     assertThatThrownBy(() -> InvestmentHolding.create(UUID.randomUUID(), null, ACCOUNT_ID, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("productId must not be null");
     assertThatThrownBy(() -> InvestmentHolding.create(UUID.randomUUID(), PRODUCT_ID, null, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("accountId must not be null");
   }
 
   @Test
@@ -64,7 +67,8 @@ class InvestmentHoldingTest {
         .isEqualTo(atMax);
     assertThatThrownBy(
             () -> InvestmentHolding.create(UUID.randomUUID(), PRODUCT_ID, ACCOUNT_ID, overMax))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("additionalNotes must not exceed 500 characters");
   }
 
   @Test
@@ -115,7 +119,8 @@ class InvestmentHoldingTest {
     String overMax = "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1);
 
     assertThatThrownBy(() -> holding.editNotes(overMax))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("additionalNotes must not exceed 500 characters");
     assertThat(holding.getAdditionalNotes()).isEqualTo("note");
   }
 
@@ -136,14 +141,17 @@ class InvestmentHoldingTest {
     holding.close(LocalDate.now());
 
     assertThatThrownBy(() -> holding.close(LocalDate.now()))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageStartingWith("Investment holding is already closed: ");
   }
 
   @Test
   void closeRejectsANullDate() {
     InvestmentHolding holding = newHolding();
 
-    assertThatThrownBy(() -> holding.close(null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> holding.close(null))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("closedDate must not be null");
     assertThat(holding.isClosed()).isFalse();
   }
 }
