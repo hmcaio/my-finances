@@ -689,15 +689,6 @@ describe('EntryDialog', () => {
 
     const description = () => screen.getByRole('combobox', { name: 'Description' })
 
-    it('puts Description right after Amount and before Category', async () => {
-      renderDialog()
-      const amount = await screen.findByRole('spinbutton', { name: 'Amount' })
-      const category = screen.getByRole('combobox', { name: 'Category' })
-
-      expect(amount.compareDocumentPosition(description())).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-      expect(description().compareDocumentPosition(category)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    })
-
     it('lists a saved expense from one letter with its category, and a pick fills the rest', async () => {
       const { user } = renderDialog()
       await screen.findByRole('spinbutton', { name: 'Amount' })

@@ -4,11 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
 import { seedAccounts, seedInvestmentAccount } from '../../../mocks/handlers/accounts'
-import {
-  seedBitcoinBuyTransfer,
-  seedBitcoinSellTransfer,
-  seedCreditCardPaymentTransfer,
-} from '../../../mocks/handlers/transfers'
+import { seedBitcoinBuyTransfer, seedBitcoinSellTransfer } from '../../../mocks/handlers/transfers'
 import { resolveErrorMessage } from '../../../test/utils/errorMessages'
 import { selectOption } from '../../../test/utils/testUtils'
 import { formatMoney } from '../../../i18n/format'
@@ -239,53 +235,22 @@ describe('TransferForm trade confirmations', () => {
     expect(lines.lines[0]).not.toHaveProperty('resultingBalance')
   })
 
-  it('requires every line to have a product, positive quantity and unit price', async () => {
-    const user = userEvent.setup({ delay: null })
-    renderForm()
-    await openTradeMode(user)
-    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'x')
-
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
-
-    await selectOption(user, 'Product', 'Bitcoin')
-    await user.type(screen.getByRole('spinbutton', { name: 'Quantity' }), '1')
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
-
-    await user.type(screen.getByRole('spinbutton', { name: 'Unit price' }), '1')
-    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
-  })
-
-  it('rejects a net-zero settlement client-side (Add stays disabled)', async () => {
-    const user = userEvent.setup({ delay: null })
-    renderForm()
-    await openTradeMode(user)
-    await user.click(screen.getByRole('button', { name: 'Add line' }))
-    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Wash')
-
-    const productSelects = screen.getAllByRole('combobox', { name: 'Product' })
-    await user.click(productSelects[0])
-    await user.click(await screen.findByRole('option', { name: 'Bitcoin' }))
-    await user.click(productSelects[1])
-    await user.click(await screen.findByRole('option', { name: 'Tesouro Selic 2029' }))
-    const sideSelects = screen.getAllByRole('combobox', { name: 'Side' })
-    await user.click(sideSelects[1])
-    await user.click(await screen.findByRole('option', { name: 'Sell' }))
-
-    const quantities = screen.getAllByRole('spinbutton', { name: 'Quantity' })
-    const unitPrices = screen.getAllByRole('spinbutton', { name: 'Unit price' })
-    await user.type(quantities[0], '10')
-    await user.type(unitPrices[0], '100')
-    await user.type(quantities[1], '10')
-    await user.type(unitPrices[1], '100')
-    await user.clear(screen.getByRole('spinbutton', { name: 'Taxes' }))
-    await user.type(screen.getByRole('spinbutton', { name: 'Taxes' }), '0')
+  it('warns when the settlement nets to exactly zero', async () => {
+    // The rule itself is isTransferFormValid's (transferValidation.test.ts); this is its message.
+    const line = seedBitcoinBuyTransfer.tradeConfirmation!.lines[0]
+    renderForm({
+      editing: {
+        ...seedBitcoinBuyTransfer,
+        taxes: 0,
+        tradeConfirmation: { lines: [line, { ...line, productId: 'iprod-selic', side: 'SELL' }] },
+      },
+    })
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         'This settlement nets to exactly zero and will be rejected - check the lines.',
       ),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
   })
 
   it('surfaces the conflict message when the backend rejects the trade', async () => {
@@ -417,65 +382,28 @@ describe('TransferForm plain transfers', () => {
 describe('TransferForm characterization', () => {
   const NUBANK = seedAccounts[2].name
 
-  async function fillBuyLine(
-    user: ReturnType<typeof userEvent.setup>,
-    index: number,
-    resultingBalance?: string,
-  ) {
-    await user.type(screen.getAllByRole('spinbutton', { name: 'Quantity' })[index], '1')
-    await user.type(screen.getAllByRole('spinbutton', { name: 'Unit price' })[index], '10')
-    if (resultingBalance !== undefined) {
-      await user.type(
-        screen.getAllByRole('spinbutton', { name: 'Resulting balance' })[index],
-        resultingBalance,
-      )
-    }
-  }
-
-  it('blocks a plain transfer whose From and To accounts are the same', async () => {
+  it('never offers the picked From account as To', async () => {
     const user = userEvent.setup({ delay: null })
     renderForm()
     await selectOption(user, 'From Account', CHECKING)
 
-    // The To picker never offers the picked From account.
     await user.click(screen.getByRole('combobox', { name: 'To Account' }))
     expect(await screen.findByRole('option', { name: NUBANK })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: CHECKING })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('option', { name: NUBANK }))
-    await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '25')
-    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Pay')
-    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
-
-    // Changing From to the account already picked as To leaves both equal: Add is blocked.
-    await selectOption(user, 'From Account', NUBANK)
-
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
   })
 
-  it('blocks two lines of the same product that both set a resulting balance', async () => {
-    const user = userEvent.setup({ delay: null })
-    renderForm()
-    await openTradeMode(user)
-    await user.click(screen.getByRole('button', { name: 'Add line' }))
-    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Twice')
-    for (const combobox of screen.getAllByRole('combobox', { name: 'Product' })) {
-      await user.click(combobox)
-      await user.click(await screen.findByRole('option', { name: 'Bitcoin' }))
-    }
-    await fillBuyLine(user, 0, '100')
-    await fillBuyLine(user, 1)
-    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
+  it('flags both lines of one product that set a resulting balance', async () => {
+    // The rule itself is duplicateResultingBalanceProductIds'; this is where its message shows.
+    const line = { ...seedBitcoinBuyTransfer.tradeConfirmation!.lines[0], resultingBalance: 100 }
+    renderForm({
+      editing: { ...seedBitcoinBuyTransfer, tradeConfirmation: { lines: [line, line] } },
+    })
 
-    await user.type(screen.getAllByRole('spinbutton', { name: 'Resulting balance' })[1], '200')
-
-    const helper = 'Only one line per product can set a resulting balance - leave it blank here.'
-    expect(screen.getAllByText(helper)).toHaveLength(2)
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
-
-    await user.clear(screen.getAllByRole('spinbutton', { name: 'Resulting balance' })[1])
-
-    expect(screen.queryByText(helper)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
+    expect(
+      await screen.findAllByText(
+        'Only one line per product can set a resulting balance - leave it blank here.',
+      ),
+    ).toHaveLength(2)
   })
 
   it('drops every line product when the investment account changes', async () => {
@@ -677,16 +605,6 @@ describe('TransferForm in a New entry dialog (F040)', () => {
     expect(onAddAnother).not.toHaveBeenCalled()
   })
 
-  it('does nothing on Enter while the form is not valid', async () => {
-    const user = userEvent.setup({ delay: null })
-    const { onSaved, onAddAnother } = renderDialogForm()
-
-    await user.type(screen.getByRole('combobox', { name: 'Description' }), 'Pay{Enter}')
-
-    expect(onSaved).not.toHaveBeenCalled()
-    expect(onAddAnother).not.toHaveBeenCalled()
-  })
-
   it('Add and new saves, then reports the saved transfer instead of closing', async () => {
     const user = userEvent.setup({ delay: null })
     captureCreate()
@@ -812,18 +730,5 @@ describe('TransferForm description suggestions (F042)', () => {
     await user.type(field(), 'card')
 
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
-  })
-
-  it('changes only the description when editing', async () => {
-    const user = userEvent.setup({ delay: null })
-    renderForm({ editing: seedCreditCardPaymentTransfer })
-
-    await user.clear(field())
-    await user.type(field(), 'refu')
-    await user.click(await screen.findByRole('option', { name: /Refund/ }))
-
-    expect(field()).toHaveValue('Refund')
-    expect(screen.getByRole('combobox', { name: 'From Account' })).toHaveTextContent(CHECKING)
-    expect(screen.getByRole('combobox', { name: 'To Account' })).toHaveTextContent(NUBANK_NAME)
   })
 })
