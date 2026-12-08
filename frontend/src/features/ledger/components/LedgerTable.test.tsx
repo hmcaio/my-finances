@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { LedgerEntry } from '../../../api/ledger/ledger'
+import type { LedgerDayTotal, LedgerEntry } from '../../../api/ledger/ledger'
 import type { LoadState } from '../../../hooks/queryState'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
@@ -38,6 +38,7 @@ const base = {
   fromAccountId: null,
   toAccountId: null,
   tradeLines: [],
+  liters: null,
 } satisfies Partial<LedgerEntry>
 
 const expense: LedgerEntry = {
@@ -87,59 +88,132 @@ function trade(productIds: string[]): LedgerEntry {
   }
 }
 
+const dayTotals: LedgerDayTotal[] = [
+  // The net differs from the one expense row on purpose: the header shows the API's figure.
+  { date: '2026-03-12', income: 0, expense: 99, net: -99 },
+  { date: '2026-03-10', income: 3000, expense: 0, net: 3000 },
+]
+
 function renderTable(
   entries: LedgerEntry[],
   props: Partial<Parameters<typeof LedgerTable>[0]> = {},
 ) {
   return renderWithQueryClient(
-    <LedgerTable entries={entries} state={loaded} lookups={lookups} {...props} />,
+    <LedgerTable
+      entries={entries}
+      dayTotals={dayTotals}
+      state={loaded}
+      lookups={lookups}
+      {...props}
+    />,
   )
 }
 
+const headings = () => screen.getAllByRole('heading').map((heading) => heading.textContent)
+const day = (name: RegExp) => within(screen.getByRole('region', { name }))
+const row = (description: string) =>
+  within(screen.getByText(description).closest('li') as HTMLElement)
+
 describe('LedgerTable', () => {
-  afterEach(restoreViewport)
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 12, 12, 0))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    restoreViewport()
+  })
 
-  describe('desktop', () => {
-    function row(description: string) {
-      return within(screen.getByText(description).closest('tr') as HTMLElement)
-    }
-
-    it('shows income as a signed green row with an accessible up-arrow', () => {
-      setViewportWidth(VIEWPORT.desktop)
+  describe('day groups', () => {
+    it('groups the rows under day headers in the order given, naming today', () => {
       renderTable([expense, income, transfer])
 
+      expect(headings()).toEqual(['Today · Thu, Mar 12', 'Tue, Mar 10', 'Thu, Mar 5'])
+      expect(day(/Mar 12/).getByText('Weekly groceries')).toBeInTheDocument()
+      expect(day(/Mar 10/).getByText('Monthly salary')).toBeInTheDocument()
+      expect(day(/Mar 10/).queryByText('Weekly groceries')).not.toBeInTheDocument()
+    })
+
+    it('names the year of a day outside the current one', () => {
+      renderTable([{ ...expense, date: '2025-12-31' }], { dayTotals: [] })
+
+      expect(headings()).toEqual(['Wed, Dec 31, 2025'])
+    })
+
+    it("shows each day's net from dayTotals", () => {
+      renderTable([expense, income])
+
+      expect(day(/Mar 12/).getByText('− 99.00')).toBeInTheDocument()
+      expect(day(/Mar 10/).getByText('+ 3,000.00', { selector: '[data-day-net]' })).toBeVisible()
+    })
+
+    it('shows no total for a day with only transfers', () => {
+      renderTable([transfer])
+
+      const region = screen.getByRole('region', { name: /Mar 5/ })
+      expect(region.querySelector('[data-day-net]')).toBeNull()
+    })
+
+    it('puts the rows of a day in one card, with the header above it', () => {
+      renderTable([expense, { ...income, date: '2026-03-12' }, transfer])
+
+      const region = screen.getByRole('region', { name: /Mar 12/ })
+      const lists = within(region).getAllByRole('list')
+      expect(lists).toHaveLength(1)
+      expect(within(lists[0]).getAllByRole('listitem')).toHaveLength(2)
+      expect(lists[0]).not.toContainElement(within(region).getByRole('heading'))
+      expect(screen.getAllByRole('list')).toHaveLength(2)
+    })
+
+    it('uses the heading level asked for', () => {
+      renderTable([expense], { headingLevel: 'h3' })
+
+      expect(screen.getByRole('heading', { level: 3 })).toBeInTheDocument()
+    })
+
+    it.each([VIEWPORT.mobile, VIEWPORT.tablet, VIEWPORT.desktop])(
+      'shows the same rows and no table at %i px',
+      (width) => {
+        setViewportWidth(width)
+        renderTable([expense, income, transfer])
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument()
+        expect(screen.getAllByRole('listitem')).toHaveLength(3)
+        expect(row('Weekly groceries').getByText('Groceries · Checking')).toBeInTheDocument()
+      },
+    )
+  })
+
+  describe('rows', () => {
+    it('shows category, account, payment method and a signed amount', () => {
+      renderTable([income, expense])
+
       const r = row('Monthly salary')
-      expect(r.getByRole('img', { name: 'Income' })).toBeInTheDocument()
-      expect(r.getByText('+3,000.00')).toBeInTheDocument()
-      expect(r.getByText('Salary')).toBeInTheDocument()
-      expect(r.getByText('Checking')).toBeInTheDocument()
+      expect(r.getByRole('img', { name: 'Income' })).toHaveTextContent('SA')
+      expect(r.getByText('Salary · Checking')).toBeInTheDocument()
       expect(r.getByText('Debit Card')).toBeInTheDocument()
+      expect(r.getByText('+ 3,000.00')).toBeInTheDocument()
+      expect(row('Weekly groceries').getByRole('img', { name: 'Expense' })).toHaveTextContent('GR')
+      expect(row('Weekly groceries').getByText('− 42.50')).toBeInTheDocument()
     })
 
-    it('shows expense with a minus and an accessible down-arrow', () => {
-      setViewportWidth(VIEWPORT.desktop)
-      renderTable([expense])
+    it('adds the litres of a fuel purchase', () => {
+      renderTable([{ ...expense, liters: 32.4 }])
 
-      const r = row('Weekly groceries')
-      expect(r.getByRole('img', { name: 'Expense' })).toBeInTheDocument()
-      expect(r.getByText('-42.50')).toBeInTheDocument()
+      expect(row('Weekly groceries').getByText('Groceries · Checking · 32.4 L')).toBeInTheDocument()
     })
 
-    it('shows a transfer unsigned with From -> To and dashes for category and payment method', () => {
-      setViewportWidth(VIEWPORT.desktop)
+    it('shows a transfer as from → to with an unsigned amount', () => {
       renderTable([transfer])
 
       const r = row('Card payment')
       expect(r.getByRole('img', { name: 'Transfer' })).toBeInTheDocument()
-      expect(r.getByText('200.00')).toBeInTheDocument()
-      expect(r.queryByText('+200.00')).not.toBeInTheDocument()
-      expect(r.queryByText('-200.00')).not.toBeInTheDocument()
       expect(r.getByText('Checking → Credit Card')).toBeInTheDocument()
-      expect(r.getAllByText('—')).toHaveLength(2)
+      expect(r.getByText('200.00')).toBeInTheDocument()
+      expect(r.getByText('Transfer')).toBeInTheDocument()
     })
 
-    it('shows a Buy/Sell chip per trade line in the account cell', () => {
-      setViewportWidth(VIEWPORT.desktop)
+    it('shows a Buy/Sell chip per trade line', () => {
       renderTable([trade(['btc', 'eth'])])
 
       const r = row('Crypto settlement')
@@ -148,73 +222,55 @@ describe('LedgerTable', () => {
     })
 
     it('collapses more than three chips into "+N more"', () => {
-      setViewportWidth(VIEWPORT.desktop)
       renderTable([trade(['btc', 'eth', 'sol', 'ada', 'dot'])])
 
       const r = row('Crypto settlement')
-      expect(r.getByText('Buy Bitcoin')).toBeInTheDocument()
       expect(r.getByText('Buy Solana')).toBeInTheDocument()
       expect(r.queryByText('Sell Cardano')).not.toBeInTheDocument()
       expect(r.getByText('+2 more')).toBeInTheDocument()
     })
 
-    it('has no edit or delete buttons without handlers (read-only)', () => {
-      setViewportWidth(VIEWPORT.desktop)
+    it('has no row menu without handlers (read-only)', () => {
       renderTable([expense])
 
-      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
     })
 
-    it('calls onEdit and onDelete with the entry of the clicked row', async () => {
-      setViewportWidth(VIEWPORT.desktop)
+    it("calls onEdit and onDelete with the entry of the row's menu", async () => {
       const user = userEvent.setup({ delay: null })
       const onEdit = vi.fn()
       const onDelete = vi.fn()
       renderTable([expense, transfer], { onEdit, onDelete })
 
-      await user.click(row('Card payment').getByRole('button', { name: 'Edit' }))
-      await user.click(row('Weekly groceries').getByRole('button', { name: 'Delete' }))
+      await user.click(
+        row('Card payment').getByRole('button', { name: 'Actions for Card payment' }),
+      )
+      await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+      await user.click(
+        row('Weekly groceries').getByRole('button', { name: 'Actions for Weekly groceries' }),
+      )
+      await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
 
       expect(onEdit).toHaveBeenCalledWith(transfer)
       expect(onDelete).toHaveBeenCalledWith(expense)
     })
+  })
 
-    it('shows every column at desktop width', () => {
-      setViewportWidth(VIEWPORT.desktop)
-      renderTable([expense])
-
-      for (const name of [
-        'Date',
-        'Type',
-        'Description',
-        'Category',
-        'Account',
-        'Payment Method',
-        'Amount',
-      ]) {
-        expect(screen.getByRole('columnheader', { name })).toBeInTheDocument()
-      }
-    })
-
-    it('drops the payment method column on tablet', () => {
-      setViewportWidth(VIEWPORT.tablet)
-      renderTable([expense])
-
-      expect(screen.getByRole('columnheader', { name: 'Amount' })).toBeInTheDocument()
-      expect(screen.queryByRole('columnheader', { name: 'Payment Method' })).not.toBeInTheDocument()
-    })
-
+  describe('load states', () => {
     it('shows the empty message when there are no entries', () => {
-      setViewportWidth(VIEWPORT.desktop)
       renderTable([], { emptyMessage: 'Nothing here.' })
 
       expect(screen.getByText('Nothing here.')).toBeInTheDocument()
     })
 
+    it('shows a delayed placeholder during the first load', async () => {
+      renderTable([], { state: { loading: true, loadError: null, reload: () => {} } })
+
+      expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+      expect(await screen.findByText('Loading…')).toBeInTheDocument()
+    })
+
     it('shows a failure with Retry when the first load failed', async () => {
-      setViewportWidth(VIEWPORT.desktop)
       const user = userEvent.setup({ delay: null })
       const onRetry = vi.fn()
       renderTable([], { state: { loading: false, loadError: 'boom', reload: () => {} }, onRetry })
@@ -222,41 +278,6 @@ describe('LedgerTable', () => {
       await user.click(await screen.findByRole('button', { name: 'Retry' }))
 
       expect(onRetry).toHaveBeenCalled()
-    })
-  })
-
-  describe('mobile', () => {
-    it('renders a card per entry with icon, signed amount, and the actions', () => {
-      setViewportWidth(VIEWPORT.mobile)
-      renderTable([expense, income, transfer], { onEdit: () => {}, onDelete: () => {} })
-
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      const list = screen.getByRole('list', { name: 'Ledger' })
-      const cards = within(list).getAllByRole('listitem')
-      expect(cards).toHaveLength(3)
-
-      const expenseCard = within(cards[0])
-      expect(expenseCard.getByRole('img', { name: 'Expense' })).toBeInTheDocument()
-      expect(expenseCard.getByText('-42.50')).toBeInTheDocument()
-      expect(expenseCard.getByText('2026-03-12 · Groceries')).toBeInTheDocument()
-      expect(expenseCard.getByText('Checking · Debit Card')).toBeInTheDocument()
-      expect(expenseCard.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
-
-      const incomeCard = within(cards[1])
-      expect(incomeCard.getByRole('img', { name: 'Income' })).toBeInTheDocument()
-      expect(incomeCard.getByText('+3,000.00')).toBeInTheDocument()
-
-      const transferCard = within(cards[2])
-      expect(transferCard.getByRole('img', { name: 'Transfer' })).toBeInTheDocument()
-      expect(transferCard.getByText('200.00')).toBeInTheDocument()
-      expect(transferCard.getByText('Checking → Credit Card')).toBeInTheDocument()
-    })
-
-    it('read-only cards carry no action buttons', () => {
-      setViewportWidth(VIEWPORT.mobile)
-      renderTable([expense])
-
-      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     })
   })
 })

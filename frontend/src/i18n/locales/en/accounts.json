@@ -4,15 +4,8 @@
   "addButton": "Add account",
   "addDialogTitle": "Add account",
   "editDialogTitle": "Edit account",
-  "showClosed": "Show closed accounts",
+  "showClosed": "Show closed",
   "emptyList": "No accounts yet.",
-  "columns": {
-    "name": "Name",
-    "institution": "Institution",
-    "type": "Type",
-    "balance": "Balance",
-    "status": "Status"
-  },
   "status": {
     "open": "Open",
     "closed": "Closed"
@@ -59,5 +52,23 @@
     "updated": "Account updated",
     "closed": "Account closed",
     "deleted": "Account deleted"
+  },
+  "cardActions": "Actions for {{name}}",
+  "card": {
+    "owed": "{{amount}} owed",
+    "closedIn": "closed {{month}}"
+  },
+  "totals": {
+    "aria": "Totals",
+    "cashAndBank": "Cash and bank",
+    "invested": "Invested",
+    "owed": "Owed on cards",
+    "netWorth": "Net worth"
+  },
+  "groups": {
+    "cashAndBank": "Cash and bank",
+    "creditCards": "Credit cards",
+    "investmentAccounts": "Investment accounts",
+    "closed": "Closed"
   }
 }

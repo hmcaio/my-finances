@@ -88,7 +88,7 @@ The link from a transaction to its template already exists (`transactions.recurr
 - Confirming an upcoming occurrence early: no occurrence exists until its day; the user can add the transaction by hand.
 - Carrying overdue pending occurrences into the current month: they stay in their own month and on the Dashboard widget.
 - Saving the section's open or collapsed state.
-- Changing the Dashboard "upcoming bills" widget or the Recurring templates page. F045 restyles both; a "due soon" Dashboard tile and upcoming marks on F045's Recurring month strip build on this feature later (PRD §9).
+- Changing the Dashboard "Waiting to confirm" card or the Recurring templates page. F045 restyles both; a "due soon" Dashboard tile and upcoming marks on F045's Recurring month strip build on this feature later (PRD §9).
 
 ## Open questions
 - Whether an upcoming row should open the template page, for a quick amount change. Not part of v1 unless trivial.

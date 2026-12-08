@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, DialogTitle, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Box, DialogTitle, IconButton, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import CloseIcon from '@mui/icons-material/Close'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
 import { useCategories } from '../../../api/categories/categoriesQueries'
 import type { Transaction } from '../../../api/transactions/transactions'
@@ -28,11 +29,33 @@ interface EntryDialogProps {
 const TYPES: {
   value: EntryType
   labelKey: 'ledger:type.expense' | 'ledger:type.income' | 'ledger:type.transfer'
+  symbol: string
 }[] = [
-  { value: 'EXPENSE', labelKey: 'ledger:type.expense' },
-  { value: 'INCOME', labelKey: 'ledger:type.income' },
-  { value: 'TRANSFER', labelKey: 'ledger:type.transfer' },
+  { value: 'EXPENSE', labelKey: 'ledger:type.expense', symbol: '−' },
+  { value: 'INCOME', labelKey: 'ledger:type.income', symbol: '+' },
+  { value: 'TRANSFER', labelKey: 'ledger:type.transfer', symbol: '⇄' },
 ]
+
+/** A raised track with the chosen type as a paper chip on it; full width on a phone. */
+const SEGMENTED_SX = {
+  width: { xs: '100%', sm: 'auto' },
+  p: '3px',
+  gap: '2px',
+  borderRadius: '10px',
+  bgcolor: 'raised',
+  '& .MuiToggleButtonGroup-grouped': {
+    flex: { xs: 1, sm: 'none' },
+    border: 0,
+    borderRadius: '8px !important',
+    fontWeight: 600,
+    textTransform: 'none',
+    color: 'text.secondary',
+    '&.Mui-selected, &.Mui-selected:hover': {
+      bgcolor: 'background.paper',
+      color: 'text.primary',
+    },
+  },
+} as const
 
 /**
  * The New entry dialog of the Ledger (F040, PRD S6.16): one dialog for an expense, an income or
@@ -83,8 +106,19 @@ export function EntryDialog({
   }
 
   return (
-    <ResponsiveDialog open onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>{title}</DialogTitle>
+    <ResponsiveDialog
+      open
+      onClose={onClose}
+      fullWidth
+      maxWidth="sm"
+      slotProps={{ paper: { sx: { maxWidth: { sm: 640 } } } }}
+    >
+      <Stack direction="row" sx={{ alignItems: 'center', pr: 1.5 }}>
+        <DialogTitle sx={{ flex: 1, minWidth: 0 }}>{title}</DialogTitle>
+        <IconButton aria-label={t('common:actions.close')} onClick={onClose}>
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </Stack>
       {!editing && (
         <Box sx={{ px: 3, pb: 1 }}>
           <ToggleButtonGroup
@@ -93,13 +127,13 @@ export function EntryDialog({
             size="small"
             onChange={(_, value: EntryType | null) => value && switchType(value)}
             aria-label={t('ledger:entry.typeAria')}
-            sx={{
-              width: { xs: '100%', sm: 'auto' },
-              '& .MuiToggleButton-root': { flex: { xs: 1, sm: 'none' } },
-            }}
+            sx={SEGMENTED_SX}
           >
-            {TYPES.map(({ value, labelKey }) => (
+            {TYPES.map(({ value, labelKey, symbol }) => (
               <ToggleButton key={value} value={value}>
+                <Box component="span" aria-hidden sx={{ mr: 0.75 }}>
+                  {symbol}
+                </Box>
                 {t(labelKey)}
               </ToggleButton>
             ))}
@@ -112,6 +146,7 @@ export function EntryDialog({
           form={draft.transaction}
           onChange={draft.patchTransaction}
           onPickSuggestion={draft.applySuggestion}
+          suggestionFills={draft.suggestionFills}
           type={categoryType}
           editing={editingTransaction ?? null}
           banner={banner}
@@ -144,10 +179,11 @@ export function EntryDialog({
             }
             onCarryChange={editing ? undefined : draft.reportCarry}
             onCancel={onClose}
-            autoFocusDescription
+            collapseNotes
+            autoFocusFirstField
             // After "Add and new" or a switch the form remounts inside an open dialog: focus the
             // first cleared field with an explicit call (`autoFocus` is flaky under the dev server).
-            focusDescriptionOnMount={draft.transferKey > 0}
+            focusFirstFieldOnMount={draft.transferKey > 0}
           />
         )
       )}

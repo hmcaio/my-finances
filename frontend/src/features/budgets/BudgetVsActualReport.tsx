@@ -1,40 +1,61 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  LinearProgress,
-  Paper,
-  Skeleton,
-  Stack,
-  Typography,
-  type SxProps,
-  type Theme,
-} from '@mui/material'
+import { Box, IconButton, Paper, Skeleton, Stack, Typography } from '@mui/material'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import type { BudgetReportLine } from '../../api/budgets/budgets'
 import { useBudgetReport } from '../../api/budgets/budgetsQueries'
 import { useCategories } from '../../api/categories/categoriesQueries'
+import { OVERLINE_SX } from '../../components/display/figureSx'
+import { UsageBar } from '../../components/display/UsageBar'
 import { fadeInSx } from '../../components/feedback/fadeIn'
 import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
+import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { useLocale } from '../../providers/locale/useLocale'
 import { formatMoney } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
+import { useLocale } from '../../providers/locale/useLocale'
 import { nameLookup } from '../../utils/nameLookup'
-import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
+import { OverBudgetChip } from './OverBudgetChip'
+
+/** The card is the container: the columns line up only where it is wide enough for all of them. */
+const WIDE = '@container (min-width: 560px)'
+
+/** One line, or the header over the lines: stacked when narrow, in columns when wide. */
+function rowSx(editable: boolean) {
+  const edit = editable ? ' 40px' : ''
+  return {
+    display: 'grid',
+    alignItems: 'center',
+    columnGap: 1.5,
+    rowGap: 0.75,
+    gridTemplateColumns: `minmax(0, 1fr) auto${edit}`,
+    gridTemplateAreas: editable
+      ? '"name amount edit" "bar bar bar" "status status status"'
+      : '"name amount" "bar bar" "status status"',
+    [WIDE]: {
+      columnGap: 2,
+      gridTemplateColumns: `minmax(0, 1.2fr) minmax(0, 2fr) 150px 110px${edit}`,
+      gridTemplateAreas: editable ? '"name bar amount status edit"' : '"name bar amount status"',
+    },
+  }
+}
 
 interface BudgetVsActualReportProps {
   /** The month to report on, `YYYY-MM`. */
   month: string
-  /** Extra styling for the report's outlined card (the dashboard stretches it to its row). */
-  sx?: SxProps<Theme>
+  /** Gives every line an edit button. */
+  onEdit?: (line: BudgetReportLine) => void
+  /** Inside a card of the caller's (the dashboard): no frame, and the lines stay stacked. */
+  embedded?: boolean
 }
 
 /**
- * Budget-vs-actual bars for every budgeted category for `month` (F006 spec), used by the budgets
- * page (with its month picker) and embedded by F012's dashboard (current month). Fetches its own
- * data; an over-cap category is flagged in red.
+ * Budget-vs-actual lines for every budgeted category for `month` (F006, redrawn by F045), used by
+ * the budgets page and the dashboard. Fetches its own data; what is left and whether a line is over
+ * come from the backend (ADR 0038).
  */
-export function BudgetVsActualReport({ month, sx }: BudgetVsActualReportProps) {
+export function BudgetVsActualReport({ month, onEdit, embedded }: BudgetVsActualReportProps) {
   const { t } = useTranslation(['budgets', 'common'])
   const { locale } = useLocale()
   const categoriesQuery = useCategories()
@@ -51,62 +72,129 @@ export function BudgetVsActualReport({ month, sx }: BudgetVsActualReportProps) {
     () => nameLookup(categories ?? [], (c) => translateSeedName('categories', c.name, t)),
     [categories, t],
   )
+  const editable = onEdit !== undefined
 
   return (
-    <Paper
-      variant="outlined"
-      sx={[{ p: 2 }, ...(Array.isArray(sx) ? sx : [sx])]}
+    <Box
+      component={embedded ? 'div' : Paper}
+      {...(!embedded && { variant: 'outlined' })}
+      // Only a query container is ever wide enough for the columns: without one the lines stack.
+      sx={embedded ? undefined : { px: 2.5, py: 1, containerType: 'inline-size' }}
       aria-busy={view.loading}
     >
       {showSkeleton && <BudgetReportSkeleton />}
       {view.loadError && <LoadFailedNotice message={view.loadError} onRetry={view.reload} />}
       {report !== undefined && categories !== undefined && (
         <Box sx={fadeInSx}>
-          {report.length === 0 && (
-            <Typography color="text.secondary">{t('budgets:report.emptyMonth')}</Typography>
-          )}
-          {report.map((line) => {
-            const overCap = line.cap !== null && line.actual > line.cap
-            const progress =
-              line.cap !== null && line.cap > 0 ? Math.min(100, (line.actual / line.cap) * 100) : 0
-            return (
-              <Box key={line.categoryId} sx={{ mb: 2 }}>
-                <Stack
-                  direction="row"
-                  sx={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 1, mb: 0.5 }}
-                >
-                  <Typography variant="body2" sx={WRAP_ANYWHERE}>
-                    {categoryName(line.categoryId)}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color={overCap ? 'error' : 'text.secondary'}
-                    sx={{ fontWeight: overCap ? 'bold' : undefined, ...WRAP_ANYWHERE }}
-                  >
-                    {t('budgets:report.lineAmounts', {
-                      actual: formatMoney(line.actual, locale),
-                      cap:
-                        line.cap !== null
-                          ? formatMoney(line.cap, locale)
-                          : t('budgets:report.noCap'),
-                    })}
-                    {overCap && t('budgets:report.overBudgetSuffix')}
-                  </Typography>
-                </Stack>
-                <LinearProgress
-                  variant="determinate"
-                  value={progress}
-                  color={overCap ? 'error' : 'primary'}
-                  aria-label={t('budgets:report.usageAria', {
-                    category: categoryName(line.categoryId),
-                  })}
-                />
+          {report.lines.length === 0 ? (
+            <Typography sx={{ py: embedded ? 0 : 1.5, color: 'text.secondary' }}>
+              {t('budgets:report.emptyMonth')}
+            </Typography>
+          ) : (
+            <>
+              {/* Each line names its own figures, so the captions are for the eye only. */}
+              <Box
+                aria-hidden="true"
+                sx={{
+                  ...rowSx(editable),
+                  display: 'none',
+                  [WIDE]: { ...rowSx(editable)[WIDE], display: 'grid', pt: 1, pb: 1.5 },
+                }}
+              >
+                <Typography sx={OVERLINE_SX}>{t('budgets:report.columns.category')}</Typography>
+                <Typography sx={OVERLINE_SX}>{t('budgets:report.columns.thisMonth')}</Typography>
+                <Typography sx={{ ...OVERLINE_SX, textAlign: 'right' }}>
+                  {t('budgets:report.columns.spentCap')}
+                </Typography>
               </Box>
-            )
-          })}
+              <Box
+                component="ul"
+                aria-label={t('budgets:title')}
+                sx={{ listStyle: 'none', m: 0, p: 0 }}
+              >
+                {report.lines.map((line) => {
+                  const category = categoryName(line.categoryId)
+                  return (
+                    <Box
+                      component="li"
+                      key={line.categoryId}
+                      sx={{
+                        ...rowSx(editable),
+                        py: embedded ? 0.875 : 1.75,
+                        borderTop: embedded ? 0 : 1,
+                        borderColor: 'divider',
+                        '&:first-of-type': { borderTop: 0, ...(embedded && { pt: 0 }) },
+                        [WIDE]: {
+                          ...rowSx(editable)[WIDE],
+                          py: 2.25,
+                          '&:first-of-type': { borderTop: 1, borderColor: 'divider' },
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{ gridArea: 'name', fontWeight: 600, ...WRAP_ANYWHERE }}
+                      >
+                        {category}
+                      </Typography>
+                      <UsageBar
+                        ratio={line.cap ? line.actual / line.cap : 0}
+                        color={line.overBudget ? 'error' : 'primary'}
+                        aria-label={t('budgets:report.usageAria', { category })}
+                        sx={{ gridArea: 'bar' }}
+                      />
+                      <Typography
+                        variant="body2"
+                        sx={{ gridArea: 'amount', textAlign: 'right', ...WRAP_ANYWHERE }}
+                      >
+                        <Box component="span" sx={{ fontWeight: 600 }}>
+                          {formatMoney(line.actual, locale)}
+                        </Box>
+                        {line.cap !== null && (
+                          <>
+                            {' '}
+                            <Box component="span" sx={{ color: 'text.secondary' }}>
+                              / {formatMoney(line.cap, locale)}
+                            </Box>
+                          </>
+                        )}
+                      </Typography>
+                      <Box sx={{ gridArea: 'status' }}>
+                        {line.overBudget ? (
+                          <OverBudgetChip />
+                        ) : (
+                          <Typography
+                            variant="caption"
+                            component="div"
+                            sx={{ color: 'text.secondary' }}
+                          >
+                            {line.remaining === null
+                              ? t('budgets:noCapYet')
+                              : t('budgets:report.left', {
+                                  amount: formatMoney(line.remaining, locale),
+                                })}
+                          </Typography>
+                        )}
+                      </Box>
+                      {onEdit && (
+                        <IconButton
+                          size="small"
+                          aria-label={t('budgets:report.editAria', { category })}
+                          onClick={() => onEdit(line)}
+                          sx={{ gridArea: 'edit' }}
+                        >
+                          <EditOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      )}
+                    </Box>
+                  )
+                })}
+              </Box>
+            </>
+          )}
         </Box>
       )}
-    </Paper>
+    </Box>
   )
 }
 
@@ -114,14 +202,14 @@ export function BudgetVsActualReport({ month, sx }: BudgetVsActualReportProps) {
 function BudgetReportSkeleton() {
   const { t } = useTranslation('budgets')
   return (
-    <Box role="status" aria-label={t('report.loadingAria')}>
+    <Box role="status" aria-label={t('report.loadingAria')} sx={{ py: 1 }}>
       {[0, 1, 2].map((line) => (
         <Box key={line} sx={{ mb: 2 }}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
             <Skeleton variant="text" width="25%" sx={{ typography: 'body2' }} />
             <Skeleton variant="text" width="15%" sx={{ typography: 'body2' }} />
           </Stack>
-          <Skeleton variant="rounded" height={4} />
+          <Skeleton variant="rounded" height={8} />
         </Box>
       ))}
     </Box>

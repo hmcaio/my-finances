@@ -1,23 +1,11 @@
 {
   "title": "Lançamentos",
   "description": "Todas as receitas, despesas e transferências em uma só lista, da mais recente para a mais antiga. Escolha um mês ou um período e filtre ou pesquise dentro dele.",
-  "addButton": "Adicionar",
-  "newTransaction": "Nova transação",
-  "newTransfer": "Nova transferência",
   "entry": {
     "title": "Novo lançamento",
     "typeAria": "Tipo de lançamento"
   },
   "aria": "Lançamentos",
-  "columns": {
-    "date": "Data",
-    "type": "Tipo",
-    "description": "Descrição",
-    "category": "Categoria",
-    "account": "Conta",
-    "paymentMethod": "Forma de Pagamento",
-    "amount": "Valor"
-  },
   "type": {
     "income": "Receita",
     "expense": "Despesa",
@@ -25,7 +13,6 @@
   },
   "filters": {
     "typeAria": "Filtro de tipo",
-    "allTypes": "Todos os tipos",
     "accountAria": "Filtro de conta",
     "allAccounts": "Todas as contas",
     "accountsSelected_one": "{{count}} conta",
@@ -39,14 +26,18 @@
     "paymentMethodsSelected_one": "{{count}} forma de pagamento",
     "paymentMethodsSelected_other": "{{count}} formas de pagamento",
     "searchLabel": "Pesquisar",
-    "searchPlaceholder": "Descrição ou observações",
-    "clearSearch": "Limpar pesquisa"
+    "searchPlaceholder": "Buscar na descrição ou nas notas",
+    "clearSearch": "Limpar pesquisa",
+    "accountName": "Conta",
+    "categoryName": "Categoria",
+    "paymentMethodName": "Forma de pagamento"
   },
   "summary": {
     "aria": "Resumo deste período",
     "income": "Receitas",
     "expense": "Despesas",
-    "net": "Saldo"
+    "net": "Saldo",
+    "noTransfers": "Transferências não entram"
   },
   "truncated": "Mostrando os {{count}} lançamentos mais recentes; há mais resultados. Reduza o período ou os filtros para ver o restante. Os totais acima incluem todos os resultados.",
   "empty": {
@@ -59,5 +50,21 @@
     "aria": "Transações e transferências da conta",
     "emptyList": "Nenhuma transação ou transferência neste mês.",
     "viewInLedger": "Ver em Lançamentos"
-  }
+  },
+  "day": {
+    "today": "Hoje · {{date}}",
+    "total": "Total do dia",
+    "footnote": "O total de um dia conta todas as receitas e despesas desse dia no filtro atual; transferências não entram, então um dia só com transferências não tem total."
+  },
+  "row": {
+    "actions": "Ações de {{description}}",
+    "liters": "{{liters}}\u00a0L"
+  },
+  "typeChips": {
+    "all": "Todos",
+    "expense": "Despesas",
+    "income": "Receitas",
+    "transfer": "Transferências"
+  },
+  "newEntry": "Novo lançamento"
 }

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
-import { seedNetWorthTrend } from '../../mocks/handlers/netWorth'
+import {
+  netWorthFromZeroHandler,
+  seedNetWorth,
+  seedNetWorthTrend,
+} from '../../mocks/handlers/netWorth'
 import { getNetWorth, getNetWorthTrend } from './netWorth'
 
 describe('net worth API client', () => {
@@ -30,6 +34,14 @@ describe('net worth API client', () => {
     await getNetWorth()
 
     expect(query).toBe('')
+  })
+
+  it('returns the point with its change, whose percent is null from zero', async () => {
+    await expect(getNetWorth()).resolves.toEqual(seedNetWorth)
+
+    server.use(netWorthFromZeroHandler)
+
+    expect((await getNetWorth()).change).toMatchObject({ amount: 1700, percent: null })
   })
 
   it('returns the trend points', async () => {

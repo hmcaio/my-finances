@@ -1,36 +1,98 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../mocks/server'
 import { seedGroceriesCategory } from '../../mocks/handlers/categories'
 import { seedCheckingAccount } from '../../mocks/handlers/accounts'
 import { seedDebitCardPaymentMethod, seedPaymentMethods } from '../../mocks/handlers/paymentMethods'
 import { seedRentPendingOccurrence } from '../../mocks/handlers/recurringTemplates'
-import { findRow } from '../../test/utils/testUtils'
+import { renderWithRouter } from '../../test/utils/testUtils'
 import { expectLoadStates } from '../../test/contracts/loadStates'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
-import { formatMoney } from '../../i18n/format'
 import { PendingOccurrencesWidget } from './PendingOccurrencesWidget'
-import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
 import { pickerInput, shownAs } from '../../test/utils/pickers'
 
+const renderWidget = (variant?: 'block') =>
+  renderWithRouter(<PendingOccurrencesWidget variant={variant} />)
+
+async function findPending(description: string) {
+  const list = await screen.findByRole('list', { name: 'Waiting to confirm' })
+  await within(list).findByText(description)
+  const items = within(list).getAllByRole('listitem')
+  return within(items.find((item) => within(item).queryByText(description))!)
+}
+
 describe('PendingOccurrencesWidget', () => {
-  // jsdom has no viewport, which MUI treats as the tablet band (Category column hidden): these
-  // tests assert the full desktop table.
-  beforeEach(() => setViewportWidth(VIEWPORT.desktop))
-  afterEach(restoreViewport)
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 10, 12))
+  })
+  afterEach(() => vi.useRealTimers())
 
-  it('renders the seeded pending occurrence with its template description and amount', async () => {
-    renderWithQueryClient(<PendingOccurrencesWidget />)
+  it('lists the pending occurrence with its due date, category, account and signed amount', async () => {
+    renderWidget()
 
-    const row = await findRow('Rent')
-    expect(row.getByText(formatMoney(seedRentPendingOccurrence.amount, 'en'))).toBeInTheDocument()
-    expect(row.getByText(seedRentPendingOccurrence.dueDate)).toBeInTheDocument()
+    const row = await findPending('Rent')
+    expect(
+      row.getByText(`Due Mar 5 · ${seedGroceriesCategory.name} · ${seedCheckingAccount.name}`),
+    ).toBeInTheDocument()
+    expect(row.getByText('− 1,500.00')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Waiting to confirm' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Recurring' })).toHaveAttribute('href', '/recurring')
+  })
+
+  it('lists the occurrence due first at the top, whatever order the API returns', async () => {
+    server.use(
+      http.get('*/recurring-templates/pending', () =>
+        HttpResponse.json([
+          { ...seedRentPendingOccurrence, id: 'later', dueDate: '2026-03-05' },
+          { ...seedRentPendingOccurrence, id: 'earlier', dueDate: '2026-02-05' },
+        ]),
+      ),
+    )
+    renderWidget()
+
+    const list = await screen.findByRole('list', { name: 'Waiting to confirm' })
+    await within(list).findAllByText('Rent')
+    expect(
+      within(list)
+        .getAllByText(/^Due /)
+        .map((line) => line.textContent?.split(' · ')[0]),
+    ).toEqual(['Due Feb 5', 'Due Mar 5'])
+  })
+
+  it('adds the year to a due date of another year', async () => {
+    vi.setSystemTime(new Date(2027, 0, 10, 12))
+    renderWidget()
+
+    const row = await findPending('Rent')
+    expect(row.getByText(/^Due Mar 5, 2026 ·/)).toBeInTheDocument()
+  })
+
+  it('shows the count and the date block as the Recurring page block, with no link', async () => {
+    renderWidget('block')
+
+    const row = await findPending('Rent')
+    expect(row.getByText('Mar 5')).toBeInTheDocument()
+    expect(
+      row.getByText(`${seedGroceriesCategory.name} · ${seedCheckingAccount.name}`),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1 occurrence waiting' })).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('keeps the Recurring page block out of the way when nothing waits', async () => {
+    server.use(http.get('/api/recurring-templates/pending', () => HttpResponse.json([])))
+    renderWidget('block')
+
+    await waitFor(() => expect(screen.queryByRole('region')).not.toBeInTheDocument())
   })
 
   it('confirms an occurrence with a payment method and removes it from the list', async () => {
     const user = userEvent.setup({ delay: null })
-    renderWithQueryClient(<PendingOccurrencesWidget />)
-    const row = await findRow('Rent')
+    renderWidget()
+    const row = await findPending('Rent')
 
     await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
     await user.click(screen.getByLabelText('Payment Method'))
@@ -42,8 +104,8 @@ describe('PendingOccurrencesWidget', () => {
 
   it('confirms an occurrence with an overridden amount', async () => {
     const user = userEvent.setup({ delay: null })
-    renderWithQueryClient(<PendingOccurrencesWidget />)
-    const row = await findRow('Rent')
+    renderWidget()
+    const row = await findPending('Rent')
 
     await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
     const amountInput = screen.getByLabelText('Amount')
@@ -58,8 +120,8 @@ describe('PendingOccurrencesWidget', () => {
 
   it('dismisses an occurrence without creating a transaction', async () => {
     const user = userEvent.setup({ delay: null })
-    renderWithQueryClient(<PendingOccurrencesWidget />)
-    const row = await findRow('Rent')
+    renderWidget()
+    const row = await findPending('Rent')
 
     await user.click(row.getByRole('button', { name: 'Dismiss occurrence' }))
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
@@ -67,76 +129,31 @@ describe('PendingOccurrencesWidget', () => {
     expect(await screen.findByText('Nothing pending right now.')).toBeInTheDocument()
   })
 
-  // Payment methods are a source the widget's own `tableState` composes but nothing else in this
-  // component depends on, so delaying/failing that one endpoint alone exercises this widget's load
-  // states without touching the categories/accounts/templates it shares with the page that embeds
-  // it (`RecurringTemplatesPage`, tested separately).
+  // Payment methods are a source the widget's own state composes but nothing else in this component
+  // depends on, so delaying/failing that endpoint alone exercises this widget's load states.
   expectLoadStates({
-    render: () => renderWithQueryClient(<PendingOccurrencesWidget />),
+    render: () => renderWidget(),
     url: '/api/payment-methods',
     successBody: seedPaymentMethods,
     loadedText: 'Rent',
   })
 })
 
-describe('PendingOccurrencesWidget responsive layout (F021)', () => {
+describe('PendingOccurrencesWidget on a phone', () => {
+  beforeEach(() => setViewportWidth(VIEWPORT.mobile))
   afterEach(restoreViewport)
 
-  async function findCard(description: string) {
-    const list = await screen.findByRole('list', { name: 'Upcoming recurring bills' })
-    await within(list).findByText(description)
-    const items = within(list).getAllByRole('listitem')
-    return within(items.find((item) => within(item).queryByText(description))!)
-  }
+  it('Confirm opens a dialog prefilled from the occurrence', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWidget()
+    const row = await findPending('Rent')
 
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
+    await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
 
-    it('renders cards instead of a table, with due date, category, account and amount', async () => {
-      renderWithQueryClient(<PendingOccurrencesWidget />)
-
-      const card = await findCard('Rent')
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      expect(
-        card.getByText(seedRentPendingOccurrence.dueDate, { exact: false }),
-      ).toBeInTheDocument()
-      expect(card.getByText(seedGroceriesCategory.name, { exact: false })).toBeInTheDocument()
-      expect(card.getByText(seedCheckingAccount.name)).toBeInTheDocument()
-      expect(
-        card.getByText(formatMoney(seedRentPendingOccurrence.amount, 'en')),
-      ).toBeInTheDocument()
-      expect(card.getByRole('button', { name: 'Confirm occurrence' })).toBeInTheDocument()
-      expect(card.getByRole('button', { name: 'Dismiss occurrence' })).toBeInTheDocument()
-    })
-
-    it('Confirm opens a dialog prefilled from the occurrence', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<PendingOccurrencesWidget />)
-      const card = await findCard('Rent')
-
-      await user.click(card.getByRole('button', { name: 'Confirm occurrence' }))
-
-      const dialog = await screen.findByRole('dialog')
-      expect(within(dialog).getByLabelText('Amount')).toHaveValue(seedRentPendingOccurrence.amount)
-      expect(pickerInput('Date', within(dialog))).toHaveValue(
-        shownAs(seedRentPendingOccurrence.dueDate),
-      )
-    })
-  })
-
-  describe('tablet', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.tablet))
-
-    it('keeps the table without the Category column, reachable through the row expander', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<PendingOccurrencesWidget />)
-
-      const row = await findRow('Rent')
-      expect(screen.getByRole('columnheader', { name: 'Amount' })).toBeInTheDocument()
-      expect(screen.queryByRole('columnheader', { name: 'Category' })).not.toBeInTheDocument()
-
-      await user.click(row.getByRole('button', { name: 'Show details' }))
-      expect(await screen.findByText(seedGroceriesCategory.name)).toBeInTheDocument()
-    })
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue(seedRentPendingOccurrence.amount)
+    expect(pickerInput('Date', within(dialog))).toHaveValue(
+      shownAs(seedRentPendingOccurrence.dueDate),
+    )
   })
 })

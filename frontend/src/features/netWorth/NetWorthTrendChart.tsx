@@ -1,35 +1,43 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { Box, Skeleton, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
+import {
+  Box,
+  Skeleton,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+  useTheme,
+  type SxProps,
+  type Theme,
+} from '@mui/material'
 import type { NetWorthGranularity, NetWorthPoint } from '../../api/netWorth/netWorth'
 import { useNetWorthTrend } from '../../api/netWorth/netWorthQueries'
 import { CHART_HEIGHT, ChartSvg, YGrid } from '../../components/charts/ChartSvg'
 import { createDayScale, createYScale, fitChartSize } from '../../components/charts/chartMath'
+import { SEGMENTED_SX } from '../../components/display/cardSx'
+import { TitledCard } from '../../components/display/TitledCard'
+import { VISUALLY_HIDDEN_SX } from '../../components/layout/layoutSx'
 import { fadeInSx } from '../../components/feedback/fadeIn'
 import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
 import { useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
 import { useElementWidth } from '../../hooks/useElementWidth'
 import { useLocale, type Locale } from '../../providers/locale/useLocale'
-import { formatMoney, formatNumber } from '../../i18n/format'
+import { formatCompactNumber, formatDate, formatMoney } from '../../i18n/format'
 
 const MARGIN = { top: 16, right: 16, bottom: 32, left: 72 }
 const X_LABELS = 4
 
-/** Screen-reader-only text, the same "Loading…" marker `DataTableBody`'s skeleton carries. */
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-} as const
-
-/** The x-axis label of a point: a month for the monthly series, the full date otherwise. */
-function dateLabel(date: string, granularity: NetWorthGranularity): string {
-  return granularity === 'MONTH' ? date.slice(0, 7) : date
+/** The x-axis label of a point: its month for the monthly series, month and day otherwise. */
+function dateLabel(date: string, granularity: NetWorthGranularity, locale: Locale): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return formatDate(
+    new Date(year, month - 1, day),
+    locale,
+    granularity === 'MONTH' ? { month: 'short' } : { month: 'short', day: 'numeric' },
+  )
 }
 
 /**
@@ -40,7 +48,8 @@ function dateLabel(date: string, granularity: NetWorthGranularity): string {
  * or snapshot really is. A prop-less widget that fetches its own data on mount (`docs/conventions/frontend-data-loading.md`,
  * embedded widgets), so F012's dashboard can drop it in. The
  * assets / investments / liabilities split is in each point's tooltip and the latest one below the
- * chart. Hand-drawn SVG, no chart dependency.
+ * chart. Drawn as its own card (F045), the toggle in the title row. Hand-drawn SVG, no chart
+ * dependency.
  *
  * The chart fills the width it is given (F040): it measures its container and draws at that width
  * (`fitChartSize`, a 1:1 viewBox, so text and strokes keep their size) instead of scaling a fixed
@@ -48,53 +57,58 @@ function dateLabel(date: string, granularity: NetWorthGranularity): string {
  * measured box is a wrapper mounted before the data loads; where the width cannot be measured the
  * default frame is used.
  */
-export function NetWorthTrendChart() {
+export function NetWorthTrendChart({ sx }: { sx?: SxProps<Theme> }) {
+  const { t } = useTranslation('netWorth')
   const [ref, width] = useElementWidth<HTMLDivElement>()
+  const [granularity, setGranularity] = useState<NetWorthGranularity>('MONTH')
+
   return (
-    <Box ref={ref}>
-      <NetWorthTrend availableWidth={width} />
-    </Box>
+    <TitledCard
+      title={t('title')}
+      sx={sx}
+      action={
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={granularity}
+          aria-label={t('granularityAria')}
+          onChange={(_event, next: NetWorthGranularity | null) => {
+            if (next) setGranularity(next)
+          }}
+          sx={SEGMENTED_SX}
+        >
+          <ToggleButton value="MONTH">{t('monthlyOption')}</ToggleButton>
+          <ToggleButton value="CHANGE_DATE">{t('everyChangeOption')}</ToggleButton>
+        </ToggleButtonGroup>
+      }
+    >
+      <Box ref={ref}>
+        <NetWorthTrend granularity={granularity} availableWidth={width} />
+      </Box>
+    </TitledCard>
   )
 }
 
-function NetWorthTrend({ availableWidth }: { availableWidth: number | null }) {
+function NetWorthTrend({
+  granularity,
+  availableWidth,
+}: {
+  granularity: NetWorthGranularity
+  availableWidth: number | null
+}) {
   const { t } = useTranslation('netWorth')
   const { locale } = useLocale()
   const theme = useTheme()
-  const [granularity, setGranularity] = useState<NetWorthGranularity>('MONTH')
   const trendQuery = useNetWorthTrend({ granularity })
   const points = trendQuery.data
   const { loading, loadError, reload } = useQueryState(trendQuery)
   const showSkeleton = useDelayedFlag(loading)
 
-  const toggle = (
-    <ToggleButtonGroup
-      size="small"
-      exclusive
-      value={granularity}
-      aria-label={t('granularityAria')}
-      onChange={(_event, next: NetWorthGranularity | null) => {
-        if (next) setGranularity(next)
-      }}
-      sx={{ mb: 1 }}
-    >
-      <ToggleButton value="MONTH">{t('monthlyOption')}</ToggleButton>
-      <ToggleButton value="CHANGE_DATE">{t('everyChangeOption')}</ToggleButton>
-    </ToggleButtonGroup>
-  )
-
-  if (loadError) {
-    return (
-      <Box>
-        {toggle}
-        <LoadFailedNotice message={loadError} onRetry={reload} />
-      </Box>
-    )
-  }
+  if (loadError) return <LoadFailedNotice message={loadError} onRetry={reload} />
   if (showSkeleton) {
     return (
       <Box role="status" aria-label={t('loadingAria')}>
-        <Box component="span" sx={VISUALLY_HIDDEN}>
+        <Box component="span" sx={VISUALLY_HIDDEN_SX}>
           {t('loading')}
         </Box>
         <Skeleton variant="rounded" height={CHART_HEIGHT} />
@@ -105,15 +119,15 @@ function NetWorthTrend({ availableWidth }: { availableWidth: number | null }) {
 
   return (
     <Box sx={fadeInSx}>
-      {toggle}
       {points.length === 0 ? (
-        <Typography color="text.secondary">{t('emptyMessage')}</Typography>
+        <Typography sx={{ color: 'text.secondary' }}>{t('emptyMessage')}</Typography>
       ) : (
         <Chart
           points={points}
           granularity={granularity}
           availableWidth={availableWidth}
           lineColor={theme.palette.primary.main}
+          surfaceColor={theme.palette.background.paper}
           axisColor={theme.palette.text.secondary}
           gridColor={theme.palette.divider}
           t={t}
@@ -130,6 +144,7 @@ interface ChartProps {
   /** The container's measured width, or `null` to use the default frame. */
   availableWidth: number | null
   lineColor: string
+  surfaceColor: string
   axisColor: string
   gridColor: string
   t: TFunction<'netWorth'>
@@ -141,12 +156,15 @@ function Chart({
   granularity,
   availableWidth,
   lineColor,
+  surfaceColor,
   axisColor,
   gridColor,
   t,
   locale,
 }: ChartProps) {
+  const gradientId = useId()
   const { width: chartWidth, height: chartHeight } = fitChartSize(availableWidth)
+  const latest = points[points.length - 1]
   const values = points.map((p) => p.netWorth)
   const max = Math.max(0, ...values)
   const min = Math.min(0, ...values)
@@ -177,7 +195,6 @@ function Chart({
       return `L${x(p.date)},${y(p.netWorth)}`
     })
     .join(' ')
-  const latest = points[points.length - 1]
 
   return (
     <Box>
@@ -195,7 +212,7 @@ function Chart({
           marginRight={MARGIN.right}
           gridColor={gridColor}
           axisColor={axisColor}
-          formatTick={(tick) => formatNumber(tick, locale, 0)}
+          formatTick={(tick) => formatCompactNumber(tick, locale)}
         />
         {labelIndexes.map((index) => (
           <text
@@ -214,12 +231,32 @@ function Chart({
             fontSize="11"
             fill={axisColor}
           >
-            {dateLabel(points[index].date, granularity)}
+            {dateLabel(points[index].date, granularity, locale)}
           </text>
         ))}
-        <path d={path} fill="none" stroke={lineColor} strokeWidth={2} />
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={lineColor} stopOpacity={0.28} />
+            <stop offset="1" stopColor={lineColor} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <path
+          data-area
+          d={`${path} L${x(latest.date)},${chartHeight - MARGIN.bottom} L${x(points[0].date)},${chartHeight - MARGIN.bottom} Z`}
+          fill={`url(#${gradientId})`}
+        />
+        <path data-line d={path} fill="none" stroke={lineColor} strokeWidth={2.5} />
+        {/* One hover target per point for its tooltip; only the latest one is drawn. */}
         {points.map((p) => (
-          <circle key={p.date} cx={x(p.date)} cy={y(p.netWorth)} r={3.5} fill={lineColor}>
+          <circle
+            key={p.date}
+            cx={x(p.date)}
+            cy={y(p.netWorth)}
+            r={5}
+            fill={p === latest ? surfaceColor : 'transparent'}
+            stroke={p === latest ? lineColor : 'none'}
+            strokeWidth={2.5}
+          >
             <title>
               {t('tooltip', {
                 date: p.date,
@@ -232,15 +269,19 @@ function Chart({
           </circle>
         ))}
       </ChartSvg>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-        {t('summary', {
-          date: latest.date,
-          netWorth: formatMoney(latest.netWorth, locale),
-          assets: formatMoney(latest.assets, locale),
-          investments: formatMoney(latest.investments, locale),
-          liabilities: formatMoney(latest.liabilities, locale),
-        })}
-      </Typography>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 3, rowGap: 1, mt: 1 }}>
+        {(['assets', 'investments', 'liabilities'] as const).map((part) => (
+          <Typography key={part} variant="body2" sx={{ color: 'text.secondary' }}>
+            {t(`legend.${part}`)}{' '}
+            <Box
+              component="strong"
+              sx={{ color: part === 'liabilities' ? 'error.main' : 'text.primary' }}
+            >
+              {formatMoney(latest[part], locale)}
+            </Box>
+          </Typography>
+        ))}
+      </Stack>
     </Box>
   )
 }

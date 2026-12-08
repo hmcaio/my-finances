@@ -44,6 +44,7 @@ class NetWorthTrendStatementCountTest {
 
   private static final LocalDate TO = LocalDate.of(2015, 12, 31);
   private static final int MAX_STATEMENTS = 12;
+  private static final int MAX_CHANGE_STATEMENTS = 24;
 
   @Autowired private NetWorthQuery netWorthQuery;
   @Autowired private AccountRepository accountRepository;
@@ -167,6 +168,19 @@ class NetWorthTrendStatementCountTest {
     long large = statementsOf(NetWorthGranularity.MONTH);
 
     assertThat(small).isLessThanOrEqualTo(MAX_STATEMENTS);
+    assertThat(large).isEqualTo(small);
+  }
+
+  @Test
+  void changeAsOfReadsAConstantNumberOfStatementsWhateverTheLedgerSize() {
+    seedLedger(0, 20);
+    long small = StatementCount.of(entityManager, () -> netWorthQuery.changeAsOf(TO));
+
+    seedLedger(20, 300);
+    long large = StatementCount.of(entityManager, () -> netWorthQuery.changeAsOf(TO));
+
+    assertThat(netWorthQuery.changeAsOf(TO)).isNotNull();
+    assertThat(small).isLessThanOrEqualTo(MAX_CHANGE_STATEMENTS);
     assertThat(large).isEqualTo(small);
   }
 }

@@ -12,6 +12,7 @@ import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository
 import com.chm.myfinances.domain.transaction.TransactionRepository;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -25,6 +26,7 @@ import java.util.NavigableMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Net worth (F010 spec, PRD S5.9), computed on read from the accounts' balances and never stored:
@@ -42,6 +44,9 @@ public class NetWorthQuery {
 
   /** Upper bound on the requested range, so one request can't fan out over decades of dates. */
   static final int MAX_MONTHS = 120;
+
+  /** Not {@link LocalDate#MIN}, which Postgres cannot hold. */
+  private static final LocalDate BEFORE_ANY_ENTRY = LocalDate.of(1, 1, 1);
 
   private final AccountRepository accountRepository;
   private final AccountBalanceQuery balanceQuery;
@@ -74,6 +79,37 @@ public class NetWorthQuery {
   /** Net worth and its three parts on {@code date}. */
   public NetWorthPoint asOf(LocalDate date) {
     return pointFor(accountRepository.findAll(), date);
+  }
+
+  /**
+   * The change from the last day of the month before {@code asOf}'s to {@code asOf} (F045), or
+   * {@code null} when the series had not started by then: no comparison is not "no change" (ADR
+   * 0038). The series starts at {@link NetWorthGranularity#CHANGE_DATE}'s first point, so an
+   * investment account, which has no opening date, starts it with its first snapshot.
+   */
+  @Transactional(readOnly = true)
+  public NetWorthChange changeAsOf(LocalDate asOf) {
+    LocalDate comparedTo = YearMonth.from(asOf).minusMonths(1).atEndOfMonth();
+    boolean seriesStarted =
+        !sampleDates(
+                accountRepository.findAll(),
+                snapshotRepository.findAll(),
+                BEFORE_ANY_ENTRY,
+                comparedTo,
+                LocalDate.now(clock),
+                NetWorthGranularity.CHANGE_DATE)
+            .isEmpty();
+    if (!seriesStarted) {
+      return null;
+    }
+    BigDecimal previous = asOf(comparedTo).netWorth();
+    BigDecimal amount = asOf(asOf).netWorth().subtract(previous);
+    // Divided by the absolute value, so the percent keeps the sign of the change.
+    BigDecimal percent =
+        previous.signum() == 0
+            ? null
+            : amount.movePointRight(2).divide(previous.abs(), 1, RoundingMode.HALF_UP);
+    return new NetWorthChange(comparedTo, amount, percent);
   }
 
   /**

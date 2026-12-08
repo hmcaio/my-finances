@@ -1,4 +1,5 @@
 import type { AccountType } from '../../../api/accounts/accounts'
+import type { Tone } from '../../../theme'
 import { translateKey, type QualifiedKey, type Translate } from '../../../i18n/translate'
 
 /**
@@ -26,4 +27,30 @@ export const ACCOUNT_TYPES: AccountType[] = [
 
 export function accountTypeLabel(type: AccountType, t: Translate): string {
   return translateKey(t, ACCOUNT_TYPE_KEYS[type])
+}
+
+/** The sections of the accounts page (glossary: Account group). Layout only: totals are the API's. */
+export type AccountGroup = 'cashAndBank' | 'creditCards' | 'investmentAccounts'
+
+export const ACCOUNT_GROUPS: AccountGroup[] = ['cashAndBank', 'creditCards', 'investmentAccounts']
+
+const ACCOUNT_TYPE_GROUPS: Record<AccountType, AccountGroup> = {
+  CHECKING: 'cashAndBank',
+  SAVINGS: 'cashAndBank',
+  CASH_WALLET: 'cashAndBank',
+  CREDIT_CARD: 'creditCards',
+  INVESTMENT: 'investmentAccounts',
+}
+
+export function accountGroupOf(type: AccountType): AccountGroup {
+  return ACCOUNT_TYPE_GROUPS[type]
+}
+
+/** The tone of an account's avatar. */
+export const ACCOUNT_TYPE_TONES: Record<AccountType, Tone> = {
+  CHECKING: 'teal',
+  SAVINGS: 'blue',
+  CASH_WALLET: 'gold',
+  CREDIT_CARD: 'rust',
+  INVESTMENT: 'violet',
 }

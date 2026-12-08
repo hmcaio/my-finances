@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatMoney, formatNumber } from './format'
+import { formatDate, formatMoney, formatNumber, formatDay } from './format'
 
 describe('formatMoney', () => {
   it('formats with a thousands separator and 2 decimals in en', () => {
@@ -56,5 +56,14 @@ describe('formatDate', () => {
     expect(formatDate(date, 'en', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })).toBe(
       '02:05 PM',
     )
+  })
+})
+
+describe('formatDay', () => {
+  const options = { month: 'short', day: 'numeric' } as const
+
+  it('leaves out the year of a day in the year of today, and adds any other', () => {
+    expect(formatDay('2026-03-05', '2026-12-07', 'en', options)).toBe('Mar 5')
+    expect(formatDay('2025-12-31', '2026-01-01', 'en', options)).toBe('Dec 31, 2025')
   })
 })

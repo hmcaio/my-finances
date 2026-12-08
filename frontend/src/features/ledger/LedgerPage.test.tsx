@@ -27,7 +27,7 @@ import {
 } from '../../mocks/handlers/transfers'
 import { resolveErrorMessage } from '../../test/utils/errorMessages'
 import { expectLoadStates } from '../../test/contracts/loadStates'
-import { findRow, renderWithRouter, selectOption, toggleOptions } from '../../test/utils/testUtils'
+import { renderWithRouter, selectOption, toggleOptions } from '../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { LedgerPage } from './LedgerPage'
 import { pickerInput, setPicker, shownAs } from '../../test/utils/pickers'
@@ -54,13 +54,35 @@ function renderLedger(entry: InitialEntry = JANUARY) {
 
 const url = () => screen.getByTestId('url').textContent
 
-/** Rows of the table in document order, as `date description` pairs. */
+/** The text of every ledger row, in document order. */
 function rowTexts() {
-  return within(screen.getByRole('table'))
-    .getAllByRole('row')
-    .slice(1)
+  return within(screen.getByRole('group', { name: 'Ledger' }))
+    .getAllByRole('listitem')
     .map((row) => row.textContent ?? '')
 }
+
+async function findEntry(description: string) {
+  const title = await screen.findByText(description)
+  return within(title.closest('li') as HTMLElement)
+}
+
+/** Opens a row's menu and picks one of its actions. */
+async function rowAction(
+  user: ReturnType<typeof userEvent.setup>,
+  description: string,
+  action: 'Edit' | 'Delete',
+) {
+  const row = await findEntry(description)
+  await user.click(row.getByRole('button', { name: `Actions for ${description}` }))
+  await user.click(await screen.findByRole('menuitem', { name: action }))
+}
+
+async function chooseType(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const chips = screen.getByRole('group', { name: 'Type filter' })
+  await user.click(within(chips).getByRole('button', { name }))
+}
+
+const summaryCard = () => screen.getByRole('group', { name: 'Summary of this period' })
 
 describe('LedgerPage', () => {
   // jsdom has no viewport, which MUI treats as the tablet band: pin the desktop layout.
@@ -73,28 +95,31 @@ describe('LedgerPage', () => {
     await screen.findByText(seedGroceriesTransaction.description)
     const rows = rowTexts()
     expect(rows).toHaveLength(4)
-    expect(rows[0]).toContain('2026-01-25')
-    expect(rows[1]).toContain('2026-01-20')
-    expect(rows[2]).toContain('2026-01-10')
-    expect(rows[3]).toContain('2026-01-05')
+    const days = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(days).toHaveLength(4)
+    // The year shows or not depending on the day the suite runs.
+    for (const [i, day] of ['Jan 25', 'Jan 20', 'Jan 10', 'Jan 5'].entries()) {
+      expect(days[i]).toContain(day)
+    }
 
     const summary = screen.getByRole('group', { name: 'Summary of this period' })
-    expect(within(summary).getByText('3,000.00')).toBeInTheDocument()
-    expect(within(summary).getByText('42.50')).toBeInTheDocument()
-    expect(within(summary).getByText('2,957.50')).toBeInTheDocument()
+    expect(within(summary).getByText('+ 3,000.00')).toBeInTheDocument()
+    expect(within(summary).getByText('− 42.50')).toBeInTheDocument()
+    expect(within(summary).getByText('+ 2,957.50')).toBeInTheDocument()
+    expect(within(summary).getByText('Transfers not counted')).toBeInTheDocument()
   })
 
-  it('marks income green with +, expense red with -, and a transfer neutral and unsigned', async () => {
+  it('marks income with +, expense with −, and a transfer unsigned', async () => {
     renderLedger()
     await screen.findByText(seedGroceriesTransaction.description)
 
-    const income = await findRow('Monthly salary deposit')
+    const income = await findEntry('Monthly salary deposit')
     expect(income.getByRole('img', { name: 'Income' })).toBeInTheDocument()
-    expect(income.getByText('+3,000.00')).toBeInTheDocument()
-    const expense = await findRow(seedGroceriesTransaction.description)
+    expect(income.getByText('+ 3,000.00')).toBeInTheDocument()
+    const expense = await findEntry(seedGroceriesTransaction.description)
     expect(expense.getByRole('img', { name: 'Expense' })).toBeInTheDocument()
-    expect(expense.getByText('-42.50')).toBeInTheDocument()
-    const transfer = await findRow(seedCreditCardPaymentTransfer.description)
+    expect(expense.getByText('− 42.50')).toBeInTheDocument()
+    const transfer = await findEntry(seedCreditCardPaymentTransfer.description)
     expect(transfer.getByRole('img', { name: 'Transfer' })).toBeInTheDocument()
     expect(transfer.getByText('200.00')).toBeInTheDocument()
     expect(transfer.getByText('Itau Checking → Nubank Credit Card')).toBeInTheDocument()
@@ -222,7 +247,7 @@ describe('LedgerPage', () => {
       renderLedger()
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await selectOption(user, 'Type filter', 'Transfer')
+      await chooseType(user, 'Transfers')
 
       expect(url()).toBe('/ledger?month=2026-01&type=transfer')
       await waitFor(() =>
@@ -246,7 +271,7 @@ describe('LedgerPage', () => {
       await toggleOptions(user, 'Category filter', seedGroceriesCategory.name)
       expect(url()).toContain('category=cat-1')
 
-      await selectOption(user, 'Type filter', 'Transfer')
+      await chooseType(user, 'Transfers')
 
       expect(url()).toBe('/ledger?month=2026-01&type=transfer')
     })
@@ -264,7 +289,7 @@ describe('LedgerPage', () => {
       expect(screen.getByText('Monthly salary deposit')).toBeInTheDocument()
       const summary = screen.getByRole('group', { name: 'Summary of this period' })
       // Income and net are both 3,000.00; expense is 0.00 (the groceries are another category).
-      expect(within(summary).getAllByText('3,000.00')).toHaveLength(2)
+      expect(within(summary).getAllByText('+ 3,000.00')).toHaveLength(2)
       expect(within(summary).getByText('0.00')).toBeInTheDocument()
     })
 
@@ -283,6 +308,47 @@ describe('LedgerPage', () => {
       )
       expect(screen.getByText(seedCreditCardPaymentTransfer.description)).toBeInTheDocument()
       expect(screen.getByText('Refund')).toBeInTheDocument()
+    })
+
+    it('the Income chip narrows the rows and the summary together', async () => {
+      const user = userEvent.setup({ delay: null })
+      renderLedger()
+      await screen.findByText(seedGroceriesTransaction.description)
+      const chips = within(screen.getByRole('group', { name: 'Type filter' }))
+      expect(chips.getAllByRole('button').map((chip) => chip.textContent)).toEqual([
+        'All',
+        'Expenses',
+        'Income',
+        'Transfers',
+      ])
+      expect(chips.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+
+      await chooseType(user, 'Income')
+
+      expect(url()).toBe('/ledger?month=2026-01&type=income')
+      expect(chips.getByRole('button', { name: 'Income' })).toHaveAttribute('aria-pressed', 'true')
+      await waitFor(() =>
+        expect(screen.queryByText(seedGroceriesTransaction.description)).toBeNull(),
+      )
+      await waitFor(() => expect(within(summaryCard()).getByText('0.00')).toBeInTheDocument())
+      expect(within(summaryCard()).getAllByText('+ 3,000.00')).toHaveLength(2)
+
+      await chooseType(user, 'All')
+
+      expect(url()).toBe('/ledger?month=2026-01')
+    })
+
+    it('names each filter button after what it filters', async () => {
+      renderLedger()
+      await screen.findByText(seedGroceriesTransaction.description)
+
+      for (const [name, text] of [
+        ['Account filter', 'Account: All'],
+        ['Category filter', 'Category: All'],
+        ['Payment method filter', 'Payment method: All'],
+      ]) {
+        expect(screen.getByRole('combobox', { name })).toHaveTextContent(text)
+      }
     })
 
     it('Clear filters resets type, account, category, payment method and search but keeps the month', async () => {
@@ -370,7 +436,7 @@ describe('LedgerPage', () => {
 
       expect(url()).toBe('/ledger?month=2026-01')
       expect(screen.getByRole('combobox', { name: 'Account filter' })).toHaveTextContent(
-        'All accounts',
+        'Account: All',
       )
     })
 
@@ -392,7 +458,7 @@ describe('LedgerPage', () => {
       )
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await selectOption(user, 'Type filter', 'Transfer')
+      await chooseType(user, 'Transfers')
 
       expect(url()).toBe('/ledger?month=2026-01&type=transfer&account=acct-1')
     })
@@ -507,10 +573,12 @@ describe('LedgerPage', () => {
               fromAccountId: null,
               toAccountId: null,
               tradeLines: [],
+              liters: null,
             },
           ],
           summary: { income: 0, expense: 5000, net: -5000 },
           truncated: true,
+          dayTotals: [{ date: '2026-01-05', income: 0, expense: 5000, net: -5000 }],
         }),
       ),
     )
@@ -518,7 +586,7 @@ describe('LedgerPage', () => {
 
     expect(await screen.findByText(/Showing the newest 1 entries/)).toBeInTheDocument()
     const summary = screen.getByRole('group', { name: 'Summary of this period' })
-    expect(within(summary).getByText('5,000.00')).toBeInTheDocument()
+    expect(within(summary).getAllByText('− 5,000.00')).toHaveLength(2)
   })
 
   describe('adding', () => {
@@ -531,24 +599,32 @@ describe('LedgerPage', () => {
       await user.click(screen.getByRole('button', { name: 'Add' }))
     }
 
-    it('offers a split Add menu with New transaction and New transfer', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderLedger()
-      await screen.findByText(seedGroceriesTransaction.description)
+    it.each([VIEWPORT.mobile, VIEWPORT.desktop])(
+      'has one New entry button, opening on Expense, at %i px',
+      async (width) => {
+        setViewportWidth(width)
+        const user = userEvent.setup({ delay: null })
+        renderLedger()
+        await screen.findByText(seedGroceriesTransaction.description)
+        expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
+        await user.click(screen.getByRole('button', { name: 'New entry' }))
 
-      expect(await screen.findByRole('menuitem', { name: 'New transaction' })).toBeInTheDocument()
-      expect(screen.getByRole('menuitem', { name: 'New transfer' })).toBeInTheDocument()
-    })
+        const dialog = await screen.findByRole('dialog')
+        expect(within(dialog).getByRole('button', { name: 'Expense' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        )
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      },
+    )
 
     it('creates a transaction through the New transaction dialog', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger('/ledger?month=2026-01')
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transaction' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       expect(await screen.findByRole('heading', { name: 'New entry' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Expense' })).toHaveAttribute(
         'aria-pressed',
@@ -567,9 +643,9 @@ describe('LedgerPage', () => {
       renderLedger('/ledger?month=2026-01')
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transfer' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Transfer' }))
       expect(within(dialog).getByRole('heading', { name: 'New entry' })).toBeInTheDocument()
       expect(within(dialog).getByRole('button', { name: 'Transfer' })).toHaveAttribute(
         'aria-pressed',
@@ -593,8 +669,7 @@ describe('LedgerPage', () => {
       renderLedger()
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transaction' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       await fillAndSubmitTransaction(user)
 
       const dialog = screen.getByRole('dialog')
@@ -630,8 +705,7 @@ describe('LedgerPage', () => {
       renderLedger()
       await screen.findByText(seedGroceriesTransaction.description)
 
-      await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.click(await screen.findByRole('menuitem', { name: 'New transaction' }))
+      await user.click(screen.getByRole('button', { name: 'New entry' }))
       expect(screen.queryByRole('combobox', { name: 'Vehicle' })).not.toBeInTheDocument()
       await selectOption(user, 'Category', seedFuelCategory.name)
 
@@ -643,9 +717,7 @@ describe('LedgerPage', () => {
     it('fetches a transaction by id and opens its dialog prefilled, then saves', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger()
-      const row = await findRow(seedGroceriesTransaction.description)
-
-      await user.click(row.getByRole('button', { name: 'Edit' }))
+      await rowAction(user, seedGroceriesTransaction.description, 'Edit')
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByText('Edit transaction')).toBeInTheDocument()
@@ -662,9 +734,7 @@ describe('LedgerPage', () => {
     it('fetches a transfer by id and opens the transfer dialog prefilled, then saves', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger()
-      const row = await findRow(seedCreditCardPaymentTransfer.description)
-
-      await user.click(row.getByRole('button', { name: 'Edit' }))
+      await rowAction(user, seedCreditCardPaymentTransfer.description, 'Edit')
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByText('Edit transfer')).toBeInTheDocument()
@@ -680,8 +750,7 @@ describe('LedgerPage', () => {
     it('Cancel closes the dialog without saving', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger()
-      const row = await findRow(seedGroceriesTransaction.description)
-      await user.click(row.getByRole('button', { name: 'Edit' }))
+      await rowAction(user, seedGroceriesTransaction.description, 'Edit')
 
       const dialog = await screen.findByRole('dialog')
       await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -694,9 +763,7 @@ describe('LedgerPage', () => {
       server.use(http.get('/api/transactions/:id', () => new HttpResponse(null, { status: 404 })))
       const user = userEvent.setup({ delay: null })
       renderLedger()
-      const row = await findRow(seedGroceriesTransaction.description)
-
-      await user.click(row.getByRole('button', { name: 'Edit' }))
+      await rowAction(user, seedGroceriesTransaction.description, 'Edit')
 
       expect(await screen.findByText(/could not be found/i)).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -707,9 +774,7 @@ describe('LedgerPage', () => {
     it('deletes a transaction after confirming', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger()
-      const row = await findRow(seedGroceriesTransaction.description)
-
-      await user.click(row.getByRole('button', { name: 'Delete' }))
+      await rowAction(user, seedGroceriesTransaction.description, 'Delete')
       await screen.findByText('Delete this transaction?')
       await user.click(screen.getByRole('button', { name: 'Delete transaction' }))
 
@@ -723,9 +788,7 @@ describe('LedgerPage', () => {
     it('deletes a transfer after confirming, through the transfer endpoint', async () => {
       const user = userEvent.setup({ delay: null })
       renderLedger()
-      const row = await findRow(seedCreditCardPaymentTransfer.description)
-
-      await user.click(row.getByRole('button', { name: 'Delete' }))
+      await rowAction(user, seedCreditCardPaymentTransfer.description, 'Delete')
       await screen.findByText('Delete this transfer?')
       await user.click(screen.getByRole('button', { name: 'Delete transfer' }))
 
@@ -842,14 +905,14 @@ describe('LedgerPage', () => {
       expect(await screen.findByText('elsewhere page')).toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: 'go back' }))
 
-      expect(await screen.findByRole('table')).toBeInTheDocument()
+      expect(await screen.findByText(seedGroceriesTransaction.description)).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
     it('opens no dialog and leaves the state alone when there is no preset', async () => {
       renderWithHistory([{ pathname: '/ledger', search: '?month=2026-01', state: { other: 1 } }])
 
-      expect(await screen.findByRole('table')).toBeInTheDocument()
+      expect(await screen.findByText(seedGroceriesTransaction.description)).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(screen.getByTestId('state')).toHaveTextContent('{"other":1}')
     })
@@ -903,56 +966,20 @@ describe('LedgerPage', () => {
 describe('LedgerPage responsive layout', () => {
   afterEach(restoreViewport)
 
-  async function findCard(description: string) {
-    const list = await screen.findByRole('list', { name: 'Ledger' })
-    await within(list).findByText(description)
-    const items = within(list).getAllByRole('listitem')
-    return within(items.find((item) => within(item).queryByText(description))!)
-  }
-
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
-
-    it('renders cards instead of a table, with the month navigator and summary visible', async () => {
+  it.each([VIEWPORT.mobile, VIEWPORT.tablet, VIEWPORT.desktop])(
+    'shows the same rows, the month, the summary and the inline filters at %i px',
+    async (width) => {
+      setViewportWidth(width)
       renderLedger()
 
-      const card = await findCard(seedGroceriesTransaction.description)
+      const row = await findEntry(seedGroceriesTransaction.description)
       expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      expect(card.getByText('-42.50')).toBeInTheDocument()
-      expect(card.getByRole('img', { name: 'Expense' })).toBeInTheDocument()
+      expect(row.getByText('− 42.50')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Next month' })).toBeInTheDocument()
-      expect(screen.getByRole('group', { name: 'Summary of this period' })).toBeInTheDocument()
-    })
-
-    it('collapses the filters behind a button with an active-count badge', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderLedger()
-      await findCard(seedGroceriesTransaction.description)
-      expect(screen.queryByRole('combobox', { name: 'Type filter' })).not.toBeInTheDocument()
-
-      await user.click(screen.getByRole('button', { name: 'Filters' }))
-      await selectOption(user, 'Type filter', 'Income')
-      await user.click(screen.getByRole('button', { name: 'Done' }))
-
-      expect(await screen.findByRole('button', { name: 'Filters, 1 active' })).toBeInTheDocument()
-      expect(await screen.findByText('Monthly salary deposit')).toBeInTheDocument()
-      await waitFor(() =>
-        expect(screen.queryByText(seedGroceriesTransaction.description)).not.toBeInTheDocument(),
-      )
-    })
-  })
-
-  describe('tablet', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.tablet))
-
-    it('keeps the table without the payment method column, with inline filters', async () => {
-      renderLedger()
-
-      await screen.findByText(seedGroceriesTransaction.description)
-      expect(screen.getByRole('table')).toBeInTheDocument()
-      expect(screen.queryByRole('columnheader', { name: 'Payment Method' })).not.toBeInTheDocument()
-      expect(screen.getByRole('combobox', { name: 'Type filter' })).toBeInTheDocument()
+      expect(summaryCard()).toBeInTheDocument()
+      expect(screen.getByRole('group', { name: 'Type filter' })).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Account filter' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
-    })
-  })
+    },
+  )
 })

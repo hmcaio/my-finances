@@ -1,4 +1,5 @@
-import { expect, expectNoHorizontalOverflow, test } from './support'
+import { accountsWithInvestmentHandler } from '../src/mocks/handlers/accounts'
+import { expect, expectNoHorizontalOverflow, mockApi, test } from './support'
 
 // F021 (accounts batch): the accounts list and the account detail route at each viewport project
 // (mobile 390, tablet 768, desktop 1280).
@@ -13,38 +14,47 @@ test.describe('accounts', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('shows cards on mobile and a table from tablet up', async ({ page }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile'
-    await page.goto('/accounts')
-    await expect(page.getByText('Itau Checking')).toBeVisible()
-
-    await expect(page.getByRole('table')).toHaveCount(mobile ? 0 : 1)
-    await expect(page.getByRole('list', { name: 'Accounts' })).toHaveCount(mobile ? 1 : 0)
-    await expect(page.getByRole('columnheader', { name: 'Type' })).toHaveCount(
-      testInfo.project.name === 'desktop' ? 1 : 0,
-    )
-  })
-
-  test('reaches the hidden type through a row expander on tablet only', async ({
+  test('lays the accounts out as cards in groups, one column on a phone', async ({
     page,
   }, testInfo) => {
-    const tablet = testInfo.project.name === 'tablet'
+    const mobile = testInfo.project.name === 'mobile'
+    await mockApi(page, [accountsWithInvestmentHandler])
     await page.goto('/accounts')
     await expect(page.getByText('Itau Checking')).toBeVisible()
+    await page.waitForLoadState('networkidle')
 
-    const toggles = page.getByRole('button', { name: 'Show details' })
-    if (!tablet) {
-      await expect(toggles).toHaveCount(0)
-    } else {
-      const table = page.getByRole('table')
-      await expect(table.getByText('Checking', { exact: true })).toHaveCount(0)
-      await table
-        .getByRole('row', { name: /Itau Checking/ })
-        .getByRole('button', { name: 'Show details' })
-        .click()
-      await expect(table.getByText('Checking', { exact: true })).toBeVisible()
-      await expectNoHorizontalOverflow(page)
+    await expect(page.getByRole('table')).toHaveCount(0)
+    const viewport = page.viewportSize()!
+    for (const name of ['Cash and bank', 'Credit cards', 'Investment accounts']) {
+      const section = page.getByRole('region', { name })
+      const card = (await section.getByRole('listitem').first().boundingBox())!
+      expect(card.x).toBeGreaterThanOrEqual(0)
+      expect(card.x + card.width).toBeLessThanOrEqual(viewport.width)
+      if (mobile) expect(card.width).toBeGreaterThan(viewport.width * 0.8)
+      else expect(card.width).toBeLessThan(viewport.width / 2)
     }
+    const totals = (await page.getByRole('group', { name: 'Totals' }).boundingBox())!
+    expect(totals.x + totals.width).toBeLessThanOrEqual(viewport.width)
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test("opens the account from anywhere on its card, but not from the card's menu", async ({
+    page,
+  }) => {
+    await page.goto('/accounts')
+    const card = page.getByRole('listitem').filter({ hasText: 'Itau Checking' })
+    await expect(card).toBeVisible()
+
+    await card.getByRole('button', { name: 'Actions for Itau Checking' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe('/accounts')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+
+    const box = (await card.boundingBox())!
+    // `click` waits out the closing menu's backdrop; the point is the card's empty lower edge.
+    await card.click({ position: { x: box.width / 2, y: box.height - 8 } })
+    await expect(page).toHaveURL(/\/accounts\/acct-1$/)
   })
 
   test('adds through the header dialog, full screen only on mobile', async ({ page }, testInfo) => {
@@ -67,25 +77,22 @@ test.describe('accounts', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('renames inline on tablet and desktop, in a full-screen dialog on mobile', async ({
-    page,
-  }, testInfo) => {
+  test('edits in a dialog, full screen only on mobile', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/accounts')
     await expect(page.getByText('Itau Checking')).toBeVisible()
 
-    const scope = mobile
-      ? page.getByRole('listitem').filter({ hasText: 'Itau Checking' })
-      : page.getByRole('row', { name: /Itau Checking/ })
-    await scope.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Actions for Itau Checking' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
 
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Itau Checking')
+    const box = await dialog.boundingBox()
+    const viewport = page.viewportSize()!
     if (mobile) {
-      const dialog = page.getByRole('dialog')
-      await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Itau Checking')
-      expect((await dialog.boundingBox())?.width).toBeGreaterThanOrEqual(page.viewportSize()!.width)
+      expect(box?.width).toBeGreaterThanOrEqual(viewport.width)
     } else {
-      await expect(page.getByRole('dialog')).toHaveCount(0)
-      await expect(scope.getByRole('textbox', { name: 'Name' })).toHaveValue('Itau Checking')
+      expect(box?.width).toBeLessThan(viewport.width)
     }
     await expectNoHorizontalOverflow(page)
   })
@@ -108,19 +115,17 @@ test.describe('account detail', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('shows the embedded ledger as cards on mobile and a table from tablet up', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile'
+  test('shows the embedded ledger as day rows at every size', async ({ page }) => {
     await page.clock.setFixedTime(new Date(2026, 0, 15, 12, 0))
     await page.goto('/accounts/acct-1')
     await expect(page.getByText('Weekly groceries')).toBeVisible()
     await expect(page.getByText('Credit card payment')).toBeVisible()
 
-    await expect(page.getByRole('table')).toHaveCount(mobile ? 0 : 1)
-    await expect(
-      page.getByRole('list', { name: 'Account transactions and transfers' }),
-    ).toHaveCount(mobile ? 1 : 0)
+    await expect(page.getByRole('table')).toHaveCount(0)
+    const ledger = page.getByRole('group', { name: 'Account transactions and transfers' })
+    await expect(ledger.getByRole('heading', { level: 3 }).first()).toBeVisible()
+    // Read-only: no row menu.
+    await expect(ledger.getByRole('button')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'View in Ledger' })).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })

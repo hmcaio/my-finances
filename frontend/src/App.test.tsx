@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from './mocks/server'
 import { seedCheckingAccount } from './mocks/handlers/accounts'
-import { findRow } from './test/utils/testUtils'
 import { emittedCss } from './test/utils/emittedCss'
 import App from './App'
 import { renderWithQueryClient } from './test/utils/renderWithQueryClient'
@@ -40,9 +39,9 @@ describe('App', () => {
 
     await user.click(screen.getByRole('link', { name: 'Accounts' }))
 
-    // AccountsPage renders once routed to - its "Show closed accounts" toggle is a good marker
+    // AccountsPage renders once routed to - its "Show closed" checkbox is a good marker
     // that the Accounts route (not just the nav highlight) actually took over the page.
-    expect(await screen.findByRole('switch', { name: 'Show closed accounts' })).toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: 'Show closed' })).toBeInTheDocument()
   })
 
   describe('native UI color scheme', () => {
@@ -114,8 +113,8 @@ describe('App', () => {
       const user = userEvent.setup({ delay: null })
       renderWithQueryClient(<App />)
 
-      const row = await findRow(only.name)
-      await user.click(row.getByRole('button', { name: 'Delete' }))
+      await user.click(await screen.findByRole('button', { name: `Actions for ${only.name}` }))
+      await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
       await user.click(screen.getByRole('button', { name: 'Delete account' }))
 
       expect(await screen.findByRole('heading', { name: /welcome/i })).toBeInTheDocument()

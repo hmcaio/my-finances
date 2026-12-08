@@ -20,13 +20,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * REST API for the Ledger (F037): one read endpoint that interleaves transactions and transfers,
- * newest first, with a summary of the whole filtered scope. Writes still go through the transaction
- * and transfer endpoints.
+ * REST API for the Ledger (F037): the read that interleaves transactions and transfers, newest
+ * first, with a summary of the whole filtered scope, and that summary on its own (F045). Writes
+ * still go through the transaction and transfer endpoints.
  */
 @RestController
 @RequestMapping("/api/ledger")
 public class LedgerController {
+
+  private static final String BAD_REQUEST =
+      "type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum"
+          + " or UUID), urn:my-finances:error:handler-method-validation (q longer than 100"
+          + " characters)";
 
   private final LedgerQuery ledgerQuery;
 
@@ -51,13 +56,11 @@ public class LedgerController {
   @GetMapping
   @ApiResponse(
       responseCode = "200",
-      description = "The newest-first entries, the scope's summary and the truncated flag")
+      description =
+          "The newest-first entries, the scope's summary, the truncated flag and the day totals")
   @ApiResponse(
       responseCode = "400",
-      description =
-          "type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date,"
-              + " enum or UUID), urn:my-finances:error:handler-method-validation (q longer than"
-              + " 100 characters)",
+      description = BAD_REQUEST,
       content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
   public LedgerResponse list(
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -70,15 +73,52 @@ public class LedgerController {
       @RequestParam(required = false) List<UUID> paymentMethodId,
       @RequestParam(required = false) @Size(max = TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH)
           String q) {
-    LedgerFilter filter =
-        new LedgerFilter(
-            dateFrom,
-            dateTo,
-            type,
-            IdSets.copyOf(accountId),
-            IdSets.copyOf(categoryId),
-            IdSets.copyOf(paymentMethodId),
-            q);
-    return LedgerResponse.from(ledgerQuery.find(filter));
+    return LedgerResponse.from(
+        ledgerQuery.find(
+            filterOf(dateFrom, dateTo, type, accountId, categoryId, paymentMethodId, q)));
+  }
+
+  /**
+   * {@code GET /api/ledger/summary}: {@link #list}'s parameters and its summary, without the rows
+   * (F045, the Dashboard's month tiles).
+   */
+  @GetMapping("/summary")
+  @ApiResponse(responseCode = "200", description = "Income, expense and net of the filtered scope")
+  @ApiResponse(
+      responseCode = "400",
+      description = BAD_REQUEST,
+      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+  public LedgerSummaryResponse summary(
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate dateFrom,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate dateTo,
+      @RequestParam(required = false) LedgerEntryType type,
+      @RequestParam(required = false) List<UUID> accountId,
+      @RequestParam(required = false) List<UUID> categoryId,
+      @RequestParam(required = false) List<UUID> paymentMethodId,
+      @RequestParam(required = false) @Size(max = TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH)
+          String q) {
+    return LedgerSummaryResponse.from(
+        ledgerQuery.summary(
+            filterOf(dateFrom, dateTo, type, accountId, categoryId, paymentMethodId, q)));
+  }
+
+  private static LedgerFilter filterOf(
+      LocalDate dateFrom,
+      LocalDate dateTo,
+      LedgerEntryType type,
+      List<UUID> accountIds,
+      List<UUID> categoryIds,
+      List<UUID> paymentMethodIds,
+      String q) {
+    return new LedgerFilter(
+        dateFrom,
+        dateTo,
+        type,
+        IdSets.copyOf(accountIds),
+        IdSets.copyOf(categoryIds),
+        IdSets.copyOf(paymentMethodIds),
+        q);
   }
 }

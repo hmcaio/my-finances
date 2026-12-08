@@ -8,5 +8,10 @@
   "chartAriaMonth": "Patrimônio líquido por mês",
   "chartAriaChange": "Patrimônio líquido a cada mudança",
   "tooltip": "{{date}}: patrimônio líquido {{netWorth}} (ativos {{assets}}, investimentos {{investments}}, passivos {{liabilities}})",
-  "summary": "Em {{date}}: patrimônio líquido {{netWorth}} = ativos {{assets}} + investimentos {{investments}} - passivos {{liabilities}}"
+  "title": "Patrimônio líquido",
+  "legend": {
+    "assets": "Ativos",
+    "investments": "Investimentos",
+    "liabilities": "Passivos"
+  }
 }

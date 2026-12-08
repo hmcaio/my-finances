@@ -29,6 +29,8 @@ export interface LedgerEntry {
   fromAccountId: string | null
   toAccountId: string | null
   tradeLines: LedgerTradeLine[]
+  /** A fuel purchase's litres. */
+  liters: number | null
 }
 
 /** Income, expense and net of the whole filtered scope; transfers are excluded (PRD S5.5). */
@@ -38,11 +40,18 @@ export interface LedgerSummary {
   net: number
 }
 
+/** One day's figures over every matching transaction of that date, loaded or not. */
+export interface LedgerDayTotal extends LedgerSummary {
+  date: string
+}
+
 export interface Ledger {
   entries: LedgerEntry[]
   summary: LedgerSummary
   /** More rows matched than `entries` holds (the backend caps the list at 1,000). */
   truncated: boolean
+  /** Newest first; a date with only transfers has none. */
+  dayTotals: LedgerDayTotal[]
 }
 
 /**
@@ -63,4 +72,9 @@ export interface LedgerFilter {
 /** The Ledger for `filter`: transactions and transfers interleaved, newest first. */
 export async function getLedger(filter: LedgerFilter = {}): Promise<Ledger> {
   return unwrap(apiClient.get<Ledger>('/ledger', { params: filter }))
+}
+
+/** The summary of {@link getLedger} for the same filter, without the rows. */
+export async function getLedgerSummary(filter: LedgerFilter = {}): Promise<LedgerSummary> {
+  return unwrap(apiClient.get<LedgerSummary>('/ledger/summary', { params: filter }))
 }

@@ -17,12 +17,23 @@ export function formatMoney(amount: number, locale: Locale): string {
   }).format(amount)
 }
 
+/** Money with its sign spelled out and set apart ("+ 1.00", "− 1.00"); zero carries none. */
+export function formatSignedMoney(amount: number, locale: Locale): string {
+  const sign = amount > 0 ? '+ ' : amount < 0 ? '− ' : ''
+  return `${sign}${formatMoney(Math.abs(amount), locale)}`
+}
+
 /** A plain number at a fixed decimal precision (2 money-equivalent, 3 liters, 1 odometer/km, ...). */
 export function formatNumber(value: number, locale: Locale, fractionDigits: number): string {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(value)
+}
+
+/** A short axis figure: "40k" / "40 mil". */
+export function formatCompactNumber(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, { notation: 'compact' }).format(value).replace(/K$/, 'k')
 }
 
 /**
@@ -59,4 +70,30 @@ export function formatDate(
 ): string {
   const d = typeof date === 'string' ? new Date(date) : date
   return new Intl.DateTimeFormat(locale, options).format(d)
+}
+
+/** A `YYYY-MM` month in the active locale, "March 2026" unless `options` says otherwise. */
+export function formatMonth(
+  month: string,
+  locale: Locale,
+  options: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric' },
+): string {
+  const [year, number] = month.split('-').map(Number)
+  // A local date: parsing the string would give UTC midnight, the month before west of Greenwich.
+  return formatDate(new Date(year, number - 1, 1), locale, options)
+}
+
+/** A `YYYY-MM-DD` day in the active locale, with the year only when it is not `today`'s. */
+export function formatDay(
+  date: string,
+  today: string,
+  locale: Locale,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const [year, month, day] = date.split('-').map(Number)
+  // A local Date: `new Date(date)` is UTC midnight, the previous day west of Greenwich.
+  return formatDate(new Date(year, month - 1, day), locale, {
+    ...options,
+    ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+  })
 }

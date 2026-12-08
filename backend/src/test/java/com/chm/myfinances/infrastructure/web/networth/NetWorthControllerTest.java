@@ -2,6 +2,7 @@ package com.chm.myfinances.infrastructure.web.networth;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -68,6 +69,33 @@ class NetWorthControllerTest {
         .andExpect(jsonPath("$.liabilities").value(250.00))
         .andExpect(jsonPath("$.investments").value(0.00))
         .andExpect(jsonPath("$.netWorth").value(1150.00));
+  }
+
+  @Test
+  void pointCarriesTheChangeSinceThePreviousMonthEnd() throws Exception {
+    mockMvc
+        .perform(get("/api/net-worth").param("asOf", "2001-02-28"))
+        .andExpect(jsonPath("$.change.comparedTo").value("2001-01-31"))
+        .andExpect(jsonPath("$.change.amount").value(-250.00))
+        .andExpect(jsonPath("$.change.percent").value(-17.9));
+  }
+
+  @Test
+  void changeHasNoPercentWhenThePreviousValueWasZero() throws Exception {
+    account("NW Empty Test", AccountType.CASH_WALLET, "0.00", LocalDate.of(2000, 11, 1));
+
+    mockMvc
+        .perform(get("/api/net-worth").param("asOf", "2000-12-15"))
+        .andExpect(jsonPath("$.change.amount").value(0.00))
+        .andExpect(jsonPath("$.change.percent").value(nullValue()));
+  }
+
+  @Test
+  void thereIsNoChangeBeforeTheSeriesStarts() throws Exception {
+    mockMvc
+        .perform(get("/api/net-worth").param("asOf", "2001-01-10"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.change").value(nullValue()));
   }
 
   @Test

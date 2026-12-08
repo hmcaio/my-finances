@@ -19,11 +19,26 @@ export interface Budget {
 }
 
 /** One row of the budget-vs-actual report (F006 spec's `GET /api/budgets/report`). `cap` is
- * `null` when no version is effective yet for the queried month. */
+ * `null` when no version is effective yet for the queried month, and `remaining` with it. */
 export interface BudgetReportLine {
   categoryId: string
   cap: number | null
   actual: number
+  /** `cap - actual`: negative when over. */
+  remaining: number | null
+  overBudget: boolean
+}
+
+/** Totals over the lines that have a cap. */
+export interface BudgetReportTotals {
+  cap: number
+  actual: number
+  remaining: number
+}
+
+export interface BudgetReport {
+  lines: BudgetReportLine[]
+  totals: BudgetReportTotals
 }
 
 export type CreateBudgetRequest = components['schemas']['CreateBudgetRequest']
@@ -65,6 +80,6 @@ export async function stopBudget(id: string, request: StopBudgetRequest): Promis
 }
 
 /** Budget-vs-actual for every budgeted category, for a given month (`YYYY-MM`, F006 spec). */
-export async function getBudgetReport(month: string): Promise<BudgetReportLine[]> {
-  return unwrap(apiClient.get<BudgetReportLine[]>('/budgets/report', { params: { month } }))
+export async function getBudgetReport(month: string): Promise<BudgetReport> {
+  return unwrap(apiClient.get<BudgetReport>('/budgets/report', { params: { month } }))
 }

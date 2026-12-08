@@ -491,6 +491,40 @@ class TransactionRepositoryAdapterTest {
     assertThat(none).isEmpty();
   }
 
+  @Test
+  void sumAmountByDateAndTypeGroupsTheFilteredScopeOfTheGivenDatesOnly() {
+    LocalDate first = LocalDate.of(2096, 2, 1);
+    LocalDate second = LocalDate.of(2096, 2, 2);
+    transactionRepository.save(newTransaction(first, new BigDecimal("10.00")));
+    transactionRepository.save(newTransaction(first, new BigDecimal("3.50")));
+    transactionRepository.save(
+        newTransaction(
+            first,
+            new BigDecimal("500.00"),
+            otherCategoryId,
+            CategoryType.INCOME,
+            accountId,
+            paymentMethodId));
+    transactionRepository.save(
+        newTransaction(
+            second,
+            new BigDecimal("77.00"),
+            categoryId,
+            CategoryType.EXPENSE,
+            otherAccountId,
+            paymentMethodId));
+    // Not one of the dates asked for.
+    transactionRepository.save(newTransaction(LocalDate.of(2096, 2, 3), new BigDecimal("999.00")));
+    TransactionFilter byAccount = new TransactionFilter(null, null, null, accountId, null);
+
+    var totals = transactionRepository.sumAmountByDateAndType(byAccount, Set.of(first, second));
+
+    assertThat(totals).containsOnlyKeys(first);
+    assertThat(totals.get(first).get(CategoryType.EXPENSE)).isEqualByComparingTo("13.50");
+    assertThat(totals.get(first).get(CategoryType.INCOME)).isEqualByComparingTo("500.00");
+    assertThat(transactionRepository.sumAmountByDateAndType(byAccount, Set.of())).isEmpty();
+  }
+
   /**
    * F037 open question, confirmed: Postgres orders {@code uuid} bytewise, which equals comparing
    * the lower-case canonical strings - so {@code LedgerQuery}'s Java tie-break on {@code

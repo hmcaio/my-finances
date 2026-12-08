@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.account;
 
 import com.chm.myfinances.application.account.AccountBalanceQuery;
+import com.chm.myfinances.application.account.AccountGroupTotalsQuery;
 import com.chm.myfinances.application.account.AccountService;
 import com.chm.myfinances.domain.account.Account;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -37,12 +38,17 @@ public class AccountController {
 
   private final AccountService accountService;
   private final AccountBalanceQuery accountBalanceQuery;
+  private final AccountGroupTotalsQuery groupTotalsQuery;
   private final Clock clock;
 
   public AccountController(
-      AccountService accountService, AccountBalanceQuery accountBalanceQuery, Clock clock) {
+      AccountService accountService,
+      AccountBalanceQuery accountBalanceQuery,
+      AccountGroupTotalsQuery groupTotalsQuery,
+      Clock clock) {
     this.accountService = accountService;
     this.accountBalanceQuery = accountBalanceQuery;
+    this.groupTotalsQuery = groupTotalsQuery;
     this.clock = clock;
   }
 
@@ -88,6 +94,13 @@ public class AccountController {
   @GetMapping("/count")
   public AccountCountResponse count() {
     return new AccountCountResponse(accountService.count());
+  }
+
+  /** Declared before {@code /{id}}, which would otherwise be read as taking "totals" as an id. */
+  @GetMapping("/totals")
+  public AccountGroupTotalsResponse totals(
+      @RequestParam(name = "includeClosed", defaultValue = "false") boolean includeClosed) {
+    return AccountGroupTotalsResponse.from(groupTotalsQuery.totals(includeClosed));
   }
 
   @GetMapping("/{id}")

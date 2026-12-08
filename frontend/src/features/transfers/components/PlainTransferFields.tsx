@@ -1,9 +1,11 @@
+import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MenuItem, Select, TextField } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import type { FormState } from '../lib/transferFormState'
 import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
 import { offeredOrEmpty } from '../../../utils/selectValue'
+import { BIG_AMOUNT_SX } from '../../../components/inputs/amountSx'
 
 interface PlainTransferFieldsProps {
   form: FormState
@@ -12,7 +14,32 @@ interface PlainTransferFieldsProps {
   cashOptions: Account[]
 }
 
-/** A plain transfer's From/To account pickers and amount. */
+interface PlainAmountFieldProps {
+  form: FormState
+  patch: (changes: Partial<FormState>) => void
+  inputRef?: Ref<HTMLInputElement>
+  autoFocus?: boolean
+}
+
+/** A plain transfer's amount: the first field, as on a transaction (F045). */
+export function PlainAmountField({ form, patch, inputRef, autoFocus }: PlainAmountFieldProps) {
+  const { t } = useTranslation(['transfers'])
+  return (
+    <TextField
+      label={t('transfers:form.amountLabel')}
+      type="number"
+      required
+      autoFocus={autoFocus}
+      inputRef={inputRef}
+      value={form.amount}
+      onChange={(e) => patch({ amount: e.target.value })}
+      slotProps={{ htmlInput: { step: '0.01', min: '0.01' } }}
+      sx={BIG_AMOUNT_SX}
+    />
+  )
+}
+
+/** A plain transfer's From/To account pickers. */
 export function PlainTransferFields({ form, patch, cashOptions }: PlainTransferFieldsProps) {
   const { t } = useTranslation(['transfers'])
   const toOptions = cashOptions.filter((a) => a.id !== form.fromAccountId)
@@ -54,15 +81,6 @@ export function PlainTransferFields({ form, patch, cashOptions }: PlainTransferF
           </MenuItem>
         ))}
       </Select>
-      <TextField
-        label={t('transfers:form.amountLabel')}
-        type="number"
-        size="small"
-        required
-        value={form.amount}
-        onChange={(e) => patch({ amount: e.target.value })}
-        slotProps={{ htmlInput: { step: '0.01', min: '0.01' } }}
-      />
     </>
   )
 }

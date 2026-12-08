@@ -205,9 +205,14 @@ class BudgetControllerTest {
     mockMvc
         .perform(get("/api/budgets/report").param("month", "2026-03"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].categoryId").value(groceriesCategoryId.toString()))
-        .andExpect(jsonPath("$[0].cap").value(300.00))
-        .andExpect(jsonPath("$[0].actual").value(40.00));
+        .andExpect(jsonPath("$.lines[0].categoryId").value(groceriesCategoryId.toString()))
+        .andExpect(jsonPath("$.lines[0].cap").value(300.00))
+        .andExpect(jsonPath("$.lines[0].actual").value(40.00))
+        .andExpect(jsonPath("$.lines[0].remaining").value(260.00))
+        .andExpect(jsonPath("$.lines[0].overBudget").value(false))
+        .andExpect(jsonPath("$.totals.cap").value(300.00))
+        .andExpect(jsonPath("$.totals.actual").value(40.00))
+        .andExpect(jsonPath("$.totals.remaining").value(260.00));
   }
 
   private String stopBody(String effectiveFrom) throws Exception {
@@ -235,12 +240,12 @@ class BudgetControllerTest {
         .andExpect(jsonPath("$[0].currentCap").doesNotExist());
     mockMvc
         .perform(get("/api/budgets/report").param("month", "2026-03"))
-        .andExpect(jsonPath("$[0].cap").value(300.00))
-        .andExpect(jsonPath("$[0].actual").value(40.00));
+        .andExpect(jsonPath("$.lines[0].cap").value(300.00))
+        .andExpect(jsonPath("$.lines[0].actual").value(40.00));
     mockMvc
         .perform(get("/api/budgets/report").param("month", YearMonthNow.currentMonth()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$").isEmpty());
+        .andExpect(jsonPath("$.lines").isEmpty());
   }
 
   @Test

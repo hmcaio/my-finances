@@ -160,29 +160,28 @@ export interface TransactionOffer {
   vehicleIds: string[]
 }
 
+type FilledField = 'categoryId' | 'accountId' | 'paymentMethodId' | 'vehicleId' | 'fuelType'
+
 /**
- * A picked description suggestion (F042, spec "Fill rules"): the description, then category,
- * account and payment method, plus vehicle and fuel type when the resulting category is the fuel
- * category and the row is of it. A field is replaced only when it is empty or the user did not
- * choose it, and only with a value the form offers. A resulting non-fuel category clears the fuel
- * fields, as choosing it by hand does. Records nothing as chosen: a later pick may replace it all.
+ * The fields a pick of `row` fills (F042, spec "Fill rules"): category, account and payment
+ * method, plus vehicle and fuel type when the resulting category is the fuel category and the row
+ * is of it. A field is replaced only when it is empty or the user did not choose it, and only with
+ * a value the form offers. Also what the suggestion's caption names (F045).
  */
-export function applyTransactionSuggestion(
+export function transactionSuggestionFills(
   draft: EntryDraft,
-  { description, row }: DescriptionSuggestion<TransactionDescriptionSuggestion>,
+  row: TransactionDescriptionSuggestion,
   offer: TransactionOffer,
-): EntryDraft {
+): Partial<Pick<TransactionFormValues, FilledField>> {
   const form = draft.transaction
   const replaceable = (field: TransactionField) => form[field] === '' || !draft.chosen.has(field)
   const fill = (
-    field: TransactionField,
+    field: FilledField,
     value: string | null | undefined,
     offered: readonly (string | undefined)[],
   ) => (value && replaceable(field) && offered.includes(value) ? { [field]: value } : {})
 
-  let next: TransactionFormValues = {
-    ...form,
-    description,
+  const fills = {
     ...fill(
       'categoryId',
       row.categoryId,
@@ -191,16 +190,33 @@ export function applyTransactionSuggestion(
     ...fill('accountId', row.accountId, offer.accountIds),
     ...fill('paymentMethodId', row.paymentMethodId, offer.paymentMethodIds),
   }
-  const isFuel = offer.categories.find((c) => c.id === next.categoryId)?.fuelCategory ?? false
-  if (!isFuel) {
-    next = { ...next, ...EMPTY_FUEL_FIELDS }
-  } else if (row.categoryId === next.categoryId) {
-    next = {
-      ...next,
-      ...fill('vehicleId', row.vehicleId, offer.vehicleIds),
-      ...fill('fuelType', row.fuelType, FUEL_TYPES),
-    }
+  const categoryId = { ...form, ...fills }.categoryId
+  const isFuel = offer.categories.find((c) => c.id === categoryId)?.fuelCategory ?? false
+  if (!isFuel || row.categoryId !== categoryId) return fills
+  return {
+    ...fills,
+    ...fill('vehicleId', row.vehicleId, offer.vehicleIds),
+    ...fill('fuelType', row.fuelType, FUEL_TYPES),
   }
+}
+
+/**
+ * A picked description suggestion (F042): the description and {@link transactionSuggestionFills}.
+ * A resulting non-fuel category clears the fuel fields, as choosing it by hand does. Records
+ * nothing as chosen: a later pick may replace it all.
+ */
+export function applyTransactionSuggestion(
+  draft: EntryDraft,
+  { description, row }: DescriptionSuggestion<TransactionDescriptionSuggestion>,
+  offer: TransactionOffer,
+): EntryDraft {
+  let next: TransactionFormValues = {
+    ...draft.transaction,
+    description,
+    ...transactionSuggestionFills(draft, row, offer),
+  }
+  const isFuel = offer.categories.find((c) => c.id === next.categoryId)?.fuelCategory ?? false
+  if (!isFuel) next = { ...next, ...EMPTY_FUEL_FIELDS }
   return { ...draft, transaction: next, carry: carryOf(next, draft.chosen) }
 }
 

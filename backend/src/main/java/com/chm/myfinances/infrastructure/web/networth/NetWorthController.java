@@ -33,11 +33,11 @@ public class NetWorthController {
 
   /** {@code GET /api/net-worth?asOf=}: {@code asOf} ({@code yyyy-MM-dd}) defaults to today. */
   @GetMapping
-  public NetWorthPointResponse netWorth(
+  public NetWorthResponse netWorth(
       @RequestParam(name = "asOf", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate asOf) {
-    return NetWorthPointResponse.from(
-        netWorthQuery.asOf(asOf != null ? asOf : LocalDate.now(clock)));
+    LocalDate date = asOf != null ? asOf : LocalDate.now(clock);
+    return NetWorthResponse.from(netWorthQuery.asOf(date), netWorthQuery.changeAsOf(date));
   }
 
   /**
@@ -46,6 +46,8 @@ public class NetWorthController {
    * before {@code to}; {@code granularity} to {@code CHANGE_DATE}.
    */
   @GetMapping("/trend")
+  // Without it the 400 below leaves the 200 and its schema out of the OpenAPI document.
+  @ApiResponse(responseCode = "200", description = "The series, oldest first")
   @ApiResponse(
       responseCode = "400",
       description = "type: urn:my-finances:error:invalid-net-worth-range",

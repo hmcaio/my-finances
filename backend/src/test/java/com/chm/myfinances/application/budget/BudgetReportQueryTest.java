@@ -186,6 +186,88 @@ class BudgetReportQueryTest {
         .satisfies(line -> assertThat(line.cap()).isEqualByComparingTo("450.00"));
   }
 
+  /** A budget of {@code cap} from {@code from} with {@code spent} spent in March 2026. */
+  private UUID budgetWithSpend(String cap, YearMonth from, String spent) {
+    UUID categoryId = UUID.randomUUID();
+    UUID budgetId =
+        budgetRepository.save(BudgetMother.budget().withCategoryId(categoryId).build()).getId();
+    budgetVersionRepository.save(
+        BudgetVersionMother.version()
+            .withBudgetId(budgetId)
+            .withMonthlyCap(new BigDecimal(cap))
+            .withEffectiveFrom(from)
+            .build());
+    expenseTransaction(categoryId, accountOneId, LocalDate.of(2026, 3, 5), spent);
+    return categoryId;
+  }
+
+  private static BudgetReportLine lineOf(BudgetReport report, UUID categoryId) {
+    return report.lines().stream()
+        .filter(line -> line.categoryId().equals(categoryId))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  @Test
+  void eachLineSaysWhatIsLeftAndWhetherItIsOverBudget() {
+    YearMonth january = YearMonth.of(2026, 1);
+    UUID under = budgetWithSpend("300.00", january, "120.00");
+    UUID equal = budgetWithSpend("200.00", january, "200.00");
+    UUID over = budgetWithSpend("100.00", january, "130.50");
+
+    BudgetReport report = reportQuery.reportFor(YearMonth.of(2026, 3));
+
+    assertThat(lineOf(report, under).remaining()).isEqualByComparingTo("180.00");
+    assertThat(lineOf(report, under).overBudget()).isFalse();
+    assertThat(lineOf(report, equal).remaining()).isEqualByComparingTo("0.00");
+    assertThat(lineOf(report, equal).overBudget()).isFalse();
+    assertThat(lineOf(report, over).remaining()).isEqualByComparingTo("-30.50");
+    assertThat(lineOf(report, over).overBudget()).isTrue();
+    assertThat(report.totals())
+        .isEqualTo(
+            new BudgetReportTotals(
+                new BigDecimal("600.00"), new BigDecimal("450.50"), new BigDecimal("149.50")));
+  }
+
+  @Test
+  void aLineWithNoCapYetHasNothingLeftAndStaysOutOfTheTotals() {
+    UUID capped = budgetWithSpend("300.00", YearMonth.of(2026, 1), "50.00");
+    UUID startsLater = budgetWithSpend("80.00", YearMonth.of(2026, 6), "999.00");
+
+    BudgetReport report = reportQuery.reportFor(YearMonth.of(2026, 3));
+
+    assertThat(lineOf(report, startsLater).cap()).isNull();
+    assertThat(lineOf(report, startsLater).remaining()).isNull();
+    assertThat(lineOf(report, startsLater).overBudget()).isFalse();
+    assertThat(report.totals().cap()).isEqualByComparingTo("300.00");
+    assertThat(report.totals().actual()).isEqualByComparingTo("50.00");
+    assertThat(report.totals().remaining()).isEqualByComparingTo("250.00");
+    assertThat(report.lines()).extracting(BudgetReportLine::categoryId).contains(capped);
+  }
+
+  @Test
+  void theReportHasTheLinesOfForMonthAndNoStoppedBudget() {
+    budgetWithSpend("300.00", YearMonth.of(2026, 1), "50.00");
+    UUID stoppedBudgetId =
+        budgetRepository
+            .save(BudgetMother.budget().withCategoryId(diningCategoryId).build())
+            .getId();
+    budgetVersionRepository.save(
+        BudgetVersion.tombstone(UUID.randomUUID(), stoppedBudgetId, YearMonth.of(2026, 2)));
+
+    BudgetReport report = reportQuery.reportFor(YearMonth.of(2026, 3));
+
+    assertThat(report.lines()).hasSize(1).isEqualTo(reportQuery.forMonth(YearMonth.of(2026, 3)));
+  }
+
+  @Test
+  void theTotalsOfAMonthWithNoBudgetAreZero() {
+    BigDecimal zero = new BigDecimal("0.00");
+
+    assertThat(reportQuery.reportFor(YearMonth.of(2026, 3)).totals())
+        .isEqualTo(new BudgetReportTotals(zero, zero, zero));
+  }
+
   private void expenseTransaction(UUID categoryId, UUID accountId, LocalDate date, String amount) {
     transactionRepository.save(
         TransactionMother.expense()

@@ -121,9 +121,9 @@ public class BudgetController {
 
   /** Budget-vs-actual for every budgeted category, for {@code month} (F006 spec, PRD S5.6). */
   @GetMapping("/report")
-  public List<BudgetReportLineResponse> report(
+  public BudgetReportResponse report(
       @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
-    return budgetReportQuery.forMonth(month).stream().map(BudgetReportLineResponse::from).toList();
+    return BudgetReportResponse.from(budgetReportQuery.reportFor(month));
   }
 
   private BudgetResponse toResponse(Budget budget) {

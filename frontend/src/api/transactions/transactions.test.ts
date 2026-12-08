@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { server } from '../../mocks/server'
 import {
-  seedCategorySpend,
+  seedMonthlySpend,
   seedGroceriesTransaction,
   transactionClosedAccountConflictHandler,
 } from '../../mocks/handlers/transactions'
@@ -86,7 +86,7 @@ describe('transactions API client', () => {
   })
 
   it('getSpendByCategory returns the per-category totals for the month', async () => {
-    expect(await getSpendByCategory('2026-01')).toEqual(seedCategorySpend)
+    expect(await getSpendByCategory('2026-01')).toEqual(seedMonthlySpend)
   })
 
   it('getTransactionDescriptionSuggestions returns the latest row per description, newest first', async () => {

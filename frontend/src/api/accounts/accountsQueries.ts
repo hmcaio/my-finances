@@ -8,6 +8,7 @@ import {
   getAccount,
   getAccountCount,
   getAccounts,
+  getAccountTotals,
   type UpdateAccountRequest,
 } from './accounts'
 
@@ -16,6 +17,7 @@ export const accountKeys = {
   list: (includeClosed: boolean) => [...accountKeys.all, 'list', { includeClosed }] as const,
   detail: (id: string) => [...accountKeys.all, 'detail', id] as const,
   count: () => [...accountKeys.all, 'count'] as const,
+  totals: (includeClosed: boolean) => [...accountKeys.all, 'totals', { includeClosed }] as const,
 }
 
 /**
@@ -27,6 +29,13 @@ export function useAccounts(includeClosed = false) {
     queryKey: accountKeys.list(includeClosed),
     queryFn: () => getAccounts(includeClosed),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useAccountTotals(includeClosed = false) {
+  return useQuery({
+    queryKey: accountKeys.totals(includeClosed),
+    queryFn: () => getAccountTotals(includeClosed),
   })
 }
 

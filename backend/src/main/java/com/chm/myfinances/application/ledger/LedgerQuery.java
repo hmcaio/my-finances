@@ -9,10 +9,13 @@ import com.chm.myfinances.domain.transfer.TransferFilter;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -26,9 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Each side is fetched with the page request {@code (0, MAX_ENTRIES + 1, date DESC, createdAt
  * DESC, id DESC)}, which guarantees the top {@code MAX_ENTRIES} of the merge are present; the
- * merged list is re-sorted and cut. The summary is not computed from the returned entries but from
- * {@link TransactionRepository#sumAmountByType} over the whole filtered scope, so it stays correct
- * when the list is truncated.
+ * merged list is re-sorted and cut. The summary and the day totals are not computed from the
+ * returned entries but by aggregates over the whole filtered scope, so they stay correct when the
+ * list is truncated.
  *
  * <p>Filter semantics (spec): {@code type} INCOME/EXPENSE reads transactions only, TRANSFER reads
  * transfers only, and any {@code categoryIds} or {@code paymentMethodIds} exclude transfers (they
@@ -74,14 +77,11 @@ public class LedgerQuery {
   @Transactional(readOnly = true)
   public Ledger find(LedgerFilter filter) {
     List<LedgerEntry> merged = new ArrayList<>();
-    LedgerSummary summary = summaryOf(Map.of());
 
     if (readsTransactions(filter)) {
-      TransactionFilter transactionFilter = toTransactionFilter(filter);
       transactionRepository
-          .findAll(transactionFilter, CAP_PLUS_ONE)
+          .findAll(toTransactionFilter(filter), CAP_PLUS_ONE)
           .forEach(transaction -> merged.add(new TransactionEntry(transaction)));
-      summary = summaryOf(transactionRepository.sumAmountByType(transactionFilter));
     }
     if (readsTransfers(filter)) {
       transferRepository
@@ -93,7 +93,35 @@ public class LedgerQuery {
     boolean truncated = merged.size() > MAX_ENTRIES;
     List<LedgerEntry> entries =
         truncated ? List.copyOf(merged.subList(0, MAX_ENTRIES)) : List.copyOf(merged);
-    return new Ledger(entries, summary, truncated);
+    return new Ledger(entries, summary(filter), truncated, dayTotals(filter, entries));
+  }
+
+  /** The {@link Ledger#summary} of {@code filter} without loading any row (F045). */
+  @Transactional(readOnly = true)
+  public LedgerSummary summary(LedgerFilter filter) {
+    return summaryOf(
+        readsTransactions(filter)
+            ? transactionRepository.sumAmountByType(toTransactionFilter(filter))
+            : Map.of());
+  }
+
+  /** Over every matching transaction of each date shown, including any the cap left out. */
+  private List<LedgerDayTotal> dayTotals(LedgerFilter filter, List<LedgerEntry> entries) {
+    if (!readsTransactions(filter)) {
+      return List.of();
+    }
+    Set<LocalDate> dates = entries.stream().map(LedgerEntry::date).collect(Collectors.toSet());
+    return transactionRepository
+        .sumAmountByDateAndType(toTransactionFilter(filter), dates)
+        .entrySet()
+        .stream()
+        .sorted(Map.Entry.comparingByKey(Comparator.reverseOrder()))
+        .map(day -> dayTotal(day.getKey(), summaryOf(day.getValue())))
+        .toList();
+  }
+
+  private static LedgerDayTotal dayTotal(LocalDate date, LedgerSummary sums) {
+    return new LedgerDayTotal(date, sums.income(), sums.expense(), sums.net());
   }
 
   private static boolean readsTransactions(LedgerFilter filter) {

@@ -1,6 +1,6 @@
 import type { components } from '../generated/schema'
-import type { Account } from '../accounts/accounts'
-import type { Budget, BudgetReportLine } from '../budgets/budgets'
+import type { Account, AccountGroupTotals } from '../accounts/accounts'
+import type { Budget, BudgetReport, BudgetReportLine, BudgetReportTotals } from '../budgets/budgets'
 import type { Category } from '../categories/categories'
 import type { Institution } from '../institutions/institutions'
 import type {
@@ -18,7 +18,7 @@ import type {
   ProductValueSeries,
   ValueSeriesPoint,
 } from '../investments/products/investmentValueSeries'
-import type { NetWorthPoint } from '../netWorth/netWorth'
+import type { NetWorth, NetWorthChange, NetWorthPoint } from '../netWorth/netWorth'
 import type { PaymentMethod } from '../paymentMethods/paymentMethods'
 import type {
   PendingRecurringOccurrence,
@@ -34,8 +34,14 @@ import type {
   ProductGoalAllocation,
   ScenarioProjection,
 } from '../goals/goals'
-import type { Ledger, LedgerEntry, LedgerSummary, LedgerTradeLine } from '../ledger/ledger'
-import type { CategorySpend, Transaction } from '../transactions/transactions'
+import type {
+  Ledger,
+  LedgerDayTotal,
+  LedgerEntry,
+  LedgerSummary,
+  LedgerTradeLine,
+} from '../ledger/ledger'
+import type { CategorySpend, MonthlySpend, Transaction } from '../transactions/transactions'
 import type { Transfer } from '../transfers/transfers'
 
 /**
@@ -102,6 +108,8 @@ export type ValueSeriesPointKeys = Assert<
 // it's read only nested under InvestmentCategory (InvestmentSubcategoryEntryKeys above covers
 // that shape), so there is no longer a standalone InvestmentSubcategoryResponse to drift-check.
 export type NetWorthPointKeys = Assert<SameKeys<NetWorthPoint, Schemas['NetWorthPointResponse']>>
+export type NetWorthKeys = Assert<SameKeys<NetWorth, Schemas['NetWorthResponse']>>
+export type NetWorthChangeKeys = Assert<SameKeys<NetWorthChange, Schemas['NetWorthChangeResponse']>>
 export type PaymentMethodKeys = Assert<SameKeys<PaymentMethod, Schemas['PaymentMethodResponse']>>
 export type PendingRecurringOccurrenceKeys = Assert<
   SameKeys<PendingRecurringOccurrence, Schemas['PendingRecurringOccurrenceResponse']>
@@ -138,3 +146,13 @@ export type EmergencyFundSuggestionKeys = Assert<
 export type ProductGoalAllocationKeys = Assert<
   SameKeys<ProductGoalAllocation, Schemas['ProductGoalAllocationResponse']>
 >
+// F045: the figures the redesigned pages show.
+export type LedgerDayTotalKeys = Assert<SameKeys<LedgerDayTotal, Schemas['LedgerDayTotalResponse']>>
+export type AccountGroupTotalsKeys = Assert<
+  SameKeys<AccountGroupTotals, Schemas['AccountGroupTotalsResponse']>
+>
+export type BudgetReportKeys = Assert<SameKeys<BudgetReport, Schemas['BudgetReportResponse']>>
+export type BudgetReportTotalsKeys = Assert<
+  SameKeys<BudgetReportTotals, Schemas['BudgetReportTotalsResponse']>
+>
+export type MonthlySpendKeys = Assert<SameKeys<MonthlySpend, Schemas['MonthlySpendResponse']>>

@@ -29,6 +29,17 @@ describe('InvestmentAllocationChart', () => {
     expect(screen.getByText(formatMoney(3900, 'en'))).toBeInTheDocument()
   })
 
+  it('shows percentages alone and the total beside the ring when compact', async () => {
+    renderWithQueryClient(<InvestmentAllocationChart compact />)
+
+    const ring = await screen.findByRole('img', { name: 'Allocation by category' })
+    const items = legend().getAllByRole('listitem')
+    expect(items[0].textContent).toBe('Crypto23.1%')
+    expect(items[1].textContent).toBe('Fixed Income*76.9%')
+    expect(ring).not.toHaveTextContent(formatMoney(3900, 'en'))
+    expect(screen.getByText(formatMoney(3900, 'en'))).toBeInTheDocument()
+  })
+
   it('explains the star in a footnote', async () => {
     renderWithQueryClient(<InvestmentAllocationChart />)
 

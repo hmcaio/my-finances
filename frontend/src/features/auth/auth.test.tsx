@@ -67,7 +67,7 @@ describe('authentication (F036)', () => {
 
       // The shell plus a lazy page can outlast the 1s default on a loaded machine.
       expect(
-        await screen.findByRole('switch', { name: 'Show closed accounts' }, { timeout: 4000 }),
+        await screen.findByRole('checkbox', { name: 'Show closed' }, { timeout: 4000 }),
       ).toBeInTheDocument()
       expect(window.location.pathname).toBe('/accounts')
     })

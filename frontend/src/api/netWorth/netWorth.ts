@@ -16,6 +16,18 @@ export interface NetWorthPoint {
   investments: number
 }
 
+/** The move since the previous month's end; `percent` is `null` when net worth was zero then. */
+export interface NetWorthChange {
+  comparedTo: string
+  amount: number
+  percent: number | null
+}
+
+/** `GET /net-worth`: a point plus its change, `null` when there is nothing to compare with. */
+export interface NetWorth extends NetWorthPoint {
+  change: NetWorthChange | null
+}
+
 export interface NetWorthTrendParams {
   /** `YYYY-MM-DD`; defaults to twelve months before `to` on the backend. */
   from?: string
@@ -26,8 +38,8 @@ export interface NetWorthTrendParams {
 }
 
 /** Net worth as of `asOf` (`YYYY-MM-DD`; defaults to today on the backend). */
-export async function getNetWorth(asOf?: string): Promise<NetWorthPoint> {
-  return unwrap(apiClient.get<NetWorthPoint>('/net-worth', { params: { asOf } }))
+export async function getNetWorth(asOf?: string): Promise<NetWorth> {
+  return unwrap(apiClient.get<NetWorth>('/net-worth', { params: { asOf } }))
 }
 
 export async function getNetWorthTrend(params: NetWorthTrendParams = {}): Promise<NetWorthPoint[]> {

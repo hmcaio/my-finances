@@ -9,7 +9,8 @@ test.describe('budgets', () => {
 
     await expect(page.getByRole('heading', { name: 'Budgets', level: 1 })).toBeVisible()
     await expect(page.getByText('Groceries').first()).toBeVisible()
-    await expect(page.getByText(/620\.00 \/ 500\.00/)).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Budget overview' })).toBeVisible()
+    await expect(page.getByText('Over budget')).toBeVisible()
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)
@@ -31,15 +32,21 @@ test.describe('budgets', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('shows cards on mobile and a table from tablet up', async ({ page }, testInfo) => {
+  // F045: the lines are one list at every width; the columns follow the card's own width.
+  test('shows the lines as a list, in one row each from tablet up', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/budgets')
-    await expect(page.getByText('Groceries').first()).toBeVisible()
+    const line = page.getByRole('list', { name: 'Budgets' }).getByRole('listitem')
+    await expect(line).toHaveCount(1)
+    await expect(page.getByRole('table')).toHaveCount(0)
 
-    await expect(page.getByRole('table')).toHaveCount(mobile ? 0 : 1)
-    await expect(page.getByRole('list', { name: 'Budgets' })).toHaveCount(mobile ? 1 : 0)
-    // All three columns fit at every size that keeps the table, so no row expander appears.
-    await expect(page.getByRole('button', { name: 'Show details' })).toHaveCount(0)
+    const name = (await line.getByText('Groceries').boundingBox())!
+    const bar = (await line.getByRole('progressbar').boundingBox())!
+    if (mobile) {
+      expect(bar.y).toBeGreaterThan(name.y + name.height)
+    } else {
+      expect(bar.x).toBeGreaterThan(name.x + name.width)
+    }
   })
 
   test('adds through the header dialog, full screen only on mobile', async ({ page }, testInfo) => {
@@ -62,55 +69,43 @@ test.describe('budgets', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('edits the cap inline on tablet and desktop, in a full-screen dialog on mobile', async ({
-    page,
-  }, testInfo) => {
+  test('edits the cap in a dialog, full screen only on mobile', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'
     await page.goto('/budgets')
-    await expect(page.getByText('Groceries').first()).toBeVisible()
 
-    const scope = mobile
-      ? page.getByRole('listitem').filter({ hasText: 'Groceries' })
-      : page.getByRole('row', { name: /Groceries/ })
-    await scope.getByRole('button', { name: 'Edit cap' }).click()
+    await page.getByRole('button', { name: 'Edit Groceries budget' }).click()
 
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('spinbutton', { name: 'Monthly cap' })).toHaveValue('500')
+    const width = (await dialog.boundingBox())!.width
     if (mobile) {
-      const dialog = page.getByRole('dialog')
-      await expect(dialog.getByRole('spinbutton', { name: 'Monthly cap' })).toHaveValue('500')
-      expect((await dialog.boundingBox())?.width).toBeGreaterThanOrEqual(page.viewportSize()!.width)
+      expect(width).toBeGreaterThanOrEqual(page.viewportSize()!.width)
     } else {
-      await expect(page.getByRole('dialog')).toHaveCount(0)
-      await expect(scope.getByRole('spinbutton', { name: 'Monthly cap' })).toHaveValue('500')
+      expect(width).toBeLessThan(page.viewportSize()!.width)
     }
     await expectNoHorizontalOverflow(page)
   })
 
-  test('stopping a budget opens a confirmation dialog that fits the viewport', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile'
+  test('stopping a budget opens a confirmation dialog that fits the viewport', async ({ page }) => {
     await page.goto('/budgets')
-    await expect(page.getByText('Groceries').first()).toBeVisible()
 
-    const scope = mobile
-      ? page.getByRole('listitem').filter({ hasText: 'Groceries' })
-      : page.getByRole('row', { name: /Groceries/ })
-    await scope.getByRole('button', { name: 'Stop budget' }).click()
+    await page.getByRole('button', { name: 'Edit Groceries budget' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Stop budget' }).click()
 
-    const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText(/Past months keep the cap they had/)).toBeVisible()
+    await expect(page.getByText(/Past months keep the cap they had/)).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 
   test('shows an empty state without overflow', async ({ page }) => {
     await mockApi(page, [
       http.get('/api/budgets', () => HttpResponse.json([])),
-      http.get('/api/budgets/report', () => HttpResponse.json([])),
+      http.get('/api/budgets/report', () =>
+        HttpResponse.json({ lines: [], totals: { cap: 0, actual: 0, remaining: 0 } }),
+      ),
     ])
     await page.goto('/budgets')
 
     await expect(page.getByText('No budgets yet.')).toBeVisible()
-    await expect(page.getByText('No active budgets for this month.')).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 })

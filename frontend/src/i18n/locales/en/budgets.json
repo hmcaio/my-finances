@@ -2,18 +2,10 @@
   "title": "Budgets",
   "addButton": "Add budget",
   "description": "Monthly spending caps per expense category. Editing a cap (or adding a new budget) always takes effect from the current month forward - prior months keep showing whatever cap was actually in effect then.",
-  "columns": {
-    "category": "Category",
-    "currentCap": "Current cap",
-    "effectiveFrom": "Effective from"
-  },
-  "stopped": "Stopped",
   "noCapYet": "No cap yet",
-  "editCapAction": "Edit cap",
   "resumeBudgetAction": "Resume budget",
   "saveCapAction": "Save cap",
   "resumeWithCapAction": "Resume with this cap",
-  "stopBudgetAria": "Stop budget",
   "emptyList": "No budgets yet.",
   "addDialogTitle": "Add budget",
   "categoryLabel": "Category",
@@ -25,19 +17,34 @@
     "body": "Budgeting stops from the current month: this category no longer appears in the budget-vs-actual report from now on. Past months keep the cap they had. You can resume it later from the row's \"Resume budget\" action; the months in between stay without a budget.",
     "confirmLabel": "Stop budget"
   },
-  "reportTitle": "Budget vs. actual",
   "monthLabel": "Month",
   "report": {
     "emptyMonth": "No active budgets for this month.",
-    "noCap": "no cap",
-    "lineAmounts": "{{actual}} / {{cap}}",
-    "overBudgetSuffix": " — over budget",
     "usageAria": "{{category}} budget usage",
-    "loadingAria": "Loading budget report"
+    "loadingAria": "Loading budget report",
+    "left": "{{amount}} left",
+    "editAria": "Edit {{category}} budget",
+    "columns": {
+      "category": "Category",
+      "thisMonth": "This month",
+      "spentCap": "Spent / cap"
+    }
   },
   "toast": {
     "saved": "Budget saved",
     "updated": "Budget updated",
     "stopped": "Budget stopped"
-  }
+  },
+  "overBudget": "Over budget",
+  "overview": {
+    "aria": "Budget overview",
+    "spent": "Spent of budgeted",
+    "left": "Left",
+    "note": "Budgeted categories only.",
+    "usageAria": "Overall budget usage"
+  },
+  "stopBudgetAction": "Stop budget",
+  "currentCapSince": "Current cap from {{month}}",
+  "stoppedGroup": "Stopped budgets ({{count}})",
+  "stoppedListAria": "Stopped budgets"
 }

@@ -64,7 +64,8 @@
     "filters": "Filters",
     "filtersActive": "Filters, {{count}} active",
     "clearFilters": "Clear filters",
-    "done": "Done"
+    "done": "Done",
+    "all": "All"
   },
   "monthNavigator": {
     "label": "Month",
@@ -101,7 +102,8 @@
     "localOnly": "Backups exist only on this machine - set BACKUP_DIR to a synced folder and BACKUP_DIR_IS_OFFSITE=1, or configure rclone for an off-machine copy."
   },
   "form": {
-    "requiredHint": "Fields marked * are required"
+    "requiredHint": "Fields marked * are required",
+    "addNotes": "Add notes"
   },
   "actions": {
     "cancel": "Cancel",
@@ -112,7 +114,8 @@
     "addAndNew": "Add and new",
     "edit": "Edit",
     "name": "Name",
-    "actions": "Actions"
+    "actions": "Actions",
+    "close": "Close"
   },
   "seedNames": {
     "categories": {
@@ -203,5 +206,8 @@
       "desenvolvimento": "Development",
       "outros": "Other"
     }
+  },
+  "suggestion": {
+    "fills": "Fills {{values}}"
   }
 }

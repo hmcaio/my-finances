@@ -1,0 +1,32 @@
+import { HEADING_FONT } from '../../theme'
+
+/** The `h2` of a card (F045 pages). */
+export const CARD_TITLE_SX = { fontFamily: HEADING_FONT, fontSize: 17, fontWeight: 700 } as const
+
+/** A button that is not the page's main action: neutral, on the card surface. */
+export const NEUTRAL_BUTTON = {
+  variant: 'outlined',
+  color: 'inherit',
+  sx: { borderColor: 'divider', bgcolor: 'background.paper' },
+} as const
+
+/** A segmented control: the options in one raised track, the chosen one lifted out of it. */
+export const SEGMENTED_SX = {
+  bgcolor: 'raised',
+  p: 0.5,
+  borderRadius: '10px',
+  '& .MuiToggleButton-root': {
+    border: 0,
+    borderRadius: '8px !important',
+    px: 1.5,
+    py: 0.25,
+    fontSize: 13,
+    textTransform: 'none',
+    fontWeight: 600,
+    color: 'text.secondary',
+  },
+  '& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover': {
+    bgcolor: 'background.paper',
+    color: 'text.primary',
+  },
+} as const

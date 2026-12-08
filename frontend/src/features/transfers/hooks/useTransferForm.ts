@@ -6,6 +6,7 @@ import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestion
 import type { TradeSide } from '../lib/tradeMath'
 import {
   applyTransferSuggestion,
+  transferSuggestionFills,
   appendLine,
   changeInvestmentAccount,
   changeLineSide,
@@ -74,6 +75,11 @@ export function useTransferForm(
     setForm((prev) => applyTransferSuggestion(prev, chosen, suggestion, offered))
   }
 
+  function suggestionFills(row: TransferDescriptionSuggestion) {
+    const offered = pickerAccounts(accounts).cashOptions.map((a) => a.id)
+    return transferSuggestionFills(form, chosen, row, offered)
+  }
+
   function setInvestmentAccountId(investmentAccountId: string) {
     setForm((prev) => changeInvestmentAccount(prev, investmentAccountId))
     record(['investmentAccountId'])
@@ -94,5 +100,14 @@ export function useTransferForm(
     remove: (key) => patchLines((lines) => removeLine(lines, key)),
   }
 
-  return { form, chosen, patch, applySuggestion, setMode, setInvestmentAccountId, lineActions }
+  return {
+    form,
+    chosen,
+    patch,
+    applySuggestion,
+    suggestionFills,
+    setMode,
+    setInvestmentAccountId,
+    lineActions,
+  }
 }

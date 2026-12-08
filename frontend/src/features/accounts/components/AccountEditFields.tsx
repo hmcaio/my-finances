@@ -10,7 +10,7 @@ interface AccountNameFieldProps {
   autoFocus?: boolean
 }
 
-/** The name input of an account edit: rendered in the table cell inline, and inside the dialog. */
+/** The name input of an account edit. */
 export function AccountNameField({ value, onChange, onKeyDown, autoFocus }: AccountNameFieldProps) {
   const { t } = useTranslation()
   return (
@@ -34,9 +34,8 @@ interface AccountEditFieldsProps {
 }
 
 /**
- * The account edit inputs for the mobile dialog (F021 row-edit pattern): the same name field and
- * institution picker the table row shows inline on tablet/desktop, stacked. The parent supplies
- * the layout (`FormGrid`) and buttons; Enter in the name field submits, like the inline row.
+ * The account edit inputs of the edit dialog: name and institution. The parent supplies the layout
+ * (`FormGrid`) and buttons; Enter in the name field submits.
  */
 export function AccountEditFields({
   name,

@@ -1,73 +1,67 @@
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TextField } from '@mui/material'
 import type { TransferDescriptionSuggestion } from '../../../api/transfers/transfers'
 import { DescriptionAutocomplete } from '../../../components/inputs/DescriptionAutocomplete'
 import type { DescriptionSuggestion } from '../../../utils/descriptionSuggestions'
 import type { FormState } from '../lib/transferFormState'
 import { DateField } from '../../../components/inputs/DateField'
 
-interface TransferCommonFieldsProps {
+interface TransferFieldProps {
   form: FormState
   patch: (changes: Partial<FormState>) => void
-  /** Dialog mode: the long fields span the whole `FormGrid` row (`gridColumn: '1 / -1'`). */
+}
+
+export function TransferDateField({ form, patch }: TransferFieldProps) {
+  const { t } = useTranslation(['transfers'])
+  return (
+    <DateField
+      label={t('transfers:form.dateLabel')}
+      size="small"
+      required
+      value={form.date}
+      onChange={(date) => patch({ date })}
+    />
+  )
+}
+
+interface TransferDescriptionFieldProps extends TransferFieldProps {
+  /** Dialog mode: spans the whole `FormGrid` row (`gridColumn: '1 / -1'`). */
   wide?: { gridColumn: string }
-  /** The description input, for an explicit `focus()` (F040: after "Add and new"). */
-  descriptionInputRef?: Ref<HTMLInputElement>
-  /** Focuses the description when the form mounts: the first field a user must fill. */
-  autoFocusDescription?: boolean
+  /** The input, for an explicit `focus()`. */
+  inputRef?: Ref<HTMLInputElement>
+  autoFocus?: boolean
   /** F042: the description suggestions (plain mode only); `undefined` shows no list. */
   suggestions?: TransferDescriptionSuggestion[]
-  /** F042: an account's name, for a suggestion's "From, To" line. */
-  accountName: (id: string) => string
+  /** The suggestion's second line: what picking it fills (F045). */
+  caption: (row: TransferDescriptionSuggestion) => string
   /** F042: a picked suggestion. */
   onPickSuggestion: (suggestion: DescriptionSuggestion<TransferDescriptionSuggestion>) => void
 }
 
-/** The date, description and notes every transfer has, in either mode; the description suggests
- * earlier plain transfers (F042) when given `suggestions`. */
-export function TransferCommonFields({
+/** The description, suggesting earlier plain transfers (F042) when given `suggestions`. */
+export function TransferDescriptionField({
   form,
   patch,
   wide,
-  descriptionInputRef,
-  autoFocusDescription,
+  inputRef,
+  autoFocus,
   suggestions,
-  accountName,
+  caption,
   onPickSuggestion,
-}: TransferCommonFieldsProps) {
+}: TransferDescriptionFieldProps) {
   const { t } = useTranslation(['transfers'])
   return (
-    <>
-      <DateField
-        label={t('transfers:form.dateLabel')}
-        size="small"
-        required
-        value={form.date}
-        onChange={(date) => patch({ date })}
-      />
-      <DescriptionAutocomplete
-        label={t('transfers:form.descriptionLabel')}
-        required
-        autoFocus={autoFocusDescription}
-        inputRef={descriptionInputRef}
-        value={form.description}
-        onChange={(description) => patch({ description })}
-        rows={suggestions}
-        secondaryText={(row) =>
-          `${accountName(row.fromAccountId)}, ${accountName(row.toAccountId)}`
-        }
-        onPick={onPickSuggestion}
-        sx={wide}
-      />
-      <TextField
-        label={t('transfers:form.additionalNotesLabel')}
-        size="small"
-        value={form.additionalNotes}
-        onChange={(e) => patch({ additionalNotes: e.target.value })}
-        slotProps={{ htmlInput: { maxLength: 500 } }}
-        sx={wide}
-      />
-    </>
+    <DescriptionAutocomplete
+      label={t('transfers:form.descriptionLabel')}
+      required
+      autoFocus={autoFocus}
+      inputRef={inputRef}
+      value={form.description}
+      onChange={(description) => patch({ description })}
+      rows={suggestions}
+      secondaryText={caption}
+      onPick={onPickSuggestion}
+      sx={wide}
+    />
   )
 }

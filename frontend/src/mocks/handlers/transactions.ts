@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import type {
-  CategorySpend,
   FuelType,
+  MonthlySpend,
   Transaction,
   TransactionType,
 } from '../../api/transactions/transactions'
@@ -70,7 +70,10 @@ export const seedGroceriesTransaction = seedTransactions.find(
 )!
 
 /** Seed data returned by the default `GET /api/transactions/spend-by-category` handler. */
-export const seedCategorySpend: CategorySpend[] = [{ categoryId: 'cat-1', total: 42.5 }]
+export const seedMonthlySpend: MonthlySpend = {
+  lines: [{ categoryId: 'cat-1', total: 42.5 }],
+  total: 42.5,
+}
 
 const TRANSACTIONS_URL = '/api/transactions'
 
@@ -137,7 +140,7 @@ export const transactions = createStore(seedTransactions)
  */
 export const transactionsHandlers = [
   // Registered before the `/:id` route so these paths aren't taken for an id.
-  http.get(`${TRANSACTIONS_URL}/spend-by-category`, () => HttpResponse.json(seedCategorySpend)),
+  http.get(`${TRANSACTIONS_URL}/spend-by-category`, () => HttpResponse.json(seedMonthlySpend)),
 
   // F042: the latest transaction per description and category, holding-linked ones left out.
   http.get(`${TRANSACTIONS_URL}/description-suggestions`, () =>

@@ -1,6 +1,6 @@
 {
-  "title": "Modelos Recorrentes",
-  "addButton": "Adicionar modelo recorrente",
+  "title": "Recorrentes",
+  "addButton": "Adicionar recorrente",
   "description": "Contas/receitas recorrentes versionadas. Editar o valor ou o dia do mês sempre entra em vigor a partir do mês atual em diante - nunca reescreve ocorrências pendentes ou confirmadas no passado.",
   "aria": "Modelos recorrentes",
   "emptyList": "Nenhum modelo recorrente ainda.",
@@ -9,17 +9,16 @@
     "category": "Categoria",
     "account": "Conta",
     "amount": "Valor",
-    "dayOfMonth": "Dia do mês",
-    "status": "Status"
+    "status": "Status",
+    "day": "Dia"
   },
   "noCapYet": "Sem valor ainda",
   "statusActive": "Ativo",
-  "statusStopped": "Interrompido",
+  "statusStopped": "Inativo",
   "editAmountDayAction": "Editar valor e dia",
   "saveCapAction": "Salvar valor",
   "stopAria": "Interromper",
   "reactivateAria": "Reativar",
-  "dayPrefix": "Dia",
   "addDialogTitle": "Adicionar modelo recorrente",
   "categoryLabel": "Categoria",
   "accountLabel": "Conta",
@@ -28,16 +27,9 @@
   "dayOfMonthLabel": "Dia do mês",
   "editDialogTitle": "Editar valor e dia",
   "pending": {
-    "title": "Próximas contas recorrentes",
-    "aria": "Próximas contas recorrentes",
+    "title": "Aguardando confirmação",
+    "aria": "Aguardando confirmação",
     "emptyList": "Nada pendente no momento.",
-    "columns": {
-      "dueDate": "Vencimento",
-      "description": "Descrição",
-      "category": "Categoria",
-      "account": "Conta",
-      "amount": "Valor"
-    },
     "confirmAria": "Confirmar ocorrência",
     "dismissAria": "Descartar ocorrência",
     "confirmDialogTitle": "Confirmar ocorrência recorrente",
@@ -49,7 +41,11 @@
       "title": "Descartar esta ocorrência?",
       "body": "Nenhuma transação será criada para ela. Isso não pode ser desfeito, mas a próxima execução de atualização também não a regenerará.",
       "confirmLabel": "Descartar"
-    }
+    },
+    "waiting_one": "{{count}} ocorrência aguardando",
+    "waiting_other": "{{count}} ocorrências aguardando",
+    "hint": "Confirmar cria a transação; descartar pula este mês.",
+    "due": "Vence em {{date}}"
   },
   "toast": {
     "saved": "Modelo recorrente salvo",
@@ -58,5 +54,21 @@
     "reactivated": "Modelo recorrente reativado",
     "confirmed": "Ocorrência confirmada",
     "dismissed": "Ocorrência descartada"
+  },
+  "templatesTitle": "Modelos",
+  "rowActions": "Ações de {{name}}",
+  "monthStrip": {
+    "title": "Visão de {{month}}",
+    "income": "Receita",
+    "bill": "Conta",
+    "today": "Hoje",
+    "kind": {
+      "income": "receita",
+      "bill": "conta"
+    },
+    "entry": "{{description}} ({{kind}}) no dia {{day}}",
+    "summary": "{{month}}: {{entries}}.",
+    "empty": "{{month}}: nenhum modelo recorrente.",
+    "todayIs": "Hoje é dia {{day}}."
   }
 }

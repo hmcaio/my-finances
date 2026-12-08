@@ -1,23 +1,11 @@
 {
   "title": "Ledger",
   "description": "Every income, expense and transfer in one list, newest first. Pick a month or a custom range, and filter or search within it.",
-  "addButton": "Add",
-  "newTransaction": "New transaction",
-  "newTransfer": "New transfer",
   "entry": {
     "title": "New entry",
     "typeAria": "Entry type"
   },
   "aria": "Ledger",
-  "columns": {
-    "date": "Date",
-    "type": "Type",
-    "description": "Description",
-    "category": "Category",
-    "account": "Account",
-    "paymentMethod": "Payment Method",
-    "amount": "Amount"
-  },
   "type": {
     "income": "Income",
     "expense": "Expense",
@@ -25,7 +13,6 @@
   },
   "filters": {
     "typeAria": "Type filter",
-    "allTypes": "All types",
     "accountAria": "Account filter",
     "allAccounts": "All accounts",
     "accountsSelected_one": "{{count}} account",
@@ -39,14 +26,18 @@
     "paymentMethodsSelected_one": "{{count}} payment method",
     "paymentMethodsSelected_other": "{{count}} payment methods",
     "searchLabel": "Search",
-    "searchPlaceholder": "Description or notes",
-    "clearSearch": "Clear search"
+    "searchPlaceholder": "Search description or notes",
+    "clearSearch": "Clear search",
+    "accountName": "Account",
+    "categoryName": "Category",
+    "paymentMethodName": "Payment method"
   },
   "summary": {
     "aria": "Summary of this period",
     "income": "Income",
-    "expense": "Expense",
-    "net": "Net"
+    "expense": "Expenses",
+    "net": "Net",
+    "noTransfers": "Transfers not counted"
   },
   "truncated": "Showing the newest {{count}} entries; more match. Narrow the period or the filters to see the rest. The totals above cover every match.",
   "empty": {
@@ -59,5 +50,21 @@
     "aria": "Account transactions and transfers",
     "emptyList": "No transactions or transfers in this month.",
     "viewInLedger": "View in Ledger"
-  }
+  },
+  "day": {
+    "today": "Today · {{date}}",
+    "total": "Day total",
+    "footnote": "A day's total counts every income and expense of that day in the current filter; transfers are not counted, so a day with only transfers shows no total."
+  },
+  "row": {
+    "actions": "Actions for {{description}}",
+    "liters": "{{liters}}\u00a0L"
+  },
+  "typeChips": {
+    "all": "All",
+    "expense": "Expenses",
+    "income": "Income",
+    "transfer": "Transfers"
+  },
+  "newEntry": "New entry"
 }

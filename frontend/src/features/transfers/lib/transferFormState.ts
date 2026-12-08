@@ -224,25 +224,33 @@ export function switchMode(
 }
 
 /**
- * A picked description suggestion (F042, spec "Fill rules"): the description, then From and To,
- * each only when it is empty or not chosen, and only with an account the pickers offer
- * (`offeredAccountIds`). If the result would make From equal To, neither account changes.
+ * The accounts a pick of `row` fills (F042, spec "Fill rules"): From and To, each only when it is
+ * empty or not chosen, and only with an account the pickers offer (`offeredAccountIds`). If the
+ * result would make From equal To, neither changes. Also what the suggestion's caption names (F045).
  */
+export function transferSuggestionFills(
+  form: FormState,
+  chosen: ReadonlySet<TransferField>,
+  row: TransferDescriptionSuggestion,
+  offeredAccountIds: readonly string[],
+): { fromAccountId?: string; toAccountId?: string } {
+  const fill = (field: 'fromAccountId' | 'toAccountId') =>
+    (form[field] === '' || !chosen.has(field)) && offeredAccountIds.includes(row[field])
+      ? { [field]: row[field] }
+      : {}
+  const fills = { ...fill('fromAccountId'), ...fill('toAccountId') }
+  const next = { ...form, ...fills }
+  return next.fromAccountId === next.toAccountId ? {} : fills
+}
+
+/** A picked description suggestion (F042): the description and {@link transferSuggestionFills}. */
 export function applyTransferSuggestion(
   form: FormState,
   chosen: ReadonlySet<TransferField>,
   { description, row }: DescriptionSuggestion<TransferDescriptionSuggestion>,
   offeredAccountIds: readonly string[],
 ): FormState {
-  const fill = (field: 'fromAccountId' | 'toAccountId', value: string) =>
-    (form[field] === '' || !chosen.has(field)) && offeredAccountIds.includes(value)
-      ? value
-      : form[field]
-  const fromAccountId = fill('fromAccountId', row.fromAccountId)
-  const toAccountId = fill('toAccountId', row.toAccountId)
-  return fromAccountId === toAccountId
-    ? { ...form, description }
-    : { ...form, description, fromAccountId, toAccountId }
+  return { ...form, description, ...transferSuggestionFills(form, chosen, row, offeredAccountIds) }
 }
 
 /** The holdings offered depend on the account, so changing it drops every line's product pick. */

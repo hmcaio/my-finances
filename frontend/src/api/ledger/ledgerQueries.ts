@@ -1,10 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT } from '../core/queryClient'
-import { getLedger, type LedgerFilter } from './ledger'
+import { getLedger, getLedgerSummary, type LedgerFilter } from './ledger'
 
 export const ledgerKeys = {
   all: [API_KEY_ROOT, 'ledger'] as const,
   list: (filter: LedgerFilter) => [...ledgerKeys.all, 'list', filter] as const,
+  summary: (filter: LedgerFilter) => [...ledgerKeys.all, 'summary', filter] as const,
 }
 
 /**
@@ -17,5 +18,12 @@ export function useLedger(filter: LedgerFilter = {}) {
     queryKey: ledgerKeys.list(filter),
     queryFn: () => getLedger(filter),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useLedgerSummary(filter: LedgerFilter = {}) {
+  return useQuery({
+    queryKey: ledgerKeys.summary(filter),
+    queryFn: () => getLedgerSummary(filter),
   })
 }

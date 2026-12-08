@@ -9,10 +9,14 @@ describe('SpendByCategoryWidget', () => {
   it('lists each category with its total and the grand total', async () => {
     server.use(
       http.get('/api/transactions/spend-by-category', () =>
-        HttpResponse.json([
-          { categoryId: 'cat-1', total: 100 },
-          { categoryId: 'cat-2', total: 25.5 },
-        ]),
+        HttpResponse.json({
+          lines: [
+            { categoryId: 'cat-1', total: 100 },
+            { categoryId: 'cat-2', total: 25.5 },
+          ],
+          // Not the sum of the lines: the widget shows what the endpoint says.
+          total: 126,
+        }),
       ),
     )
 
@@ -21,11 +25,17 @@ describe('SpendByCategoryWidget', () => {
     expect(await screen.findByText('Groceries')).toBeInTheDocument()
     expect(screen.getByText('100.00')).toBeInTheDocument()
     expect(screen.getByText('25.50')).toBeInTheDocument()
-    expect(screen.getByText('Total 125.50')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Spend by category' })).toHaveTextContent(
+      'Total 126.00',
+    )
   })
 
   it('shows an empty state when nothing was spent this month', async () => {
-    server.use(http.get('/api/transactions/spend-by-category', () => HttpResponse.json([])))
+    server.use(
+      http.get('/api/transactions/spend-by-category', () =>
+        HttpResponse.json({ lines: [], total: 0 }),
+      ),
+    )
 
     renderWithQueryClient(<SpendByCategoryWidget />)
 

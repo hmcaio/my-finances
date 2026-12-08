@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Menu, MenuItem, Stack } from '@mui/material'
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
+import { Alert, Box, Button, Stack, Typography } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import type { LedgerEntry } from '../../api/ledger/ledger'
 import { useLedger } from '../../api/ledger/ledgerQueries'
 import { useDeleteTransaction, useTransaction } from '../../api/transactions/transactionsQueries'
 import { useDeleteTransfer, useTransfer } from '../../api/transfers/transfersQueries'
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
+import { PeriodControl } from '../../components/inputs/PeriodControl'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useAction } from '../../hooks/useAction'
 import { EntryDialog } from './components/EntryDialog'
@@ -46,10 +47,10 @@ const readPresetCategoryId = (state: unknown) =>
  * pages. The whole view (period, filters, search) lives in the URL query string so a link or
  * refresh restores it; the list loads whole, capped at 1,000 rows with a notice.
  *
- * <p>Create, edit and delete go through the existing transaction and transfer endpoints: a split
- * "Add" menu opens the New entry dialog (F040) on Expense or on Transfer, and a row's edit button
- * fetches the full record by id (a ledger row carries only the list columns) and opens the same
- * dialog with the type fixed. `?focus={transferId}` (the product page's "View confirmation" link)
+ * <p>Create, edit and delete go through the existing transaction and transfer endpoints: "New
+ * entry" opens the New entry dialog (F040) on Expense, whose toggle reaches Income and Transfer,
+ * and a row's Edit fetches the full record by id (a ledger row carries only the list columns) and
+ * opens the same dialog with the type fixed. `?focus={transferId}` (the product page's "View confirmation" link)
  * opens that transfer the same way, whatever the current period; `location.state.presetCategoryId`
  * (the Fuel page's "add fill-up") opens the dialog on Expense with that category chosen.
  */
@@ -93,7 +94,6 @@ export function LedgerPage() {
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<LedgerEntry | null>(null)
   const deleteAction = useAction(setError)
-  const [addMenuAnchor, setAddMenuAnchor] = useState<HTMLElement | null>(null)
 
   // `?focus={transferId}` opens that transfer for editing, then drops only the `focus` key.
   useFocusParam(view.focus, (id) => setEditTarget({ kind: 'transfer', id }))
@@ -146,37 +146,19 @@ export function LedgerPage() {
   return (
     <PageContainer>
       <PageHeader title={t('ledger:title')} info={t('ledger:description')}>
-        <Button
-          variant="contained"
-          endIcon={<ArrowDropDownIcon />}
-          aria-haspopup="menu"
-          aria-expanded={addMenuAnchor !== null}
-          onClick={(event) => setAddMenuAnchor(event.currentTarget)}
+        <Stack
+          direction="row"
+          sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}
         >
-          {t('ledger:addButton')}
-        </Button>
-        <Menu
-          anchorEl={addMenuAnchor}
-          open={addMenuAnchor !== null}
-          onClose={() => setAddMenuAnchor(null)}
-        >
-          <MenuItem
-            onClick={() => {
-              setAddMenuAnchor(null)
-              setNewEntry({ type: 'EXPENSE' })
-            }}
+          <PeriodControl value={view} onChange={updateView} sx={{ mb: 0 }} />
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setNewEntry({ type: 'EXPENSE' })}
           >
-            {t('ledger:newTransaction')}
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setAddMenuAnchor(null)
-              setNewEntry({ type: 'TRANSFER' })
-            }}
-          >
-            {t('ledger:newTransfer')}
-          </MenuItem>
-        </Menu>
+            {t('ledger:newEntry')}
+          </Button>
+        </Stack>
       </PageHeader>
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
@@ -188,6 +170,8 @@ export function LedgerPage() {
         }}
       />
 
+      <LedgerSummary summary={ledger?.summary} />
+
       <LedgerFilters
         view={view}
         onChange={updateView}
@@ -195,8 +179,6 @@ export function LedgerPage() {
         categories={categories}
         paymentMethods={paymentMethods}
       />
-
-      <LedgerSummary summary={ledger?.summary} />
 
       {ledger?.truncated && (
         <Alert severity="info" sx={{ mb: 2 }}>
@@ -207,6 +189,7 @@ export function LedgerPage() {
       <Box sx={{ mb: 2 }}>
         <LedgerTable
           entries={ledger?.entries}
+          dayTotals={ledger?.dayTotals}
           state={tableState}
           onRetry={retry}
           lookups={lookups}
@@ -225,6 +208,11 @@ export function LedgerPage() {
               {t('ledger:empty.searchAllTime')}
             </Button>
           </Stack>
+        )}
+        {(ledger?.entries.length ?? 0) > 0 && (
+          <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 3 }}>
+            {t('ledger:day.footnote')}
+          </Typography>
         )}
       </Box>
 

@@ -9,7 +9,6 @@ Every feature below is built except those listed here (documented, not built; de
 - F028 — investment splits, backend ([ADR 0025](../adr/0025-investment-split-as-read-side-adjustment.md))
 - F029 — investment splits, frontend (the product-detail split panel and dialog for F028)
 - F043 — recurring section on the Ledger
-- F045 — everyday pages redesign
 - F046 — investing and tracking pages redesign
 
 ## Features

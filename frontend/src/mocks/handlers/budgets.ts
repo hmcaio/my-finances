@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { Budget, BudgetReportLine } from '../../api/budgets/budgets'
+import type { Budget, BudgetReport } from '../../api/budgets/budgets'
 import { createStore } from '../store'
 
 /**
@@ -17,15 +17,29 @@ export const seedBudgets: Budget[] = [
   },
 ]
 
-/** Seed data returned by the default `GET /api/budgets/report` handler below. */
-export const seedBudgetReport: BudgetReportLine[] = [{ categoryId: 'cat-1', cap: 500, actual: 620 }]
+/** Seed data returned by the default `GET /api/budgets/report` handler below: over its cap. */
+export const seedBudgetReport: BudgetReport = {
+  lines: [{ categoryId: 'cat-1', cap: 500, actual: 620, remaining: -120, overBudget: true }],
+  totals: { cap: 500, actual: 620, remaining: -120 },
+}
+
+/** One line within its cap, and one whose budget has no cap yet (outside the totals). */
+export const seedBudgetReportWithNoCap: BudgetReport = {
+  lines: [
+    { categoryId: 'cat-1', cap: 500, actual: 120, remaining: 380, overBudget: false },
+    { categoryId: 'cat-3', cap: null, actual: 45, remaining: null, overBudget: false },
+  ],
+  totals: { cap: 500, actual: 120, remaining: 380 },
+}
 
 /**
  * Named lookups for the sole seed row of each array, so call sites identify them by their category
  * instead of indexing by position (frontend test audit's F6 finding).
  */
 export const seedGroceriesBudget = seedBudgets.find((b) => b.categoryId === 'cat-1')!
-export const seedGroceriesBudgetReportLine = seedBudgetReport.find((l) => l.categoryId === 'cat-1')!
+export const seedGroceriesBudgetReportLine = seedBudgetReport.lines.find(
+  (l) => l.categoryId === 'cat-1',
+)!
 
 const BUDGETS_URL = '/api/budgets'
 
@@ -100,4 +114,8 @@ export const budgetsHandlers = [
  */
 export const budgetCreateConflictHandler = http.post(BUDGETS_URL, () =>
   HttpResponse.json({ type: 'urn:my-finances:error:category-not-expense' }, { status: 409 }),
+)
+
+export const budgetReportWithNoCapHandler = http.get(`${BUDGETS_URL}/report`, () =>
+  HttpResponse.json(seedBudgetReportWithNoCap),
 )

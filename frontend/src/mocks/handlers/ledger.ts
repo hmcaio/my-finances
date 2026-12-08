@@ -1,5 +1,11 @@
 import { http, HttpResponse } from 'msw'
-import type { Ledger, LedgerEntry, LedgerEntryType } from '../../api/ledger/ledger'
+import type {
+  Ledger,
+  LedgerDayTotal,
+  LedgerEntry,
+  LedgerEntryType,
+  LedgerSummary,
+} from '../../api/ledger/ledger'
 import type { Transaction } from '../../api/transactions/transactions'
 import type { Transfer } from '../../api/transfers/transfers'
 import { seedGroceriesTransaction, transactions } from './transactions'
@@ -35,6 +41,7 @@ function fromTransaction(t: Transaction): LedgerEntry {
     fromAccountId: null,
     toAccountId: null,
     tradeLines: [],
+    liters: t.liters,
   }
 }
 
@@ -55,6 +62,7 @@ function fromTransfer(t: Transfer): LedgerEntry {
       side: l.side,
       productId: l.productId,
     })),
+    liters: null,
   }
 }
 
@@ -69,81 +77,122 @@ function newestFirst(a: LedgerEntry, b: LedgerEntry): number {
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
+function summaryOf(rows: Transaction[]): LedgerSummary {
+  const sum = (type: Transaction['type']) =>
+    rows.filter((t) => t.type === type).reduce((total, t) => total + t.amount, 0)
+  const income = sum('INCOME')
+  const expense = sum('EXPENSE')
+  return { income: round2(income), expense: round2(expense), net: round2(income - expense) }
+}
+
+/** One total per date among `entries` that has a matching transaction, newest first. */
+function dayTotalsOf(entries: LedgerEntry[], matching: Transaction[]): LedgerDayTotal[] {
+  return [...new Set(entries.map((entry) => entry.date))].flatMap((date) => {
+    const rows = matching.filter((t) => t.date === date)
+    return rows.length === 0 ? [] : [{ date, ...summaryOf(rows) }]
+  })
+}
+
 /**
- * Default `GET /api/ledger` handler (F037), backed by the same in-memory stores as the transactions
- * and transfers handlers, so a create, edit or delete through those shows up here after the
- * refetch. Mirrors `LedgerQuery`: `type` picks the side(s) read, a category or payment method
- * excludes transfers, the id params repeat and match any value, `accountId` matches a
- * transaction's account or either side of a transfer,
- * `q` ignores case and accents over description and notes, the list is capped, and the summary
- * covers every match (transfers excluded) even when the list is truncated.
+ * The filter both Ledger endpoints share, over the same in-memory stores as the transactions and
+ * transfers handlers, so a create, edit or delete through those shows up after the refetch.
+ * Mirrors `LedgerQuery`: `type` picks the side(s) read, a category or payment method excludes
+ * transfers, the id params repeat and match any value, `accountId` matches a transaction's account
+ * or either side of a transfer, and `q` ignores case and accents over description and notes.
+ */
+function matchingRows(url: URL) {
+  const dateFrom = url.searchParams.get('dateFrom')
+  const dateTo = url.searchParams.get('dateTo')
+  const type = url.searchParams.get('type') as LedgerEntryType | null
+  const accountIds = url.searchParams.getAll('accountId')
+  const categoryIds = url.searchParams.getAll('categoryId')
+  const paymentMethodIds = url.searchParams.getAll('paymentMethodId')
+  const matches = (ids: string[], id: string) => ids.length === 0 || ids.includes(id)
+  const search = url.searchParams.get('q')?.trim() ?? ''
+  const inScope = (date: string) => (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo)
+
+  const readsTransactions = type !== 'TRANSFER'
+  const readsTransfers =
+    type !== 'INCOME' &&
+    type !== 'EXPENSE' &&
+    categoryIds.length === 0 &&
+    paymentMethodIds.length === 0
+
+  const matchingTransactions = readsTransactions
+    ? transactions
+        .list()
+        .filter((t) => inScope(t.date))
+        .filter((t) => !type || t.type === type)
+        .filter((t) => matches(accountIds, t.accountId))
+        .filter((t) => matches(categoryIds, t.categoryId))
+        .filter((t) => matches(paymentMethodIds, t.paymentMethodId))
+        .filter((t) => !search || matchesSearch(search, t.description, t.additionalNotes))
+    : []
+  const matchingTransfers = readsTransfers
+    ? transfers
+        .list()
+        .filter((t) => inScope(t.date))
+        .filter((t) => matches(accountIds, t.fromAccountId) || matches(accountIds, t.toAccountId))
+        .filter((t) => !search || matchesSearch(search, t.description, t.additionalNotes))
+    : []
+  return { matchingTransactions, matchingTransfers, search }
+}
+
+const searchTooLong = () =>
+  HttpResponse.json({ type: 'urn:my-finances:error:handler-method-validation' }, { status: 400 })
+
+/**
+ * Default `GET /api/ledger` and `/api/ledger/summary` handlers (F037, F045): the list is capped,
+ * while the summary and the day totals cover every match (transfers excluded).
  */
 export const ledgerHandlers = [
   http.get('/api/ledger', ({ request }) => {
-    const url = new URL(request.url)
-    const dateFrom = url.searchParams.get('dateFrom')
-    const dateTo = url.searchParams.get('dateTo')
-    const type = url.searchParams.get('type') as LedgerEntryType | null
-    const accountIds = url.searchParams.getAll('accountId')
-    const categoryIds = url.searchParams.getAll('categoryId')
-    const paymentMethodIds = url.searchParams.getAll('paymentMethodId')
-    const matches = (ids: string[], id: string) => ids.length === 0 || ids.includes(id)
-    const search = url.searchParams.get('q')?.trim() ?? ''
-
-    if (search.length > MAX_SEARCH_LENGTH) {
-      return HttpResponse.json(
-        { type: 'urn:my-finances:error:handler-method-validation' },
-        { status: 400 },
-      )
-    }
-
-    const inScope = (date: string) => (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo)
-
-    const readsTransactions = type !== 'TRANSFER'
-    const readsTransfers =
-      type !== 'INCOME' &&
-      type !== 'EXPENSE' &&
-      categoryIds.length === 0 &&
-      paymentMethodIds.length === 0
-
-    const matchingTransactions = readsTransactions
-      ? transactions
-          .list()
-          .filter((t) => inScope(t.date))
-          .filter((t) => !type || t.type === type)
-          .filter((t) => matches(accountIds, t.accountId))
-          .filter((t) => matches(categoryIds, t.categoryId))
-          .filter((t) => matches(paymentMethodIds, t.paymentMethodId))
-          .filter((t) => !search || matchesSearch(search, t.description, t.additionalNotes))
-      : []
-    const matchingTransfers = readsTransfers
-      ? transfers
-          .list()
-          .filter((t) => inScope(t.date))
-          .filter((t) => matches(accountIds, t.fromAccountId) || matches(accountIds, t.toAccountId))
-          .filter((t) => !search || matchesSearch(search, t.description, t.additionalNotes))
-      : []
+    const { matchingTransactions, matchingTransfers, search } = matchingRows(new URL(request.url))
+    if (search.length > MAX_SEARCH_LENGTH) return searchTooLong()
 
     const merged = [
       ...matchingTransactions.map(fromTransaction),
       ...matchingTransfers.map(fromTransfer),
     ].sort(newestFirst)
-
-    const income = matchingTransactions
-      .filter((t) => t.type === 'INCOME')
-      .reduce((sum, t) => sum + t.amount, 0)
-    const expense = matchingTransactions
-      .filter((t) => t.type === 'EXPENSE')
-      .reduce((sum, t) => sum + t.amount, 0)
+    const entries = merged.slice(0, LEDGER_MAX_ENTRIES)
 
     const body: Ledger = {
-      entries: merged.slice(0, LEDGER_MAX_ENTRIES),
-      summary: { income: round2(income), expense: round2(expense), net: round2(income - expense) },
+      entries,
+      summary: summaryOf(matchingTransactions),
       truncated: merged.length > LEDGER_MAX_ENTRIES,
+      dayTotals: dayTotalsOf(entries, matchingTransactions),
     }
     return HttpResponse.json(body)
   }),
+
+  http.get('/api/ledger/summary', ({ request }) => {
+    const { matchingTransactions, search } = matchingRows(new URL(request.url))
+    if (search.length > MAX_SEARCH_LENGTH) return searchTooLong()
+    return HttpResponse.json(summaryOf(matchingTransactions))
+  }),
 ]
+
+/**
+ * A truncated list whose last day the cap cut: one row of 10.00 is loaded, while the day's total
+ * (80.00) covers every transaction of that date.
+ */
+export const ledgerDayCutByCapHandler = http.get('/api/ledger', () => {
+  const body: Ledger = {
+    entries: [
+      fromTransaction({
+        ...seedGroceriesTransaction,
+        id: 'txn-cut',
+        date: '2026-01-05',
+        amount: 10,
+        description: 'Last row loaded',
+      }),
+    ],
+    summary: { income: 0, expense: 80, net: -80 },
+    truncated: true,
+    dayTotals: [{ date: '2026-01-05', income: 0, expense: 80, net: -80 }],
+  }
+  return HttpResponse.json(body)
+})
 
 /** Two rows short enough to fit one line each at a desktop width, dated in `month`. */
 function shortRows(month: string): LedgerEntry[] {
@@ -176,6 +225,7 @@ export const ledgerTradeChipMonthsHandler = http.get('/api/ledger', ({ request }
     entries,
     summary: { income: 0, expense: 85, net: -85 },
     truncated: false,
+    dayTotals: [],
   }
   return HttpResponse.json(body)
 })

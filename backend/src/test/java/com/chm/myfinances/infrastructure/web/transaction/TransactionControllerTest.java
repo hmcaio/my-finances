@@ -513,9 +513,10 @@ class TransactionControllerTest {
     mockMvc
         .perform(get("/api/transactions/spend-by-category").param("month", "2001-05"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(1))
-        .andExpect(jsonPath("$[0].categoryId").value(expenseCategoryId.toString()))
-        .andExpect(jsonPath("$[0].total").value(25.50));
+        .andExpect(jsonPath("$.lines.length()").value(1))
+        .andExpect(jsonPath("$.lines[0].categoryId").value(expenseCategoryId.toString()))
+        .andExpect(jsonPath("$.lines[0].total").value(25.50))
+        .andExpect(jsonPath("$.total").value(25.50));
   }
 
   @Test

@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.account;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -21,7 +22,9 @@ import com.chm.myfinances.testsupport.mothers.TransferMother;
 import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -112,6 +115,38 @@ class AccountControllerTest {
         .andExpect(jsonPath("$.balance").value(150.75))
         .andExpect(jsonPath("$.closed").value(false))
         .andExpect(jsonPath("$.closedDate").doesNotExist());
+  }
+
+  /** Other tests commit accounts to the shared database, so this asserts what ours add. */
+  @Test
+  void totalsSumTheGroupsWithClosedAccountsOnlyOnRequest() throws Exception {
+    JsonNode openBefore = totals(false);
+    JsonNode allBefore = totals(true);
+
+    createAccount("Totals Checking Test", "CHECKING", "100.00", "2026-01-01");
+    createAccount("Totals Card Test", "CREDIT_CARD", "40.00", "2026-01-01");
+    String closedId = createAccount("Totals Closed Test", "SAVINGS", "7.00", "2026-01-01");
+    mockMvc.perform(post("/api/accounts/" + closedId + "/close")).andExpect(status().isOk());
+
+    JsonNode open = totals(false);
+    assertThat(added(openBefore, open, "cashAndBank")).isEqualByComparingTo("100.00");
+    assertThat(added(openBefore, open, "creditCardsOwed")).isEqualByComparingTo("40.00");
+    assertThat(added(openBefore, open, "investments")).isEqualByComparingTo("0.00");
+    assertThat(added(allBefore, totals(true), "cashAndBank")).isEqualByComparingTo("107.00");
+  }
+
+  private JsonNode totals(boolean includeClosed) throws Exception {
+    MvcResult result =
+        mockMvc
+            .perform(
+                get("/api/accounts/totals").param("includeClosed", String.valueOf(includeClosed)))
+            .andExpect(status().isOk())
+            .andReturn();
+    return objectMapper.readTree(result.getResponse().getContentAsString());
+  }
+
+  private static BigDecimal added(JsonNode before, JsonNode after, String field) {
+    return after.get(field).decimalValue().subtract(before.get(field).decimalValue());
   }
 
   @Test
