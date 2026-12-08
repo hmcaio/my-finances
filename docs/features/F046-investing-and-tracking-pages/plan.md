@@ -5,11 +5,11 @@
 Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, the comparison and the fuel statistics must exist before the pages can draw them (ADR 0038). Independent of F045; whichever of the two lands second rebases onto the other's regenerated `schema.ts`.
 
 ## Phase 0 — Decision record
-- [ ] ADR 0038 and the PRD sections above are written with the F044-F046 specs; nothing more to record.
+- [x] ADR 0038 and the PRD sections above are written with the F044-F046 specs; nothing more to record.
 
 ## Phase 1 — Backend: figures
-- [ ] Test first, `InvestmentValueSeriesQuery.total`: per-month sums of value and contributed across products; a product with no point in a month adds nothing; default range 6 months; invalid range rejected as by `series`.
-- [ ] Implement `total` and `TotalSeriesPoint`; `GET /api/investments/value-series/total`; controller test (`200`, `400`).
+- [x] Test first, `InvestmentValueSeriesQuery.total`: per-month sums of value and contributed across products; a product with no point in a month adds nothing; default range 6 months; invalid range rejected as by `series`.
+- [x] Implement `total` and `TotalSeriesPoint`; `GET /api/investments/value-series/total`; controller test (`200`, `400`).
 - [ ] Test first, `FiiPortfolioQuery.portfolioWithTotals`: totals equal the rows' sums for OPEN, CLOSED and ALL; empty portfolio gives zeros; `portfolio` unchanged.
 - [ ] Implement it; `GET /api/fii/portfolio` returns `{ rows, totals }`; controller test.
 - [ ] Test first, `FiiAllocationComparisonQuery.compare`: keys from both sides; a planned-only segment has actual `0`; an actual-only ticker has planned `0`; difference rounded `HALF_UP` to one decimal; order by actual descending, then label.

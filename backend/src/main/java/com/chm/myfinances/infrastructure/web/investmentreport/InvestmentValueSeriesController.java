@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** REST API for the monthly per-product value series (F009 spec). */
+/** REST API for the monthly value series, per product (F009 spec) and summed (F046). */
 @RestController
 @RequestMapping("/api/investments/value-series")
 public class InvestmentValueSeriesController {
@@ -59,5 +59,30 @@ public class InvestmentValueSeriesController {
     return valueSeriesQuery.series(effectiveFrom, effectiveTo, productId).stream()
         .map(ProductSeriesResponse::from)
         .toList();
+  }
+
+  /**
+   * {@code GET /api/investments/value-series/total?from=&to=}: every product's series summed per
+   * month (F046). {@code to} defaults to the current month and {@code from} to five months before
+   * {@code to}.
+   */
+  @GetMapping("/total")
+  @ApiResponse(
+      responseCode = "200",
+      description = "One point per month, summed over every product.",
+      content =
+          @Content(
+              array =
+                  @ArraySchema(schema = @Schema(implementation = TotalSeriesPointResponse.class))))
+  @ApiResponse(
+      responseCode = "400",
+      description = "type: urn:my-finances:error:invalid-value-series-range",
+      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+  public List<TotalSeriesPointResponse> totalValueSeries(
+      @RequestParam(name = "from", required = false) @DateTimeFormat(pattern = "yyyy-MM")
+          YearMonth from,
+      @RequestParam(name = "to", required = false) @DateTimeFormat(pattern = "yyyy-MM")
+          YearMonth to) {
+    return valueSeriesQuery.total(from, to).stream().map(TotalSeriesPointResponse::from).toList();
   }
 }

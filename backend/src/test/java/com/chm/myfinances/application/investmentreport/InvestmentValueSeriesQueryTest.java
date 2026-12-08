@@ -352,4 +352,111 @@ class InvestmentValueSeriesQueryTest {
         .satisfies(
             series -> assertThat(series.points()).allSatisfy(p -> assertThat(p.units()).isNull()));
   }
+
+  // --- F046: the series summed over every product --------------------------------------------
+
+  @Test
+  void totalSumsValueAndContributedPerMonthAcrossProducts() {
+    InvestmentProduct other = newProduct("Other");
+    snapshot(product, LocalDate.of(2026, 3, 31), "100.10");
+    snapshot(other, LocalDate.of(2026, 3, 31), "200.20");
+    snapshot(product, LocalDate.of(2026, 4, 30), "110.00");
+    buy(product, LocalDate.of(2026, 3, 5), "90.00", "9");
+    buy(other, LocalDate.of(2026, 3, 6), "180.00", "18");
+    sell(other, LocalDate.of(2026, 4, 6), "30.00", "3");
+
+    List<TotalSeriesPoint> total = query.total(YearMonth.of(2026, 3), YearMonth.of(2026, 4));
+
+    assertThat(total)
+        .extracting(TotalSeriesPoint::month)
+        .containsExactly(YearMonth.of(2026, 3), YearMonth.of(2026, 4));
+    assertThat(total.get(0).value()).isEqualByComparingTo("300.30");
+    assertThat(total.get(0).contributed()).isEqualByComparingTo("270.00");
+    // April: the other product's March value carries forward.
+    assertThat(total.get(1).value()).isEqualByComparingTo("310.20");
+    assertThat(total.get(1).contributed()).isEqualByComparingTo("-30.00");
+  }
+
+  @Test
+  void aProductWithNoPointInAMonthAddsNothingToTheTotal() {
+    InvestmentProduct late = newProduct("Late");
+    snapshot(product, LocalDate.of(2026, 2, 28), "100.00");
+    snapshot(late, LocalDate.of(2026, 3, 31), "50.00");
+
+    List<TotalSeriesPoint> total = query.total(YearMonth.of(2026, 1), YearMonth.of(2026, 3));
+
+    // No product had a value in January: no value, which is not a value of zero.
+    assertThat(total.get(0).value()).isNull();
+    assertThat(total.get(0).contributed()).isEqualByComparingTo("0");
+    assertThat(total.get(1).value()).isEqualByComparingTo("100.00");
+    assertThat(total.get(2).value()).isEqualByComparingTo("150.00");
+  }
+
+  @Test
+  void contributedToDateIsTheRunningTotalIncludingWhatCameBeforeTheRange() {
+    position(product, LocalDate.of(2025, 11, 15), "10", "100.00");
+    buy(product, LocalDate.of(2026, 1, 10), "500.00", "5");
+    buy(product, LocalDate.of(2026, 3, 10), "200.00", "2");
+    sell(product, LocalDate.of(2026, 4, 10), "300.00", "3");
+
+    List<TotalSeriesPoint> total = query.total(YearMonth.of(2026, 3), YearMonth.of(2026, 5));
+
+    assertThat(total)
+        .extracting(TotalSeriesPoint::contributedToDate)
+        .satisfiesExactly(
+            mar -> assertThat(mar).isEqualByComparingTo("1700.00"),
+            apr -> assertThat(apr).isEqualByComparingTo("1400.00"),
+            may -> assertThat(may).isEqualByComparingTo("1400.00"));
+  }
+
+  @Test
+  void totalDefaultsToTheSixMonthsUpToTheCurrentOne() {
+    assertThat(query.total(null, null))
+        .extracting(TotalSeriesPoint::month)
+        .containsExactly(
+            YearMonth.of(2026, 1),
+            YearMonth.of(2026, 2),
+            YearMonth.of(2026, 3),
+            YearMonth.of(2026, 4),
+            YearMonth.of(2026, 5),
+            YearMonth.of(2026, 6));
+    // `from` defaults to five months before whatever `to` is asked for.
+    assertThat(query.total(null, YearMonth.of(2026, 3)))
+        .extracting(TotalSeriesPoint::month)
+        .startsWith(YearMonth.of(2025, 10))
+        .hasSize(6);
+  }
+
+  @Test
+  void totalHasAPointPerMonthAndNoneAfterTheCurrentOneEvenWithoutProducts() {
+    InvestmentValueSeriesQuery empty =
+        new InvestmentValueSeriesQuery(
+            new FakeInvestmentProductRepository(),
+            new FakeInvestmentHoldingRepository(),
+            new FakeInvestmentSnapshotRepository(),
+            new FakeTransferTradeLineRepository(),
+            new FakeInvestmentOpeningPositionRepository(),
+            clock);
+
+    List<TotalSeriesPoint> total = empty.total(YearMonth.of(2026, 5), YearMonth.of(2026, 9));
+
+    assertThat(total)
+        .extracting(TotalSeriesPoint::month)
+        .containsExactly(YearMonth.of(2026, 5), YearMonth.of(2026, 6));
+    assertThat(total)
+        .allSatisfy(
+            point -> {
+              assertThat(point.value()).isNull();
+              assertThat(point.contributed()).isEqualByComparingTo("0");
+              assertThat(point.contributedToDate()).isEqualByComparingTo("0");
+            });
+  }
+
+  @Test
+  void totalRejectsTheRangesSeriesRejects() {
+    assertThatThrownBy(() -> query.total(YearMonth.of(2026, 3), YearMonth.of(2026, 1)))
+        .isInstanceOf(InvalidValueSeriesRangeException.class);
+    assertThatThrownBy(() -> query.total(YearMonth.of(1990, 1), YearMonth.of(2026, 1)))
+        .isInstanceOf(InvalidValueSeriesRangeException.class);
+  }
 }

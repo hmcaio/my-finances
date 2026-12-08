@@ -20,6 +20,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +41,8 @@ public class InvestmentValueSeriesQuery {
 
   /** Upper bound on the requested range, so one request can't fan out over decades of months. */
   static final int MAX_MONTHS = 120;
+
+  private static final int TOTAL_DEFAULT_MONTHS = 6;
 
   private final InvestmentProductRepository productRepository;
   private final InvestmentHoldingRepository holdingRepository;
@@ -84,6 +87,55 @@ public class InvestmentValueSeriesQuery {
     LocalDate today = LocalDate.now(clock);
     YearMonth last = to.isAfter(YearMonth.from(today)) ? YearMonth.from(today) : to;
     return products.stream().map(product -> seriesOf(product, from, last, today)).toList();
+  }
+
+  /**
+   * {@link #series} of every product summed per month (F046, ADR 0038). A {@code null} {@code to}
+   * is the current month and a {@code null} {@code from} five months before {@code to}; the range
+   * rule is {@link #series}'s.
+   */
+  public List<TotalSeriesPoint> total(YearMonth from, YearMonth to) {
+    YearMonth current = YearMonth.now(clock);
+    YearMonth effectiveTo = to != null ? to : current;
+    YearMonth effectiveFrom =
+        from != null ? from : effectiveTo.minusMonths(TOTAL_DEFAULT_MONTHS - 1);
+    List<ProductSeries> series = series(effectiveFrom, effectiveTo, null);
+    YearMonth last = effectiveTo.isAfter(current) ? current : effectiveTo;
+
+    BigDecimal contributedToDate = contributedBefore(effectiveFrom.atDay(1));
+    List<TotalSeriesPoint> total = new ArrayList<>();
+    for (YearMonth month = effectiveFrom; !month.isAfter(last); month = month.plusMonths(1)) {
+      int index = total.size();
+      List<SeriesPoint> ofMonth = series.stream().map(s -> s.points().get(index)).toList();
+      BigDecimal value =
+          ofMonth.stream()
+              .map(SeriesPoint::value)
+              .filter(Objects::nonNull)
+              .reduce(BigDecimal::add)
+              .orElse(null);
+      BigDecimal contributed =
+          ofMonth.stream().map(SeriesPoint::contributed).reduce(BigDecimal.ZERO, BigDecimal::add);
+      contributedToDate = contributedToDate.add(contributed);
+      total.add(new TotalSeriesPoint(month, value, contributed, contributedToDate));
+    }
+    return List.copyOf(total);
+  }
+
+  /** Buys minus sells plus opening-position costs, of every product, dated before {@code date}. */
+  private BigDecimal contributedBefore(LocalDate date) {
+    BigDecimal total = BigDecimal.ZERO;
+    for (TransferTradeLine line : tradeLineRepository.findAll()) {
+      if (line.date().isBefore(date)) {
+        BigDecimal amount = line.quantity().multiply(line.unitPrice());
+        total = line.side() == TradeSide.BUY ? total.add(amount) : total.subtract(amount);
+      }
+    }
+    for (InvestmentOpeningPosition position : openingPositionRepository.findAll()) {
+      if (position.getAsOfDate().isBefore(date)) {
+        total = total.add(position.amountContributed());
+      }
+    }
+    return total;
   }
 
   /**
