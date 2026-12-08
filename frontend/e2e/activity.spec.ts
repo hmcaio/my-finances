@@ -1,6 +1,6 @@
 import { expect, expectNoHorizontalOverflow, test } from './support'
 
-// F025: the Activity page's filter row (From/To/Entity type/Action/Origin) is the same shape as
+// F025, F046: the Activity page's day cards and filter row (From/To/Entity type/Action/Origin) is the same shape as
 // Transactions'/Export's filter row, so it shares `ResponsiveFilterBar` - same geometry check
 // convention as `export.spec.ts`.
 test.describe('activity', () => {
@@ -8,6 +8,7 @@ test.describe('activity', () => {
     await page.goto('/activity')
 
     await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
+    await expect(page.getByRole('region', { name: /March 16/ })).toBeVisible()
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)
@@ -29,7 +30,7 @@ test.describe('activity', () => {
     await page.waitForLoadState('networkidle')
 
     await page.getByRole('button', { name: 'Expand details' }).first().click()
-    await expect(page.getByText('Field').or(page.getByText('From')).first()).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Changes for Transaction' })).toBeVisible()
 
     await expectNoHorizontalOverflow(page)
   })

@@ -1,6 +1,6 @@
 {
   "title": "Atividade",
-  "subtitle": "Toda alteração registrada, mais recente primeiro - o que mudou, quando e por meio de quê (uma ação direta ou gerada pelo sistema).",
+  "subtitle": "Cada alteração salva, da mais recente para a mais antiga: o que mudou, quando, e se foi você ou o app.",
   "filters": {
     "from": "De",
     "to": "Até",
@@ -9,23 +9,14 @@
     "originAria": "Filtro de origem",
     "allEntityTypes": "Todos os tipos de entidade",
     "allActions": "Todas as ações",
-    "allOrigins": "Todas as origens"
-  },
-  "columns": {
-    "time": "Hora",
-    "action": "Ação",
-    "entityType": "Tipo de entidade",
-    "label": "Rótulo",
-    "origin": "Origem"
+    "allOrigins": "Você e o app"
   },
   "expandDetails": "Expandir detalhes",
   "collapseDetails": "Recolher detalhes",
   "changesForAria": "Alterações em {{entityType}}",
-  "activityOnAria": "Atividade em {{date}}",
-  "diffTable": {
-    "field": "Campo",
-    "from": "De",
-    "to": "Para"
+  "diffTo": "para",
+  "day": {
+    "today": "Hoje · {{date}}"
   },
   "noFieldChanges": "Nenhuma alteração de campo registrada.",
   "noActivity": "Nenhuma atividade encontrada.",
@@ -63,8 +54,8 @@
     "generated": "Gerado"
   },
   "origins": {
-    "user": "Usuário",
-    "system": "Sistema"
+    "user": "Você",
+    "system": "App"
   },
   "fields": {
     "common": {

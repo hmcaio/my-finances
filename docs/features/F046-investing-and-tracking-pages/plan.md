@@ -37,14 +37,14 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 ## Phase 5 — Frontend: Reports and Activity
 - [x] Test first, `ReportsPage`: selecting cards (keyboard too, `aria-pressed`); only the selected reports' filters show; the bar counts the selection and names the download; Generate sends the same request as before.
 - [x] Implement report cards and `GenerateBar`.
-- [ ] Test first, `ActivityPage`: entries grouped under day headers in the user's time zone; Update rows expand to their before → after list; paging keeps groups across a page boundary correct.
-- [ ] Implement the Activity changes.
-- [ ] i18n keys in `en` and `pt-BR`; e2e specs updated.
+- [x] Test first, `ActivityPage`: entries grouped under day headers in the user's time zone; Update rows expand to their before → after list; paging keeps groups across a page boundary correct.
+- [x] Implement the Activity changes.
+- [x] i18n keys in `en` and `pt-BR`; e2e specs updated.
 - [ ] `scripts/verify.sh frontend e2e`.
 
 ## Phase 6 — Docs
-- [ ] `docs/features/README.md` row verified against what was built, and F046 removed from its "Status" list.
-- [ ] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
+- [x] `docs/features/README.md` row verified against what was built, and F046 removed from its "Status" list.
+- [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
 - [ ] Investments on the dev seed: the total equals the sum of the products' latest snapshot values; the chart shows six months of value and contributed.

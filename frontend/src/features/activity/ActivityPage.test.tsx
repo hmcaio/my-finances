@@ -1,25 +1,112 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { seedAuditLogEntries } from '../../mocks/handlers/auditLog'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
-import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
 import { ActivityPage } from './ActivityPage'
 import { pickerInput, shownAs, typePicker } from '../../test/utils/pickers'
 
+/** A day's card, named by its header; the year shows only when it is not this one. */
+function findDay(day: RegExp) {
+  return screen.findByRole('region', { name: day })
+}
+
+const MARCH_16 = /Monday, March 16/
+const MARCH_15 = /Sunday, March 15/
+
+function queryDay(day: RegExp) {
+  return screen.queryByRole('region', { name: day })
+}
+
+/** The entry carrying `text`, with its own time, chips and button. */
+async function entryOf(text: string) {
+  return within((await screen.findByText(text)).closest('li') as HTMLElement)
+}
+
 describe('ActivityPage', () => {
-  it('renders seeded entries grouped by day, newest first', async () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('renders seeded entries grouped under day headers, newest first', async () => {
     renderWithQueryClient(<ActivityPage />)
 
-    expect(await screen.findByText('March 16, 2026')).toBeInTheDocument()
-    expect(screen.getByText('March 15, 2026')).toBeInTheDocument()
-    // "Weekly groceries" (audit-3, March 16) renders before "Groceries" (audit-1, March 15) -
-    // newest group first.
-    const headings = screen.getAllByText(/March \d+, 2026/)
-    expect(headings[0]).toHaveTextContent('March 16, 2026')
-    expect(headings[1]).toHaveTextContent('March 15, 2026')
+    await findDay(MARCH_16)
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings[0]).toHaveTextContent(MARCH_16)
+    expect(headings[1]).toHaveTextContent(MARCH_15)
+    const first = within(screen.getByRole('region', { name: MARCH_16 }))
+    expect(first.getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it("calls today's group today, in the viewer's time zone", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Late evening in the pinned America/Sao_Paulo zone, already the 17th in UTC.
+    vi.setSystemTime(new Date('2026-03-17T01:30:00Z'))
+    renderWithQueryClient(<ActivityPage />)
+
+    expect(await findDay(/^Today · Monday, March 16$/)).toBeInTheDocument()
+    expect(await findDay(/^Sunday, March 15$/)).toBeInTheDocument()
+  })
+
+  it('shows an entry with its time, action, entity type, label and origin', async () => {
+    renderWithQueryClient(<ActivityPage />)
+
+    const entry = await entryOf('Weekly groceries')
+    // 14:30Z in the pinned America/Sao_Paulo zone.
+    expect(entry.getByText('11:30 AM')).toBeInTheDocument()
+    expect(entry.getByText('Update')).toBeInTheDocument()
+    expect(entry.getByText('Transaction')).toBeInTheDocument()
+    expect(entry.getByText('You')).toBeInTheDocument()
+    expect((await entryOf('Rent')).getByText('App')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('expands an Update entry to its before and after values', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<ActivityPage />)
+    const entry = await entryOf('Weekly groceries')
+
+    await user.click(entry.getByRole('button', { name: 'Expand details' }))
+
+    const changes = within(await screen.findByRole('list', { name: 'Changes for Transaction' }))
+    expect(changes.getByRole('listitem')).toHaveTextContent(/^Amount\s*42\.50\s*→\s*to\s*50$/)
+  })
+
+  it('keeps the day groups of each page right when a day spans a page boundary', async () => {
+    const entry = (id: string, occurredAt: string) => ({
+      ...baseEntry,
+      id,
+      entityLabel: id,
+      occurredAt,
+    })
+    const pages = [
+      [entry('first', '2026-03-16T15:00:00Z'), entry('second', '2026-03-15T15:00:00Z')],
+      [entry('third', '2026-03-15T12:00:00Z'), entry('fourth', '2026-03-14T12:00:00Z')],
+    ]
+    server.use(
+      http.get('/api/audit-log', ({ request }) => {
+        const number = Number(new URL(request.url).searchParams.get('page'))
+        return HttpResponse.json({
+          content: pages[number],
+          page: { size: 20, number, totalElements: 4, totalPages: 2 },
+        })
+      }),
+    )
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<ActivityPage />)
+    expect(within(await findDay(MARCH_15)).getByText('second')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /next/i }))
+
+    await screen.findByText('third')
+    const day = within(screen.getByRole('region', { name: MARCH_15 }))
+    expect(day.getByText('third')).toBeInTheDocument()
+    expect(day.getAllByRole('listitem')).toHaveLength(1)
+    expect(queryDay(MARCH_16)).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /March 14/ })).toBeInTheDocument()
   })
 
   it('shows each entry label, falling back to the entity type when there is no label', async () => {
@@ -52,7 +139,7 @@ describe('ActivityPage', () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ActivityPage />)
 
-    await screen.findByText('March 16, 2026')
+    await findDay(MARCH_16)
     expect(screen.queryByText('Amount')).not.toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: 'Expand details' })[0])
@@ -69,22 +156,22 @@ describe('ActivityPage', () => {
   it('filters by action', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ActivityPage />)
-    await screen.findByText('March 16, 2026')
+    await findDay(MARCH_16)
 
     await user.click(screen.getByRole('combobox', { name: 'Action filter' }))
     await user.click(await screen.findByRole('option', { name: 'Create' }))
 
-    expect(await screen.findByText('March 15, 2026')).toBeInTheDocument()
-    expect(screen.queryByText('March 16, 2026')).not.toBeInTheDocument()
+    expect(await findDay(MARCH_15)).toBeInTheDocument()
+    expect(queryDay(MARCH_16)).not.toBeInTheDocument()
   })
 
   it('filters by origin', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ActivityPage />)
-    await screen.findByText('March 16, 2026')
+    await findDay(MARCH_16)
 
     await user.click(screen.getByRole('combobox', { name: 'Origin filter' }))
-    await user.click(await screen.findByRole('option', { name: 'System' }))
+    await user.click(await screen.findByRole('option', { name: 'App' }))
 
     const row = await screen.findByText('Rent')
     expect(row).toBeInTheDocument()
@@ -94,15 +181,15 @@ describe('ActivityPage', () => {
   it('clears every filter via "Clear filters"', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ActivityPage />)
-    await screen.findByText('March 16, 2026')
+    await findDay(MARCH_16)
 
     await user.click(screen.getByRole('combobox', { name: 'Action filter' }))
     await user.click(await screen.findByRole('option', { name: 'Create' }))
-    await waitFor(() => expect(screen.queryByText('March 16, 2026')).not.toBeInTheDocument())
+    await waitFor(() => expect(queryDay(MARCH_16)).not.toBeInTheDocument())
 
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-    expect(await screen.findByText('March 16, 2026')).toBeInTheDocument()
+    expect(await findDay(MARCH_16)).toBeInTheDocument()
   })
 
   it('shows a loading skeleton only when the first fetch is slow, then the entries', async () => {
@@ -117,8 +204,8 @@ describe('ActivityPage', () => {
     )
     renderWithQueryClient(<ActivityPage />)
 
-    expect(screen.queryByText('March 16, 2026')).not.toBeInTheDocument()
-    expect(await screen.findByText('March 16, 2026')).toBeInTheDocument()
+    expect(queryDay(MARCH_16)).not.toBeInTheDocument()
+    expect(await findDay(MARCH_16)).toBeInTheDocument()
   })
 
   it('shows a failure notice with Retry after a failed first fetch', async () => {
@@ -270,7 +357,7 @@ describe('ActivityPage opening position entries (F038)', () => {
   it('offers the type in the entity type filter', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ActivityPage />)
-    await screen.findByText('March 16, 2026')
+    await findDay(MARCH_16)
 
     await user.click(screen.getByRole('combobox', { name: 'Entity type filter' }))
 
@@ -305,85 +392,32 @@ const baseEntry = {
 }
 
 describe('ActivityPage entry rendering', () => {
-  afterEach(restoreViewport)
+  it('names an entry without a label by its entity type alone', async () => {
+    serveEntries([{ ...baseEntry, entityLabel: null }])
+    renderWithQueryClient(<ActivityPage />)
 
-  describe('desktop', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.desktop))
-
-    it('lists each day as a table of time, action, type, label and origin', async () => {
-      renderWithQueryClient(<ActivityPage />)
-
-      const table = await screen.findByRole('table', { name: 'Activity on March 16, 2026' })
-      for (const name of ['Time', 'Action', 'Entity type', 'Label', 'Origin']) {
-        expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument()
-      }
-      const row = within(within(table).getByText('Weekly groceries').closest('tr')!)
-      // 14:30Z in the pinned America/Sao_Paulo zone.
-      expect(row.getByText('11:30 AM')).toBeInTheDocument()
-      expect(row.getByText('Update')).toBeInTheDocument()
-      expect(row.getByText('Transaction')).toBeInTheDocument()
-      expect(row.getByText('User')).toBeInTheDocument()
-      expect(screen.getByRole('table', { name: 'Activity on March 15, 2026' })).toBeInTheDocument()
-    })
-
-    it('shows a dash for an entry without a label', async () => {
-      serveEntries([{ ...baseEntry, entityLabel: null }])
-      renderWithQueryClient(<ActivityPage />)
-
-      const row = within((await screen.findByText('Account')).closest('tr')!)
-      expect(row.getByText('—')).toBeInTheDocument()
-    })
-
-    it('toggles the diff by clicking the row, and the expand button toggles it exactly once', async () => {
-      const user = userEvent.setup({ delay: null })
-      serveEntries([baseEntry])
-      renderWithQueryClient(<ActivityPage />)
-
-      await user.click(await screen.findByText('Checking'))
-      expect(await screen.findByRole('table', { name: 'Changes for Account' })).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Collapse details' }))
-      await waitFor(() =>
-        expect(
-          screen.queryByRole('table', { name: 'Changes for Account' }),
-        ).not.toBeInTheDocument(),
-      )
-
-      await user.click(screen.getByRole('button', { name: 'Expand details' }))
-      expect(screen.getByRole('button', { name: 'Collapse details' })).toHaveAttribute(
-        'aria-expanded',
-        'true',
-      )
-      expect(await screen.findByRole('table', { name: 'Changes for Account' })).toBeInTheDocument()
-    })
+    const entry = await entryOf('Account')
+    expect(entry.queryByText('·')).not.toBeInTheDocument()
   })
 
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
+  it('toggles the diff by clicking the row, and the expand button toggles it exactly once', async () => {
+    const user = userEvent.setup({ delay: null })
+    serveEntries([baseEntry])
+    renderWithQueryClient(<ActivityPage />)
+    const changes = () => screen.queryByRole('list', { name: 'Changes for Account' })
 
-    it('renders cards instead of tables, with label, time, type, action and origin', async () => {
-      renderWithQueryClient(<ActivityPage />)
+    await user.click(await screen.findByText('Checking'))
+    await waitFor(() => expect(changes()).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Collapse details' }))
+    // Collapse animates out, then unmounts the content.
+    await waitFor(() => expect(changes()).not.toBeInTheDocument())
 
-      await screen.findByText('Weekly groceries')
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      expect(screen.getByText('11:30 AM · Transaction · Update')).toBeInTheDocument()
-      expect(screen.getAllByText('System')).toHaveLength(1)
-      expect(screen.getAllByRole('button', { name: 'Expand details' })).toHaveLength(4)
-    })
-
-    it('falls back to the entity type as the card title and expands to the diff', async () => {
-      const user = userEvent.setup({ delay: null })
-      serveEntries([{ ...baseEntry, entityLabel: null }])
-      renderWithQueryClient(<ActivityPage />)
-
-      expect(await screen.findByText('Account')).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Expand details' }))
-
-      expect(await screen.findByRole('table', { name: 'Changes for Account' })).toBeInTheDocument()
-      expect(screen.getByText('Yes')).toBeInTheDocument()
-      expect(screen.getByText('No')).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Collapse details' }))
-      await waitFor(() => expect(screen.queryByText('Yes')).not.toBeInTheDocument())
-    })
+    await user.click(screen.getByRole('button', { name: 'Expand details' }))
+    expect(screen.getByRole('button', { name: 'Collapse details' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await waitFor(() => expect(changes()).toBeInTheDocument())
   })
 })
 
@@ -438,7 +472,7 @@ describe('ActivityPage filters sent to the API', () => {
     const queries = captureQueries()
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ActivityPage />)
-    await screen.findByText('March 16, 2026')
+    await findDay(MARCH_16)
 
     await typePicker(user, 'From', '2026-03-16')
     await typePicker(user, 'To', '2026-03-16')
@@ -456,7 +490,7 @@ describe('ActivityPage filters sent to the API', () => {
     const queries = captureQueries()
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ActivityPage />)
-    await screen.findByText('March 16, 2026')
+    await findDay(MARCH_16)
 
     await user.click(screen.getByRole('combobox', { name: 'Entity type filter' }))
     await user.click(await screen.findByRole('option', { name: 'Budget' }))

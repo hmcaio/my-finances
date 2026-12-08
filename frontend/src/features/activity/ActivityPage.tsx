@@ -1,26 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  Skeleton,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material'
+import { Box, Skeleton, Stack, Typography } from '@mui/material'
 import type { AuditLogFilter } from '../../api/auditLog/auditLog'
 import { useAuditLog } from '../../api/auditLog/auditLogQueries'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
 import { fadeInSx } from '../../components/feedback/fadeIn'
 import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
 import { PaginationControls } from '../../components/table/PaginationControls'
-import { useIsMobile } from '../../hooks/useBreakpointBand'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
 import { useQueryState } from '../../hooks/queryState'
 import { useLocale } from '../../providers/locale/useLocale'
+import { today } from '../../utils/localDate'
+import { ActivityDayCard } from './components/ActivityDayCard'
 import { ActivityEntryRow } from './components/ActivityEntryRow'
 import { ActivityFilterBar } from './components/ActivityFilterBar'
 import { groupEntriesByLocalDay } from './lib/groupByDay'
@@ -30,9 +21,9 @@ import { PageHeader } from '../../components/layout/PageHeader'
 const PAGE_SIZE = 20
 
 /**
- * Read-only Activity page (F025 spec, PRD S6.12): every logged change, newest first, grouped by
- * day in the viewer's local time zone, filterable by date range/entity type/action/origin. Each
- * row expands to its field-by-field before/after diff. There is nothing to create/edit/delete
+ * Read-only Activity page (F025, F046, PRD S6.12): every logged change, newest first, as a
+ * timeline of one card per day in the viewer's local time zone, filterable by date range/entity
+ * type/action/origin. Each entry expands to its field-by-field before/after list. There is nothing to create/edit/delete
  * here - the log can't be written to from the app.
  */
 export function ActivityPage() {
@@ -42,7 +33,6 @@ export function ActivityPage() {
   const [filters, setFilters] = useState<AuditLogFilter>({})
   const [error, setError] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const isMobile = useIsMobile()
 
   const query = useAuditLog(filters, page, PAGE_SIZE)
   const entries = query.data?.content
@@ -52,7 +42,11 @@ export function ActivityPage() {
   const state = useQueryState(query, setError)
   const showSkeleton = useDelayedFlag(state.loading)
 
-  const groups = useMemo(() => groupEntriesByLocalDay(entries ?? [], locale), [entries, locale])
+  const now = today()
+  const groups = useMemo(
+    () => groupEntriesByLocalDay(entries ?? [], locale, now),
+    [entries, locale, now],
+  )
 
   function updateFilter(patch: Partial<AuditLogFilter>) {
     setFilters((prev) => ({ ...prev, ...patch }))
@@ -90,50 +84,25 @@ export function ActivityPage() {
           ))}
         </Stack>
       ) : entries && entries.length === 0 ? (
-        <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+        <Typography sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
           {t('noActivity')}
         </Typography>
       ) : (
         <Box sx={fadeInSx}>
           {groups.map((group) => (
-            <Box key={group.dateKey} sx={{ mb: 3 }}>
-              <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
-                {group.label}
-              </Typography>
-              {isMobile ? (
-                group.entries.map((entry) => (
-                  <ActivityEntryRow
-                    key={entry.id}
-                    entry={entry}
-                    expanded={expandedId === entry.id}
-                    onToggle={() => toggle(entry.id)}
-                  />
-                ))
-              ) : (
-                <Table size="small" aria-label={t('activityOnAria', { date: group.label })}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>{t('columns.time')}</TableCell>
-                      <TableCell>{t('columns.action')}</TableCell>
-                      <TableCell>{t('columns.entityType')}</TableCell>
-                      <TableCell>{t('columns.label')}</TableCell>
-                      <TableCell>{t('columns.origin')}</TableCell>
-                      <TableCell align="right" />
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {group.entries.map((entry) => (
-                      <ActivityEntryRow
-                        key={entry.id}
-                        entry={entry}
-                        expanded={expandedId === entry.id}
-                        onToggle={() => toggle(entry.id)}
-                      />
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </Box>
+            <ActivityDayCard
+              key={group.dateKey}
+              title={group.dateKey === now ? t('day.today', { date: group.label }) : group.label}
+            >
+              {group.entries.map((entry) => (
+                <ActivityEntryRow
+                  key={entry.id}
+                  entry={entry}
+                  expanded={expandedId === entry.id}
+                  onToggle={() => toggle(entry.id)}
+                />
+              ))}
+            </ActivityDayCard>
           ))}
         </Box>
       )}
