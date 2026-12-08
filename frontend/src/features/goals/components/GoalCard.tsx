@@ -53,9 +53,12 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
   // A surplus is a shortfall of zero or less, which the status line already calls on track.
   const { kind } = goalStatusLine(goal)
   const short = !goal.targetReached && kind === 'short'
-  const behind = archived || short
+  const outOfReach = !goal.targetReached && kind === 'notWithin50Years'
+  // Gold, as on the dashboard.
+  const lagging = short || outOfReach
+  const behind = archived || lagging
   // Neither chip fits beside "Not reached within 50 years".
-  const hasVerdict = !archived && (goal.targetReached || kind !== 'notWithin50Years')
+  const hasVerdict = !archived && !outOfReach
 
   const figures = [
     [t('card.have'), goal.allocatedValue],
@@ -159,7 +162,7 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
 
       {!archived && (
         <>
-          <GoalProjectionBand goal={goal} behind={short} />
+          <GoalProjectionBand goal={goal} behind={lagging} />
           <Box sx={{ '& > p': { fontWeight: 600 } }}>
             <GoalStatusLine goal={goal} omitReached />
           </Box>

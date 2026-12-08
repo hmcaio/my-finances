@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
+import { ThemeProvider } from '@mui/material/styles'
 import { http, HttpResponse } from 'msw'
 import type { Goal } from '../../../api/goals/goals'
 import {
@@ -10,6 +11,7 @@ import {
 } from '../../../mocks/handlers/goals'
 import { server } from '../../../mocks/server'
 import { renderWithRouter } from '../../../test/utils/testUtils'
+import { getTheme } from '../../../theme'
 import { GoalCard } from './GoalCard'
 
 function renderCard(goal: Goal) {
@@ -71,6 +73,34 @@ describe('GoalCard', () => {
     expect(card.getByText('Not reached within 50 years')).toBeInTheDocument()
     expect(card.queryByText('On track')).not.toBeInTheDocument()
     expect(card.queryByText('Short')).not.toBeInTheDocument()
+  })
+
+  it('draws that goal in gold, as the dashboard does', async () => {
+    const theme = getTheme('light')
+    renderWithRouter(
+      <ThemeProvider theme={theme}>
+        <ul>
+          <GoalCard
+            goal={{
+              ...seedGoalCar,
+              targetDate: null,
+              projectedShortfall: null,
+              monthsToTarget: null,
+            }}
+            toggling={false}
+            onToggle={vi.fn()}
+            onEdit={vi.fn()}
+            onDelete={vi.fn()}
+          />
+        </ul>
+      </ThemeProvider>,
+    )
+
+    expect(screen.getByRole('progressbar', { name: /progress/i })).toHaveStyle({
+      color: theme.palette.gold,
+    })
+    const band = await screen.findByRole('img', { name: /projection/i })
+    expect(band.querySelector('path[stroke]')).toHaveAttribute('stroke', theme.palette.gold)
   })
 
   it('is on track when a dated goal projects a surplus', () => {
