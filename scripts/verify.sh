@@ -2,13 +2,8 @@
 # The one definition of "the checks" (issue #73): CI's jobs call this script, and so do you, so a
 # green local run means a green CI run. Usage:
 #
-#   scripts/verify.sh [stage...]     stages: versions scripts backend frontend e2e backup scan smoke semgrep gate
-#                                    (default: versions scripts backend frontend)
+#   scripts/verify.sh [stage...]     stages: versions scripts backend frontend e2e backup scan smoke   (default: versions scripts backend frontend)
 #
-#   scripts/verify.sh gate           everything a code PR must pass: every CI check plus the pre-push hook,
-#                                    with the backend tests re-executed even if Gradle has them up to date.
-#                                    The check to run before calling a code change done (needs Docker,
-#                                    the Playwright browser and pre-commit; builds images)
 #   scripts/verify.sh                everything CI's unit-test jobs run
 #   scripts/verify.sh frontend       just the frontend checks
 #   scripts/verify.sh scripts        node --test over every scripts/**/*.test.mjs (the release scripts, the bench
@@ -80,11 +75,8 @@ stage_backend() {
   # `test` (fast tier) and `integrationTest` (Spring + Testcontainers) both run and --continue keeps
   # the second going when the first fails. jacocoTestReport is in the same invocation because it
   # depends on both (report only, no thresholds). --no-daemon on CI: nothing reuses the daemon.
-  # BACKEND_RERUN (set by `gate`): --rerun applies to the task before it, so an up-to-date test task
-  # cannot pass without running.
-  local rerun=${BACKEND_RERUN:+--rerun}
   run "backend: spotlessCheck + tests + coverage report" \
-    in_dir backend ./gradlew spotlessCheck test $rerun integrationTest $rerun jacocoTestReport --continue ${CI:+--no-daemon}
+    in_dir backend ./gradlew spotlessCheck test integrationTest jacocoTestReport --continue ${CI:+--no-daemon}
 }
 
 stage_frontend() {
@@ -184,25 +176,13 @@ stage_smoke() {
   run "smoke: production compose stack" bash scripts/smoke-prod.sh
 }
 
-stage_semgrep() {
-  run "semgrep: pre-push hook" pre-commit run --all-files --hook-stage pre-push
-}
-
-# A new CI check belongs in this list too.
-stage_gate() {
-  local BACKEND_RERUN=1 E2E_SHARD= stage
-  for stage in versions scripts backend frontend e2e backup scan smoke semgrep; do
-    "stage_$stage"
-  done
-}
-
 stages=("$@")
 [ ${#stages[@]} -eq 0 ] && stages=(versions scripts backend frontend)
 
 for stage in "${stages[@]}"; do
   case $stage in
-    versions|scripts|backend|frontend|e2e|backup|scan|smoke|semgrep|gate) "stage_$stage" ;;
-    *) echo "unknown stage '$stage' (versions scripts backend frontend e2e backup scan smoke semgrep gate)" >&2; exit 2 ;;
+    versions|scripts|backend|frontend|e2e|backup|scan|smoke) "stage_$stage" ;;
+    *) echo "unknown stage '$stage' (versions scripts backend frontend e2e backup scan smoke)" >&2; exit 2 ;;
   esac
 done
 

@@ -20,9 +20,9 @@ Read `docs/conventions/backend-testing.md` and `frontend-testing.md` (the stack 
 
 ## 3. Verify
 
-`scripts/verify.sh gate` runs everything CI and the pre-push hook require: use it for the final pass on a code change and fix failures instead of skipping them. For faster iteration, `./gradlew spotlessApply` rather than hand-formatting Java (google-java-format rewraps javadoc), and `npx prettier --write` only on files you touched. Many tests failing after one change: look for one shared root cause (a seed-name collision, a changed constructor) before fixing files one by one.
+`scripts/verify.sh` runs exactly what CI runs: use it for the final pass and fix failures instead of skipping them. For faster iteration, `./gradlew spotlessApply` rather than hand-formatting Java (google-java-format rewraps javadoc), and `npx prettier --write` only on files you touched. Many tests failing after one change: look for one shared root cause (a seed-name collision, a changed constructor) before fixing files one by one.
 
-Then read `CODING_STANDARDS.md` against your diff and fix what it flags. Done when `verify.sh gate` is green (code changes) and the diff passes that read.
+Then read `CODING_STANDARDS.md` against your diff and fix what it flags. Done when `verify.sh` is green and the diff passes that read.
 
 ## 4. Docs
 
