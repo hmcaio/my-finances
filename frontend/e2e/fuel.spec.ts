@@ -44,4 +44,25 @@ test.describe('fuel', () => {
     await expect(page.getByRole('img', { name: 'Price per liter by fuel type' })).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
+
+  // pt-BR has the longest field label ("Km Desde o Último Abastecimento"): it wraps, not the value.
+  test('a fill-up card keeps each value on one line on a 360px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.addInitScript(() => localStorage.setItem('my-finances:locale', 'pt-BR'))
+    await mockApi(page, [
+      http.get('/api/vehicles/:id/fuel-history', () => HttpResponse.json([fill])),
+    ])
+    await page.goto('/fuel')
+
+    const odometer = page.getByRole('definition').filter({ hasText: '48.210' })
+    await expect(odometer).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    // One body2 line is 20px.
+    for (const value of ['48.210', '212,36', '36,000']) {
+      const box = await page.getByRole('definition').filter({ hasText: value }).boundingBox()
+      expect(box!.height, value).toBeLessThan(30)
+    }
+    await expectNoHorizontalOverflow(page)
+  })
 })

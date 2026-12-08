@@ -308,7 +308,8 @@ function FieldList<T>({
         {
           m: 0,
           display: 'grid',
-          gridTemplateColumns: 'auto minmax(0, 1fr)',
+          // The label gives way first: an `auto` label column breaks amounts apart in a narrow card.
+          gridTemplateColumns: 'minmax(0, 1fr) fit-content(60%)',
           columnGap: 2,
           rowGap: 0.5,
         },
