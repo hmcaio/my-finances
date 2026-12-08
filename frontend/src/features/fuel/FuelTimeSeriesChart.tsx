@@ -87,17 +87,13 @@ export function FuelTimeSeriesChart({
     width - MARGIN.left - MARGIN.right,
   )
   const lastDate = sortedAllDates[sortedAllDates.length - 1]
-  const spaced = Array.from(
-    { length: X_LABELS },
-    (_, i) => sortedAllDates[Math.round((i * (sortedAllDates.length - 1)) / (X_LABELS - 1))],
-  )
+  // About `X_LABELS` of them on a wide chart, never closer than a date's own width.
+  const gap = Math.max(MIN_LABEL_GAP, (width - MARGIN.left - MARGIN.right) / X_LABELS)
   // The first and last dates always show; one between shows only where it has room.
   const labelDates = [sortedAllDates[0]]
-  for (const date of spaced) {
+  for (const date of sortedAllDates) {
     const previous = labelDates[labelDates.length - 1]
-    if (x(date) - x(previous) >= MIN_LABEL_GAP && x(lastDate) - x(date) >= MIN_LABEL_GAP) {
-      labelDates.push(date)
-    }
+    if (x(date) - x(previous) >= gap && x(lastDate) - x(date) >= gap) labelDates.push(date)
   }
   if (lastDate !== labelDates[0]) labelDates.push(lastDate)
 
