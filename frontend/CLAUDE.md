@@ -25,7 +25,7 @@ Read the file when you touch the area.
 
 - A route (named-export pages behind `React.lazy`), feature folder, API area or shared module, and where a kind of file lives → `docs/conventions/frontend-structure.md`.
 - A read, write, paged list, self-fetching widget, loading skeleton or load-failure state → `docs/conventions/frontend-data-loading.md`.
-- A list page, error banner, confirmation, month field or pagination (the shared components to reuse) → `docs/conventions/frontend-components.md`.
+- A list page, form dialog (autofocus), error banner, confirmation, month field or pagination (the shared components to reuse, and their gotchas) → `docs/conventions/frontend-components.md`.
 - A list table, form dialog, filter row, inline row edit, or any layout that must fit 360px → `docs/conventions/frontend-responsive.md`.
 - A chart or donut → `docs/conventions/frontend-charts.md`.
 - A user-visible string, translation namespace, seeded-name or enum label, formatted number/date/money → `docs/conventions/frontend-i18n.md`.
