@@ -22,6 +22,19 @@ export function setViewportWidth(width: number) {
   }) as unknown as typeof window.matchMedia
 }
 
+/**
+ * A `matchMedia` where every `min-width` query matches and nothing else does: the widest layout
+ * (Layout's permanent drawer) and the light OS preference, for tests that render the whole `App`.
+ */
+export function stubMatchMedia() {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('min-width'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia
+}
+
 export function restoreViewport() {
   window.matchMedia = originalMatchMedia
 }
