@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Box, Stack, Typography } from '@mui/material'
-import { CHART_HEIGHT, CHART_WIDTH, ChartSvg, YGrid } from '../../components/charts/ChartSvg'
-import { createDayScale, createYScale } from '../../components/charts/chartMath'
+import { ChartSvg, YGrid } from '../../components/charts/ChartSvg'
+import { createDayScale, createYScale, fitChartSize } from '../../components/charts/chartMath'
 
 const MARGIN = { top: 16, right: 16, bottom: 32, left: 64 }
 const X_LABELS = 4
@@ -38,6 +38,8 @@ interface FuelTimeSeriesChartProps {
    * spend/km, price/liter) sets this `false` so the axis tracks its actual range instead of always
    * including a baseline it can never reach, which otherwise flattens its real variation. */
   zeroBaseline?: boolean
+  /** The measured width of the container (`useElementWidth`); `null` keeps the fixed frame. */
+  availableWidth?: number | null
 }
 
 /**
@@ -54,6 +56,7 @@ export function FuelTimeSeriesChart({
   axisColor,
   gridColor,
   zeroBaseline = true,
+  availableWidth = null,
 }: FuelTimeSeriesChartProps) {
   const { t } = useTranslation('fuel')
   const resolvedEmptyMessage = emptyMessage ?? t('chart.defaultEmptyMessage')
@@ -61,21 +64,22 @@ export function FuelTimeSeriesChart({
   const allPoints = nonEmptySeries.flatMap((s) => s.points)
 
   if (allPoints.length === 0) {
-    return <Typography color="text.secondary">{resolvedEmptyMessage}</Typography>
+    return <Typography sx={{ color: 'text.secondary' }}>{resolvedEmptyMessage}</Typography>
   }
 
+  const { width, height } = fitChartSize(availableWidth)
   const values = allPoints.map((p) => p.value)
   const baseline = zeroBaseline ? [0] : []
   const max = Math.max(...baseline, ...values)
   const min = Math.min(...baseline, ...values)
-  const { ticks, y } = createYScale({ min, max, height: CHART_HEIGHT, margin: MARGIN })
+  const { ticks, y } = createYScale({ min, max, height, margin: MARGIN })
 
   const sortedAllDates = [...new Set(allPoints.map((p) => p.date))].sort()
   const x = createDayScale(
     sortedAllDates[0],
     sortedAllDates[sortedAllDates.length - 1],
     MARGIN.left,
-    CHART_WIDTH - MARGIN.left - MARGIN.right,
+    width - MARGIN.left - MARGIN.right,
   )
   const labelIndexes = [
     ...new Set(
@@ -89,9 +93,10 @@ export function FuelTimeSeriesChart({
 
   return (
     <Box>
-      <ChartSvg label={label}>
+      <ChartSvg label={label} width={width} height={height} fillWidth={availableWidth !== null}>
         <YGrid
           ticks={ticks}
+          width={width}
           y={y}
           marginLeft={MARGIN.left}
           marginRight={MARGIN.right}
@@ -103,7 +108,7 @@ export function FuelTimeSeriesChart({
           <text
             key={sortedAllDates[index]}
             x={x(sortedAllDates[index])}
-            y={CHART_HEIGHT - MARGIN.bottom + 18}
+            y={height - MARGIN.bottom + 18}
             textAnchor={
               sortedAllDates.length === 1
                 ? 'middle'

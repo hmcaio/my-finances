@@ -31,8 +31,8 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 ## Phase 4 — Frontend: Goals and Fuel
 - [x] Test first, `GoalCard`: ring label, values, status chip On track / Short, the status line for reached-in-months and short-by cases, the band drawn from the projection's scenarios, a goal without a target date.
 - [x] Implement `GoalCard` and the `GoalsPage` grid.
-- [ ] Test first, `FuelPage`: vehicle chips switch the tiles and chart; tiles show "—" for `null` stats; chart tabs switch series.
-- [ ] Implement `FuelStatsTiles`, tabs, the restyled table.
+- [x] Test first, `FuelPage`: vehicle chips switch the tiles and chart; tiles show "—" for `null` stats; chart tabs switch series.
+- [x] Implement `FuelStatsTiles`, tabs, the restyled table.
 
 ## Phase 5 — Frontend: Reports and Activity
 - [ ] Test first, `ReportsPage`: selecting cards (keyboard too, `aria-pressed`); only the selected reports' filters show; the bar counts the selection and names the download; Generate sends the same request as before.
