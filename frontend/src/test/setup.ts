@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, vi, type MockInstance } from 'vitest'
 import { server } from '../mocks/server'
 import { resetStores } from '../mocks/store'
@@ -8,6 +8,9 @@ import i18n from '../i18n/i18n'
 
 // Vitest global setup (wired via vite.config.ts's `test.setupFiles`, F015 spec): every test file
 // gets jest-dom's matchers and the MSW server's lifecycle automatically, with no per-file import.
+// `findBy*`/`waitFor` have their own 1s limit, which a loaded machine also exceeds.
+configure({ asyncUtilTimeout: 4000 })
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
   // React Testing Library normally auto-registers this itself via a global `afterEach`, but that

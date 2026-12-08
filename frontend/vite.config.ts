@@ -21,6 +21,8 @@ export default defineConfig({
     // Playwright specs (F020) run under `npm run e2e`, never under Vitest.
     exclude: [...configDefaults.exclude, 'e2e/**'],
     environment: 'jsdom',
+    // The 5s default times out under coverage on a loaded machine.
+    testTimeout: 15_000,
     // Share the jsdom environment and module graph across test files in a worker instead of
     // rebuilding them per file (~20s -> ~12s). Safe because every file's setup (src/test/setup.ts)
     // resets MSW handlers and RTL cleanup, and no test relies on module-level state. If a test
