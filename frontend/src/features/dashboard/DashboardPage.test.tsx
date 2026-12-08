@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { screen, waitFor, within } from '@testing-library/react'
@@ -7,16 +8,24 @@ import { server } from '../../mocks/server'
 import { seedMonthlySpend } from '../../mocks/handlers/transactions'
 import { seedDebitCardPaymentMethod } from '../../mocks/handlers/paymentMethods'
 import { goalsStore } from '../../mocks/handlers/goals'
+import { useGoalDashboard } from '../../api/goals/goalsQueries'
 import { emittedCss, emotionClass } from '../../test/utils/emittedCss'
 import { DashboardPage } from './DashboardPage'
 import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
 
-function renderDashboard() {
+function renderDashboard(extra?: ReactNode) {
   return renderWithQueryClient(
     <MemoryRouter>
       <DashboardPage />
+      {extra}
     </MemoryRouter>,
   )
+}
+
+/** Shares the goals widget's query, so it shows its text in the same render the widget gets the
+ * data: a positive signal to wait for before asserting the widget is absent. */
+function GoalDashboardLoaded() {
+  return useGoalDashboard().data ? <p>goal dashboard loaded</p> : null
 }
 
 async function findPending(description: string) {
@@ -143,9 +152,9 @@ describe('DashboardPage', () => {
     it('leaves nothing in the place of the goals card while no goal is flagged', async () => {
       goalsStore.replace('goal-car', (g) => ({ ...g, showOnDashboard: false }))
       goalsStore.replace('goal-fund', (g) => ({ ...g, showOnDashboard: false }))
-      renderDashboard()
+      renderDashboard(<GoalDashboardLoaded />)
       await findPending('Rent')
-      await new Promise((resolve) => setTimeout(resolve, 200))
+      await screen.findByText('goal dashboard loaded')
 
       expect(screen.queryByRole('region', { name: 'Goals' })).not.toBeInTheDocument()
       const waiting = screen.getByRole('region', { name: 'Waiting to confirm' })

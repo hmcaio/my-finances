@@ -4,11 +4,17 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { goalsStore } from '../../mocks/handlers/goals'
+import { useGoalDashboard } from '../../api/goals/goalsQueries'
 import { renderWithRouter } from '../../test/utils/testUtils'
 import { GoalsWidget } from './GoalsWidget'
 
 function renderWidget() {
   return renderWithRouter(<GoalsWidget />)
+}
+
+/** Shares the widget's query, so it shows its text in the same render the widget gets the data. */
+function GoalDashboardLoaded() {
+  return useGoalDashboard().data ? <p>goal dashboard loaded</p> : null
 }
 
 describe('GoalsWidget', () => {
@@ -108,10 +114,14 @@ describe('GoalsWidget', () => {
   it('is hidden once the data loads and no goal is flagged', async () => {
     goalsStore.replace('goal-car', (g) => ({ ...g, showOnDashboard: false }))
     goalsStore.replace('goal-fund', (g) => ({ ...g, showOnDashboard: false }))
-    renderWidget()
+    renderWithRouter(
+      <>
+        <GoalsWidget />
+        <GoalDashboardLoaded />
+      </>,
+    )
 
-    // Wait for the dashboard request to settle, then nothing is rendered.
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await screen.findByText('goal dashboard loaded')
     expect(screen.queryByRole('region', { name: 'Goals' })).not.toBeInTheDocument()
     expect(screen.queryByText('View all')).not.toBeInTheDocument()
     // Nothing at all in the place the card would have taken, not an empty element.
