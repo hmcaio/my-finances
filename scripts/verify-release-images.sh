@@ -12,7 +12,8 @@
 #      not move to the rc (it is still the newest stable release, or absent before the first one);
 #   4. unless --skip-smoke, the three published images are pulled anonymously and run through
 #      scripts/smoke-prod.sh from a checkout of the tagged commit (the fresh-install smoke).
-# What stays manual: a UI flow, the restore drill, the upgrade test from the previous tag.
+# Not covered: the upgrade from the previous tag (scripts/upgrade-test.sh). Manual: a UI flow, the
+# restore drill, the rollback, the logging-hygiene grep.
 #
 # Read-only against the registry and GitHub; it pushes nothing and needs no login. The pulled images
 # stay in the local image store. The smoke refuses to start beside a real prod stack
@@ -190,5 +191,5 @@ fi
 
 echo
 echo "verify-release-images: $tag: $passed passed, $failed failed"
-echo "Still manual: one UI flow, the restore drill, the upgrade test from the previous tag."
+echo "Next: scripts/upgrade-test.sh from the previous tag. Manual: one UI flow, the restore drill, the rollback, the logging-hygiene grep."
 [ "$failed" -eq 0 ]

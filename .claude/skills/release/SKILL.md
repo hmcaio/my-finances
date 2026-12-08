@@ -15,7 +15,7 @@ Forms: `/release` (suggest the version) · `/release <version>` (`X.Y.Z`, a lead
 |---|---|---|---|
 | 1. Draft | 1–6 | reconciles, picks the version, recommends an rc, shows the draft | **approval** of version, draft and rc decision |
 | 2. Release PR | 7 | worktree, branch, CHANGELOG, bumps, one commit; after **confirmation** pushes and opens the PR | **the user to merge** and say so |
-| 3. Candidate | 8–9 | after **confirmation** tags and pushes `vX.Y.Z-rc.N` (if recommended), verifies the images | **the user to read the report** and say go on |
+| 3. Candidate | 8–9 | after **confirmation** tags and pushes `vX.Y.Z-rc.N` (if recommended), verifies the images and the upgrade | **the user to read the report** and say go on |
 | 4. Release | 10 | after **confirmation** tags and pushes `vX.Y.Z`, verifies; after a second **confirmation** `gh release create` | nothing: it reports and ends |
 
 A checkpoint is a stop: end the turn with what was done, the exact commands, and what you wait for. Continue only on the user's reply in a later turn. Without an rc, Step 9 runs after the final tag.
@@ -24,7 +24,7 @@ A checkpoint is a stop: end the turn with what was done, the exact commands, and
 
 ## Hard limits
 
-Local writes, each at the step that names it: the worktree, branch and commit of Step 7 (only `CHANGELOG.md`, `backend/build.gradle`, `frontend/package.json`, `frontend/package-lock.json`); with `--check` the unstaged CHANGELOG fixes; the annotated tags `vX.Y.Z-rc.N` and `vX.Y.Z` on the release PR's squash commit, created in the same confirmed action as their push.
+Local writes, each at the step that names it: the worktree, branch and commit of Step 7 (only `CHANGELOG.md`, `backend/build.gradle`, `frontend/package.json`, `frontend/package-lock.json`); with `--check` the unstaged CHANGELOG fixes; the annotated tags `vX.Y.Z-rc.N` and `vX.Y.Z` on the release PR's squash commit, created in the same confirmed action as their push; the throwaway stack of Step 9's `upgrade-test.sh`.
 
 **Outward actions need a confirmation each**, and these four are the only ones: (1) `git push -u origin chore/release-vX.Y.Z` with `gh pr create`; (2) the rc tag and its push; (3) the final tag and its push; (4) `gh release create`. Show the exact command with what it uses (title, body, sha, notes) and run it only when the user's next message says yes to it. An earlier approval never covers a later action; if the sha, notes or title change after the yes, ask again; a "no", silence or a question means do not run it. One action at a time, each result reported (PR URL, pushed ref).
 
@@ -109,7 +109,7 @@ git push origin vX.Y.Z-rc.N
 
 On the yes run both, confirm `git rev-parse vX.Y.Z-rc.N^{commit}` prints `<sha>`, and go to Step 9. Without one, stop; nothing was created.
 
-## Step 9 — Verify the published images
+## Step 9 — Verify the published images and the upgrade
 
 Against the tag just pushed, `<T>`, from a checkout that has the script:
 
@@ -119,9 +119,17 @@ bash scripts/verify-release-images.sh <T> [--skip-smoke]
 
 It waits for the tag run, then checks the three images resolve anonymously under `<T>` and `sha-<short>` with equal digests, that `latest` is right (the tag for a release, unmoved for an rc), and runs the fresh-install smoke on the pulled images; exit 0 only when every check passed. Run it in the background. First `docker ps -a --filter name=my-finances`: a real prod stack makes the smoke refuse to start. Never stop anyone's containers; ask the user to stop it, or use `--skip-smoke` and say so in the report. A failing tag run: report the job and stop (a transient registry blip is re-run by the user in the Actions UI; a workflow, Dockerfile or scan failure burns the tag: [runbook](../../../docs/conventions/release.md)).
 
-**Report:** the script's `PASS`/`FAIL` lines as a table with the evidence, then the runbook items it cannot do, for the user ([`release.md`](../../../docs/conventions/release.md)): one UI flow, the restore drill and, from the second release on, the upgrade test from the previous tag. Say plainly what failed or was not run, a `--skip-smoke` included; never call the candidate good on partial evidence.
+Then, from the second release on, upgrade an existing install from the previous stable tag (the smoke installs fresh only):
 
-For an rc this is **Checkpoint C**: wait for the user to confirm the report. A defect found is an ordinary fix PR with its bullet under the existing `## [X.Y.Z]` (re-dated), then `rc.N+1`; on "fixed and merged" repeat from Step 8 with that PR's squash commit.
+```
+bash scripts/upgrade-test.sh <previous stable tag> <T> --keep
+```
+
+`--keep` leaves the upgraded stack up for the user's manual checks: give them the URL, the path of `login.txt` and the commands it prints. Run `bash scripts/upgrade-test.sh --down` once they report, and before another run.
+
+**Report:** both scripts' `PASS`/`FAIL` lines as a table with the evidence, then the runbook items they cannot do, for the user ([`release.md`](../../../docs/conventions/release.md)): one UI flow, the restore drill, the rollback and the logging-hygiene grep. Say plainly what failed or was not run, a `--skip-smoke` included; never call the candidate good on partial evidence.
+
+For an rc this is **Checkpoint C**: wait for the user to confirm the report. A defect found is an ordinary fix PR with its bullet under the existing `## [X.Y.Z]` (re-dated), then `rc.N+1`. No reconcile runs again, so the fix PR carries its own link: once it is open, add `([#N](…/pull/N))` to the bullet in a second commit and push, naming both pushes when you ask for the first; on "fixed and merged" repeat from Step 8 with that PR's squash commit.
 
 ## Step 10 — Tag the release (phase 4)
 
