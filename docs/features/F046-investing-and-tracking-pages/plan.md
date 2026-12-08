@@ -35,8 +35,8 @@ Branch `feature/f046-investing-and-tracking-pages`. Backend first: the totals, t
 - [x] Implement `FuelStatsTiles`, tabs, the restyled table.
 
 ## Phase 5 — Frontend: Reports and Activity
-- [ ] Test first, `ReportsPage`: selecting cards (keyboard too, `aria-pressed`); only the selected reports' filters show; the bar counts the selection and names the download; Generate sends the same request as before.
-- [ ] Implement report cards and `GenerateBar`.
+- [x] Test first, `ReportsPage`: selecting cards (keyboard too, `aria-pressed`); only the selected reports' filters show; the bar counts the selection and names the download; Generate sends the same request as before.
+- [x] Implement report cards and `GenerateBar`.
 - [ ] Test first, `ActivityPage`: entries grouped under day headers in the user's time zone; Update rows expand to their before → after list; paging keeps groups across a page boundary correct.
 - [ ] Implement the Activity changes.
 - [ ] i18n keys in `en` and `pt-BR`; e2e specs updated.

@@ -14,6 +14,19 @@
     "dividendIncome": "Renda de dividendos",
     "annualSummary": "Resumo anual"
   },
+  "descriptions": {
+    "transactionsTransfers": "Todas as transações e transferências de um período, uma por linha.",
+    "accountBalances": "O saldo de cada conta em uma data, incluindo as encerradas.",
+    "fiiPortfolio": "Cotas, valor aportado e valor atual em um mês.",
+    "fuelHistory": "Abastecimentos com seus indicadores e um resumo por veículo.",
+    "budgetsSpending": "Limite, realizado e diferença por categoria em um mês.",
+    "investments": "Últimos registros, negociações e posições iniciais.",
+    "netWorthTrend": "Mensal ou a cada mudança, em um período.",
+    "recurringTemplates": "Modelos recorrentes ativos e a próxima ocorrência de cada um.",
+    "investmentAllocation": "Por instituição e por segmento de FII.",
+    "dividendIncome": "Dividendos de um período, com totais por ticker e por mês.",
+    "annualSummary": "Receitas, despesas e variação do patrimônio líquido em um ano."
+  },
   "filters": {
     "from": "De",
     "to": "Até",
@@ -28,6 +41,14 @@
     "allVehicles": "Todos os veículos",
     "monthlyOption": "Mensal",
     "everyChangeOption": "A cada alteração"
+  },
+  "filtersTitle": "Filtros usados pela sua seleção",
+  "generateBar": {
+    "aria": "Gerar relatórios",
+    "none": "Nenhum relatório selecionado",
+    "selected_one": "{{count}} relatório selecionado",
+    "selected_other": "{{count}} relatórios selecionados",
+    "downloads": "baixa {{fileName}}"
   },
   "generateButton": "Gerar",
   "generatingButton": "Gerando…",

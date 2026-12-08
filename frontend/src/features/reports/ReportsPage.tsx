@@ -2,21 +2,20 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
-  Button,
-  Checkbox,
-  FormControlLabel,
-  FormGroup,
+  Box,
   MenuItem,
+  Paper,
   Select,
   ToggleButton,
   ToggleButtonGroup,
+  Typography,
 } from '@mui/material'
-import DownloadIcon from '@mui/icons-material/Download'
 import { useAccounts } from '../../api/accounts/accountsQueries'
 import { useCategories } from '../../api/categories/categoriesQueries'
 import { useVehicles } from '../../api/vehicles/vehiclesQueries'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import {
+  expectedReportFileName,
   REPORT_TYPES,
   reversedRangeMessage,
   type ReportFilter,
@@ -24,6 +23,7 @@ import {
   type ReportType,
 } from '../../api/reports/reports'
 import { useDownloadReports } from '../../api/reports/reportsQueries'
+import { OVERLINE_SX } from '../../components/display/figureSx'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
 import { MonthPicker } from '../../components/inputs/MonthPicker'
 import { SELECT_MIN_WIDTH_WIDE } from '../../components/layout/layoutSx'
@@ -33,13 +33,14 @@ import { translateKey } from '../../i18n/translate'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { DateField } from '../../components/inputs/DateField'
+import { GenerateBar } from './components/GenerateBar'
+import { ReportCard } from './components/ReportCard'
 
 /**
- * Reports (F030 spec, PRD S6.9), replacing F013's all-entity export: a checkbox list of the
- * eleven curated report types plus one shared filter bar showing only the dimensions at least one
- * checked type actually uses. One type downloads its bare file (CSV or PDF); two or more, or a
- * single type whose own generator renders more than one file (FII portfolio, Budgets &amp;
- * spending), download a ZIP - the backend decides which, this page just triggers the request.
+ * Reports (F030, F046, PRD S6.9): one selectable card per curated report, one shared filter card
+ * showing only the dimensions a selected report uses, and a bar that says what will download. One
+ * file downloads as it is; two or more, or a single report that renders two (FII portfolio,
+ * Budgets &amp; spending), come as a ZIP - the backend decides, this page just triggers the request.
  */
 export function ReportsPage() {
   const { t } = useTranslation('reports')
@@ -69,9 +70,9 @@ export function ReportsPage() {
     return dims
   }, [selected])
 
-  function toggleType(type: ReportType, checked: boolean) {
+  function toggleType(type: ReportType) {
     setDownloaded(false)
-    setSelected((prev) => (checked ? [...prev, type] : prev.filter((t) => t !== type)))
+    setSelected((prev) => (prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]))
   }
 
   function update(patch: Partial<ReportFilter>) {
@@ -105,141 +106,153 @@ export function ReportsPage() {
     <PageContainer>
       <PageHeader title={t('title')} info={t('subtitle')} />
 
-      <ErrorAlert message={error} onDismiss={() => setError(null)} />
-
-      <FormGroup sx={{ mb: 3 }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))',
+          gap: 1.5,
+          mb: 2,
+        }}
+      >
         {REPORT_TYPES.map((info) => (
-          <FormControlLabel
+          <ReportCard
             key={info.type}
-            control={
-              <Checkbox
-                checked={selected.includes(info.type)}
-                onChange={(e) => toggleType(info.type, e.target.checked)}
-              />
-            }
-            label={translateKey(t, info.labelKey)}
+            name={translateKey(t, info.labelKey)}
+            description={translateKey(t, info.descriptionKey)}
+            formats={info.formats.join(' · ')}
+            selected={selected.includes(info.type)}
+            onToggle={() => toggleType(info.type)}
           />
         ))}
-      </FormGroup>
+      </Box>
 
       {activeDimensions.size > 0 && (
-        <ResponsiveFilterBar activeCount={activeFilterCount} onClear={clearFilters}>
-          {activeDimensions.has('dateRange') && (
-            <>
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Typography component="h2" sx={{ ...OVERLINE_SX, mb: 1.5 }}>
+            {t('filtersTitle')}
+          </Typography>
+          <ResponsiveFilterBar
+            activeCount={activeFilterCount}
+            onClear={clearFilters}
+            sx={{ mb: 0 }}
+          >
+            {activeDimensions.has('dateRange') && (
+              <>
+                <DateField
+                  label={t('filters.from')}
+                  size="small"
+                  clearable
+                  value={filter.dateFrom ?? ''}
+                  onChange={(value) => update({ dateFrom: value || undefined })}
+                />
+                <DateField
+                  label={t('filters.to')}
+                  size="small"
+                  clearable
+                  value={filter.dateTo ?? ''}
+                  onChange={(value) => update({ dateTo: value || undefined })}
+                />
+              </>
+            )}
+            {activeDimensions.has('asOfDate') && (
               <DateField
-                label={t('filters.from')}
+                label={t('filters.asOf')}
                 size="small"
                 clearable
-                value={filter.dateFrom ?? ''}
-                onChange={(value) => update({ dateFrom: value || undefined })}
+                value={filter.asOfDate ?? ''}
+                onChange={(value) => update({ asOfDate: value || undefined })}
               />
-              <DateField
-                label={t('filters.to')}
-                size="small"
+            )}
+            {activeDimensions.has('month') && (
+              <MonthPicker
+                label={t('filters.month')}
                 clearable
-                value={filter.dateTo ?? ''}
-                onChange={(value) => update({ dateTo: value || undefined })}
+                value={filter.month ?? ''}
+                onChange={(value) => update({ month: value || undefined })}
               />
-            </>
-          )}
-          {activeDimensions.has('asOfDate') && (
-            <DateField
-              label={t('filters.asOf')}
-              size="small"
-              clearable
-              value={filter.asOfDate ?? ''}
-              onChange={(value) => update({ asOfDate: value || undefined })}
-            />
-          )}
-          {activeDimensions.has('month') && (
-            <MonthPicker
-              label={t('filters.month')}
-              clearable
-              value={filter.month ?? ''}
-              onChange={(value) => update({ month: value || undefined })}
-            />
-          )}
-          {activeDimensions.has('account') && (
-            <Select
-              size="small"
-              displayEmpty
-              value={filter.accountId ?? ''}
-              onChange={(e) => update({ accountId: e.target.value || undefined })}
-              aria-label={t('filters.accountAria')}
-              sx={SELECT_MIN_WIDTH_WIDE}
-            >
-              <MenuItem value="">{t('filters.allAccounts')}</MenuItem>
-              {accounts?.map((a) => (
-                <MenuItem key={a.id} value={a.id}>
-                  {a.name}
-                </MenuItem>
-              ))}
-            </Select>
-          )}
-          {activeDimensions.has('category') && (
-            <Select
-              size="small"
-              displayEmpty
-              value={filter.categoryId ?? ''}
-              onChange={(e) => update({ categoryId: e.target.value || undefined })}
-              aria-label={t('filters.categoryAria')}
-              sx={SELECT_MIN_WIDTH_WIDE}
-            >
-              <MenuItem value="">{t('filters.allCategories')}</MenuItem>
-              {categories?.map((c) => (
-                <MenuItem key={c.id} value={c.id}>
-                  {c.name}
-                </MenuItem>
-              ))}
-            </Select>
-          )}
-          {activeDimensions.has('vehicle') && (
-            <Select
-              size="small"
-              displayEmpty
-              value={filter.vehicleId ?? ''}
-              onChange={(e) => update({ vehicleId: e.target.value || undefined })}
-              aria-label={t('filters.vehicleAria')}
-              sx={SELECT_MIN_WIDTH_WIDE}
-            >
-              <MenuItem value="">{t('filters.allVehicles')}</MenuItem>
-              {vehicles?.map((v) => (
-                <MenuItem key={v.id} value={v.id}>
-                  {v.name}
-                </MenuItem>
-              ))}
-            </Select>
-          )}
-          {activeDimensions.has('netWorthGranularity') && (
-            <ToggleButtonGroup
-              size="small"
-              exclusive
-              value={filter.netWorthGranularity ?? 'CHANGE_DATE'}
-              aria-label={t('filters.netWorthGranularityAria')}
-              onChange={(_e, next) => {
-                if (next) update({ netWorthGranularity: next })
-              }}
-            >
-              <ToggleButton value="MONTH">{t('filters.monthlyOption')}</ToggleButton>
-              <ToggleButton value="CHANGE_DATE">{t('filters.everyChangeOption')}</ToggleButton>
-            </ToggleButtonGroup>
-          )}
-        </ResponsiveFilterBar>
+            )}
+            {activeDimensions.has('account') && (
+              <Select
+                size="small"
+                displayEmpty
+                value={filter.accountId ?? ''}
+                onChange={(e) => update({ accountId: e.target.value || undefined })}
+                aria-label={t('filters.accountAria')}
+                sx={SELECT_MIN_WIDTH_WIDE}
+              >
+                <MenuItem value="">{t('filters.allAccounts')}</MenuItem>
+                {accounts?.map((a) => (
+                  <MenuItem key={a.id} value={a.id}>
+                    {a.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
+            {activeDimensions.has('category') && (
+              <Select
+                size="small"
+                displayEmpty
+                value={filter.categoryId ?? ''}
+                onChange={(e) => update({ categoryId: e.target.value || undefined })}
+                aria-label={t('filters.categoryAria')}
+                sx={SELECT_MIN_WIDTH_WIDE}
+              >
+                <MenuItem value="">{t('filters.allCategories')}</MenuItem>
+                {categories?.map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
+            {activeDimensions.has('vehicle') && (
+              <Select
+                size="small"
+                displayEmpty
+                value={filter.vehicleId ?? ''}
+                onChange={(e) => update({ vehicleId: e.target.value || undefined })}
+                aria-label={t('filters.vehicleAria')}
+                sx={SELECT_MIN_WIDTH_WIDE}
+              >
+                <MenuItem value="">{t('filters.allVehicles')}</MenuItem>
+                {vehicles?.map((v) => (
+                  <MenuItem key={v.id} value={v.id}>
+                    {v.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
+            {activeDimensions.has('netWorthGranularity') && (
+              <ToggleButtonGroup
+                size="small"
+                exclusive
+                value={filter.netWorthGranularity ?? 'CHANGE_DATE'}
+                aria-label={t('filters.netWorthGranularityAria')}
+                onChange={(_e, next) => {
+                  if (next) update({ netWorthGranularity: next })
+                }}
+              >
+                <ToggleButton value="MONTH">{t('filters.monthlyOption')}</ToggleButton>
+                <ToggleButton value="CHANGE_DATE">{t('filters.everyChangeOption')}</ToggleButton>
+              </ToggleButtonGroup>
+            )}
+          </ResponsiveFilterBar>
+        </Paper>
       )}
 
-      <Button
-        variant="contained"
-        startIcon={<DownloadIcon />}
-        onClick={handleGenerate}
-        disabled={selected.length === 0 || downloadMutation.isPending}
+      <GenerateBar
+        count={selected.length}
+        fileName={expectedReportFileName(selected)}
+        pending={downloadMutation.isPending}
+        onGenerate={() => void handleGenerate()}
       >
-        {downloadMutation.isPending ? t('generatingButton') : t('generateButton')}
-      </Button>
-      {downloaded && (
-        <Alert severity="success" sx={{ mt: 2 }}>
-          {t('downloaded')}
-        </Alert>
-      )}
+        <ErrorAlert message={error} onDismiss={() => setError(null)} />
+        {downloaded && (
+          <Alert severity="success" sx={{ mb: 1 }}>
+            {t('downloaded')}
+          </Alert>
+        )}
+      </GenerateBar>
     </PageContainer>
   )
 }

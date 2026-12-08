@@ -26,8 +26,12 @@ export type ReportFilterDimension =
 
 export interface ReportTypeInfo {
   type: ReportType
-  /** `t()` key for the checkbox label (F033/ADR 0027 - was a literal English `label` string). */
+  /** `t()` key for the report's name (F033/ADR 0027 - was a literal English `label` string). */
   labelKey: QualifiedKey
+  /** `t()` key for the card's one line on what the report holds (F046). */
+  descriptionKey: QualifiedKey
+  /** The files its backend generator renders; two of them come as a ZIP even on their own. */
+  formats: ('CSV' | 'PDF')[]
   /** Matches backend `ReportType.slug()` - used to name a bare (non-zip) downloaded file. */
   slug: string
   dimensions: ReportFilterDimension[]
@@ -38,66 +42,88 @@ export const REPORT_TYPES: ReportTypeInfo[] = [
   {
     type: 'TRANSACTIONS_TRANSFERS',
     labelKey: 'reports:types.transactionsTransfers',
+    descriptionKey: 'reports:descriptions.transactionsTransfers',
+    formats: ['CSV'],
     slug: 'transactions-transfers',
     dimensions: ['dateRange', 'account', 'category'],
   },
   {
     type: 'ACCOUNT_BALANCES',
     labelKey: 'reports:types.accountBalances',
+    descriptionKey: 'reports:descriptions.accountBalances',
+    formats: ['CSV'],
     slug: 'account-balances',
     dimensions: ['asOfDate', 'account'],
   },
   {
     type: 'FII_PORTFOLIO',
     labelKey: 'reports:types.fiiPortfolio',
+    descriptionKey: 'reports:descriptions.fiiPortfolio',
+    formats: ['CSV', 'PDF'],
     slug: 'fii-portfolio',
     dimensions: ['month'],
   },
   {
     type: 'FUEL_HISTORY',
     labelKey: 'reports:types.fuelHistory',
+    descriptionKey: 'reports:descriptions.fuelHistory',
+    formats: ['CSV'],
     slug: 'fuel-history',
     dimensions: ['dateRange', 'vehicle'],
   },
   {
     type: 'BUDGETS_SPENDING',
     labelKey: 'reports:types.budgetsSpending',
+    descriptionKey: 'reports:descriptions.budgetsSpending',
+    formats: ['CSV', 'PDF'],
     slug: 'budgets-spending',
     dimensions: ['month'],
   },
   {
     type: 'INVESTMENTS',
     labelKey: 'reports:types.investments',
+    descriptionKey: 'reports:descriptions.investments',
+    formats: ['CSV'],
     slug: 'investments',
     dimensions: ['asOfDate', 'dateRange'],
   },
   {
     type: 'NET_WORTH_TREND',
     labelKey: 'reports:types.netWorthTrend',
+    descriptionKey: 'reports:descriptions.netWorthTrend',
+    formats: ['CSV'],
     slug: 'net-worth-trend',
     dimensions: ['dateRange', 'netWorthGranularity'],
   },
   {
     type: 'RECURRING_TEMPLATES',
     labelKey: 'reports:types.recurringTemplates',
+    descriptionKey: 'reports:descriptions.recurringTemplates',
+    formats: ['CSV'],
     slug: 'recurring-templates',
     dimensions: ['asOfDate'],
   },
   {
     type: 'INVESTMENT_ALLOCATION',
     labelKey: 'reports:types.investmentAllocation',
+    descriptionKey: 'reports:descriptions.investmentAllocation',
+    formats: ['CSV'],
     slug: 'investment-allocation',
     dimensions: ['asOfDate', 'month'],
   },
   {
     type: 'DIVIDEND_INCOME',
     labelKey: 'reports:types.dividendIncome',
+    descriptionKey: 'reports:descriptions.dividendIncome',
+    formats: ['CSV'],
     slug: 'dividend-income',
     dimensions: ['dateRange'],
   },
   {
     type: 'ANNUAL_SUMMARY',
     labelKey: 'reports:types.annualSummary',
+    descriptionKey: 'reports:descriptions.annualSummary',
+    formats: ['CSV'],
     slug: 'annual-summary',
     dimensions: ['month'],
   },
@@ -143,11 +169,23 @@ export async function downloadReports(
   )
   const contentType = String(response.headers['content-type'] ?? '')
   const { extension, mimeType } = extensionFor(contentType)
-  const fileName =
-    extension === 'zip' || types.length !== 1
-      ? `my-finances-reports-${today()}.zip`
-      : `my-finances-${slugOf(types[0])}-${today()}.${extension}`
-  saveBlob(new Blob([response.data], { type: mimeType }), fileName)
+  saveBlob(new Blob([response.data], { type: mimeType }), fileName(types, extension))
+}
+
+function fileName(types: ReportType[], extension: string): string {
+  return extension === 'zip' || types.length !== 1
+    ? `my-finances-reports-${today()}.zip`
+    : `my-finances-${slugOf(types[0])}-${today()}.${extension}`
+}
+
+/**
+ * The name the download of `types` will have, said before generating it (F046). Mirrors the
+ * backend's rule (`ReportService`): one file comes as it is, more than one as a ZIP.
+ */
+export function expectedReportFileName(types: ReportType[]): string {
+  const formats = REPORT_TYPES.find((t) => t.type === types[0])?.formats ?? []
+  const bare = types.length === 1 && formats.length === 1
+  return fileName(types, bare ? formats[0].toLowerCase() : 'zip')
 }
 
 function slugOf(type: ReportType): string {

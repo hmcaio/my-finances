@@ -89,12 +89,12 @@
     "currentValue": "Valor atual",
     "contributed": "Aportado",
     "cotas": "Cotas em carteira",
-    "dividends": "Proventos no mês"
+    "dividends": "Dividendos no mês"
   },
   "tabs": {
     "aria": "Visões de FIIs",
     "holdings": "Posições",
-    "dividends": "Proventos",
+    "dividends": "Dividendos",
     "allocationPlan": "Plano de alocação"
   }
 }
