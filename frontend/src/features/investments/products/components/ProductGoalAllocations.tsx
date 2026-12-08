@@ -19,7 +19,7 @@ export function ProductGoalAllocations({ productId }: { productId: string }) {
   if (!allocations || allocations.length === 0) return null
   return (
     <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
-      <Typography color="text.secondary">{t('detail.allocatedTo')}</Typography>
+      <Typography sx={{ color: 'text.secondary' }}>{t('detail.allocatedTo')}</Typography>
       {allocations.map((allocation) => (
         <Chip
           key={allocation.goalId}

@@ -73,8 +73,7 @@ function SuggestionGroup({
         id={labelId}
         variant="overline"
         component="p"
-        color="text.secondary"
-        sx={{ fontWeight: 700 }}
+        sx={{ color: 'text.secondary', fontWeight: 700 }}
       >
         {label}
       </Typography>
@@ -191,7 +190,7 @@ export function CategorySuggestionsStep({
       >
         {t('onboarding:categoriesHeading')}
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
+      <Typography sx={{ color: 'text.secondary', mb: 2 }}>
         {t('onboarding:categoriesIntro')}
       </Typography>
 
@@ -264,7 +263,7 @@ export function CategorySuggestionsStep({
         </Stack>
       )}
 
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
+      <Typography sx={{ color: 'text.secondary', mb: 2 }}>
         {t('onboarding:editLaterNote')}
       </Typography>
 

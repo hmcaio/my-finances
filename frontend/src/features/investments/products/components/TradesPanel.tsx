@@ -85,7 +85,7 @@ export function TradesPanel({ lines, state }: TradesPanelProps) {
           </Typography>
           <Chip label={sideLabel(trade.side)} size="small" />
         </Stack>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {t('detail.tradeCardLine', {
             quantity: trade.quantity,
             price: trade.unitPrice,

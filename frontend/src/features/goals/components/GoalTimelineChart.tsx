@@ -233,7 +233,7 @@ function GoalTimeline({ goal, availableWidth }: { goal: Goal; availableWidth: nu
           </Stack>
         )}
       </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
         {projection.latestSnapshotDate
           ? t('projection.captionWithSnapshot', {
               date: formatGoalDate(projection.latestSnapshotDate, locale),
@@ -241,22 +241,22 @@ function GoalTimeline({ goal, availableWidth }: { goal: Goal; availableWidth: nu
           : t('projection.captionNoSnapshot')}
       </Typography>
       {projection.pace && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
           {t('pace.inflationNote')}
         </Typography>
       )}
       {projection.pace === null && goal.allocations.length > 0 && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
           {t('pace.notEnoughHistory')}
         </Typography>
       )}
       {history.length > 0 && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
           {t('history.caption')}
         </Typography>
       )}
       {historyQuery.isError && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
           {t('timeline.historyUnavailable')}
         </Typography>
       )}

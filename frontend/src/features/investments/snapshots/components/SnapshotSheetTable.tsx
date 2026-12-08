@@ -67,7 +67,7 @@ export function SnapshotSheetTable({
         <>
           {row.productName}
           {row.ticker && (
-            <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+            <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 1 }}>
               {row.ticker}
             </Typography>
           )}
@@ -88,12 +88,12 @@ export function SnapshotSheetTable({
         row.latestSnapshot ? (
           <>
             {formatMoney(row.latestSnapshot.balance, locale)}
-            <Typography variant="caption" color="text.secondary" component="div">
+            <Typography variant="caption" sx={{ color: 'text.secondary' }} component="div">
               {formatDate(row.latestSnapshot.date, locale, DATE_OPTIONS)}
             </Typography>
           </>
         ) : (
-          <Typography variant="body2" color="text.secondary" component="span">
+          <Typography variant="body2" sx={{ color: 'text.secondary' }} component="span">
             {t('sheet.noPrevious')}
           </Typography>
         ),
@@ -148,7 +148,7 @@ export function SnapshotSheetTable({
             : null
         if (difference === null) {
           return (
-            <Typography variant="body2" color="text.secondary" component="span">
+            <Typography variant="body2" sx={{ color: 'text.secondary' }} component="span">
               {t('sheet.noDifference')}
             </Typography>
           )

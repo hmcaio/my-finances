@@ -95,7 +95,9 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
       </Stack>
 
       {fiiProducts.length === 0 ? (
-        <Typography color="text.secondary">{t('allocationPlan.emptyProducts')}</Typography>
+        <Typography sx={{ color: 'text.secondary' }}>
+          {t('allocationPlan.emptyProducts')}
+        </Typography>
       ) : (
         <Stack sx={{ gap: 1.5, mb: 2 }}>
           {fiiProducts.map((product) => (
@@ -115,7 +117,7 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
         </Stack>
       )}
 
-      <Typography sx={{ mb: 2 }} color={sumIsValid ? 'success.main' : 'error.main'}>
+      <Typography sx={{ color: sumIsValid ? 'success.main' : 'error.main', mb: 2 }}>
         {t('allocationPlan.totalLabel', { total: formatNumber(roundedTotal, locale, 2) })}{' '}
         {sumIsValid ? '' : t('allocationPlan.mustSumTo100')}
       </Typography>
@@ -128,7 +130,9 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
         >
           {t('allocationPlan.saveButton')}
         </Button>
-        {saved && <Typography color="success.main">{t('allocationPlan.savedMessage')}</Typography>}
+        {saved && (
+          <Typography sx={{ color: 'success.main' }}>{t('allocationPlan.savedMessage')}</Typography>
+        )}
       </Stack>
     </Box>
   )

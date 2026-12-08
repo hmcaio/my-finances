@@ -41,9 +41,7 @@ export function InvestmentSnapshotSheetPage() {
 
       {empty ? (
         <PageSection>
-          <Typography color="text.secondary" sx={{ mb: 2 }}>
-            {t('sheet.empty')}
-          </Typography>
+          <Typography sx={{ color: 'text.secondary', mb: 2 }}>{t('sheet.empty')}</Typography>
           <Button component={RouterLink} to="/investments?tab=products" variant="outlined">
             {t('sheet.emptyLink')}
           </Button>
@@ -57,7 +55,7 @@ export function InvestmentSnapshotSheetPage() {
             onChange={sheet.setDate}
             sx={{ mb: 1 }}
           />
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
             {tCommon('form.requiredHint')}
           </Typography>
 

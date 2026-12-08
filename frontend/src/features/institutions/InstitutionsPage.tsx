@@ -126,7 +126,9 @@ export function InstitutionsPage() {
               {institutions?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={2} align="center">
-                    <Typography color="text.secondary">{t('institutions:emptyList')}</Typography>
+                    <Typography sx={{ color: 'text.secondary' }}>
+                      {t('institutions:emptyList')}
+                    </Typography>
                   </TableCell>
                 </TableRow>
               )}

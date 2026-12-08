@@ -151,7 +151,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
 
   if (byCategory.length === 0) {
     return (
-      <Typography color="text.secondary" sx={fadeInSx}>
+      <Typography sx={{ color: 'text.secondary', ...fadeInSx }}>
         {t('allocation.emptyValues')}
       </Typography>
     )
@@ -304,7 +304,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
         </Box>
       </Stack>
       {anyStale && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
           {t('allocation.staleFootnote')}
         </Typography>
       )}

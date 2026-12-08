@@ -82,9 +82,7 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
               <Typography variant="h4" component="h1" gutterBottom>
                 {t('title')}
               </Typography>
-              <Typography color="text.secondary" sx={{ mb: 3 }}>
-                {t('intro')}
-              </Typography>
+              <Typography sx={{ color: 'text.secondary', mb: 3 }}>{t('intro')}</Typography>
               <Typography variant="subtitle1" component="h2" gutterBottom>
                 {t('formHeading')}
               </Typography>

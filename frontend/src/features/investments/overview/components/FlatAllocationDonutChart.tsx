@@ -110,11 +110,7 @@ export function FlatAllocationDonutChart({
   if (!rows) return null
 
   if (rows.length === 0) {
-    return (
-      <Typography color="text.secondary" sx={fadeInSx}>
-        {emptyMessage}
-      </Typography>
-    )
+    return <Typography sx={{ color: 'text.secondary', ...fadeInSx }}>{emptyMessage}</Typography>
   }
 
   return (
@@ -178,7 +174,7 @@ export function FlatAllocationDonutChart({
                   {slice.label}
                   {slice.needsSnapshot ? '*' : ''}
                 </Typography>
-                <Typography component="span" color="text.secondary">
+                <Typography component="span" sx={{ color: 'text.secondary' }}>
                   {formatMoney(slice.value, locale)} ({percentage}%)
                 </Typography>
               </Box>
@@ -187,7 +183,7 @@ export function FlatAllocationDonutChart({
         </Box>
       </Stack>
       {anyStale && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
           {staleFootnote}
         </Typography>
       )}

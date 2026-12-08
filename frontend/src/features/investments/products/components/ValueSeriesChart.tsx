@@ -39,7 +39,7 @@ export function ValueSeriesChart({ points, label }: ValueSeriesChartProps) {
   const gridColor = theme.palette.divider
 
   if (points.length === 0) {
-    return <Typography color="text.secondary">{t('chart.noData')}</Typography>
+    return <Typography sx={{ color: 'text.secondary' }}>{t('chart.noData')}</Typography>
   }
 
   const values = points.flatMap((p) => [p.value ?? 0, p.contributed])

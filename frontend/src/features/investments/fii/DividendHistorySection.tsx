@@ -91,7 +91,9 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
             {dividends?.length === 0 && (
               <TableRow>
                 <TableCell colSpan={3} align="center">
-                  <Typography color="text.secondary">{t('dividendHistory.emptyList')}</Typography>
+                  <Typography sx={{ color: 'text.secondary' }}>
+                    {t('dividendHistory.emptyList')}
+                  </Typography>
                 </TableCell>
               </TableRow>
             )}

@@ -76,18 +76,18 @@ export function AccountDetailPage() {
               <Chip label={t('accounts:status.open')} color="success" />
             )}
           </Stack>
-          <Typography color="text.secondary" sx={{ mb: 3, ...WRAP_ANYWHERE }}>
+          <Typography sx={{ color: 'text.secondary', mb: 3, ...WRAP_ANYWHERE }}>
             {institutionName(account.institutionId)} &middot; {accountTypeLabel(account.type, t)}
           </Typography>
 
           <PageSection sx={{ mb: 3, maxWidth: 480 }}>
-            <Typography variant="overline" color="text.secondary">
+            <Typography variant="overline" sx={{ color: 'text.secondary' }}>
               {t('accounts:detail.runningBalance')}
             </Typography>
             <Typography variant="h3" sx={{ mb: 2, ...WRAP_ANYWHERE }}>
               {formatMoney(account.balance, locale)}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {account.openingBalance !== null && account.openingBalanceDate !== null
                 ? t('accounts:detail.openingBalanceLine', {
                     amount: formatMoney(account.openingBalance, locale),

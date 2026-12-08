@@ -78,7 +78,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
   return (
     <PageSection>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Typography variant="overline" color="text.secondary" sx={{ flexGrow: 1 }}>
+        <Typography variant="overline" sx={{ color: 'text.secondary', flexGrow: 1 }}>
           {t('investmentProducts:openingPosition.title')}
         </Typography>
         {editable && position && (
@@ -138,7 +138,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
         </Box>
       ) : (
         <Box sx={fadeInSx}>
-          <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', my: 1 }}>
             {t('investmentProducts:openingPosition.empty')}
           </Typography>
           {editable && (
@@ -180,7 +180,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-      <Typography component="dt" variant="body2" color="text.secondary">
+      <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>
         {label}
       </Typography>
       <Typography component="dd" variant="body1" sx={{ m: 0, textAlign: 'right' }}>

@@ -74,7 +74,9 @@ export function HoldingsPanel({
             {holdings?.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} align="center">
-                  <Typography color="text.secondary">{t('detail.emptyHoldings')}</Typography>
+                  <Typography sx={{ color: 'text.secondary' }}>
+                    {t('detail.emptyHoldings')}
+                  </Typography>
                 </TableCell>
               </TableRow>
             )}

@@ -219,13 +219,13 @@ export function AccountInvestmentProductsSection({
           </Typography>
           {statusChips(holding)}
         </Stack>
-        <Typography variant="body2" color="text.secondary" sx={WRAP_ANYWHERE}>
+        <Typography variant="body2" sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}>
           {product ? categoryName(product.investmentCategoryId) : ''}
           {product?.investmentSubcategoryId
             ? ` · ${subcategoryName(product.investmentSubcategoryId)}`
             : ''}
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {holding.latestSnapshot
             ? t('investmentProducts:section.cardLatestValueLine', {
                 value: formatMoney(holding.latestSnapshot.balance, locale),

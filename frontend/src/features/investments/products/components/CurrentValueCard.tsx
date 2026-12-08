@@ -25,7 +25,7 @@ export function CurrentValueCard({
   return (
     <PageSection>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-        <Typography variant="overline" color="text.secondary">
+        <Typography variant="overline" sx={{ color: 'text.secondary' }}>
           {t('detail.currentValue')} {accountName ? `(${accountName})` : ''}
         </Typography>
         {holding.closed ? (
@@ -42,7 +42,7 @@ export function CurrentValueCard({
       <Typography variant="h3" sx={{ mb: 1, mt: 1 }}>
         {holding.latestSnapshot ? formatMoney(holding.latestSnapshot.balance, locale) : '-'}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
         {holding.latestSnapshot
           ? t('detail.latestSnapshotLine', { date: holding.latestSnapshot.date })
           : t('detail.noSnapshotYet')}
