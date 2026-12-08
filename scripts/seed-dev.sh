@@ -7,7 +7,8 @@
 # at least once, so Flyway has created the schema. Refuses to run when accounts, transactions,
 # transfers, investment products, vehicles, recurring templates or goals already hold data. A
 # second dev stack (STACK_NAME, docs/conventions/tooling.md) is seeded by exporting the same
-# STACK_NAME. This is dev tooling only: never point it at prod.
+# STACK_NAME. This is dev tooling: never point it at a stack
+# holding real data (scripts/upgrade-test.sh loads the same SQL into its own throwaway stack).
 set -eu
 cd "$(dirname "$0")/.."
 
