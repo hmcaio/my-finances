@@ -43,6 +43,7 @@ Redesigns the whole app, with a new brand and navigation (F044) and rebuilt ever
 - The app now follows the system light/dark setting while it is open, as long as you have not used the dark-mode toggle: switching the OS theme (or a scheduled switch at sunset) changes the app at once instead of after a reload. Once you press the toggle, your choice is kept and the system setting is ignored, as before. (part of [#305](https://github.com/hmcaio/my-finances/issues/305)) ([#308](https://github.com/hmcaio/my-finances/pull/308))
 - In dark mode the browser's own controls now follow the theme: the scrollbars and the page background before the app loads no longer stay light. The page declares both color schemes, and the dark-mode toggle (not only the OS setting) decides which one applies. (part of [#305](https://github.com/hmcaio/my-finances/issues/305)) ([#306](https://github.com/hmcaio/my-finances/pull/306))
 - A form dropdown whose choice is not in its list (still loading, or a transfer's To equal to its From) now shows the placeholder instead of an empty box. (closes [#347](https://github.com/hmcaio/my-finances/issues/347)) ([#349](https://github.com/hmcaio/my-finances/pull/349))
+- The backend image keeps the user and group ids of earlier releases (100:101), so after an upgrade it can still write its log file in the existing logs volume. (closes [#368](https://github.com/hmcaio/my-finances/issues/368))
 
 ### Security
 

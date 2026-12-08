@@ -168,6 +168,9 @@ for s in "${SERVICES[@]}"; do
   check "$s container health" "$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$STACK-$s-prod" | tr -d '\r')" healthy
 done
 
+# Fixed ids (#368): an existing logs volume stays owned by them, and a fresh install cannot show a change.
+check "backend runs as 100:101" "$(docker exec "$STACK-backend-prod" sh -c 'echo "$(id -u):$(id -g)"' | tr -d '\r')" 100:101
+
 echo "smoke: ports"
 for s in "${SERVICES[@]}"; do
   bound=$(docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}}:{{.HostPort}} {{end}}{{end}}' "$STACK-$s-prod" | tr -d '\r')
