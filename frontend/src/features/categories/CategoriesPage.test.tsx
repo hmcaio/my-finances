@@ -158,8 +158,8 @@ describe('CategoriesPage', () => {
     )
     renderWithQueryClient(<CategoriesPage />)
 
-    // One per card.
-    expect(await screen.findAllByText('Loading…')).toHaveLength(2)
+    // One per card, each on its own delay timer, so the second can show after the first.
+    await waitFor(() => expect(screen.getAllByText('Loading…')).toHaveLength(2))
     expect(await screen.findByText(seedGroceriesCategory.name)).toBeInTheDocument()
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })

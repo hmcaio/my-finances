@@ -61,7 +61,11 @@ export function NavFooterActions({ variant }: { variant: 'row' | 'column' | 'she
     >
       <Tooltip title={languageLabel} placement={placement}>
         <IconButton color="inherit" onClick={toggleLocale}>
-          <Typography component="span" sx={{ width: 24, fontSize: '0.8125rem', fontWeight: 700 }}>
+          {/* The inherited 1.5 gives 19.5px, which puts the rail's footer on half pixels. */}
+          <Typography
+            component="span"
+            sx={{ width: 24, fontSize: '0.8125rem', lineHeight: '20px', fontWeight: 700 }}
+          >
             {isPortuguese ? 'EN' : 'PT'}
           </Typography>
         </IconButton>

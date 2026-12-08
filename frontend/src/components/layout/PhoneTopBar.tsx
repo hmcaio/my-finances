@@ -30,6 +30,8 @@ export function PhoneTopBar({
         alignItems: 'center',
         gap: 1.25,
         px: 2,
+        // Evens out the 1px border: 55px of content would centre everything on a half pixel.
+        pt: '1px',
         bgcolor: 'background.default',
         borderBottom: 1,
         borderColor: 'divider',
