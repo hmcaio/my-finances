@@ -166,8 +166,8 @@ jobs:
         # scripts/verify.sh is the same entry point you run locally; each check runs even if an
         # earlier one fails. Type-check and build because Vitest and ESLint don't run tsc, so a
         # broken type (e.g. a duplicate operation id in the generated API schema) would otherwise
-        # only fail in the Docker image build on tags. Coverage is informational only (no
-        # thresholds) and uploaded below.
+        # only fail in the Docker image build on tags. Coverage under vite.config.ts's thresholds
+        # fails the step; the report is uploaded below.
         run: bash scripts/verify.sh frontend
 
       - name: Script tests (release scripts, bench guard)
