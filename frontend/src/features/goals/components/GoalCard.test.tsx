@@ -60,6 +60,19 @@ describe('GoalCard', () => {
     expect(card.queryByText('Short')).not.toBeInTheDocument()
   })
 
+  it('gives no verdict to a goal with no date that is not reached within the projection', () => {
+    const card = renderCard({
+      ...seedGoalCar,
+      targetDate: null,
+      projectedShortfall: null,
+      monthsToTarget: null,
+    })
+
+    expect(card.getByText('Not reached within 50 years')).toBeInTheDocument()
+    expect(card.queryByText('On track')).not.toBeInTheDocument()
+    expect(card.queryByText('Short')).not.toBeInTheDocument()
+  })
+
   it('is on track when a dated goal projects a surplus', () => {
     const card = renderCard({ ...seedGoalCar, projectedShortfall: -300 })
 

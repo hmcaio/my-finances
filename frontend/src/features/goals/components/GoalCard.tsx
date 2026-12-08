@@ -51,8 +51,11 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
   const { locale } = useLocale()
   const archived = goal.status === 'ARCHIVED'
   // A surplus is a shortfall of zero or less, which the status line already calls on track.
-  const short = !goal.targetReached && goalStatusLine(goal).kind === 'short'
+  const { kind } = goalStatusLine(goal)
+  const short = !goal.targetReached && kind === 'short'
   const behind = archived || short
+  // Neither chip fits beside "Not reached within 50 years".
+  const hasVerdict = !archived && (goal.targetReached || kind !== 'notWithin50Years')
 
   const figures = [
     [t('card.have'), goal.allocatedValue],
@@ -113,7 +116,7 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
           {goal.targetReached && (
             <Chip size="small" label={t('targetReached')} sx={toneSx('teal')} />
           )}
-          {!archived && (
+          {hasVerdict && (
             <Chip
               size="small"
               label={short ? t('card.short') : t('card.onTrack')}
