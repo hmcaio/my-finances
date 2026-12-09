@@ -162,6 +162,14 @@ test.describe('shell', () => {
       expect((await nav(page).boundingBox())!.width).toBe(248)
     })
 
+    test('shows every destination without scrolling at 1280x800', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await openDashboard(page)
+
+      const hidden = await nav(page).evaluate((el) => el.scrollHeight - el.clientHeight)
+      expect(hidden).toBe(0)
+    })
+
     test('puts the wordmark and every item icon on a whole pixel', async ({ page }) => {
       await openDashboard(page)
 
