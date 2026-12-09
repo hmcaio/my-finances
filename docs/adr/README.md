@@ -43,6 +43,7 @@ One file per decision, numbered sequentially, never renumbered or edited to chan
 | [0037](0037-mui-x-date-pickers-with-date-fns.md) | Date and month fields are MUI X date pickers over date-fns, with string values at the wrapper boundary | Accepted |
 | [0038](0038-backend-computes-derived-figures.md) | The backend computes every derived figure the UI shows; the frontend formats and draws | Accepted |
 | [0039](0039-navigation-sidebar-rail-and-phone-tab-bar.md) | Navigation: grouped sidebar on desktop, icon rail on tablet, bottom tab bar on phones | Accepted (amends [0019](0019-responsive-layout-strategy.md)) |
+| [0040](0040-in-app-help-as-markdown-articles.md) | In-app help is Markdown articles in the frontend, one per page and language, shown in a side panel that replaces the (i) button | Accepted (amends the docs-only rule of [0032](0032-github-flow-main-only.md)) |
 
 Template:
 ```

@@ -1,0 +1,21 @@
+/* Help panel, local to the F047 mocks so the shared mocks.css stays untouched. */
+.title-help { display: inline-flex; align-items: center; gap: 4px; margin-right: auto; }
+.help-btn { border: 1.5px solid currentColor; min-width: 22px; height: 22px; border-radius: 50%; }
+.help { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 5; background: var(--paper); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -12px 0 32px rgb(0 0 0 / .35); }
+.help header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--line); }
+.help header h2 { margin-right: auto; }
+.help header .all { order: 3; flex-basis: 100%; text-align: left; background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-weight: 600; }
+.article, .topics { overflow: auto; padding: 16px 20px; }
+.article { display: flex; flex-direction: column; gap: 12px; }
+.article h3 { font-size: 14px; margin: 8px 0 0; }
+.article ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.article a { text-decoration: underline; }
+.topics { display: flex; flex-direction: column; }
+.topics a { padding: 8px 0; }
+.topics .group { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 14px 0 4px; }
+.scrim { display: none; }
+.closed .help, .closed .scrim { display: none; }
+
+@media (min-width: 1536px) { body:not(.closed) { padding-right: 360px; } .help { box-shadow: none; } }
+@media (max-width: 1199px) { .scrim { display: block; position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / .5); } }
+@media (max-width: 599px) { .help { width: 100%; border-left: 0; } }

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help topics (F047 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="help.css">
+<style>
+.days { display: flex; flex-direction: column; gap: 20px; }
+.day { display: flex; flex-direction: column; gap: 10px; }
+.day .day-head { padding: 0 4px; }
+.day .card { padding: 4px 20px; gap: 0; }
+</style>
+</head>
+<body data-active="Ledger">
+<main>
+  <div class="page-head"><span class="title-help"><h1>Ledger</h1><button class="icon-btn help-btn" aria-label="Help" aria-expanded="true">?</button></span><span class="month-nav"><button class="icon-btn" aria-label="Previous month">‹</button>December 2026<button class="icon-btn" aria-label="Next month">›</button></span><a class="btn primary" href="#" data-icon="plus">New entry</a></div>
+
+  <section class="strip" aria-label="Month summary">
+    <div><span class="k">Income</span><span class="v pos">+ 8,500.00</span></div>
+    <div><span class="k">Expenses</span><span class="v neg">− 954.72</span></div>
+    <div><span class="k">Net</span><span class="v">+ 7,545.28</span><span class="small muted">Transfers not counted</span></div>
+  </section>
+
+  <div class="chips">
+    <label class="search" data-icon="search"><span>Search description or notes</span></label>
+    <span class="filter-chip on" aria-pressed="true">All</span><span class="filter-chip">Expenses</span><span class="filter-chip">Income</span><span class="filter-chip">Transfers</span>
+    <span class="filter-chip">Account: All ▾</span><span class="filter-chip">Category: All ▾</span>
+  </div>
+
+  <div class="days">
+  <section class="day">
+    <div class="day-head"><span>Today · Sun, Dec 6</span><span class="amt neg">− 252.37</span></div>
+    <div class="card"><div class="rows">
+      <div class="row"><span class="avatar av-rust">GR</span><div class="grow"><div class="title">Supermarket</div><div class="meta">Groceries · Main Checking</div></div><span class="chip plain hide-sm">Debit card</span><span class="amt neg">− 152.40</span></div>
+      <div class="row"><span class="avatar av-rust">FU</span><div class="grow"><div class="title">Shell, Av. Paulista</div><div class="meta">Fuel · Credit Card · 32.4 L</div></div><span class="chip plain hide-sm">Credit card</span><span class="amt neg">− 99.97</span></div>
+      <div class="row"><span class="avatar av-grey">⇄</span><div class="grow"><div class="title">Pay credit card</div><div class="meta">Main Checking → Credit Card</div></div><span class="chip plain hide-sm">Transfer</span><span class="amt">1,200.00</span></div>
+    </div></div>
+  </section>
+  <section class="day">
+    <div class="day-head"><span>Fri, Dec 4</span><span class="amt pos">+ 8,292.70</span></div>
+    <div class="card"><div class="rows">
+      <div class="row"><span class="avatar av-teal">SA</span><div class="grow"><div class="title">Salary</div><div class="meta">Salary · Main Checking</div></div><span class="chip plain hide-sm">PIX</span><span class="amt pos">+ 8,500.00</span></div>
+      <div class="row"><span class="avatar av-rust">UT</span><div class="grow"><div class="title">Electricity bill</div><div class="meta">Utilities · Main Checking</div></div><span class="chip plain hide-sm">Boleto</span><span class="amt neg">− 185.40</span></div>
+      <div class="row"><span class="avatar av-rust">SU</span><div class="grow"><div class="title">Streaming</div><div class="meta">Subscriptions · Credit Card</div></div><span class="chip plain hide-sm">Credit card</span><span class="amt neg">− 21.90</span></div>
+    </div></div>
+  </section>
+  <section class="day">
+    <div class="day-head"><span>Wed, Dec 2</span><span></span></div>
+    <div class="card"><div class="rows">
+      <div class="row"><span class="avatar av-grey">⇄</span><div class="grow"><div class="title">Move to savings</div><div class="meta">Main Checking → Savings</div></div><span class="chip plain hide-sm">Transfer</span><span class="amt">500.00</span></div>
+    </div></div>
+  </section>
+  <section class="day">
+    <div class="day-head"><span>Tue, Dec 1</span><span class="amt neg">− 120.00</span></div>
+    <div class="card"><div class="rows">
+      <div class="row"><span class="avatar av-rust">TR</span><div class="grow"><div class="title">Bus pass</div><div class="meta">Transport · Wallet</div></div><span class="chip plain hide-sm">Cash</span><span class="amt neg">− 120.00</span></div>
+    </div></div>
+  </section>
+  </div>
+  <p class="small faint">A day's total counts every income and expense of that day in the current filter; transfers are not counted, so a day with only transfers shows no total.</p>
+</main>
+<div class="scrim"></div>
+<aside class="help" aria-label="Help">
+  <header><h2>All topics</h2><button class="icon-btn" aria-label="Close help">✕</button></header>
+  <nav class="topics" aria-label="All topics"><a href="#">Basics</a><span class="group">Overview</span><a href="#">Dashboard</a><a href="#">Ledger</a><span class="group">Plan</span><a href="#">Accounts</a><a href="#">Account page</a><a href="#">Budgets</a><a href="#">Recurring</a><a href="#">Goals</a><a href="#">Goal page</a><span class="group">Invest</span><a href="#">Investments</a><a href="#">Record snapshots</a><a href="#">Investment product</a><a href="#">FII portfolio</a><span class="group">Track</span><a href="#">Fuel</a><a href="#">Reports</a><a href="#">Activity</a><span class="group">Settings</span><a href="#">Categories</a><a href="#">Institutions</a><a href="#">Vehicles</a><a href="#">System values</a></nav>
+</aside>
+<script src="../../_mocks/shell.js"></script>
+<script src="help.js"></script>
+</body>
+</html>
