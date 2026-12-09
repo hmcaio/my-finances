@@ -1,0 +1,33 @@
+{
+  "date": "2026-03-15",
+  "cases": [
+    {
+      "types": ["TRANSACTIONS_TRANSFERS"],
+      "fileName": "my-finances-transactions-transfers-2026-03-15.csv"
+    },
+    { "types": ["ACCOUNT_BALANCES"], "fileName": "my-finances-account-balances-2026-03-15.csv" },
+    { "types": ["FII_PORTFOLIO"], "fileName": "my-finances-reports-2026-03-15.zip" },
+    { "types": ["FUEL_HISTORY"], "fileName": "my-finances-fuel-history-2026-03-15.csv" },
+    { "types": ["BUDGETS_SPENDING"], "fileName": "my-finances-reports-2026-03-15.zip" },
+    { "types": ["INVESTMENTS"], "fileName": "my-finances-investments-2026-03-15.csv" },
+    { "types": ["NET_WORTH_TREND"], "fileName": "my-finances-net-worth-trend-2026-03-15.csv" },
+    {
+      "types": ["RECURRING_TEMPLATES"],
+      "fileName": "my-finances-recurring-templates-2026-03-15.csv"
+    },
+    {
+      "types": ["INVESTMENT_ALLOCATION"],
+      "fileName": "my-finances-investment-allocation-2026-03-15.csv"
+    },
+    { "types": ["DIVIDEND_INCOME"], "fileName": "my-finances-dividend-income-2026-03-15.csv" },
+    { "types": ["ANNUAL_SUMMARY"], "fileName": "my-finances-annual-summary-2026-03-15.csv" },
+    {
+      "types": ["ACCOUNT_BALANCES", "NET_WORTH_TREND"],
+      "fileName": "my-finances-reports-2026-03-15.zip"
+    },
+    {
+      "types": ["ANNUAL_SUMMARY", "FII_PORTFOLIO"],
+      "fileName": "my-finances-reports-2026-03-15.zip"
+    }
+  ]
+}

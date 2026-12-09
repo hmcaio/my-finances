@@ -105,6 +105,10 @@ tasks.register('integrationTest', Test) {
         includeTags 'integration'
     }
     shouldRunAfter tasks.named('test')
+    // Read by ReportControllerTest from outside this project: undeclared, editing only it would
+    // leave the task up to date.
+    inputs.file('../frontend/src/test/contracts/reportFileNames.json')
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // Writes the OpenAPI document (the /v3/api-docs the app serves behind its login) to a file, with no

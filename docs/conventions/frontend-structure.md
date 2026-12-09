@@ -11,7 +11,7 @@ Read when adding a route, a feature folder, an API area or a shared module, or w
 - `src/hooks`: `queryState` (the query-result adapter), `useAction` (a guarded write: clears the banner, maps the error, exposes `pending`), `useAddDialog` and `useInlineEdit` (the add-dialog and inline-row-edit state of a settings-style page), `useHasAccounts`, `useDelayedFlag`, `useBreakpointBand`, `useDebouncedValue`; the app-wide state providers are in `src/providers`, not here.
 - `src/providers`: one folder per app-wide context, holding its provider and consumer hook: `colorMode/` (`ColorModeProvider`, `useColorMode`), `locale/` (`LocaleProvider`, `useLocale`) and `notifications/` (the toast: `notificationStore`, a module-level store with no provider, and `NotificationHost`).
 - `src/utils`: helpers shared across features with no UI of their own, e.g. `nameLookup`, `lazyNamed` (route code splitting).
-- `src/mocks`: MSW handlers and their in-memory stores. `src/test`: `setup.ts` (the Vitest setup file), `utils/` (render helpers, `viewport`, `emittedCss`, `errorMessages`) and `contracts/` (shared assertion suites: `apiContract`, `settingsPageContract`, `loadStates`).
+- `src/mocks`: MSW handlers and their in-memory stores. `src/test`: `setup.ts` (the Vitest setup file), `utils/` (render helpers, `viewport`, `emittedCss`, `errorMessages`) and `contracts/` (shared assertion suites: `apiContract`, `settingsPageContract`, `loadStates`; and `reportFileNames.json`, cases a backend test reads too).
 
 ## Routes
 
