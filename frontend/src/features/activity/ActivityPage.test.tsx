@@ -72,7 +72,7 @@ describe('ActivityPage', () => {
     await user.click(entry.getByRole('button', { name: 'Expand details' }))
 
     const changes = within(await screen.findByRole('list', { name: 'Changes for Transaction' }))
-    expect(changes.getByRole('listitem')).toHaveTextContent(/^Amount\s*42\.50\s*→\s*to\s*50$/)
+    expect(changes.getByRole('listitem')).toHaveTextContent(/^Amount\s*42\.50\s*→\s*to\s*50\.00$/)
   })
 
   it('keeps the day groups of each page right when a day spans a page boundary', async () => {
@@ -146,7 +146,7 @@ describe('ActivityPage', () => {
 
     expect(await screen.findByText('Amount')).toBeInTheDocument()
     expect(screen.getByText('42.50')).toBeInTheDocument()
-    expect(screen.getByText('50')).toBeInTheDocument()
+    expect(screen.getByText('50.00')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Collapse details' }))
     // Collapse animates out, then unmounts the content.
@@ -392,6 +392,34 @@ const baseEntry = {
 }
 
 describe('ActivityPage entry rendering', () => {
+  it("formats each field of a new goal's diff for that field", async () => {
+    const user = userEvent.setup({ delay: null })
+    const set = (to: unknown) => ({ from: null, to })
+    serveEntries([
+      {
+        ...baseEntry,
+        entityType: 'GOAL',
+        entityLabel: 'House',
+        action: 'CREATE',
+        changes: {
+          targetAmount: set(90000000),
+          targetDate: set('2030-03-16'),
+          status: set('ACTIVE'),
+        },
+      },
+    ])
+    renderWithQueryClient(<ActivityPage />)
+
+    await user.click((await entryOf('House')).getByRole('button', { name: 'Expand details' }))
+
+    const changes = within(await screen.findByRole('list', { name: 'Changes for Goal' }))
+    const rows = changes.getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('90,000,000.00')
+    expect(rows[1]).toHaveTextContent('March 16, 2030')
+    expect(rows[2]).toHaveTextContent('Active')
+    expect(rows[2]).not.toHaveTextContent('ACTIVE')
+  })
+
   it('names an entry without a label by its entity type alone', async () => {
     serveEntries([{ ...baseEntry, entityLabel: null }])
     renderWithQueryClient(<ActivityPage />)

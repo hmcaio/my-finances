@@ -60,6 +60,9 @@ function DiffList({ entry }: { entry: AuditLogEntry }) {
       {fields.map((field) => {
         const { from, to } = entry.changes[field]
         const set = (value: unknown) => value !== null && value !== undefined
+        const at = { entityType: entry.entityType, field }
+        // A list is formatted one record per line.
+        const whiteSpace = Array.isArray(from) || Array.isArray(to) ? 'pre-line' : undefined
         return (
           <Box
             component="li"
@@ -86,9 +89,9 @@ function DiffList({ entry }: { entry: AuditLogEntry }) {
             <Box
               component={set(from) ? 'del' : 'span'}
               data-column="from"
-              sx={{ minWidth: 0, color: set(from) ? 'error.main' : 'text.secondary' }}
+              sx={{ minWidth: 0, whiteSpace, color: set(from) ? 'error.main' : 'text.secondary' }}
             >
-              {formatDiffValue(from, locale, t)}
+              {formatDiffValue(from, locale, t, at)}
             </Box>
             <Box
               component="span"
@@ -106,12 +109,13 @@ function DiffList({ entry }: { entry: AuditLogEntry }) {
               data-column="to"
               sx={{
                 minWidth: 0,
+                whiteSpace,
                 textDecoration: 'none',
                 fontWeight: 600,
                 color: set(to) ? 'primary.main' : 'text.secondary',
               }}
             >
-              {formatDiffValue(to, locale, t)}
+              {formatDiffValue(to, locale, t, at)}
             </Box>
           </Box>
         )

@@ -43,6 +43,12 @@ const BY_ENTITY_TYPE: Partial<Record<AuditEntityType, Record<string, QualifiedKe
     amount: 'activity:fields.transfer.amount',
     taxes: 'activity:fields.transfer.taxes',
     tradeConfirmationLines: 'activity:fields.transfer.tradeConfirmationLines',
+    productId: 'activity:fields.transfer.productId',
+    side: 'activity:fields.transfer.side',
+    quantity: 'activity:fields.transfer.quantity',
+    unitPrice: 'activity:fields.transfer.unitPrice',
+    resultingBalance: 'activity:fields.transfer.resultingBalance',
+    closeHolding: 'activity:fields.transfer.closeHolding',
   },
   ACCOUNT: {
     institutionId: 'activity:fields.account.institutionId',
