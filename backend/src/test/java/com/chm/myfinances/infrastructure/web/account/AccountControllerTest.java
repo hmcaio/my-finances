@@ -20,13 +20,13 @@ import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestInstitutions;
 import com.chm.myfinances.testsupport.mothers.TransferMother;
+import com.chm.myfinances.testsupport.web.JsonBody;
 import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -77,16 +77,30 @@ class AccountControllerTest {
         institutionRepository.save(Institution.create(UUID.randomUUID(), "New Bank Test")).getId();
   }
 
+  /** A valid checking account at the fixture institution; tests override what they test. */
+  private JsonBody accountBody() {
+    return JsonBody.of(
+        "name",
+        "Account Test",
+        "institutionId",
+        institutionId,
+        "type",
+        "CHECKING",
+        "openingBalance",
+        "10.00",
+        "openingBalanceDate",
+        "2026-01-01");
+  }
+
   private String createAccount(
       String name, String type, String openingBalance, String openingBalanceDate) throws Exception {
     String body =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "name", name,
-                "institutionId", institutionId.toString(),
-                "type", type,
-                "openingBalance", openingBalance,
-                "openingBalanceDate", openingBalanceDate));
+        accountBody()
+            .with("name", name)
+            .with("type", type)
+            .with("openingBalance", openingBalance)
+            .with("openingBalanceDate", openingBalanceDate)
+            .json();
     MvcResult result =
         mockMvc
             .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -98,13 +112,7 @@ class AccountControllerTest {
   @Test
   void createReturnsAccountWithOpeningBalanceAsBalance() throws Exception {
     String body =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "name", "Itau Checking",
-                "institutionId", institutionId.toString(),
-                "type", "CHECKING",
-                "openingBalance", "150.75",
-                "openingBalanceDate", "2026-01-01"));
+        accountBody().with("name", "Itau Checking").with("openingBalance", "150.75").json();
 
     mockMvc
         .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -319,13 +327,11 @@ class AccountControllerTest {
   void createRejectsADuplicateNameWith409() throws Exception {
     createAccount("Duplicate Account", "CHECKING", "10.00", "2026-01-01");
     String body =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "name", "Duplicate Account",
-                "institutionId", institutionId.toString(),
-                "type", "SAVINGS",
-                "openingBalance", "20.00",
-                "openingBalanceDate", "2026-01-01"));
+        accountBody()
+            .with("name", "Duplicate Account")
+            .with("type", "SAVINGS")
+            .with("openingBalance", "20.00")
+            .json();
 
     mockMvc
         .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -336,14 +342,7 @@ class AccountControllerTest {
   @Test
   void createRejectsNameOverMaxLength() throws Exception {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
-    String body =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "name", tooLongName,
-                "institutionId", institutionId.toString(),
-                "type", "CHECKING",
-                "openingBalance", "10.00",
-                "openingBalanceDate", "2026-01-01"));
+    String body = accountBody().with("name", tooLongName).json();
 
     mockMvc
         .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -362,15 +361,11 @@ class AccountControllerTest {
   }
 
   private String createAccountBody(Object institutionId) throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("name", "Institution Check Account");
-    body.put("type", "CHECKING");
-    body.put("openingBalance", "10.00");
-    body.put("openingBalanceDate", "2026-01-01");
-    if (institutionId != OMIT) {
-      body.put("institutionId", institutionId);
-    }
-    return objectMapper.writeValueAsString(body);
+    JsonBody body = accountBody().with("name", "Institution Check Account");
+    return (institutionId == OMIT
+            ? body.without("institutionId")
+            : body.with("institutionId", institutionId))
+        .json();
   }
 
   @Test
@@ -431,14 +426,12 @@ class AccountControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(problemType("method-argument-not-valid"));
 
-    Map<String, Object> withNull = new HashMap<>();
-    withNull.put("name", "Renamed");
-    withNull.put("institutionId", null);
+    JsonBody withNull = JsonBody.of("name", "Renamed", "institutionId", null);
     mockMvc
         .perform(
             patch("/api/accounts/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(withNull)))
+                .content(withNull.json()))
         .andExpect(status().isBadRequest())
         .andExpect(problemType("method-argument-not-valid"));
   }
@@ -476,12 +469,13 @@ class AccountControllerTest {
   // --- F008: INVESTMENT accounts ---
 
   private String investmentAccountBody(String name, Map<String, Object> extra) throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("name", name);
-    body.put("institutionId", institutionId.toString());
-    body.put("type", "INVESTMENT");
-    body.putAll(extra);
-    return objectMapper.writeValueAsString(body);
+    return accountBody()
+        .with("name", name)
+        .with("type", "INVESTMENT")
+        .without("openingBalance")
+        .without("openingBalanceDate")
+        .withAll(extra)
+        .json();
   }
 
   private String createInvestmentAccount(String name) throws Exception {
@@ -543,16 +537,14 @@ class AccountControllerTest {
   @MethodSource("missingOpeningFieldsOnNonInvestmentAccountCases")
   void createRejectsMissingOpeningFieldsOnANonInvestmentAccountWith400(
       String label, Map<String, Object> extra) throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("name", "Checking Without Values");
-    body.put("institutionId", institutionId.toString());
-    body.put("type", "CHECKING");
-    body.putAll(extra);
+    JsonBody body =
+        accountBody()
+            .with("name", "Checking Without Values")
+            .without("openingBalance")
+            .without("openingBalanceDate")
+            .withAll(extra);
     mockMvc
-        .perform(
-            post("/api/accounts")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
+        .perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON).content(body.json()))
         .andExpect(status().isBadRequest())
         .andExpect(problemType("method-argument-not-valid"));
   }

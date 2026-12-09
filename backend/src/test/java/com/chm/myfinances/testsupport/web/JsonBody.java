@@ -32,6 +32,11 @@ public final class JsonBody {
     return this;
   }
 
+  public JsonBody withAll(Map<String, ?> more) {
+    fields.putAll(more);
+    return this;
+  }
+
   public JsonBody without(String key) {
     fields.remove(key);
     return this;

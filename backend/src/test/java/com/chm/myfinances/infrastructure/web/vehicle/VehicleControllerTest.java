@@ -61,16 +61,21 @@ class VehicleControllerTest {
     mockMvc = MockMvcSupport.build(webApplicationContext);
   }
 
-  @Test
-  void createListRenameAndDeleteRoundTrip() throws Exception {
-    String createBody = objectMapper.writeValueAsString(Map.of("name", "Test Vehicle"));
-    MvcResult createResult =
+  private String createVehicle(String name) throws Exception {
+    MvcResult result =
         mockMvc
             .perform(
-                post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(createBody))
+                post("/api/vehicles")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(Map.of("name", name))))
             .andExpect(status().isCreated())
             .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    return JsonSupport.idOf(result);
+  }
+
+  @Test
+  void createListRenameAndDeleteRoundTrip() throws Exception {
+    String id = createVehicle("Test Vehicle");
 
     mockMvc
         .perform(get("/api/vehicles"))
@@ -96,14 +101,7 @@ class VehicleControllerTest {
 
   @Test
   void deleteRejectsAVehicleReferencedByAFuelTransactionWith409() throws Exception {
-    String createBody = objectMapper.writeValueAsString(Map.of("name", "In Use Vehicle"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(createBody))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = createVehicle("In Use Vehicle");
 
     Account account =
         TestFixtures.checkingAccount(accountRepository, institutionRepository, "Checking");
@@ -171,14 +169,7 @@ class VehicleControllerTest {
   @Test
   void fuelHistoryReturnsOnlyThatVehiclesFuelTransactionsOrderedByDateWithRatios()
       throws Exception {
-    String createBody = objectMapper.writeValueAsString(Map.of("name", "History Vehicle"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(createBody))
-            .andExpect(status().isCreated())
-            .andReturn();
-    UUID vehicleId = UUID.fromString(JsonSupport.idOf(createResult));
+    UUID vehicleId = UUID.fromString(createVehicle("History Vehicle"));
 
     Account account =
         TestFixtures.checkingAccount(accountRepository, institutionRepository, "Checking History");
@@ -244,16 +235,10 @@ class VehicleControllerTest {
 
   @Test
   void fuelStatsOfAVehicleWithNoFillReturnsNullsAndZeroTotals() throws Exception {
-    String createBody = objectMapper.writeValueAsString(Map.of("name", "Stats Vehicle"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(createBody))
-            .andExpect(status().isCreated())
-            .andReturn();
+    String id = createVehicle("Stats Vehicle");
 
     mockMvc
-        .perform(get("/api/vehicles/" + JsonSupport.idOf(createResult) + "/fuel-stats"))
+        .perform(get("/api/vehicles/" + id + "/fuel-stats"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.avgKmPerLiterLast3Fills").isEmpty())
         .andExpect(jsonPath("$.spendPerKmLast90Days").isEmpty())

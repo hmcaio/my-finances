@@ -19,6 +19,7 @@ import com.chm.myfinances.domain.shared.TextFieldConstraints;
 import com.chm.myfinances.testsupport.MutableClock;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
+import com.chm.myfinances.testsupport.web.JsonBody;
 import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
@@ -100,15 +101,25 @@ class RecurringTemplateControllerTest {
     testClock.reset();
   }
 
+  /** A valid template starting this month; tests override only the fields they are about. */
+  private JsonBody templateBody() {
+    return JsonBody.of(
+        "categoryId",
+        categoryId,
+        "accountId",
+        accountId,
+        "description",
+        "Rent",
+        "amount",
+        "1500.00",
+        "dayOfMonth",
+        5,
+        "effectiveFrom",
+        YearMonth.now().toString());
+  }
+
   private String createRequestBody(String effectiveFrom) throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", categoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("description", "Rent");
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", effectiveFrom);
-    return objectMapper.writeValueAsString(body);
+    return templateBody().with("effectiveFrom", effectiveFrom).json();
   }
 
   private String createTemplate(String effectiveFrom) throws Exception {
@@ -147,19 +158,13 @@ class RecurringTemplateControllerTest {
         TestFixtures.account(
                 accountRepository, institutionRepository, "Broker Test", AccountType.INVESTMENT)
             .getId();
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", categoryId.toString());
-    body.put("accountId", investmentAccountId.toString());
-    body.put("description", "Rent");
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", YearMonth.now().toString());
+    JsonBody body = templateBody().with("accountId", investmentAccountId);
 
     mockMvc
         .perform(
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
+                .content(body.json()))
         .andExpect(status().isConflict())
         .andExpect(problemType("account-type-not-allowed"));
   }
@@ -181,38 +186,28 @@ class RecurringTemplateControllerTest {
 
   @Test
   void createRejectsDescriptionOverLimitWith400() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", categoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("description", "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1));
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", YearMonth.now().toString());
+    JsonBody body =
+        templateBody()
+            .with("description", "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1));
 
     mockMvc
         .perform(
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
+                .content(body.json()))
         .andExpect(status().isBadRequest())
         .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void createRejectsAnUnknownCategoryWith404() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", UUID.randomUUID().toString());
-    body.put("accountId", accountId.toString());
-    body.put("description", "Rent");
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", YearMonth.now().toString());
+    JsonBody body = templateBody().with("categoryId", UUID.randomUUID());
 
     mockMvc
         .perform(
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
+                .content(body.json()))
         .andExpect(status().isNotFound())
         .andExpect(problemType("category-not-found"));
   }

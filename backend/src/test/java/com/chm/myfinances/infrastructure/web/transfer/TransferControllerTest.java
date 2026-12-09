@@ -15,6 +15,7 @@ import com.chm.myfinances.domain.institution.InstitutionRepository;
 import com.chm.myfinances.domain.shared.TextFieldConstraints;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.mothers.TestInstitutions;
+import com.chm.myfinances.testsupport.web.JsonBody;
 import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
@@ -79,18 +80,28 @@ class TransferControllerTest {
   private String createTransferBody(
       String date, String amount, UUID fromAccountId, UUID toAccountId, String description)
       throws Exception {
-    return objectMapper.writeValueAsString(
-        Map.of(
-            "date",
-            date,
-            "amount",
-            amount,
-            "fromAccountId",
-            fromAccountId.toString(),
-            "toAccountId",
-            toAccountId.toString(),
-            "description",
-            description != null ? description : "Test description"));
+    return transferBody()
+        .with("date", date)
+        .with("amount", amount)
+        .with("fromAccountId", fromAccountId)
+        .with("toAccountId", toAccountId)
+        .with("description", description != null ? description : "Test description")
+        .json();
+  }
+
+  /** A valid checking-to-savings transfer; tests override only the fields they are about. */
+  private JsonBody transferBody() {
+    return JsonBody.of(
+        "date",
+        "2026-03-15",
+        "amount",
+        "10.00",
+        "fromAccountId",
+        checkingId,
+        "toAccountId",
+        savingsId,
+        "description",
+        "Test description");
   }
 
   private String createTransfer(String date, String amount, UUID fromAccountId, UUID toAccountId)
@@ -148,20 +159,10 @@ class TransferControllerTest {
   @Test
   void createRejectsAdditionalNotesOverLimitWith400() throws Exception {
     String body =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-03-15",
-                "amount",
-                "10.00",
-                "fromAccountId",
-                checkingId.toString(),
-                "toAccountId",
-                savingsId.toString(),
-                "description",
-                "Test description",
-                "additionalNotes",
-                "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1)));
+        transferBody()
+            .with(
+                "additionalNotes", "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1))
+            .json();
 
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -242,20 +243,14 @@ class TransferControllerTest {
     String id = createTransfer("2026-01-10", "20.00", checkingId, savingsId);
 
     String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-02-20",
-                "amount",
-                "35.00",
-                "fromAccountId",
-                savingsId.toString(),
-                "toAccountId",
-                checkingId.toString(),
-                "description",
-                "Edited",
-                "additionalNotes",
-                "Edited notes"));
+        transferBody()
+            .with("date", "2026-02-20")
+            .with("amount", "35.00")
+            .with("fromAccountId", savingsId)
+            .with("toAccountId", checkingId)
+            .with("description", "Edited")
+            .with("additionalNotes", "Edited notes")
+            .json();
 
     mockMvc
         .perform(
@@ -276,18 +271,9 @@ class TransferControllerTest {
     String id = createTransfer("2026-01-10", "20.00", checkingId, savingsId);
 
     String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-01-10",
-                "amount",
-                "20.00",
-                "fromAccountId",
-                checkingId.toString(),
-                "toAccountId",
-                savingsId.toString(),
-                "description",
-                "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1)));
+        transferBody()
+            .with("description", "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1))
+            .json();
 
     mockMvc
         .perform(
@@ -303,20 +289,10 @@ class TransferControllerTest {
     String id = createTransfer("2026-01-10", "20.00", checkingId, savingsId);
 
     String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-01-10",
-                "amount",
-                "20.00",
-                "fromAccountId",
-                checkingId.toString(),
-                "toAccountId",
-                savingsId.toString(),
-                "description",
-                "Test description",
-                "additionalNotes",
-                "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1)));
+        transferBody()
+            .with(
+                "additionalNotes", "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1))
+            .json();
 
     mockMvc
         .perform(

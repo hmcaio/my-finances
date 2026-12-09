@@ -68,17 +68,21 @@ class CategoryControllerTest {
     mockMvc = MockMvcSupport.build(webApplicationContext);
   }
 
-  @Test
-  void createListRenameAndDeleteRoundTrip() throws Exception {
-    String createBody =
-        objectMapper.writeValueAsString(Map.of("name", "Test Cat", "type", "EXPENSE"));
-    MvcResult createResult =
+  private String createCategory(String name, String type) throws Exception {
+    MvcResult result =
         mockMvc
             .perform(
-                post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(createBody))
+                post("/api/categories")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(Map.of("name", name, "type", type))))
             .andExpect(status().isCreated())
             .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    return JsonSupport.idOf(result);
+  }
+
+  @Test
+  void createListRenameAndDeleteRoundTrip() throws Exception {
+    String id = createCategory("Test Cat", "EXPENSE");
 
     mockMvc
         .perform(get("/api/categories"))
@@ -170,15 +174,7 @@ class CategoryControllerTest {
 
   @Test
   void patchWithATypeFieldDoesNotChangeType() throws Exception {
-    String createBody =
-        objectMapper.writeValueAsString(Map.of("name", "Income Test", "type", "INCOME"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(createBody))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = createCategory("Income Test", "INCOME");
 
     // UpdateCategoryRequest has no `type` field, and Spring Boot's default Jackson config leaves
     // FAIL_ON_UNKNOWN_PROPERTIES off, so the extra `type` in the body is silently ignored: the
@@ -197,15 +193,7 @@ class CategoryControllerTest {
 
   @Test
   void deleteRejectsACategoryReferencedByATransactionWith409() throws Exception {
-    String createBody =
-        objectMapper.writeValueAsString(Map.of("name", "In Use", "type", "EXPENSE"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(createBody))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = createCategory("In Use", "EXPENSE");
 
     Account account =
         TestFixtures.checkingAccount(accountRepository, institutionRepository, "Checking");
@@ -229,15 +217,7 @@ class CategoryControllerTest {
   void deleteRejectsACategoryReferencedByABudgetWith409() throws Exception {
     // Post-F007 schema audit: a category with a Budget but no transactions yet must still be
     // undeletable, since deleting it would orphan budgets.category_id's FK.
-    String createBody =
-        objectMapper.writeValueAsString(Map.of("name", "Budgeted Category", "type", "EXPENSE"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(createBody))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = createCategory("Budgeted Category", "EXPENSE");
     budgetRepository.save(BudgetMother.budget().withCategoryId(UUID.fromString(id)).build());
 
     mockMvc
@@ -270,15 +250,7 @@ class CategoryControllerTest {
         .perform(post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(firstBody))
         .andExpect(status().isCreated());
 
-    String secondBody =
-        objectMapper.writeValueAsString(Map.of("name", "Category To Rename", "type", "EXPENSE"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(secondBody))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = createCategory("Category To Rename", "EXPENSE");
 
     String renameBody = objectMapper.writeValueAsString(Map.of("name", "Original Category"));
     mockMvc
@@ -305,15 +277,7 @@ class CategoryControllerTest {
 
   @Test
   void renameRejectsNameOverMaxLength() throws Exception {
-    String createBody =
-        objectMapper.writeValueAsString(Map.of("name", "Test Cat 2", "type", "EXPENSE"));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(createBody))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = createCategory("Test Cat 2", "EXPENSE");
 
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
     String renameBody = objectMapper.writeValueAsString(Map.of("name", tooLongName));
