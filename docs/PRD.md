@@ -42,6 +42,7 @@
   - [6.16 Ledger](#616-ledger)
   - [6.17 Goals](#617-goals)
   - [6.18 Navigation & Appearance](#618-navigation--appearance)
+  - [6.19 In-App Help](#619-in-app-help)
 - [7. Technical Design](#7-technical-design)
   - [7.1 Stack](#71-stack)
   - [7.2 Architecture & Methodology](#72-architecture--methodology)
@@ -507,6 +508,12 @@ A Goals page (`/goals`) lists the user's goals; a goal opens its own page.
 - **Settings.** One page with tabs: Categories, Institutions, Vehicles, System values (payment methods, investment categories and segments, read-only) and Preferences (language and colour mode). Each tab has its own address.
 - **Sign in.** A centred card with the logo; no other content before sign-in.
 
+### 6.19 In-App Help
+([ADR 0040](adr/0040-in-app-help-as-markdown-articles.md))
+- Every page behind sign-in has a "?" button that opens a help panel on that page's article; "All topics" lists the rest, including one on the shared basics (accounts and transfers, credit cards, snapshots, recurring catch-up).
+- An article says what the page is for, how to do its main tasks and what is good to know about its rules, in English and Brazilian Portuguese (§6.14). Text and links only.
+- The panel sits beside the page on very wide screens, floats over its side on desktop, overlays it on a tablet and fills a phone. It is a reading aid: nothing is stored.
+
 ## 7. Technical Design
 
 ### 7.1 Stack
@@ -558,6 +565,7 @@ These are low-level choices left to implementation rather than product decisions
 - Cash-in-lieu handling for a fractional split remainder ("sobra de desdobramento", §5.14) — recorded as an ordinary transfer for now, not a dedicated field on `InvestmentSplit`.
 - Guided import of a whole existing portfolio in one form (one opening position per holding is entered by hand for now, §5.15), or of a broker statement (see the bank/card import entry above).
 - Notifications (email/push) for budget overages or pending recurring bills.
+- Help inside dialogs, and search over the help articles (§6.19).
 - Goal refinements (§5.16, §6.17): a Monte Carlo simulation (probability of reaching a target; it needs a per-goal volatility the app has no data for), a yearly contribution step-up, linking whole accounts (savings, checking) to a goal, storing an actual contribution per goal (only a suggestion computed from trades exists, §6.17), deriving a return from the history (a computed gain/loss, §3; the current-pace line is a pace, not a return), an inflation adjustment of the pace, and storing allocation history so the progress chart can use the split of each past month.
 - Description suggestion refinements (§6.1): suggestions for additional notes, the dividend dialog or pending occurrences; hiding or pinning a suggestion.
 - Redesign of the pages the F044-F046 redesign left on their old layout (account, investment product and goal pages, the snapshot sheet, onboarding step 1, the remaining dialogs); they take the new theme and navigation only.

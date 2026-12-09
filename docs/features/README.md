@@ -9,6 +9,7 @@ Every feature below is built except those listed here (documented, not built; de
 - F028 — investment splits, backend ([ADR 0025](../adr/0025-investment-split-as-read-side-adjustment.md))
 - F029 — investment splits, frontend (the product-detail split panel and dialog for F028)
 - F043 — recurring section on the Ledger
+- F047 — in-app help
 
 ## Features
 
@@ -60,6 +61,7 @@ Every feature below is built except those listed here (documented, not built; de
 | [F044 — Brand and App Shell](F044-brand-and-app-shell/spec.md) | Logo, favicon and apple-touch-icon, teal and gold theme with self-hosted Inter and Manrope, a grouped sidebar / icon rail / phone tab bar shell (ADR 0039), one Settings page with tabs, the sign-in card and onboarding restyle (PRD §6.18). Frontend only. |
 | [F045 — Everyday Pages Redesign](F045-everyday-pages/spec.md) | Dashboard key-figure tiles (net worth change, the month's income / expense / net, waiting to confirm), Ledger day groups, amount-first New entry dialog, Accounts as grouped cards, Budgets overview, Recurring month strip; every new figure from new or extended endpoints (ADR 0038). |
 | [F046 — Investing and Tracking Pages Redesign](F046-investing-and-tracking-pages/spec.md) | Investments value-over-time, FII totals and actual-vs-planned bars, goal cards with projection bands, Fuel statistics tiles, Reports as selectable cards, Activity as a day timeline; new total, comparison and fuel-stats endpoints (ADR 0038). |
+| [F047 — In-App Help](F047-in-app-help/spec.md) | A "?" button on every page opens a panel with that page's article (docked, floating, overlaid or full screen by width), replacing the (i) button; Markdown articles in both languages |
 
 ## Cross-cutting conventions (defined in F001, applied everywhere)
 
