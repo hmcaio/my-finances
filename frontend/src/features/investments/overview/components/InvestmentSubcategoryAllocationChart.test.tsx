@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../../../mocks/server'
 import { seedAllocationBySubcategory } from '../../../../mocks/handlers/investmentAllocation'
 import { renderWithQueryClient } from '../../../../test/utils/renderWithQueryClient'
 import { formatMoney } from '../../../../i18n/format'
@@ -25,11 +27,21 @@ describe('InvestmentSubcategoryAllocationChart', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('its total matches the whole portfolio (same as the category chart)', async () => {
+  it("shows the response's total and portfolio shares", async () => {
+    // Figures no sum or division of the row values gives, so only the response can be their source.
+    server.use(
+      http.get('/api/investments/allocation', () =>
+        HttpResponse.json({
+          rows: seedAllocationBySubcategory.map((row) => ({ ...row, percentage: 11.1 })),
+          totals: { totalValue: 5555 },
+        }),
+      ),
+    )
     renderWithQueryClient(<InvestmentSubcategoryAllocationChart />)
-    await screen.findByRole('img', { name: 'Allocation by sub-category' })
+    const ring = await screen.findByRole('img', { name: 'Allocation by sub-category' })
 
-    const total = seedAllocationBySubcategory.reduce((sum, row) => sum + row.totalValue, 0)
-    expect(screen.getByText(formatMoney(total, 'en'))).toBeInTheDocument()
+    expect(ring).toHaveTextContent(formatMoney(5555, 'en'))
+    expect(legend().getAllByRole('listitem')[1]).toHaveTextContent('(11.1%)')
+    expect(ring.querySelector('title')).toHaveTextContent('11.1%')
   })
 })

@@ -12,6 +12,10 @@ import java.util.UUID;
  * only {@code institutionId}/{@code institutionName} are populated. {@code needsSnapshot} is true
  * when any product (or, for {@code ACCOUNT}/{@code INSTITUTION}, any holding) in the group is
  * stale.
+ *
+ * <p>{@code percentage} is the row's share of the grouping's total and {@code percentageOfCategory}
+ * ({@code SUBCATEGORY} only) its share of its category's total, both to one decimal and {@code
+ * null} when the total they divide by is zero (ADR 0038).
  */
 public record AllocationRow(
     UUID categoryId,
@@ -23,4 +27,23 @@ public record AllocationRow(
     UUID institutionId,
     String institutionName,
     BigDecimal totalValue,
-    boolean needsSnapshot) {}
+    BigDecimal percentage,
+    BigDecimal percentageOfCategory,
+    boolean needsSnapshot) {
+
+  AllocationRow withPercentages(BigDecimal percentage, BigDecimal percentageOfCategory) {
+    return new AllocationRow(
+        categoryId,
+        categoryName,
+        subcategoryId,
+        subcategoryName,
+        accountId,
+        accountName,
+        institutionId,
+        institutionName,
+        totalValue,
+        percentage,
+        percentageOfCategory,
+        needsSnapshot);
+  }
+}

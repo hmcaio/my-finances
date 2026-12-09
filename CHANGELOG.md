@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** `GET /api/investments/allocation` returns `{ rows, totals }` instead of a list, and the server now computes the allocation donuts' total and percentages (an exact half rounds up, so a share can read 0.1 higher than before). (closes [#360](https://github.com/hmcaio/my-finances/issues/360))
+
 ### Fixed
 
 - The FII Dividends tab shows dates and months in your language instead of `2026-12-08` and `2026-12`. (closes [#359](https://github.com/hmcaio/my-finances/issues/359))

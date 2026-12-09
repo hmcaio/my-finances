@@ -4,7 +4,6 @@ import com.chm.myfinances.application.investmentreport.AllocationGrouping;
 import com.chm.myfinances.application.investmentreport.InvestmentAllocationQuery;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,12 +31,11 @@ public class InvestmentAllocationController {
    * {@code asOf} defaults to today, {@code groupBy} to {@code CATEGORY}.
    */
   @GetMapping
-  public List<AllocationRowResponse> allocation(
+  public InvestmentAllocationResponse allocation(
       @RequestParam(name = "asOf", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate asOf,
       @RequestParam(name = "groupBy", defaultValue = "CATEGORY") AllocationGrouping groupBy) {
-    return allocationQuery.allocation(asOf != null ? asOf : LocalDate.now(clock), groupBy).stream()
-        .map(AllocationRowResponse::from)
-        .toList();
+    return InvestmentAllocationResponse.from(
+        allocationQuery.allocationWithTotals(asOf != null ? asOf : LocalDate.now(clock), groupBy));
   }
 }

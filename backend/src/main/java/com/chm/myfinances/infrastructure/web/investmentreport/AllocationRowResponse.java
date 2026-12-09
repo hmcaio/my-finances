@@ -12,7 +12,9 @@ import java.util.UUID;
  * always {@code null} and {@code accountId}/{@code accountName} are populated instead; with {@code
  * INSTITUTION} only {@code institutionId}/{@code institutionName} are populated. {@code
  * needsSnapshot} is true when any product (or, for {@code ACCOUNT}/{@code INSTITUTION}, any
- * holding) in the slice has a trade newer than its latest snapshot.
+ * holding) in the slice has a trade newer than its latest snapshot. {@code percentage} is the
+ * slice's share of {@code totals.totalValue} and {@code percentageOfCategory} ({@code SUBCATEGORY}
+ * only) its share of its category, both {@code null} when that total is zero.
  */
 public record AllocationRowResponse(
     UUID categoryId,
@@ -24,6 +26,8 @@ public record AllocationRowResponse(
     UUID institutionId,
     String institutionName,
     BigDecimal totalValue,
+    BigDecimal percentage,
+    BigDecimal percentageOfCategory,
     boolean needsSnapshot) {
 
   public static AllocationRowResponse from(AllocationRow row) {
@@ -37,6 +41,8 @@ public record AllocationRowResponse(
         row.institutionId(),
         row.institutionName(),
         row.totalValue(),
+        row.percentage(),
+        row.percentageOfCategory(),
         row.needsSnapshot());
   }
 }

@@ -453,4 +453,107 @@ class InvestmentAllocationQueryTest {
     assertThat(rows).hasSize(1);
     assertThat(rows.get(0).needsSnapshot()).isTrue();
   }
+
+  @Test
+  void totalsSumEveryRowAndEachRowCarriesItsShare() {
+    snapshot(product("CDB A", fixedIncome, cdb), LocalDate.of(2026, 6, 1), "3000.00");
+    snapshot(product("Bitcoin", crypto, null), LocalDate.of(2026, 6, 1), "900.00");
+
+    InvestmentAllocation allocation = query.allocationWithTotals(ASOF, AllocationGrouping.CATEGORY);
+
+    assertThat(allocation.totals().totalValue().toPlainString()).isEqualTo("3900.00");
+    assertThat(allocation.rows())
+        .extracting(
+            AllocationRow::categoryName,
+            r -> r.percentage().toPlainString(),
+            AllocationRow::percentageOfCategory)
+        .containsExactly(tuple("Crypto", "23.1", null), tuple("Fixed Income", "76.9", null));
+  }
+
+  @Test
+  void subcategoryRowsCarryTheirShareOfThePortfolioAndOfTheirCategory() {
+    snapshot(product("CDB A", fixedIncome, cdb), LocalDate.of(2026, 6, 1), "1000.00");
+    snapshot(product("Selic", fixedIncome, selicSub), LocalDate.of(2026, 6, 1), "2000.00");
+    snapshot(product("Bitcoin", crypto, null), LocalDate.of(2026, 6, 1), "900.00");
+
+    InvestmentAllocation allocation =
+        query.allocationWithTotals(ASOF, AllocationGrouping.SUBCATEGORY);
+
+    assertThat(allocation.totals().totalValue()).isEqualByComparingTo("3900.00");
+    assertThat(allocation.rows())
+        .extracting(
+            AllocationRow::subcategoryName,
+            r -> r.percentage().toPlainString(),
+            r -> r.percentageOfCategory().toPlainString())
+        .containsExactly(
+            tuple(null, "23.1", "100.0"),
+            tuple("CDB", "25.6", "33.3"),
+            tuple("Tesouro Selic", "51.3", "66.7"));
+  }
+
+  @Test
+  void accountAndInstitutionGroupingsCarryTotalsAndShares() {
+    UUID bank = institution("Bank Test");
+    UUID xp = accountAt("XP Test", bank);
+    UUID nu = accountAt("Nubank Test", bank);
+    InvestmentProduct product = productWithoutHolding("Selic Multi", fixedIncome, selicSub);
+    snapshot(holdingAt(product, xp), LocalDate.of(2026, 6, 1), "100.00");
+    snapshot(holdingAt(product, nu), LocalDate.of(2026, 6, 1), "50.00");
+
+    InvestmentAllocation byAccount = query.allocationWithTotals(ASOF, AllocationGrouping.ACCOUNT);
+    InvestmentAllocation byInstitution =
+        query.allocationWithTotals(ASOF, AllocationGrouping.INSTITUTION);
+
+    assertThat(byAccount.totals().totalValue()).isEqualByComparingTo("150.00");
+    assertThat(byAccount.rows())
+        .extracting(AllocationRow::accountName, r -> r.percentage().toPlainString())
+        .containsExactly(tuple("Nubank Test", "33.3"), tuple("XP Test", "66.7"));
+    assertThat(byInstitution.totals().totalValue()).isEqualByComparingTo("150.00");
+    assertThat(byInstitution.rows())
+        .extracting(r -> r.percentage().toPlainString(), AllocationRow::percentageOfCategory)
+        .containsExactly(tuple("100.0", null));
+  }
+
+  @Test
+  void anExactTieRoundsUp() {
+    // 0.09 of 0.80 is exactly 11.25% (a double puts it just below).
+    snapshot(product("CDB A", fixedIncome, cdb), LocalDate.of(2026, 6, 1), "0.09");
+    snapshot(product("Bitcoin", crypto, null), LocalDate.of(2026, 6, 1), "0.71");
+
+    assertThat(query.allocation(ASOF, AllocationGrouping.CATEGORY))
+        .extracting(r -> r.percentage().toPlainString())
+        .containsExactly("88.8", "11.3");
+  }
+
+  @Test
+  void aStaleRowWithNoValueBesideOthersHasAZeroShare() {
+    snapshot(product("CDB A", fixedIncome, cdb), LocalDate.of(2026, 6, 1), "80.00");
+    trade(product("Just bought", crypto, null), LocalDate.of(2026, 6, 10));
+
+    List<AllocationRow> rows = query.allocation(ASOF, AllocationGrouping.SUBCATEGORY);
+
+    assertThat(rows.get(0).percentage().toPlainString()).isEqualTo("0.0");
+    // Its own category is worth nothing, so there is nothing to take a share of.
+    assertThat(rows.get(0).percentageOfCategory()).isNull();
+    assertThat(rows.get(1).percentage().toPlainString()).isEqualTo("100.0");
+  }
+
+  @Test
+  void sharesAreNullWhenTheTotalIsZero() {
+    trade(product("Just bought", crypto, null), LocalDate.of(2026, 6, 10));
+
+    InvestmentAllocation allocation = query.allocationWithTotals(ASOF, AllocationGrouping.CATEGORY);
+
+    assertThat(allocation.totals().totalValue()).isEqualByComparingTo("0");
+    assertThat(allocation.rows()).hasSize(1);
+    assertThat(allocation.rows().get(0).percentage()).isNull();
+  }
+
+  @Test
+  void theTotalOfNothingInvestedIsZero() {
+    InvestmentAllocation allocation = query.allocationWithTotals(ASOF, AllocationGrouping.CATEGORY);
+
+    assertThat(allocation.rows()).isEmpty();
+    assertThat(allocation.totals().totalValue().toPlainString()).isEqualTo("0.00");
+  }
 }

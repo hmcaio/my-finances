@@ -16,6 +16,7 @@ import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategoryRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -80,6 +81,46 @@ public class InvestmentAllocationQuery {
    * slices are ordered by account name; {@code INSTITUTION} slices are ordered by institution name.
    */
   public List<AllocationRow> allocation(LocalDate asOfDate, AllocationGrouping grouping) {
+    return allocationWithTotals(asOfDate, grouping).rows();
+  }
+
+  /** {@link #allocation}'s rows with their total (ADR 0038). */
+  public InvestmentAllocation allocationWithTotals(
+      LocalDate asOfDate, AllocationGrouping grouping) {
+    List<AllocationRow> rows = valuedRows(asOfDate, grouping);
+    BigDecimal total =
+        rows.stream()
+            .map(AllocationRow::totalValue)
+            .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+    Map<UUID, BigDecimal> categoryTotals =
+        grouping == AllocationGrouping.SUBCATEGORY
+            ? rows.stream()
+                .collect(
+                    Collectors.toMap(
+                        AllocationRow::categoryId, AllocationRow::totalValue, BigDecimal::add))
+            : Map.of();
+    List<AllocationRow> withPercentages =
+        rows.stream()
+            .map(
+                row ->
+                    row.withPercentages(
+                        percentageOf(row.totalValue(), total),
+                        grouping == AllocationGrouping.SUBCATEGORY
+                            ? percentageOf(row.totalValue(), categoryTotals.get(row.categoryId()))
+                            : null))
+            .toList();
+    return new InvestmentAllocation(withPercentages, new InvestmentAllocationTotals(total));
+  }
+
+  /** One decimal, as shown; {@code null} when there is no total to take a share of. */
+  private static BigDecimal percentageOf(BigDecimal value, BigDecimal total) {
+    return total.signum() == 0
+        ? null
+        : value.movePointRight(2).divide(total, 1, RoundingMode.HALF_UP);
+  }
+
+  /** The rows of {@code grouping}, in order, without their percentages yet. */
+  private List<AllocationRow> valuedRows(LocalDate asOfDate, AllocationGrouping grouping) {
     if (grouping == AllocationGrouping.ACCOUNT) {
       return allocationByAccount(asOfDate);
     }
@@ -132,6 +173,8 @@ public class InvestmentAllocationQuery {
                     entry.getKey(),
                     institutionNames.get(entry.getKey()),
                     entry.getValue().total,
+                    null,
+                    null,
                     entry.getValue().needsSnapshot))
         .sorted(order)
         .toList();
@@ -172,6 +215,8 @@ public class InvestmentAllocationQuery {
                     null,
                     null,
                     entry.getValue().total,
+                    null,
+                    null,
                     entry.getValue().needsSnapshot))
         .sorted(order)
         .toList();
@@ -235,6 +280,8 @@ public class InvestmentAllocationQuery {
                     null,
                     null,
                     entry.getValue().total,
+                    null,
+                    null,
                     entry.getValue().needsSnapshot))
         .sorted(order)
         .toList();

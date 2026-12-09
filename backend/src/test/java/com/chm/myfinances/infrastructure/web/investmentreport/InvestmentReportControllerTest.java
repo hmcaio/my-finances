@@ -158,7 +158,7 @@ class InvestmentReportControllerTest {
   }
 
   private String categoryRowPath(String field) {
-    return "$[?(@.categoryId == '" + reportCategoryId + "')]." + field;
+    return "$.rows[?(@.categoryId == '" + reportCategoryId + "')]." + field;
   }
 
   @Test
@@ -175,6 +175,34 @@ class InvestmentReportControllerTest {
         .andExpect(jsonPath(categoryRowPath("totalValue")).value(hasItem(175.50)))
         .andExpect(jsonPath(categoryRowPath("needsSnapshot")).value(hasItem(false)))
         .andExpect(jsonPath(categoryRowPath("subcategoryId")).value(contains((Object) null)));
+  }
+
+  @Test
+  void allocationReturnsTheRowsWithTheirSharesAndTheTotal() throws Exception {
+    snapshot(cdbHoldingId, "2026-02-28", "150.00");
+    snapshot(bareHoldingId, "2026-02-28", "25.50");
+
+    String body =
+        mockMvc
+            .perform(
+                get("/api/investments/allocation")
+                    .param("asOf", "2026-03-31")
+                    .param("groupBy", "SUBCATEGORY"))
+            .andExpect(status().isOk())
+            .andExpect(
+                jsonPath(categoryRowPath("percentageOfCategory")).value(contains(85.5, 14.5)))
+            .andExpect(jsonPath(categoryRowPath("percentage")).isNotEmpty())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    // Other tests' committed rows count too, so the total is checked against this response's rows.
+    JsonNode allocation = JsonSupport.MAPPER.readTree(body);
+    double sum = 0;
+    for (JsonNode row : allocation.get("rows")) {
+      sum += row.get("totalValue").asDouble();
+    }
+    assertThat(allocation.get("totals").get("totalValue").asDouble()).isCloseTo(sum, offset(0.001));
   }
 
   @Test
@@ -222,15 +250,16 @@ class InvestmentReportControllerTest {
                 .param("groupBy", "ACCOUNT"))
         .andExpect(status().isOk())
         .andExpect(
-            jsonPath("$[?(@.accountId == '" + brokerId + "')].accountName")
+            jsonPath("$.rows[?(@.accountId == '" + brokerId + "')].accountName")
                 .value(hasItem("Broker Report Test")))
         .andExpect(
-            jsonPath("$[?(@.accountId == '" + brokerId + "')].totalValue").value(hasItem(175.50)))
+            jsonPath("$.rows[?(@.accountId == '" + brokerId + "')].totalValue")
+                .value(hasItem(175.50)))
         .andExpect(
-            jsonPath("$[?(@.accountId == '" + brokerId + "')].categoryId")
+            jsonPath("$.rows[?(@.accountId == '" + brokerId + "')].categoryId")
                 .value(contains((Object) null)))
         .andExpect(
-            jsonPath("$[?(@.accountId == '" + brokerId + "')].categoryName")
+            jsonPath("$.rows[?(@.accountId == '" + brokerId + "')].categoryName")
                 .value(contains((Object) null)));
   }
 
@@ -260,13 +289,13 @@ class InvestmentReportControllerTest {
                 .param("groupBy", "INSTITUTION"))
         .andExpect(status().isOk())
         .andExpect(
-            jsonPath("$[?(@.institutionName == '" + institutionName + "')].totalValue")
+            jsonPath("$.rows[?(@.institutionName == '" + institutionName + "')].totalValue")
                 .value(hasItem(175.50)))
         .andExpect(
-            jsonPath("$[?(@.institutionName == '" + institutionName + "')].categoryId")
+            jsonPath("$.rows[?(@.institutionName == '" + institutionName + "')].categoryId")
                 .value(contains((Object) null)))
         .andExpect(
-            jsonPath("$[?(@.institutionName == '" + institutionName + "')].accountId")
+            jsonPath("$.rows[?(@.institutionName == '" + institutionName + "')].accountId")
                 .value(contains((Object) null)));
   }
 

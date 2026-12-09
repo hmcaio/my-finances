@@ -27,6 +27,7 @@ interface Slice {
   key: string
   label: string
   value: number
+  percentage: number
   needsSnapshot: boolean
   color: string
   /** Set for a category slice: clicking it drills into that category's sub-categories. */
@@ -65,8 +66,9 @@ function segmentPath(start: number, end: number, innerRadius: number): string {
  * in. A footnote explains the asterisk on any slice with a product whose latest trade is newer
  * than its latest snapshot (`needsSnapshot`), i.e. whose value may be out of date.
  *
- * Both groupings are fetched up front - a category's total equals the sum of its sub-category rows
- * - so drilling in is instant. Hand-drawn SVG donut, no chart dependency.
+ * Both groupings are fetched up front, so drilling in is instant: the drill-down shows the category
+ * row's total and each sub-category's share of it, all from the response (ADR 0038). Hand-drawn SVG
+ * donut, no chart dependency.
  *
  * `compact` is the dashboard card (F045): a smaller, thinner ring, the total beside it instead of
  * inside it, and percentages alone in the legend (each amount stays in its slice's tooltip).
@@ -90,12 +92,13 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
   const state = combineLoadState(categoryState, subcategoryState)
   const showSkeleton = useDelayedFlag(state.loading)
 
-  const drilledCategory = byCategory?.find((row) => row.categoryId === drilledCategoryId) ?? null
+  const drilledCategory =
+    byCategory?.rows.find((row) => row.categoryId === drilledCategoryId) ?? null
   const slices = useMemo<Slice[]>(() => {
     const rows: AllocationRow[] =
       drilledCategory && bySubcategory
-        ? bySubcategory.filter((row) => row.categoryId === drilledCategory.categoryId)
-        : (byCategory ?? [])
+        ? bySubcategory.rows.filter((row) => row.categoryId === drilledCategory.categoryId)
+        : (byCategory?.rows ?? [])
     return rows.map((row, index) => ({
       key: `${row.categoryId}/${row.subcategoryId ?? ''}`,
       label: drilledCategory
@@ -106,24 +109,27 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
           ? translateSeedName('investmentCategories', row.categoryName, t)
           : '',
       value: row.totalValue,
+      // `null` is a share of a zero total, shown as 0.0.
+      percentage: (drilledCategory ? row.percentageOfCategory : row.percentage) ?? 0,
       needsSnapshot: row.needsSnapshot,
       color: SLICE_COLORS[index % SLICE_COLORS.length],
       categoryId: drilledCategory ? null : row.categoryId,
     }))
   }, [byCategory, bySubcategory, drilledCategory, t])
 
-  const total = slices.reduce((sum, slice) => sum + slice.value, 0)
+  const total = drilledCategory?.totalValue ?? byCategory?.totals.totalValue ?? 0
   const anyStale = slices.some((slice) => slice.needsSnapshot)
 
   // Slice angles in order; zero-value slices (a stale product with no value yet) stay in the
   // legend only.
   const drawn = slices.filter((slice) => slice.value > 0)
+  const ringValue = drawn.reduce((sum, slice) => sum + slice.value, 0)
   const arcs = drawn.map((slice, index) => {
     const before = drawn.slice(0, index).reduce((sum, s) => sum + s.value, 0)
     return {
       slice,
-      start: (before / total) * Math.PI * 2,
-      end: ((before + slice.value) / total) * Math.PI * 2,
+      start: (before / ringValue) * Math.PI * 2,
+      end: ((before + slice.value) / ringValue) * Math.PI * 2,
     }
   })
 
@@ -149,7 +155,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
   }
   if (!byCategory || !bySubcategory) return null
 
-  if (byCategory.length === 0) {
+  if (byCategory.rows.length === 0) {
     return (
       <Typography sx={{ color: 'text.secondary', ...fadeInSx }}>
         {t('allocation.emptyValues')}
@@ -191,7 +197,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
           sx={{ width: size, height: size, flexShrink: 0 }}
         >
           {arcs.map(({ slice, start, end }) => {
-            const percentage = formatNumber((slice.value / total) * 100, locale, 1)
+            const percentage = formatNumber(slice.percentage, locale, 1)
             return (
               <path
                 key={slice.key}
@@ -239,11 +245,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
             sx={{ listStyle: 'none', p: 0, m: 0 }}
           >
             {slices.map((slice) => {
-              const percentage = formatNumber(
-                total > 0 ? (slice.value / total) * 100 : 0,
-                locale,
-                1,
-              )
+              const percentage = formatNumber(slice.percentage, locale, 1)
               const content = (
                 <>
                   <Box

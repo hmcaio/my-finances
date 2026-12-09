@@ -18,7 +18,9 @@ describe('InvestmentAccountAllocationChart', () => {
     const items = legend().getAllByRole('listitem')
     expect(items).toHaveLength(1)
     expect(items[0]).toHaveTextContent(seedInvestmentAccount.name)
-    expect(items[0]).toHaveTextContent(formatMoney(seedAllocationByAccount[0].totalValue, 'en'))
+    expect(items[0]).toHaveTextContent(
+      `${formatMoney(seedAllocationByAccount[0].totalValue, 'en')} (100.0%)`,
+    )
   })
 
   it('has no clickable slices (flat, no drill-down)', async () => {

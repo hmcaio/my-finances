@@ -24,7 +24,21 @@ export interface AllocationRow {
   institutionId: string | null
   institutionName: string | null
   totalValue: number
+  /** Share of `totals.totalValue`, to one decimal; `null` when that total is zero. */
+  percentage: number | null
+  /** `SUBCATEGORY` only: share of the row's category; `null` also when that category is worth 0. */
+  percentageOfCategory: number | null
   needsSnapshot: boolean
+}
+
+/** Sums over the returned rows (ADR 0038): computed by the backend, never here. */
+export interface InvestmentAllocationTotals {
+  totalValue: number
+}
+
+export interface InvestmentAllocation {
+  rows: AllocationRow[]
+  totals: InvestmentAllocationTotals
 }
 
 export interface AllocationParams {
@@ -36,6 +50,6 @@ export interface AllocationParams {
 
 export async function getInvestmentAllocation(
   params: AllocationParams = {},
-): Promise<AllocationRow[]> {
-  return unwrap(apiClient.get<AllocationRow[]>('/investments/allocation', { params }))
+): Promise<InvestmentAllocation> {
+  return unwrap(apiClient.get<InvestmentAllocation>('/investments/allocation', { params }))
 }
