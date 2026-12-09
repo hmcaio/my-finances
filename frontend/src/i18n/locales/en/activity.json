@@ -89,7 +89,13 @@
       "toAccountId": "To account",
       "amount": "Amount",
       "taxes": "Taxes",
-      "tradeConfirmationLines": "Trade confirmation lines"
+      "tradeConfirmationLines": "Trade confirmation lines",
+      "productId": "Product",
+      "side": "Side",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "resultingBalance": "Resulting balance",
+      "closeHolding": "Close holding"
     },
     "account": {
       "institutionId": "Institution",

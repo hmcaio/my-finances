@@ -89,7 +89,13 @@
       "toAccountId": "Conta de destino",
       "amount": "Valor",
       "taxes": "Taxas",
-      "tradeConfirmationLines": "Linhas da confirmação de negociação"
+      "tradeConfirmationLines": "Linhas da confirmação de negociação",
+      "productId": "Produto",
+      "side": "Lado",
+      "quantity": "Quantidade",
+      "unitPrice": "Preço unitário",
+      "resultingBalance": "Saldo resultante",
+      "closeHolding": "Encerrar posição"
     },
     "account": {
       "institutionId": "Instituição",
