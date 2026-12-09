@@ -8,7 +8,6 @@ import { seedInvestmentCategories } from '../../../mocks/handlers/investmentCate
 import { investmentHoldingsStore } from '../../../mocks/handlers/investmentHoldings'
 import { investmentProductsStore } from '../../../mocks/handlers/investmentProducts'
 import { seedFiiPortfolio, seedFiiPortfolioTotals } from '../../../mocks/handlers/fiiPortfolio'
-import { seedDividends } from '../../../mocks/handlers/fiiDividends'
 import type { InvestmentCategory } from '../../../api/investments/taxonomy/investmentCategories'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { selectOption } from '../../../test/utils/testUtils'
@@ -216,7 +215,7 @@ describe('FiiPage', () => {
 
     expect(await screen.findByText('Totals by ticker')).toBeInTheDocument()
     expect(screen.getByText('Totals by month')).toBeInTheDocument()
-    expect(await screen.findByText(seedDividends[0].date)).toBeInTheDocument()
+    expect(await screen.findByText('Jan 15, 2026')).toBeInTheDocument()
   })
 
   it('opens the Register Dividend dialog with only FII products in the ticker picker', async () => {
