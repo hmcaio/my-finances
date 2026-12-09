@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The FII Dividends tab shows dates and months in your language instead of `2026-12-08` and `2026-12`. (closes [#359](https://github.com/hmcaio/my-finances/issues/359))
 - Icons and labels in the navigation (desktop sidebar, tablet rail, phone top bar) no longer sit on half pixels, which could make them shift slightly when a page is scrolled. (closes [#365](https://github.com/hmcaio/my-finances/issues/365))
 - The desktop sidebar shows every destination without scrolling in windows 800px high. (closes [#357](https://github.com/hmcaio/my-finances/issues/357))
 - Activity shows changed values as the rest of the app does (grouped amounts, translated types and statuses, dates in your language, no rounded prices per liter), and trade lines and allocations as readable lines instead of raw code. (closes [#358](https://github.com/hmcaio/my-finances/issues/358))

@@ -3,7 +3,6 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
 import { server } from '../../../mocks/server'
-import { seedDividends } from '../../../mocks/handlers/fiiDividends'
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { toggleOptions } from '../../../test/utils/testUtils'
@@ -18,7 +17,9 @@ const PRODUCTS = [
   fii('iprod-xplg11', 'XPLG11'),
 ]
 
-const [january, february] = seedDividends
+/** The seed dividends' dates as the history table shows them in `en`. */
+const january = 'Jan 15, 2026'
+const february = 'Feb 15, 2026'
 
 /** The query strings of the list and the two totals requests, in order. */
 const listRequests: URLSearchParams[] = []
@@ -64,20 +65,31 @@ describe('DividendHistorySection (issue #325)', () => {
     vi.unstubAllEnvs()
   })
 
+  it.each([
+    { locale: 'en', day: 'Jan 15, 2026', month: 'January 2026' },
+    { locale: 'pt-BR', day: '15 de jan. de 2026', month: 'janeiro de 2026' },
+  ])('shows dates and months in $locale (issue #359)', async ({ locale, day, month }) => {
+    localStorage.setItem('my-finances:locale', locale)
+    render()
+
+    expect(await screen.findByRole('cell', { name: day })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: month })).toBeInTheDocument()
+  })
+
   it('opens on the current local month and moves a month with the arrows', async () => {
     const user = userEvent.setup({ delay: null })
     render()
 
     expect(monthField()).toHaveValue(shownAs('2026-01'))
-    expect(await screen.findByText(january.date)).toBeInTheDocument()
-    expect(screen.queryByText(february.date)).not.toBeInTheDocument()
+    expect(await screen.findByText(january)).toBeInTheDocument()
+    expect(screen.queryByText(february)).not.toBeInTheDocument()
     expect(lastListRequest()).toEqual({ from: '2026-01-01', to: '2026-01-31', productIds: [] })
 
     await user.click(screen.getByRole('button', { name: 'Next dividend month' }))
 
     expect(monthField()).toHaveValue(shownAs('2026-02'))
-    expect(await screen.findByText(february.date)).toBeInTheDocument()
-    expect(screen.queryByText(january.date)).not.toBeInTheDocument()
+    expect(await screen.findByText(february)).toBeInTheDocument()
+    expect(screen.queryByText(january)).not.toBeInTheDocument()
     expect(lastListRequest()).toEqual({ from: '2026-02-01', to: '2026-02-28', productIds: [] })
     await waitFor(() => expect(totalsRequests.at(-1)!.get('from')).toBe('2026-02-01'))
 
@@ -91,7 +103,7 @@ describe('DividendHistorySection (issue #325)', () => {
   it('offers a custom range prefilled with the month, and all time by clearing the dates', async () => {
     const user = userEvent.setup({ delay: null })
     render()
-    await screen.findByText(january.date)
+    await screen.findByText(january)
 
     await user.click(screen.getByRole('button', { name: 'Range' }))
 
@@ -101,8 +113,8 @@ describe('DividendHistorySection (issue #325)', () => {
     setPicker('From', '')
     setPicker('To', '')
 
-    expect(await screen.findByText(february.date)).toBeInTheDocument()
-    expect(screen.getByText(january.date)).toBeInTheDocument()
+    expect(await screen.findByText(february)).toBeInTheDocument()
+    expect(screen.getByText(january)).toBeInTheDocument()
     expect(lastListRequest()).toEqual({ from: null, to: null, productIds: [] })
 
     await user.click(screen.getByRole('button', { name: 'Month' }))
@@ -113,23 +125,23 @@ describe('DividendHistorySection (issue #325)', () => {
   it('filters the list by several tickers, leaving the totals on the period alone', async () => {
     const user = userEvent.setup({ delay: null })
     render()
-    await screen.findByText(january.date)
+    await screen.findByText(january)
     await user.click(screen.getByRole('button', { name: 'Range' }))
     setPicker('From', '')
     setPicker('To', '')
-    await screen.findByText(february.date)
+    await screen.findByText(february)
 
     await toggleOptions(user, 'Ticker', 'KNRI11', 'XPLG11')
 
-    expect(await screen.findByText(january.date)).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByText(february.date)).not.toBeInTheDocument())
+    expect(await screen.findByText(january)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(february)).not.toBeInTheDocument())
     expect(lastListRequest().productIds).toEqual(['iprod-knri11', 'iprod-xplg11'])
     expect(screen.getByRole('combobox', { name: 'Ticker' })).toHaveTextContent('2 tickers')
     expect(totalsRequests.every((params) => !params.has('productId'))).toBe(true)
 
     await toggleOptions(user, 'Ticker', 'All tickers')
 
-    expect(await screen.findByText(february.date)).toBeInTheDocument()
+    expect(await screen.findByText(february)).toBeInTheDocument()
     expect(lastListRequest().productIds).toEqual([])
   })
 })

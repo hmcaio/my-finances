@@ -23,8 +23,11 @@ import { CARD_TITLE_SX } from '../../../components/display/cardSx'
 import { DataTableBody } from '../../../components/table/DataTableBody'
 import { useQueryState } from '../../../hooks/queryState'
 import { useLocale } from '../../../providers/locale/useLocale'
-import { formatMoney } from '../../../i18n/format'
+import { formatDate, formatMoney, formatMonth } from '../../../i18n/format'
 import { currentMonthPeriod, periodBounds } from '../../../utils/period'
+
+/** A plain `YYYY-MM-DD` date: formatted in UTC so no local time zone shifts it a day. */
+const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeZone: 'UTC' }
 
 interface DividendHistorySectionProps {
   fiiProducts: InvestmentProduct[]
@@ -99,7 +102,7 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
             )}
             {dividends?.map((dividend) => (
               <TableRow key={dividend.transactionId}>
-                <TableCell>{dividend.date}</TableCell>
+                <TableCell>{formatDate(dividend.date, locale, DATE_OPTIONS)}</TableCell>
                 <TableCell>{dividend.ticker ?? '-'}</TableCell>
                 <TableCell align="right">{formatMoney(dividend.amount, locale)}</TableCell>
               </TableRow>
@@ -132,7 +135,7 @@ export function DividendHistorySection({ fiiProducts }: DividendHistorySectionPr
             <TableBody>
               {totalsByMonth.map((total) => (
                 <TableRow key={total.month}>
-                  <TableCell>{total.month}</TableCell>
+                  <TableCell>{formatMonth(total.month, locale)}</TableCell>
                   <TableCell align="right">{formatMoney(total.amount, locale)}</TableCell>
                 </TableRow>
               ))}
