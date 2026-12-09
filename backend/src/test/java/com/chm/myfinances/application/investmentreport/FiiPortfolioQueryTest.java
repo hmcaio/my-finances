@@ -465,4 +465,45 @@ class FiiPortfolioQueryTest {
             .withUnitPrice(new BigDecimal(unitPrice))
             .build());
   }
+
+  @Test
+  void aProductWithNoHoldingsIsAClosedRowOfZeros() {
+    anOpenAndAClosedFii();
+    InvestmentProduct unheld = fiiProduct("AAAA11 Fund", "AAAA11");
+
+    assertThat(query.portfolio(InvestmentProductStatus.ALL, TODAY))
+        .extracting(FiiPortfolioRow::ticker)
+        .containsExactly("AAAA11", "HGLG11", "KNRI11");
+    assertThat(query.portfolio(InvestmentProductStatus.OPEN, TODAY))
+        .extracting(FiiPortfolioRow::ticker)
+        .containsExactly("HGLG11");
+    assertThat(query.portfolio(InvestmentProductStatus.CLOSED, TODAY))
+        .extracting(FiiPortfolioRow::ticker)
+        .containsExactly("AAAA11", "KNRI11");
+    assertThat(query.portfolio(InvestmentProductStatus.ALL, TODAY).get(0))
+        .isEqualTo(
+            new FiiPortfolioRow(
+                unheld.getId(),
+                "AAAA11",
+                "AAAA11 Fund",
+                null,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                null,
+                false,
+                false));
+  }
+
+  @Test
+  void productsSharingATickerKeepTheRepositorysOrder() {
+    for (int i = 0; i < 5; i++) {
+      fiiProduct("Twin " + i, "TWIN11");
+    }
+
+    assertThat(query.portfolio(InvestmentProductStatus.ALL, TODAY))
+        .extracting(FiiPortfolioRow::productId)
+        .containsExactlyElementsOf(
+            productRepository.findAll().stream().map(InvestmentProduct::getId).toList());
+  }
 }

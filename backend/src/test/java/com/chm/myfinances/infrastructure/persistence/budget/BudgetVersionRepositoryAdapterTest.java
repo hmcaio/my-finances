@@ -12,6 +12,7 @@ import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -112,5 +113,27 @@ class BudgetVersionRepositoryAdapterTest {
                 .orElseThrow()
                 .getMonthlyCap())
         .isEqualByComparingTo("99.00");
+  }
+
+  @Test
+  void findByBudgetIdsReturnsTheVersionsOfThoseBudgetsOnly() {
+    UUID otherCategoryId =
+        TestFixtures.category(categoryRepository, "Dining Test", CategoryType.EXPENSE).getId();
+    UUID otherBudgetId =
+        budgetRepository.save(Budget.create(UUID.randomUUID(), otherCategoryId)).getId();
+    budgetVersionRepository.save(
+        BudgetVersion.create(UUID.randomUUID(), budgetId, BigDecimal.TEN, YearMonth.of(2026, 1)));
+    budgetVersionRepository.save(
+        BudgetVersion.tombstone(UUID.randomUUID(), budgetId, YearMonth.of(2026, 2)));
+    budgetVersionRepository.save(
+        BudgetVersion.create(
+            UUID.randomUUID(), otherBudgetId, BigDecimal.ONE, YearMonth.of(2026, 1)));
+
+    assertThat(budgetVersionRepository.findByBudgetIds(List.of(budgetId)))
+        .extracting(BudgetVersion::getBudgetId)
+        .containsExactly(budgetId, budgetId);
+    assertThat(budgetVersionRepository.findByBudgetIds(List.of(budgetId, otherBudgetId)))
+        .hasSize(3);
+    assertThat(budgetVersionRepository.findByBudgetIds(List.of())).isEmpty();
   }
 }

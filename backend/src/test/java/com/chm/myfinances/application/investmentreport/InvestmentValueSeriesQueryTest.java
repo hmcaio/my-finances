@@ -452,4 +452,53 @@ class InvestmentValueSeriesQueryTest {
     assertThatThrownBy(() -> query.total(YearMonth.of(1990, 1), YearMonth.of(2026, 1)))
         .isInstanceOf(InvalidValueSeriesRangeException.class);
   }
+
+  @Test
+  void everyProductsSeriesKeepsItsOwnHoldingsTradesAndPositionsInNameOrder() {
+    InvestmentProduct unheld =
+        productRepository.save(InvestmentProductMother.product().withName("Aardvark").build());
+    InvestmentProduct other = newProduct("Other");
+    InvestmentHolding closed =
+        InvestmentHoldingMother.holding().withProductId(product.getId()).build();
+    closed.close(LocalDate.of(2026, 3, 10));
+    holdingRepository.save(closed);
+    snapshot(product, LocalDate.of(2026, 2, 10), "100.10");
+    snapshotRepository.save(
+        InvestmentSnapshotMother.snapshot(closed.getId(), LocalDate.of(2026, 2, 5), "50.05"));
+    snapshotRepository.save(
+        InvestmentSnapshotMother.snapshot(closed.getId(), LocalDate.of(2026, 3, 10), "0.00"));
+    buy(product, LocalDate.of(2026, 2, 3), "20.00", "2");
+    position(other, LocalDate.of(2026, 3, 5), "4", "5.00");
+
+    List<ProductSeries> series = query.series(YearMonth.of(2026, 2), YearMonth.of(2026, 3), null);
+
+    assertThat(series)
+        .extracting(ProductSeries::productId)
+        .containsExactly(unheld.getId(), product.getId(), other.getId());
+    assertThat(series.get(0).points())
+        .containsExactly(
+            new SeriesPoint(YearMonth.of(2026, 2), null, BigDecimal.ZERO, null),
+            new SeriesPoint(YearMonth.of(2026, 3), null, BigDecimal.ZERO, null));
+    assertThat(series.get(1).points())
+        .extracting(SeriesPoint::value)
+        .containsExactly(new BigDecimal("150.15"), new BigDecimal("100.10"));
+    assertThat(series.get(1).points())
+        .extracting(SeriesPoint::units)
+        .containsExactly(new BigDecimal("2"), new BigDecimal("2"));
+    assertThat(series.get(2).points()).extracting(SeriesPoint::value).containsOnlyNulls();
+    assertThat(series.get(2).points())
+        .extracting(SeriesPoint::units)
+        .containsExactly(BigDecimal.ZERO, new BigDecimal("4.00000000"));
+
+    List<TotalSeriesPoint> total = query.total(YearMonth.of(2026, 3), YearMonth.of(2026, 3));
+
+    assertThat(total)
+        .singleElement()
+        .satisfies(
+            march -> {
+              assertThat(march.value()).isEqualByComparingTo("100.10");
+              assertThat(march.contributed()).isEqualByComparingTo("20.00");
+              assertThat(march.contributedToDate()).isEqualByComparingTo("40.00");
+            });
+  }
 }

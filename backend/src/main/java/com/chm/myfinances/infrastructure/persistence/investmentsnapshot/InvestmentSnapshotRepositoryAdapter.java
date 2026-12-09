@@ -3,6 +3,7 @@ package com.chm.myfinances.infrastructure.persistence.investmentsnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -74,6 +75,16 @@ public class InvestmentSnapshotRepositoryAdapter implements InvestmentSnapshotRe
   @Override
   public List<InvestmentSnapshot> findByHoldingId(UUID holdingId) {
     return jpaRepository.findByHoldingIdOrderByDateDesc(holdingId).stream()
+        .map(InvestmentSnapshotRepositoryAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<InvestmentSnapshot> findByHoldingIds(Collection<UUID> holdingIds) {
+    if (holdingIds.isEmpty()) {
+      return List.of();
+    }
+    return jpaRepository.findByHoldingIdInOrderByDateDesc(holdingIds).stream()
         .map(InvestmentSnapshotRepositoryAdapter::toDomain)
         .toList();
   }

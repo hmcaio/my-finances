@@ -1,6 +1,7 @@
 package com.chm.myfinances.domain.investmentsnapshot;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,9 @@ public interface InvestmentSnapshotRepository {
 
   /** Every snapshot of the holding, most recent date first. */
   List<InvestmentSnapshot> findByHoldingId(UUID holdingId);
+
+  /** Every snapshot of these holdings, most recent date first, in one read. */
+  List<InvestmentSnapshot> findByHoldingIds(Collection<UUID> holdingIds);
 
   /**
    * Every snapshot of every holding dated on or before {@code asOfDate}, for {@code

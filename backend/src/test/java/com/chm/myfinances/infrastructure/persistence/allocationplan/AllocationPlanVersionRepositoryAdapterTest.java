@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.persistence.allocationplan;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.chm.myfinances.domain.allocationplan.AllocationPlan;
 import com.chm.myfinances.domain.allocationplan.AllocationPlanEntry;
@@ -114,5 +115,28 @@ class AllocationPlanVersionRepositoryAdapterTest {
 
     assertThat(found).isPresent();
     assertThat(notFound).isEmpty();
+  }
+
+  @Test
+  void findByPlanIdGivesEveryVersionItsOwnEntries() {
+    versionRepository.save(
+        AllocationPlanVersion.create(
+            UUID.randomUUID(),
+            planId,
+            List.of(new AllocationPlanEntry(productAId, new BigDecimal("100.00"))),
+            YearMonth.of(2026, 1)));
+    versionRepository.save(
+        AllocationPlanVersion.create(
+            UUID.randomUUID(),
+            planId,
+            List.of(
+                new AllocationPlanEntry(productAId, new BigDecimal("60.00")),
+                new AllocationPlanEntry(productBId, new BigDecimal("40.00"))),
+            YearMonth.of(2026, 2)));
+
+    assertThat(versionRepository.findByPlanId(planId))
+        .extracting(AllocationPlanVersion::getEffectiveFrom, version -> version.getEntries().size())
+        .containsExactlyInAnyOrder(
+            tuple(YearMonth.of(2026, 1), 1), tuple(YearMonth.of(2026, 2), 2));
   }
 }

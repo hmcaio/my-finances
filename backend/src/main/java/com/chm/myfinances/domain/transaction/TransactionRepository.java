@@ -86,15 +86,16 @@ public interface TransactionRepository {
   /**
    * Sum of every transaction's amount in {@code categoryId} within {@code from}..{@code to}
    * inclusive, across all accounts - {@code BigDecimal.ZERO} if there are none. Aggregated at the
-   * persistence layer (F006's {@code BudgetReportQuery}) instead of loading every matching
-   * transaction into memory just to reduce them.
+   * persistence layer (F030's budgets report, for an unbudgeted category) instead of loading every
+   * matching transaction into memory just to reduce them.
    */
   BigDecimal sumAmountByCategoryAndDateRange(UUID categoryId, LocalDate from, LocalDate to);
 
   /**
    * Sum of every {@code EXPENSE} transaction's amount per category within {@code from}..{@code to}
-   * inclusive, across all accounts - backs F012's {@code MonthlySpendByCategoryQuery}. A category
-   * with no expense in range is simply absent, not mapped to zero.
+   * inclusive, across all accounts - backs F012's {@code MonthlySpendByCategoryQuery} and F006's
+   * {@code BudgetReportQuery}. A category with no expense in range is simply absent, not mapped to
+   * zero.
    */
   Map<UUID, BigDecimal> sumExpenseAmountByCategoryForDateRange(LocalDate from, LocalDate to);
 

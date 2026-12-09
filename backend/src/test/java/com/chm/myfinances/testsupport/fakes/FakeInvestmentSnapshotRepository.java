@@ -3,6 +3,7 @@ package com.chm.myfinances.testsupport.fakes;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +33,14 @@ public final class FakeInvestmentSnapshotRepository extends InMemoryRepository<I
   public List<InvestmentSnapshot> findByHoldingId(UUID holdingId) {
     return values().stream()
         .filter(s -> s.getHoldingId().equals(holdingId))
+        .sorted(Comparator.comparing(InvestmentSnapshot::getDate).reversed())
+        .toList();
+  }
+
+  @Override
+  public List<InvestmentSnapshot> findByHoldingIds(Collection<UUID> holdingIds) {
+    return values().stream()
+        .filter(s -> holdingIds.contains(s.getHoldingId()))
         .sorted(Comparator.comparing(InvestmentSnapshot::getDate).reversed())
         .toList();
   }

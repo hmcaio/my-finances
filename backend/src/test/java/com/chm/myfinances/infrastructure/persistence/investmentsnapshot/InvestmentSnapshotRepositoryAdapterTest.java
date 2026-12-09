@@ -193,4 +193,18 @@ class InvestmentSnapshotRepositoryAdapterTest {
         .isInstanceOfAny(
             DataIntegrityViolationException.class, jakarta.persistence.PersistenceException.class);
   }
+
+  @Test
+  void findByHoldingIdsReturnsThoseHoldingsSnapshotsMostRecentFirst() {
+    snapshotRepository.save(snapshot(holdingId, LocalDate.of(2026, 1, 31), "1.00"));
+    snapshotRepository.save(snapshot(holdingId, LocalDate.of(2026, 3, 31), "3.00"));
+    snapshotRepository.save(snapshot(otherHoldingId, LocalDate.of(2026, 2, 28), "9.00"));
+
+    assertThat(snapshotRepository.findByHoldingIds(List.of(holdingId, otherHoldingId)))
+        .extracting(InvestmentSnapshot::getDate)
+        .containsExactly(
+            LocalDate.of(2026, 3, 31), LocalDate.of(2026, 2, 28), LocalDate.of(2026, 1, 31));
+    assertThat(snapshotRepository.findByHoldingIds(List.of(otherHoldingId))).hasSize(1);
+    assertThat(snapshotRepository.findByHoldingIds(List.of())).isEmpty();
+  }
 }

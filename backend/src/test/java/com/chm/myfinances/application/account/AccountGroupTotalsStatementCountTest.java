@@ -8,11 +8,14 @@ import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.institution.InstitutionRepository;
 import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
 import com.chm.myfinances.testsupport.StatementCount;
+import com.chm.myfinances.testsupport.mothers.InvestmentSeeder;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -20,7 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @DatabaseIntegrationTest
 class AccountGroupTotalsStatementCountTest {
 
-  /** Not tighter: an investment account left by another test adds a holding lookup. */
+  /** Loose: the small run already includes whatever accounts other tests left committed. */
   private static final int MAX_STATEMENTS = 20;
 
   @Autowired private AccountGroupTotalsQuery totalsQuery;
@@ -29,6 +32,7 @@ class AccountGroupTotalsStatementCountTest {
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private JdbcTemplate jdbcTemplate;
   @Autowired private EntityManager entityManager;
+  @Autowired private BeanFactory beans;
 
   @Test
   void totalsReadsTheSameNumberOfStatementsWhateverTheAccountsAndRows() {
@@ -45,6 +49,24 @@ class AccountGroupTotalsStatementCountTest {
 
     assertThat(small).isLessThanOrEqualTo(MAX_STATEMENTS);
     assertThat(large).isEqualTo(small);
+  }
+
+  @Test
+  void totalsReadsTheSameNumberOfStatementsWhateverTheInvestmentAccountsAndHoldings() {
+    InvestmentSeeder seeder = new InvestmentSeeder(beans, "Group totals Test");
+    seeder.holdingWithHistory(seeder.fii("TOTA11"));
+    long small = statements();
+    BigDecimal investedBefore = totalsQuery.totals(false).investments();
+
+    for (int i = 0; i < 10; i++) {
+      seeder.holdingWithHistory(seeder.fii("TOTA11"));
+    }
+    long large = statements();
+
+    assertThat(small).isLessThanOrEqualTo(MAX_STATEMENTS);
+    assertThat(large).isEqualTo(small);
+    assertThat(totalsQuery.totals(false).investments())
+        .isEqualTo(investedBefore.add(new BigDecimal("1500.00")));
   }
 
   private void seedAccounts(int first, int count, UUID categoryId, UUID paymentMethodId) {

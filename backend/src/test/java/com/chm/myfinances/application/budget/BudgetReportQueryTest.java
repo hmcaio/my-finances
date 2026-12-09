@@ -279,4 +279,57 @@ class BudgetReportQueryTest {
             .withDescription("Test transaction")
             .build());
   }
+
+  private UUID budgetOf(UUID categoryId) {
+    return budgetRepository.save(BudgetMother.budget().withCategoryId(categoryId).build()).getId();
+  }
+
+  private void cap(UUID budgetId, String amount, YearMonth from) {
+    budgetVersionRepository.save(
+        BudgetVersionMother.version()
+            .withBudgetId(budgetId)
+            .withMonthlyCap(new BigDecimal(amount))
+            .withEffectiveFrom(from)
+            .build());
+  }
+
+  @Test
+  void aMixedMonthKeepsEveryBudgetsOwnCapSpendAndPlaceInTheList() {
+    UUID versionedCategory = UUID.randomUUID();
+    UUID versioned = budgetOf(versionedCategory);
+    // Saved out of order: the effective one is picked by month, not by position.
+    cap(versioned, "500.00", YearMonth.of(2026, 3));
+    cap(versioned, "900.00", YearMonth.of(2026, 4));
+    cap(versioned, "100.00", YearMonth.of(2026, 1));
+    expenseTransaction(versionedCategory, accountOneId, LocalDate.of(2026, 3, 1), "1.10");
+    expenseTransaction(versionedCategory, accountTwoId, LocalDate.of(2026, 3, 31), "2.20");
+    expenseTransaction(versionedCategory, accountOneId, LocalDate.of(2026, 4, 1), "999.00");
+    UUID noVersionCategory = UUID.randomUUID();
+    budgetOf(noVersionCategory);
+    expenseTransaction(noVersionCategory, accountOneId, LocalDate.of(2026, 3, 10), "3.30");
+    UUID quietCategory = UUID.randomUUID();
+    cap(budgetOf(quietCategory), "40.00", YearMonth.of(2026, 3));
+    UUID stoppedCategory = UUID.randomUUID();
+    UUID stopped = budgetOf(stoppedCategory);
+    cap(stopped, "60.00", YearMonth.of(2026, 1));
+    budgetVersionRepository.save(
+        BudgetVersion.tombstone(UUID.randomUUID(), stopped, YearMonth.of(2026, 3)));
+    expenseTransaction(stoppedCategory, accountOneId, LocalDate.of(2026, 3, 10), "4.40");
+
+    List<BudgetReportLine> report = reportQuery.forMonth(YearMonth.of(2026, 3));
+
+    assertThat(report)
+        .extracting(BudgetReportLine::categoryId)
+        .containsExactlyElementsOf(
+            budgetRepository.findAll().stream()
+                .map(budget -> budget.getCategoryId())
+                .filter(categoryId -> !categoryId.equals(stoppedCategory))
+                .toList());
+    assertThat(report)
+        .containsExactlyInAnyOrder(
+            BudgetReportLine.of(
+                versionedCategory, new BigDecimal("500.00"), new BigDecimal("3.30")),
+            BudgetReportLine.of(noVersionCategory, null, new BigDecimal("3.30")),
+            BudgetReportLine.of(quietCategory, new BigDecimal("40.00"), BigDecimal.ZERO));
+  }
 }
