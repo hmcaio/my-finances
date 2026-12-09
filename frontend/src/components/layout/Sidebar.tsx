@@ -31,7 +31,7 @@ const GROUP_HEADING_SX = {
 
 const ITEM_SX = {
   gap: 1.5,
-  minHeight: 40,
+  minHeight: 36,
   px: 1.5,
   py: 0.5,
   borderRadius: 1,
@@ -39,6 +39,9 @@ const ITEM_SX = {
   fontWeight: 500,
   ...CURRENT_ITEM_SX,
 } as const
+
+// The inherited 1.43 gives 20.02px, which puts the icons below on fractional pixels.
+const ITEM_LABEL_SX = { fontWeight: 'inherit', lineHeight: '20px' } as const
 
 /** The desktop navigation (`lg` and up, ADR 0039): grouped destinations, actions at the foot. */
 export function Sidebar({ activeKey }: { activeKey: NavKey | undefined }) {
@@ -92,7 +95,7 @@ export function Sidebar({ activeKey }: { activeKey: NavKey | undefined }) {
                     </ListItemIcon>
                     <ListItemText
                       primary={t(item.labelKey)}
-                      slotProps={{ primary: { variant: 'body2', sx: { fontWeight: 'inherit' } } }}
+                      slotProps={{ primary: { variant: 'body2', sx: ITEM_LABEL_SX } }}
                     />
                   </ListItemButton>
                 </ListItem>
