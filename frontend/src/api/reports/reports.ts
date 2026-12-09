@@ -32,7 +32,7 @@ export interface ReportTypeInfo {
   descriptionKey: QualifiedKey
   /** The files its backend generator renders; two of them come as a ZIP even on their own. */
   formats: ('CSV' | 'PDF')[]
-  /** Matches backend `ReportType.slug()` - used to name a bare (non-zip) downloaded file. */
+  /** Matches backend `ReportType.slug()` - used to announce a bare (non-zip) file's name. */
   slug: string
   dimensions: ReportFilterDimension[]
 }
@@ -154,9 +154,8 @@ export function reversedRangeMessage(): string {
 /**
  * Generates and downloads the selected reports (F030 spec's `POST /api/reports`). Goes through
  * the shared Axios client (so `X-Request-Id` is sent) with an `arraybuffer` response (same
- * MSW-on-Node-22 reasoning F013's `export.ts` documented) - `Content-Disposition` isn't exposed to
- * the dev server's cross-origin requests, but `Content-Type` is a CORS-safelisted response header,
- * so the saved file's name/extension are derived from it instead of being duplicated here.
+ * MSW-on-Node-22 reasoning F013's `export.ts` documented). The file is saved under the backend's
+ * name, or the announced one if `Content-Disposition` gives none.
  */
 export async function downloadReports(
   types: ReportType[],
@@ -167,35 +166,28 @@ export async function downloadReports(
       .post<ArrayBuffer>('/reports', { types, filter }, { responseType: 'arraybuffer' })
       .then((res) => ({ data: res })),
   )
-  const contentType = String(response.headers['content-type'] ?? '')
-  const { extension, mimeType } = extensionFor(contentType)
-  saveBlob(new Blob([response.data], { type: mimeType }), fileName(types, extension))
+  const type = String(response.headers['content-type'] ?? '')
+  saveBlob(
+    new Blob([response.data], { type }),
+    serverFileName(response.headers['content-disposition']) ?? expectedReportFileName(types),
+  )
 }
 
-function fileName(types: ReportType[], extension: string): string {
-  return extension === 'zip' || types.length !== 1
-    ? `my-finances-reports-${today()}.zip`
-    : `my-finances-${slugOf(types[0])}-${today()}.${extension}`
+/** The name in `Content-Disposition`; the backend's names are ASCII, so always the quoted form. */
+function serverFileName(contentDisposition: unknown): string | undefined {
+  return /\bfilename="([^"]+)"/.exec(String(contentDisposition ?? ''))?.[1]
 }
 
 /**
- * The name the download of `types` will have, said before generating it (F046). Mirrors the
- * backend's rule (`ReportService`): one file comes as it is, more than one as a ZIP.
+ * The name the download of `types` will have, said before generating it (F046), so dated by the
+ * browser. Restates the backend's rule (`ReportService`, `ReportController`): change both together
+ * with `src/test/contracts/reportFileNames.json`, which the tests of both sides read.
  */
 export function expectedReportFileName(types: ReportType[]): string {
-  const formats = REPORT_TYPES.find((t) => t.type === types[0])?.formats ?? []
-  const bare = types.length === 1 && formats.length === 1
-  return fileName(types, bare ? formats[0].toLowerCase() : 'zip')
-}
-
-function slugOf(type: ReportType): string {
-  return REPORT_TYPES.find((t) => t.type === type)?.slug ?? type.toLowerCase()
-}
-
-function extensionFor(contentType: string): { extension: string; mimeType: string } {
-  if (contentType.includes('zip')) return { extension: 'zip', mimeType: 'application/zip' }
-  if (contentType.includes('pdf')) return { extension: 'pdf', mimeType: 'application/pdf' }
-  return { extension: 'csv', mimeType: 'text/csv' }
+  const report = REPORT_TYPES.find((t) => t.type === types[0])
+  return types.length === 1 && report?.formats.length === 1
+    ? `my-finances-${report.slug}-${today()}.${report.formats[0].toLowerCase()}`
+    : `my-finances-reports-${today()}.zip`
 }
 
 function saveBlob(blob: Blob, fileName: string): void {

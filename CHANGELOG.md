@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - **BREAKING:** `GET /api/investments/allocation` returns `{ rows, totals }` instead of a list, and the server now computes the allocation donuts' total and percentages (an exact half rounds up, so a share can read 0.1 higher than before). (closes [#360](https://github.com/hmcaio/my-finances/issues/360))
+- A downloaded report takes the server's file name, so its date follows the app's `TZ`, like the files inside a ZIP; if `TZ` is not your time zone, it can differ near midnight from the name shown before generating. (closes [#361](https://github.com/hmcaio/my-finances/issues/361))
 
 ### Fixed
 

@@ -40,6 +40,9 @@ public class ReportController {
    * Content-Disposition} names it {@code my-finances-<type-slug>-YYYY-MM-DD.<ext>} (a bare file) or
    * {@code my-finances-reports-YYYY-MM-DD.zip} (a zip) - the date being today. An empty/unknown
    * {@code types} list is {@code 400}.
+   *
+   * <p>The frontend announces this name before generating ({@code expectedReportFileName}): change
+   * both together with {@code frontend/src/test/contracts/reportFileNames.json}.
    */
   @PostMapping
   @ApiResponse(
