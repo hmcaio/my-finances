@@ -9,7 +9,6 @@ import com.chm.myfinances.domain.allocationplan.AllocationPlanEntry;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentsegment.InvestmentSegment;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAllocationPlanRepository;
@@ -23,6 +22,7 @@ import com.chm.myfinances.testsupport.fakes.FakeInvestmentSubcategoryRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -110,8 +110,7 @@ class FiiAllocationQueryTest {
         holdingRepository.save(
             InvestmentHoldingMother.holding().withProductId(product.getId()).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), TODAY.minusDays(1), new BigDecimal(value)));
+        InvestmentSnapshotMother.snapshot(holding.getId(), TODAY.minusDays(1), value));
     return holding;
   }
 
@@ -430,14 +429,9 @@ class FiiAllocationQueryTest {
         holdingRepository.save(
             InvestmentHoldingMother.holding().withProductId(knri.getId()).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holding.getId(),
-            LocalDate.of(2026, 3, 31),
-            new BigDecimal("600.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 3, 31), "600.00"));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), TODAY.minusDays(1), new BigDecimal("900.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), TODAY.minusDays(1), "900.00"));
 
     List<FiiAllocationRow> marchRows =
         query.allocation(

@@ -9,10 +9,8 @@ import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapsho
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
 import com.chm.myfinances.domain.transfer.TradeSide;
-import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentHoldingRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentOpeningPositionRepository;
@@ -22,6 +20,8 @@ import com.chm.myfinances.testsupport.fakes.FakeInvestmentSubcategoryRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -170,30 +170,18 @@ class FiiPortfolioQueryTest {
                 .withAccountId(brokerBId)
                 .build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holdingA.getId(),
-            LocalDate.of(2026, 5, 1),
-            new BigDecimal("1000.00")));
+        InvestmentSnapshotMother.snapshot(holdingA.getId(), LocalDate.of(2026, 5, 1), "1000.00"));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holdingB.getId(),
-            LocalDate.of(2026, 5, 1),
-            new BigDecimal("500.00")));
+        InvestmentSnapshotMother.snapshot(holdingB.getId(), LocalDate.of(2026, 5, 1), "500.00"));
     buy(product, brokerAId, "100.00", "1");
     // A trade after the last snapshot makes holdingA stale.
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 5, 2),
-            CHECKING_ID,
-            brokerAId,
-            product.getId(),
-            TradeSide.BUY,
-            BigDecimal.ONE,
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(brokerAId)
+            .withProductId(product.getId())
+            .on(LocalDate.of(2026, 5, 2))
+            .withFromAccountId(CHECKING_ID)
+            .build());
 
     List<FiiPortfolioRow> rows = query.portfolio(InvestmentProductStatus.ALL, TODAY);
 
@@ -252,27 +240,21 @@ class FiiPortfolioQueryTest {
             .withAccountId(brokerId)
             .build());
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 1, 10), // on or before asOf
-            CHECKING_ID,
-            brokerId,
-            product.getId(),
-            TradeSide.BUY,
-            new BigDecimal("10"),
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(brokerId)
+            .withProductId(product.getId())
+            .on(LocalDate.of(2026, 1, 10)) // on or before asOf
+            .withFromAccountId(CHECKING_ID)
+            .withQuantity(new BigDecimal("10"))
+            .build());
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 4, 1), // after asOf (2026-03-01): must be excluded
-            CHECKING_ID,
-            brokerId,
-            product.getId(),
-            TradeSide.BUY,
-            new BigDecimal("5"),
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(brokerId)
+            .withProductId(product.getId())
+            .on(LocalDate.of(2026, 4, 1)) // after asOf (2026-03-01): must be excluded
+            .withFromAccountId(CHECKING_ID)
+            .withQuantity(new BigDecimal("5"))
+            .build());
 
     List<FiiPortfolioRow> rows =
         query.portfolio(InvestmentProductStatus.ALL, LocalDate.of(2026, 3, 1));
@@ -289,17 +271,9 @@ class FiiPortfolioQueryTest {
         holdingRepository.save(
             InvestmentHoldingMother.holding().withProductId(product.getId()).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holding.getId(),
-            LocalDate.of(2026, 3, 1),
-            new BigDecimal("1000.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 3, 1), "1000.00"));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holding.getId(),
-            LocalDate.of(2026, 5, 1),
-            new BigDecimal("1200.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 5, 1), "1200.00"));
 
     List<FiiPortfolioRow> rows =
         query.portfolio(InvestmentProductStatus.ALL, LocalDate.of(2026, 4, 1));
@@ -413,8 +387,7 @@ class FiiPortfolioQueryTest {
     assertThat(query.portfolio(InvestmentProductStatus.ALL, TODAY).get(0).needsSnapshot()).isTrue();
 
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), LocalDate.of(2026, 6, 1), new BigDecimal("6400")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 6, 1), "6400"));
     FiiPortfolioRow fresh = query.portfolio(InvestmentProductStatus.ALL, TODAY).get(0);
 
     assertThat(fresh.needsSnapshot()).isFalse();
@@ -431,11 +404,8 @@ class FiiPortfolioQueryTest {
             InvestmentHoldingMother.holding().withProductId(open.getId()).build());
     position(openHolding, LocalDate.of(2026, 1, 1), "10", "90.00");
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            openHolding.getId(),
-            LocalDate.of(2026, 6, 1),
-            new BigDecimal("1000.10")));
+        InvestmentSnapshotMother.snapshot(
+            openHolding.getId(), LocalDate.of(2026, 6, 1), "1000.10"));
 
     InvestmentProduct closed = fiiProduct("KNRI11 Fund", "KNRI11");
     InvestmentHolding closedHolding =
@@ -444,11 +414,7 @@ class FiiPortfolioQueryTest {
     holdingRepository.save(closedHolding);
     position(closedHolding, LocalDate.of(2026, 1, 1), "3", "50.05");
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            closedHolding.getId(),
-            LocalDate.of(2026, 5, 1),
-            new BigDecimal("0.20")));
+        InvestmentSnapshotMother.snapshot(closedHolding.getId(), LocalDate.of(2026, 5, 1), "0.20"));
   }
 
   private void assertTotals(
@@ -477,29 +443,26 @@ class FiiPortfolioQueryTest {
 
   private void buy(InvestmentProduct product, UUID brokerId, String unitPrice, String quantity) {
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 1, 10),
-            CHECKING_ID,
-            brokerId,
-            product.getId(),
-            TradeSide.BUY,
-            new BigDecimal(quantity),
-            new BigDecimal(unitPrice),
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(brokerId)
+            .withProductId(product.getId())
+            .on(LocalDate.of(2026, 1, 10))
+            .withFromAccountId(CHECKING_ID)
+            .withQuantity(new BigDecimal(quantity))
+            .withUnitPrice(new BigDecimal(unitPrice))
+            .build());
   }
 
   private void sell(InvestmentProduct product, UUID brokerId, String unitPrice, String quantity) {
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 2, 10),
-            brokerId,
-            CHECKING_ID,
-            product.getId(),
-            TradeSide.SELL,
-            new BigDecimal(quantity),
-            new BigDecimal(unitPrice),
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(CHECKING_ID)
+            .withProductId(product.getId())
+            .withSide(TradeSide.SELL)
+            .on(LocalDate.of(2026, 2, 10))
+            .withFromAccountId(brokerId)
+            .withQuantity(new BigDecimal(quantity))
+            .withUnitPrice(new BigDecimal(unitPrice))
+            .build());
   }
 }

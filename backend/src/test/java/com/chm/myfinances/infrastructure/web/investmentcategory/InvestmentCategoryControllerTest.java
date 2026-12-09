@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentcategory;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -91,7 +92,8 @@ class InvestmentCategoryControllerTest {
             post("/api/investment-categories")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Nope Test"))))
-        .andExpect(status().isMethodNotAllowed());
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(problemType("http-request-method-not-supported"));
   }
 
   @Test
@@ -103,7 +105,8 @@ class InvestmentCategoryControllerTest {
             patch("/api/investment-categories/" + category.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Renamed Test"))))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
   }
 
   @Test
@@ -112,6 +115,7 @@ class InvestmentCategoryControllerTest {
 
     mockMvc
         .perform(delete("/api/investment-categories/" + category.getId()))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
   }
 }

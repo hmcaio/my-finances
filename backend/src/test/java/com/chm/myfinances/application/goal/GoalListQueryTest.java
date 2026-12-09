@@ -9,7 +9,6 @@ import com.chm.myfinances.domain.goal.GoalAllocation;
 import com.chm.myfinances.domain.goal.GoalStatus;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeGoalAllocationRepository;
 import com.chm.myfinances.testsupport.fakes.FakeGoalRepository;
@@ -19,6 +18,7 @@ import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.mothers.GoalMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -62,8 +62,7 @@ class GoalListQueryTest {
         holdingRepository.save(
             InvestmentHoldingMother.holding().withProductId(product.getId()).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), TODAY.minusDays(1), new BigDecimal(value)));
+        InvestmentSnapshotMother.snapshot(holding.getId(), TODAY.minusDays(1), value));
     return product.getId();
   }
 

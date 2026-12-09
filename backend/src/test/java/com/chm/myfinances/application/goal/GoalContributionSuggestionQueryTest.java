@@ -10,7 +10,6 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.transfer.TradeSide;
-import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeGoalAllocationRepository;
 import com.chm.myfinances.testsupport.fakes.FakeGoalRepository;
@@ -22,6 +21,7 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.GoalMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -78,16 +78,13 @@ class GoalContributionSuggestionQueryTest {
 
   private void trade(UUID productId, TradeSide side, LocalDate date, String amount) {
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            date,
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            productId,
-            side,
-            BigDecimal.ONE,
-            new BigDecimal(amount),
-            BigDecimal.ZERO));
+        TransferTradeLineMother.tradeLine()
+            .withProductId(productId)
+            .withSide(side)
+            .on(date)
+            .withUnitPrice(new BigDecimal(amount))
+            .withResultingBalance(BigDecimal.ZERO)
+            .build());
   }
 
   private void buy(UUID productId, LocalDate date, String amount) {

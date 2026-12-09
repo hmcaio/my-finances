@@ -8,8 +8,6 @@ import com.chm.myfinances.application.account.AccountNotFoundException;
 import com.chm.myfinances.application.auditlog.AuditAction;
 import com.chm.myfinances.application.auditlog.AuditEntityType;
 import com.chm.myfinances.application.auditlog.AuditOrigin;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.category.CategoryNotFoundException;
 import com.chm.myfinances.application.transaction.TransactionService;
 import com.chm.myfinances.domain.account.Account;
@@ -22,6 +20,7 @@ import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersion;
 import com.chm.myfinances.domain.transaction.Transaction;
 import com.chm.myfinances.domain.transaction.TransactionFilter;
 import com.chm.myfinances.testsupport.LogCapture;
+import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
 import com.chm.myfinances.testsupport.fakes.FakeAuditLog;
 import com.chm.myfinances.testsupport.fakes.FakeCategoryRepository;
@@ -55,6 +54,11 @@ import org.springframework.data.domain.Pageable;
  */
 class RecurringTemplateServiceTest {
 
+  /** Pinned so catch-up counts and day-of-month logic do not drift with the run date. */
+  private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
+
+  private static final Clock CLOCK = TestClocks.fixedAtStartOf(TODAY);
+
   private final FakeRecurringTemplateRepository templateRepository =
       new FakeRecurringTemplateRepository();
   private final FakeRecurringTemplateVersionRepository versionRepository =
@@ -80,15 +84,15 @@ class RecurringTemplateServiceTest {
           vehicleRepository,
           investmentHoldingRepository,
           idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
   private final RecurringOccurrenceCatchUpService catchUpService =
       new RecurringOccurrenceCatchUpService(
           templateRepository,
           versionRepository,
           pendingRepository,
           idGenerator,
-          Clock.systemDefaultZone(),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          CLOCK,
+          auditLog.recorder());
   private final RecurringTemplateService service =
       new RecurringTemplateService(
           templateRepository,
@@ -99,8 +103,8 @@ class RecurringTemplateServiceTest {
           transactionService,
           catchUpService,
           idGenerator,
-          Clock.systemDefaultZone(),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          CLOCK,
+          auditLog.recorder());
 
   private UUID categoryId;
   private UUID accountId;
@@ -132,8 +136,8 @@ class RecurringTemplateServiceTest {
             transactionService,
             catchUpService,
             new FakeIdGenerator(nextTemplateId),
-            Clock.systemDefaultZone(),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            CLOCK,
+            auditLog.recorder());
 
     RecurringTemplate created =
         service.create(
@@ -152,7 +156,7 @@ class RecurringTemplateServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    UUID.randomUUID(), accountId, "Rent", BigDecimal.TEN, 5, YearMonth.now()))
+                    UUID.randomUUID(), accountId, "Rent", BigDecimal.TEN, 5, YearMonth.from(TODAY)))
         .isInstanceOf(CategoryNotFoundException.class);
   }
 
@@ -161,18 +165,25 @@ class RecurringTemplateServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    categoryId, UUID.randomUUID(), "Rent", BigDecimal.TEN, 5, YearMonth.now()))
+                    categoryId,
+                    UUID.randomUUID(),
+                    "Rent",
+                    BigDecimal.TEN,
+                    5,
+                    YearMonth.from(TODAY)))
         .isInstanceOf(AccountNotFoundException.class);
   }
 
   @Test
   void createRejectsAClosedAccount() {
     Account closed = accountRepository.findById(accountId).orElseThrow();
-    closed.close(LocalDate.now());
+    closed.close(TODAY);
     accountRepository.save(closed);
 
     assertThatThrownBy(
-            () -> service.create(categoryId, accountId, "Rent", BigDecimal.TEN, 5, YearMonth.now()))
+            () ->
+                service.create(
+                    categoryId, accountId, "Rent", BigDecimal.TEN, 5, YearMonth.from(TODAY)))
         .isInstanceOf(AccountClosedException.class);
   }
 
@@ -183,7 +194,7 @@ class RecurringTemplateServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    categoryId, investmentId, "Rent", BigDecimal.TEN, 5, YearMonth.now()))
+                    categoryId, investmentId, "Rent", BigDecimal.TEN, 5, YearMonth.from(TODAY)))
         .isInstanceOf(AccountTypeNotAllowedException.class);
     assertThat(service.findAll()).isEmpty();
   }
@@ -199,7 +210,7 @@ class RecurringTemplateServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    fuelCategoryId, accountId, "Fill-up", BigDecimal.TEN, 5, YearMonth.now()))
+                    fuelCategoryId, accountId, "Fill-up", BigDecimal.TEN, 5, YearMonth.from(TODAY)))
         .isInstanceOf(FuelCategoryNotAllowedException.class);
     assertThat(service.findAll()).isEmpty();
   }
@@ -216,7 +227,12 @@ class RecurringTemplateServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    dividendCategoryId, accountId, "Dividend", BigDecimal.TEN, 5, YearMonth.now()))
+                    dividendCategoryId,
+                    accountId,
+                    "Dividend",
+                    BigDecimal.TEN,
+                    5,
+                    YearMonth.from(TODAY)))
         .isInstanceOf(DividendCategoryNotAllowedException.class);
     assertThat(service.findAll()).isEmpty();
   }
@@ -341,7 +357,7 @@ class RecurringTemplateServiceTest {
     RecurringTemplate reactivated = service.reactivate(template.getId());
 
     assertThat(reactivated.isActive()).isTrue();
-    assertThat(reactivated.getLastGeneratedFor()).isEqualTo(YearMonth.now().minusMonths(1));
+    assertThat(reactivated.getLastGeneratedFor()).isEqualTo(YearMonth.from(TODAY).minusMonths(1));
   }
 
   @Test
@@ -363,19 +379,21 @@ class RecurringTemplateServiceTest {
 
   @Test
   void findAllPendingTriggersCatchUpAndReturnsGeneratedOccurrences() {
-    // effectiveFrom two months ago with a day-of-month that's certainly already passed this
-    // month, so this is deterministic regardless of when the test suite runs.
+    // Day 1 from two months before TODAY: the two earlier months plus this one.
     service.create(
         categoryId,
         accountId,
         "Rent",
         new BigDecimal("1500.00"),
         1,
-        YearMonth.now().minusMonths(2));
+        YearMonth.from(TODAY).minusMonths(2));
 
     List<PendingRecurringOccurrence> pending = service.findAllPending();
 
-    assertThat(pending).isNotEmpty();
+    assertThat(pending)
+        .extracting(PendingRecurringOccurrence::getDueDate)
+        .containsExactlyInAnyOrder(
+            LocalDate.of(2026, 4, 1), LocalDate.of(2026, 5, 1), LocalDate.of(2026, 6, 1));
   }
 
   @Test

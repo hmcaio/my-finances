@@ -26,13 +26,16 @@ class TradeConfirmationTest {
 
   @Test
   void rejectsNullLines() {
-    assertThatThrownBy(() -> TradeConfirmation.of(null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> TradeConfirmation.of(null))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("lines must not be null");
   }
 
   @Test
   void rejectsEmptyLines() {
     assertThatThrownBy(() -> TradeConfirmation.of(List.of()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("a trade confirmation requires at least one line");
   }
 
   @Test
@@ -76,7 +79,8 @@ class TradeConfirmationTest {
             PRODUCT_A, TradeSide.BUY, BigDecimal.ONE, BigDecimal.TEN, new BigDecimal("20"), false);
 
     assertThatThrownBy(() -> TradeConfirmation.of(List.of(first, second)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith("at most one line per product may carry a resultingBalance: ");
   }
 
   @Test
@@ -153,7 +157,8 @@ class TradeConfirmationTest {
                 line(PRODUCT_B, TradeSide.SELL, "10", "100.00"))); // -1000
 
     assertThatThrownBy(() -> confirmation.netCost(BigDecimal.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("a trade confirmation's net settlement must not be zero");
   }
 
   @Test
@@ -161,6 +166,8 @@ class TradeConfirmationTest {
     TradeConfirmation confirmation =
         TradeConfirmation.of(List.of(line(PRODUCT_A, TradeSide.BUY, "10", "100.00")));
 
-    assertThatThrownBy(() -> confirmation.netCost(null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> confirmation.netCost(null))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("taxes must not be null");
   }
 }

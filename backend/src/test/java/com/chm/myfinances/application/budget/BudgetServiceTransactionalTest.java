@@ -50,7 +50,8 @@ class BudgetServiceTransactionalTest extends AbstractTransactionalBoundaryTest {
 
     assertThatThrownBy(
             () -> service.create(categoryId, new BigDecimal("500.00"), YearMonth.of(2026, 1)))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(RuntimeException.class)
+        .hasMessage("simulated failure saving the first version");
 
     // Both writes must have rolled back together: no orphaned budget with zero versions.
     assertThat(budgetRepository.existsByCategoryId(categoryId)).isFalse();

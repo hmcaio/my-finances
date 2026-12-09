@@ -1,9 +1,9 @@
 package com.chm.myfinances.infrastructure.web;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,38 +12,37 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.chm.myfinances.TestcontainersConfiguration;
 import com.chm.myfinances.application.investmentsnapshot.InvestmentSnapshotSheetHoldingsNotFoundException;
-import com.chm.myfinances.domain.category.Category;
 import com.chm.myfinances.domain.category.CategoryRepository;
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.testsupport.LogCapture;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
+import com.chm.myfinances.testsupport.web.WebIntegrationTest;
 import java.net.URI;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter;
 import org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver;
 
 /**
@@ -55,18 +54,16 @@ import org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolv
  * message/class name/stack trace) and the F016 logging behavior stay exactly as before. Boots the
  * real app context against Testcontainers Postgres (ADR 0010) — see {@code CategoryControllerTest}
  * for why {@link MockMvc} is built by hand here instead of via {@code @AutoConfigureMockMvc}
- * (removed in Boot 4.x) — and overrides just the one collaborator ({@link CategoryRepository})
- * needed to force a realistic unchecked exception, exactly as a real bug (e.g. a database error)
- * would surface it.
+ * (removed in Boot 4.x). An unexpected exception comes from a test-only endpoint answered by the
+ * real handler and converters ({@link #failingWith}).
  */
-@Tag("integration")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@Import(TestcontainersConfiguration.class)
+@WebIntegrationTest
 class GlobalExceptionHandlerTest {
 
   @Autowired private WebApplicationContext webApplicationContext;
-
-  @MockitoBean private CategoryRepository categoryRepository;
+  @Autowired private GlobalExceptionHandler handler;
+  @Autowired private RequestMappingHandlerAdapter handlerAdapter;
+  @Autowired private CategoryRepository categoryRepository;
 
   private MockMvc mockMvc;
 
@@ -75,21 +72,50 @@ class GlobalExceptionHandlerTest {
     mockMvc = MockMvcSupport.build(webApplicationContext);
   }
 
+  /**
+   * A request to a test-only endpoint that throws {@code failure}, answered by the app's real
+   * {@link GlobalExceptionHandler} and message converters. Standalone rather than a mocked bean in
+   * the app context: a {@code @MockitoBean} keys a Spring context of its own (issue #373).
+   */
+  private MockMvc failingWith(RuntimeException failure) {
+    return MockMvcBuilders.standaloneSetup(new FailingController(failure))
+        .setControllerAdvice(handler)
+        .setMessageConverters(
+            handlerAdapter.getMessageConverters().toArray(new HttpMessageConverter<?>[0]))
+        .build();
+  }
+
+  /** Nested in a test class, so Spring Boot's test type filter keeps it out of the app context. */
+  @RestController
+  static final class FailingController {
+
+    private final RuntimeException failure;
+
+    FailingController(RuntimeException failure) {
+      this.failure = failure;
+    }
+
+    @GetMapping("/api/failing")
+    String fail() {
+      throw failure;
+    }
+  }
+
   @Test
   void unexpectedExceptionReturnsAProblemDetailBodyWithNoLeakedDetails() throws Exception {
     // A realistic unchecked failure a repository could throw (e.g. a database driver error) -
     // deliberately carries a message that would be a real leak if it reached the client.
-    given(categoryRepository.findAll())
-        .willThrow(new RuntimeException("sensitive detail: connection refused at 10.0.0.5:5432"));
+    RuntimeException failure =
+        new RuntimeException("sensitive detail: connection refused at 10.0.0.5:5432");
 
     MvcResult result =
-        mockMvc
-            .perform(get("/api/categories"))
+        failingWith(failure)
+            .perform(get("/api/failing"))
             .andExpect(status().isInternalServerError())
-            .andExpect(jsonPath("$.type").value("urn:my-finances:error:internal-error"))
+            .andExpect(problemType("internal-error"))
             .andExpect(jsonPath("$.title").value("An unexpected error occurred"))
             .andExpect(jsonPath("$.status").value(500))
-            .andExpect(jsonPath("$.instance").value("/api/categories"))
+            .andExpect(jsonPath("$.instance").value("/api/failing"))
             .andExpect(jsonPath("$.detail").doesNotExist())
             .andReturn();
 
@@ -104,17 +130,15 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void notFoundResponseStatusExceptionReturnsADerivedTypeAndStillA404() throws Exception {
-    // No stubbing: CategoryRepository#existsById on an un-stubbed mock defaults to false, so the
-    // real CategoryService/CategoryController path throws CategoryNotFoundException exactly as it
-    // would for a genuinely missing id - proving the new catch-all handler does not shadow the
-    // existing @ResponseStatus(HttpStatus.NOT_FOUND) mapping, and now also builds a ProblemDetail
-    // body for it instead of an empty one.
+    // The real CategoryService/CategoryController path throws CategoryNotFoundException for a
+    // missing id - proving the catch-all handler does not shadow the existing
+    // @ResponseStatus(HttpStatus.NOT_FOUND) mapping, and builds a ProblemDetail body for it.
     UUID id = UUID.randomUUID();
 
     mockMvc
         .perform(delete("/api/categories/" + id))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:category-not-found"))
+        .andExpect(problemType("category-not-found"))
         .andExpect(jsonPath("$.title").value("Category not found"))
         .andExpect(jsonPath("$.status").value(404))
         .andExpect(jsonPath("$.instance").value("/api/categories/" + id))
@@ -123,19 +147,20 @@ class GlobalExceptionHandlerTest {
 
   @Test
   void conflictResponseStatusExceptionReturnsADerivedTypeAndStillA409() throws Exception {
-    // CategoryController.delete against a built-in category throws the @ResponseStatus(CONFLICT)
-    // BuiltInCategoryException - a second, representative @ResponseStatus status code alongside
-    // the 404 case above. categoryRepository is @MockitoBean-replaced for this whole test class, so
-    // stub findById to hand CategoryService a built-in Category rather than relying on seeded rows.
-    UUID id = UUID.randomUUID();
-    Category builtIn =
-        Category.reconstitute(id, "Other Expense", CategoryType.EXPENSE, true, false);
-    given(categoryRepository.findById(id)).willReturn(Optional.of(builtIn));
+    // CategoryController.delete against the seeded built-in category throws the
+    // @ResponseStatus(CONFLICT) BuiltInCategoryException - a second, representative
+    // @ResponseStatus status code alongside the 404 case above.
+    UUID id =
+        categoryRepository.findAll().stream()
+            .filter(category -> category.isBuiltIn() && category.getType() == CategoryType.EXPENSE)
+            .findFirst()
+            .orElseThrow()
+            .getId();
 
     mockMvc
         .perform(delete("/api/categories/" + id))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:built-in-category"))
+        .andExpect(problemType("built-in-category"))
         .andExpect(jsonPath("$.status").value(409))
         .andExpect(jsonPath("$.detail").doesNotExist());
   }
@@ -150,7 +175,7 @@ class GlobalExceptionHandlerTest {
     mockMvc
         .perform(get("/api/this-route-does-not-exist"))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:no-resource-found"))
+        .andExpect(problemType("no-resource-found"))
         .andExpect(jsonPath("$.status").value(404))
         .andExpect(jsonPath("$.detail").doesNotExist());
   }
@@ -159,21 +184,19 @@ class GlobalExceptionHandlerTest {
   void unexpectedExceptionIsLoggedOnceAtErrorWithTheThrowableAndTheBodyStaysAProblemDetail()
       throws Exception {
     RuntimeException failure = new RuntimeException("sensitive detail: row 42 failed");
-    given(categoryRepository.findAll()).willThrow(failure);
 
     try (LogCapture logs = LogCapture.of(GlobalExceptionHandler.class)) {
-      mockMvc
-          .perform(get("/api/categories"))
+      failingWith(failure)
+          .perform(get("/api/failing"))
           .andExpect(status().isInternalServerError())
-          .andExpect(jsonPath("$.type").value("urn:my-finances:error:internal-error"))
+          .andExpect(problemType("internal-error"))
           .andExpect(jsonPath("$.title").value("An unexpected error occurred"))
           .andExpect(jsonPath("$.detail").doesNotExist());
 
       List<ILoggingEvent> errors = logs.eventsAt(Level.ERROR);
       assertThat(errors).hasSize(1);
       ILoggingEvent event = errors.get(0);
-      assertThat(event.getFormattedMessage())
-          .isEqualTo("Unhandled exception for GET /api/categories");
+      assertThat(event.getFormattedMessage()).isEqualTo("Unhandled exception for GET /api/failing");
       assertThat(event.getThrowableProxy()).isNotNull();
       assertThat(event.getThrowableProxy().getClassName())
           .isEqualTo(RuntimeException.class.getName());
@@ -187,7 +210,10 @@ class GlobalExceptionHandlerTest {
     UUID id = UUID.randomUUID();
 
     try (LogCapture logs = LogCapture.of(GlobalExceptionHandler.class)) {
-      mockMvc.perform(delete("/api/categories/" + id)).andExpect(status().isNotFound());
+      mockMvc
+          .perform(delete("/api/categories/" + id))
+          .andExpect(status().isNotFound())
+          .andExpect(problemType("category-not-found"));
 
       assertThat(logs.messagesAt(Level.INFO))
           .containsExactly("CategoryNotFoundException on DELETE /api/categories/" + id);
@@ -201,7 +227,10 @@ class GlobalExceptionHandlerTest {
   @Test
   void springErrorResponseExceptionIsNotLoggedByTheHandler() throws Exception {
     try (LogCapture logs = LogCapture.of(GlobalExceptionHandler.class)) {
-      mockMvc.perform(get("/api/this-route-does-not-exist")).andExpect(status().isNotFound());
+      mockMvc
+          .perform(get("/api/this-route-does-not-exist"))
+          .andExpect(status().isNotFound())
+          .andExpect(problemType("no-resource-found"));
 
       assertThat(logs.events()).isEmpty();
     }
@@ -268,8 +297,7 @@ class GlobalExceptionHandlerTest {
               .perform(
                   post("/api/categories").contentType(MediaType.APPLICATION_JSON).content(body))
               .andExpect(status().isBadRequest())
-              .andExpect(
-                  jsonPath("$.type").value("urn:my-finances:error:http-message-not-readable"))
+              .andExpect(problemType("http-message-not-readable"))
               .andExpect(jsonPath("$.detail").doesNotExist())
               .andReturn();
 
@@ -297,6 +325,7 @@ class GlobalExceptionHandlerTest {
           mockMvc
               .perform(get(uri))
               .andExpect(status().isBadRequest())
+              .andExpect(problemType("method-argument-type-mismatch"))
               .andExpect(jsonPath("$.detail").doesNotExist())
               .andReturn();
 
@@ -358,7 +387,8 @@ class GlobalExceptionHandlerTest {
     try (LogCapture logs = LogCapture.ofConfiguredLevel(DefaultHandlerExceptionResolver.class)) {
       mockMvc
           .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-          .andExpect(status().isBadRequest());
+          .andExpect(status().isBadRequest())
+          .andExpect(problemType("method-argument-not-valid"));
 
       assertThat(logs.events()).isEmpty();
     }
@@ -378,7 +408,7 @@ class GlobalExceptionHandlerTest {
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:method-argument-not-valid"))
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors", hasSize(1)))
         .andExpect(jsonPath("$.errors[0].field").value("amount"))
         .andExpect(jsonPath("$.errors[0].code").value("positive"))
@@ -401,6 +431,7 @@ class GlobalExceptionHandlerTest {
             .perform(
                 post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isBadRequest())
+            .andExpect(problemType("method-argument-not-valid"))
             .andExpect(jsonPath("$.errors", hasSize(2)))
             .andReturn();
 
@@ -434,6 +465,7 @@ class GlobalExceptionHandlerTest {
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors", hasSize(1)))
         .andExpect(jsonPath("$.errors[0].field").value(nullValue()))
         .andExpect(jsonPath("$.errors[0].code").value("at-most-one-resulting-balance-per-product"));
@@ -456,6 +488,7 @@ class GlobalExceptionHandlerTest {
     mockMvc
         .perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors", hasSize(1)))
         .andExpect(jsonPath("$.errors[0].field").value("tradeConfirmation.lines[1].quantity"))
         .andExpect(jsonPath("$.errors[0].code").value("positive"));

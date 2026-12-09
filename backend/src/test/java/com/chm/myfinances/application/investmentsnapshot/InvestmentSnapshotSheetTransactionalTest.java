@@ -139,7 +139,8 @@ class InvestmentSnapshotSheetTransactionalTest extends AbstractTransactionalBoun
                     List.of(
                         new SnapshotBatchEntry(first, new BigDecimal("10.00")),
                         new SnapshotBatchEntry(second, new BigDecimal("20.00")))))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(RuntimeException.class)
+        .hasMessage("simulated failure writing the second snapshot");
 
     assertThat(snapshotRows(first)).isZero();
     assertThat(snapshotRows(second)).isZero();

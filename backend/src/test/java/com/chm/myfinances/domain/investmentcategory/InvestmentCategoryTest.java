@@ -30,19 +30,22 @@ class InvestmentCategoryTest {
   @Test
   void reconstituteRejectsNullId() {
     assertThatThrownBy(() -> InvestmentCategory.reconstitute(null, "Funds"))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
   void reconstituteRejectsBlankName() {
     assertThatThrownBy(() -> InvestmentCategory.reconstitute(UUID.randomUUID(), "  "))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
   void reconstituteRejectsNullName() {
     assertThatThrownBy(() -> InvestmentCategory.reconstitute(UUID.randomUUID(), null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -53,6 +56,7 @@ class InvestmentCategoryTest {
     assertThat(InvestmentCategory.reconstitute(UUID.randomUUID(), atMax).getName())
         .isEqualTo(atMax);
     assertThatThrownBy(() -> InvestmentCategory.reconstitute(UUID.randomUUID(), overMax))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 }

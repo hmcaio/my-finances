@@ -7,9 +7,7 @@ import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoun
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.transfer.TradeSide;
-import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentHoldingRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentOpeningPositionRepository;
@@ -18,6 +16,8 @@ import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -84,11 +84,8 @@ class InvestmentValueSeriesQueryTest {
 
   private void snapshot(InvestmentProduct target, LocalDate date, String balance) {
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holdingByProduct.get(target.getId()).getId(),
-            date,
-            new BigDecimal(balance)));
+        InvestmentSnapshotMother.snapshot(
+            holdingByProduct.get(target.getId()).getId(), date, balance));
   }
 
   private void buy(InvestmentProduct target, LocalDate date, String amount, String quantity) {
@@ -108,16 +105,15 @@ class InvestmentValueSeriesQueryTest {
     BigDecimal qty = quantity == null ? BigDecimal.ONE : new BigDecimal(quantity);
     BigDecimal unitPrice = new BigDecimal(amount).divide(qty, 8, java.math.RoundingMode.HALF_UP);
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            date,
-            CHECKING_ID,
-            brokerId,
-            target.getId(),
-            side,
-            qty,
-            unitPrice,
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(brokerId)
+            .withProductId(target.getId())
+            .withSide(side)
+            .on(date)
+            .withFromAccountId(CHECKING_ID)
+            .withQuantity(qty)
+            .withUnitPrice(unitPrice)
+            .build());
   }
 
   private List<SeriesPoint> points(YearMonth from, YearMonth to) {
@@ -276,11 +272,8 @@ class InvestmentValueSeriesQueryTest {
             InvestmentHoldingMother.holding().withProductId(product.getId()).build());
     snapshot(product, LocalDate.of(2026, 2, 28), "100.00");
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            secondHolding.getId(),
-            LocalDate.of(2026, 2, 28),
-            new BigDecimal("50.00")));
+        InvestmentSnapshotMother.snapshot(
+            secondHolding.getId(), LocalDate.of(2026, 2, 28), "50.00"));
 
     List<SeriesPoint> points = points(YearMonth.of(2026, 2), YearMonth.of(2026, 2));
 

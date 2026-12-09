@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.transfer;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -37,8 +38,9 @@ import org.springframework.web.context.WebApplicationContext;
  * {@code investmentAccountId}/{@code tradeConfirmation} request shape, the create/edit
  * mutual-exclusivity 400 against the plain {@code fromAccountId}/{@code toAccountId}/{@code amount}
  * shape, per-line holding 404/409s, the net-zero-settlement 400, the optional per-line {@code
- * resultingBalance}/{@code closeHolding} side effects, and the {@code investmentProductId} list
- * filter (now a join to {@code transfer_trade_lines}).
+ * resultingBalance}/{@code closeHolding} side effects, the {@code investmentProductId} list filter
+ * (now a join to {@code transfer_trade_lines}), and {@code TradeConfirmationLineController}'s
+ * per-product line list.
  */
 @WebIntegrationTest
 class TransferControllerInvestmentTest {
@@ -224,7 +226,9 @@ class TransferControllerInvestmentTest {
 
   @Test
   void aPlainTransferIntoAnInvestmentAccountIsRejectedWith409() throws Exception {
-    create(plainBody(checkingId, brokerId, "10.00")).andExpect(status().isConflict());
+    create(plainBody(checkingId, brokerId, "10.00"))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-transfer-invalid"));
   }
 
   @Test
@@ -232,13 +236,17 @@ class TransferControllerInvestmentTest {
     Map<String, Object> neither = new LinkedHashMap<>();
     neither.put("date", "2026-03-15");
     neither.put("description", "Nothing");
-    create(neither).andExpect(status().isBadRequest());
+    create(neither)
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("invalid-trade-confirmation"));
 
     Map<String, Object> both = body(checkingId, brokerId, confirmation("0.00"));
     both.put("fromAccountId", checkingId.toString());
     both.put("toAccountId", brokerId.toString());
     both.put("amount", "10.00");
-    create(both).andExpect(status().isBadRequest());
+    create(both)
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -259,7 +267,8 @@ class TransferControllerInvestmentTest {
                         "side", "SELL",
                         "quantity", "10",
                         "unitPrice", "100.00"))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("invalid-trade-confirmation"));
   }
 
   @Test
@@ -276,7 +285,8 @@ class TransferControllerInvestmentTest {
                         "quantity", "10",
                         "unitPrice", "100.00",
                         "closeHolding", true))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -299,7 +309,8 @@ class TransferControllerInvestmentTest {
                         "quantity", "5",
                         "unitPrice", "10.00",
                         "resultingBalance", "100.00"))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -315,7 +326,8 @@ class TransferControllerInvestmentTest {
                         "side", "BUY",
                         "quantity", "1",
                         "unitPrice", "1.00"))))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-holding-not-found"));
   }
 
   @Test
@@ -335,7 +347,8 @@ class TransferControllerInvestmentTest {
                         "side", "BUY",
                         "quantity", "1",
                         "unitPrice", "1.00"))))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-holding-closed"));
   }
 
   @Test
@@ -510,5 +523,48 @@ class TransferControllerInvestmentTest {
         .perform(get("/api/transfers").param("investmentProductId", productId.toString()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.page.totalElements").value(2));
+  }
+
+  // --- GET /api/trade-confirmation-lines
+  // ----------------------------------------------------------
+
+  @Test
+  void tradeConfirmationLinesReturnTheProductsLinesWithTheirTransfer() throws Exception {
+    String transferId =
+        JsonSupport.idOf(
+            create(
+                    body(
+                        checkingId,
+                        brokerId,
+                        confirmation(
+                            "0.00",
+                            line(
+                                "productId", productId.toString(),
+                                "side", "BUY",
+                                "quantity", "10",
+                                "unitPrice", "100.00",
+                                "resultingBalance", "1000.00"))))
+                .andExpect(status().isCreated())
+                .andReturn());
+
+    mockMvc
+        .perform(get("/api/trade-confirmation-lines").param("productId", productId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].transferId").value(transferId))
+        .andExpect(jsonPath("$[0].date").value("2026-03-15"))
+        .andExpect(jsonPath("$[0].side").value("BUY"))
+        .andExpect(jsonPath("$[0].quantity").value(10))
+        .andExpect(jsonPath("$[0].unitPrice").value(100.00))
+        .andExpect(jsonPath("$[0].resultingBalance").value(1000.00));
+  }
+
+  @Test
+  void tradeConfirmationLinesOfAnUnknownProductAre404() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/trade-confirmation-lines").param("productId", UUID.randomUUID().toString()))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-product-not-found"));
   }
 }

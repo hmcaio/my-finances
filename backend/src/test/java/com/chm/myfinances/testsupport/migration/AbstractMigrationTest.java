@@ -1,6 +1,7 @@
 package com.chm.myfinances.testsupport.migration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
@@ -33,6 +34,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 public abstract class AbstractMigrationTest {
 
   private final String schema;
+  private final boolean schemaPerClass;
 
   @Autowired protected DataSource pooledDataSource;
 
@@ -44,18 +46,37 @@ public abstract class AbstractMigrationTest {
   protected DataSource dataSource;
 
   protected AbstractMigrationTest(String schema) {
+    this(schema, false);
+  }
+
+  /**
+   * With {@code schemaPerClass}, the schema outlives each test: the subclass is {@code PER_CLASS},
+   * migrates once in its {@code @BeforeAll} (after {@link #useAnIsolatedDataSource}) and calls
+   * {@link #dropSchema} in its {@code @AfterAll}. Only for tests that never write.
+   */
+  protected AbstractMigrationTest(String schema, boolean schemaPerClass) {
     this.schema = schema;
+    this.schemaPerClass = schemaPerClass;
   }
 
   @BeforeEach
-  void useAnIsolatedDataSource() throws SQLException {
+  protected void useAnIsolatedDataSource() throws SQLException {
+    if (dataSource != null) {
+      return;
+    }
     HikariDataSource pool = pooledDataSource.unwrap(HikariDataSource.class);
     dataSource =
         new DriverManagerDataSource(pool.getJdbcUrl(), pool.getUsername(), pool.getPassword());
   }
 
   @AfterEach
-  void dropSchema() throws SQLException {
+  void dropSchemaAfterEachTest() throws SQLException {
+    if (!schemaPerClass) {
+      dropSchema();
+    }
+  }
+
+  protected void dropSchema() throws SQLException {
     try (Connection connection = dataSource.getConnection();
         Statement statement = connection.createStatement()) {
       statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
@@ -77,6 +98,13 @@ public abstract class AbstractMigrationTest {
     Connection connection = dataSource.getConnection();
     connection.setSchema(schema);
     return connection;
+  }
+
+  /** Asserts the database refused {@code action} with the named constraint. */
+  protected static void assertRejected(SqlAction action, String constraintName) {
+    assertThatThrownBy(action::run)
+        .isInstanceOf(SQLException.class)
+        .hasMessageContaining(constraintName);
   }
 
   protected static long count(Connection connection, String sql) throws SQLException {

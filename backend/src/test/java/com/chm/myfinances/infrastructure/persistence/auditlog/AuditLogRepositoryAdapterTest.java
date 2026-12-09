@@ -25,10 +25,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
@@ -40,27 +36,22 @@ import org.springframework.data.domain.PageRequest;
  * the read side's filters/pagination.
  */
 @DatabaseIntegrationTest
-@Import(AuditLogRepositoryAdapterTest.FixedClockTestConfig.class)
 class AuditLogRepositoryAdapterTest {
-
-  @TestConfiguration(proxyBeanMethods = false)
-  public static class FixedClockTestConfig {
-    @Bean
-    @Primary
-    public MutableClock testClock() {
-      return new MutableClock();
-    }
-  }
 
   @Autowired private AuditLog auditLog;
   @Autowired private AuditLogRepository auditLogRepository;
   @Autowired private MutableClock testClock;
 
+  /**
+   * Every entry this class records without its own pin happens here. Other classes commit audit
+   * rows to the shared database, so a filter test also bounds its query to this instant.
+   */
+  private static final Instant PINNED =
+      LocalDate.of(2026, 3, 15).atStartOfDay(ZoneId.systemDefault()).toInstant();
+
   @BeforeEach
   void setUp() {
-    testClock.set(
-        LocalDate.of(2026, 3, 15).atStartOfDay(ZoneId.systemDefault()).toInstant(),
-        ZoneId.systemDefault());
+    testClock.set(PINNED, ZoneId.systemDefault());
   }
 
   @AfterEach
@@ -176,7 +167,7 @@ class AuditLogRepositoryAdapterTest {
 
     Page<AuditLogRecord> accountEntries =
         auditLogRepository.findAll(
-            new AuditLogFilter(null, null, AuditEntityType.ACCOUNT, null, null, null),
+            new AuditLogFilter(PINNED, PINNED, AuditEntityType.ACCOUNT, null, null, null),
             PageRequest.of(0, 10));
     assertThat(accountEntries.getContent())
         .extracting(AuditLogRecord::entityId)
@@ -184,7 +175,7 @@ class AuditLogRepositoryAdapterTest {
 
     Page<AuditLogRecord> systemEntries =
         auditLogRepository.findAll(
-            new AuditLogFilter(null, null, null, null, AuditOrigin.SYSTEM, null),
+            new AuditLogFilter(PINNED, PINNED, null, null, AuditOrigin.SYSTEM, null),
             PageRequest.of(0, 10));
     assertThat(systemEntries.getContent())
         .extracting(AuditLogRecord::entityId)

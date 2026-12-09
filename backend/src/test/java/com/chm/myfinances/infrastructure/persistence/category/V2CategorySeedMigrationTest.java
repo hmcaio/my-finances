@@ -25,8 +25,7 @@ import org.springframework.context.annotation.Import;
  * eight, and the later adopt-or-insert migrations ({@code V14}'s built-in flag, {@code V18}'s fuel
  * category, {@code V20}'s dividend category) still land on exactly the same four protected rows as
  * before this change, starting from the smaller {@code V2} seed. Runs Flyway by hand in its own
- * schema of the shared Testcontainers Postgres, same setup as {@code
- * BuiltInCategoriesMigrationTest} / {@code FuelTrackingMigrationTest}.
+ * schema of the shared Testcontainers Postgres ({@code AbstractMigrationTest}).
  */
 @Tag("integration")
 @SpringBootTest

@@ -8,9 +8,13 @@ import com.chm.myfinances.testsupport.migration.AbstractMigrationTest;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.Statement;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
@@ -18,25 +22,39 @@ import org.springframework.context.annotation.Import;
  * Keeps the optional dev sample data ({@code scripts/seed/dev-seed.sql}, loaded by {@code
  * scripts/seed-dev.sh}) in step with the schema: it is not a Flyway migration, so nothing else
  * would notice a later migration breaking it. Migrates a throwaway schema to the latest version
- * (see {@link AbstractMigrationTest}), runs the script and checks it seeds a coherent ledger and
- * refuses to run over existing data.
+ * (see {@link AbstractMigrationTest}), runs the script once for the class and checks it seeds a
+ * coherent ledger and refuses to run over existing data.
  */
 @Tag("integration")
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DevSeedScriptTest extends AbstractMigrationTest {
 
   private static final Path SEED_SCRIPT = Path.of("..", "scripts", "seed", "dev-seed.sql");
 
   DevSeedScriptTest() {
-    super("dev_seed_script_test");
+    super("dev_seed_script_test", true);
+  }
+
+  /** Every test only reads, so one migration and one seed run serve the whole class. */
+  @BeforeAll
+  void migrateAndSeedOnce() throws Exception {
+    useAnIsolatedDataSource();
+    flyway("latest").migrate();
+    try (Connection connection = connection()) {
+      runSeed(connection);
+    }
+  }
+
+  @AfterAll
+  void dropTheSeededSchema() throws SQLException {
+    dropSchema();
   }
 
   @Test
   void seedsAFreshlyMigratedDatabaseWithACoherentLedger() throws Exception {
-    flyway("latest").migrate();
     try (Connection connection = connection()) {
-      runSeed(connection);
 
       assertThat(count(connection, "SELECT count(*) FROM accounts")).isEqualTo(5);
       assertThat(count(connection, "SELECT count(*) FROM transactions")).isPositive();
@@ -63,9 +81,7 @@ class DevSeedScriptTest extends AbstractMigrationTest {
 
   @Test
   void seedsInvestmentsFuelAndRecurringTemplatesThatFollowTheDomainRules() throws Exception {
-    flyway("latest").migrate();
     try (Connection connection = connection()) {
-      runSeed(connection);
 
       assertThat(count(connection, "SELECT count(*) FROM investment_holdings")).isEqualTo(5);
       assertThat(count(connection, "SELECT count(*) FROM investment_opening_positions"))
@@ -139,9 +155,7 @@ class DevSeedScriptTest extends AbstractMigrationTest {
 
   @Test
   void seedsAnAllocationPlanOverFiisAndAClosedHolding() throws Exception {
-    flyway("latest").migrate();
     try (Connection connection = connection()) {
-      runSeed(connection);
 
       assertThat(count(connection, "SELECT count(*) FROM allocation_plans")).isEqualTo(1);
       assertThat(count(connection, "SELECT count(*) FROM allocation_plan_versions")).isEqualTo(2);
@@ -205,9 +219,7 @@ class DevSeedScriptTest extends AbstractMigrationTest {
 
   @Test
   void seedsGoalsThatFollowTheAllocationRules() throws Exception {
-    flyway("latest").migrate();
     try (Connection connection = connection()) {
-      runSeed(connection);
 
       assertThat(count(connection, "SELECT count(*) FROM goals")).isEqualTo(5);
       assertThat(count(connection, "SELECT count(*) FROM goal_allocations")).isEqualTo(9);
@@ -261,9 +273,7 @@ class DevSeedScriptTest extends AbstractMigrationTest {
 
   @Test
   void refusesToRunOverExistingData() throws Exception {
-    flyway("latest").migrate();
     try (Connection connection = connection()) {
-      runSeed(connection);
       long transactions = count(connection, "SELECT count(*) FROM transactions");
 
       assertThatThrownBy(() -> runSeed(connection)).hasMessageContaining("dev seed refused");

@@ -10,10 +10,7 @@ import com.chm.myfinances.domain.institution.Institution;
 import com.chm.myfinances.domain.investmentcategory.InvestmentCategory;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
-import com.chm.myfinances.domain.transfer.TradeSide;
-import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInstitutionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentCategoryRepository;
@@ -26,6 +23,8 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -162,9 +161,7 @@ class InvestmentAllocationQueryTest {
   }
 
   private void snapshot(InvestmentHolding holding, LocalDate date, String balance) {
-    snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holding.getId(), date, balance));
   }
 
   private static final UUID CHECKING_ID = UUID.randomUUID();
@@ -175,16 +172,7 @@ class InvestmentAllocationQueryTest {
 
   private void trade(InvestmentHolding holding, LocalDate date) {
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            date,
-            CHECKING_ID,
-            holding.getAccountId(),
-            holding.getProductId(),
-            TradeSide.BUY,
-            BigDecimal.ONE,
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.buyInto(holding).on(date).withFromAccountId(CHECKING_ID).build());
   }
 
   @Test

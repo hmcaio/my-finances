@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.chm.myfinances.application.auditlog.AuditAction;
 import com.chm.myfinances.application.auditlog.AuditEntityType;
 import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingClosedException;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingNotFoundException;
 import com.chm.myfinances.application.investmentsnapshot.HoldingAuditLabels;
@@ -14,8 +13,6 @@ import com.chm.myfinances.application.investmentsnapshot.InvestmentSnapshotServi
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
-import com.chm.myfinances.domain.transfer.TradeSide;
-import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAuditLog;
 import com.chm.myfinances.testsupport.fakes.FakeIdGenerator;
@@ -24,6 +21,7 @@ import com.chm.myfinances.testsupport.fakes.FakeInvestmentOpeningPositionReposit
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -50,8 +48,7 @@ class InvestmentOpeningPositionServiceTest {
       new FakeInvestmentSnapshotRepository();
   private final FakeAuditLog auditLog = new FakeAuditLog();
   private final Clock clock = TestClocks.fixedAtStartOf(TODAY);
-  private final AuditRecorder auditRecorder =
-      new AuditRecorder(auditLog, AuditReferenceLabels.none());
+  private final AuditRecorder auditRecorder = auditLog.recorder();
   private final InvestmentOpeningPositionService service =
       new InvestmentOpeningPositionService(
           positionRepository,
@@ -81,16 +78,7 @@ class InvestmentOpeningPositionServiceTest {
 
   private void addTrade(LocalDate date) {
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            date,
-            UUID.randomUUID(),
-            holding.getAccountId(),
-            holding.getProductId(),
-            TradeSide.BUY,
-            BigDecimal.TEN,
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.buyInto(holding).on(date).withQuantity(BigDecimal.TEN).build());
   }
 
   // --- upsert: create / replace ---
@@ -243,16 +231,10 @@ class InvestmentOpeningPositionServiceTest {
   @Test
   void upsertIgnoresTradesOfAnotherHoldingOfTheSameProduct() {
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 1, 1),
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            holding.getProductId(),
-            TradeSide.BUY,
-            BigDecimal.TEN,
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withProductId(holding.getProductId())
+            .withQuantity(BigDecimal.TEN)
+            .build());
 
     assertThat(upsert(AS_OF, "40", "150").created()).isTrue();
   }

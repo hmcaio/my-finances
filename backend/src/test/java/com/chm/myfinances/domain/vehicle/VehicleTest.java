@@ -37,20 +37,24 @@ class VehicleTest {
   @Test
   void createRejectsBlankName() {
     assertThatThrownBy(() -> Vehicle.create(UUID.randomUUID(), " "))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
   void createRejectsNullName() {
     assertThatThrownBy(() -> Vehicle.create(UUID.randomUUID(), null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
   void renameRejectsBlankName() {
     Vehicle vehicle = Vehicle.create(UUID.randomUUID(), "Civic");
 
-    assertThatThrownBy(() -> vehicle.rename("")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> vehicle.rename(""))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -67,7 +71,8 @@ class VehicleTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> Vehicle.create(UUID.randomUUID(), tooLongName))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test
@@ -76,7 +81,8 @@ class VehicleTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> vehicle.rename(tooLongName))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test

@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.report;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -89,10 +90,12 @@ class ReportControllerTest {
     mockMvc
         .perform(
             post("/api/reports").contentType(MediaType.APPLICATION_JSON).content(body(List.of())))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("empty-report-types"));
     mockMvc
         .perform(post("/api/reports").contentType(MediaType.APPLICATION_JSON).content("{}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("empty-report-types"));
   }
 
   @Test
@@ -102,7 +105,8 @@ class ReportControllerTest {
             post("/api/reports")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body(List.of("NOT_A_TYPE"))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("http-message-not-readable"));
   }
 
   @Test
@@ -110,6 +114,7 @@ class ReportControllerTest {
     mockMvc
         .perform(
             org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/export"))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
   }
 }

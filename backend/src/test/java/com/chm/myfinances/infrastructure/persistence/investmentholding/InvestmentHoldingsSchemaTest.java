@@ -1,20 +1,14 @@
 package com.chm.myfinances.infrastructure.persistence.investmentholding;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.chm.myfinances.TestcontainersConfiguration;
-import com.chm.myfinances.testsupport.migration.AbstractMigrationTest;
+import com.chm.myfinances.testsupport.migration.AbstractSchemaTest;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 
 /**
  * Proves the schema {@code V17__investment_holdings.sql} (F022, ADR 0020) leaves behind: {@code
@@ -23,93 +17,57 @@ import org.springframework.context.annotation.Import;
  * unique on {@code (holding_id, date)}, and {@code investment_products.name} globally unique. The
  * test of V17's one-off product-to-holding backfill was retired (issue #89, B6).
  *
- * <p>Runs Flyway by hand in its own schema of the shared Testcontainers Postgres (see {@link
- * AbstractMigrationTest}).
+ * <p>Runs against the latest schema (see {@link AbstractSchemaTest}).
  */
-@Tag("integration")
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-class InvestmentHoldingsMigrationTest extends AbstractMigrationTest {
-
-  private static final String SCHEMA = "migration_test_holdings";
-
-  InvestmentHoldingsMigrationTest() {
-    super(SCHEMA);
-  }
+class InvestmentHoldingsSchemaTest extends AbstractSchemaTest {
 
   @Test
   void investmentProductsNoLongerHasAccountIdOrClosedDate() throws Exception {
-    flyway("17").migrate();
-
-    try (Connection connection = connection();
-        PreparedStatement statement =
-            connection.prepareStatement(
-                "SELECT column_name FROM information_schema.columns"
-                    + " WHERE table_schema = ? AND table_name = 'investment_products'"
-                    + " AND column_name IN ('account_id', 'closed_date')")) {
-      statement.setString(1, SCHEMA);
-      try (ResultSet rows = statement.executeQuery()) {
-        assertThat(rows.next()).as("account_id/closed_date should be dropped").isFalse();
-      }
-    }
+    assertThat(
+            count(
+                "SELECT count(*) FROM information_schema.columns"
+                    + " WHERE table_schema = current_schema() AND table_name = 'investment_products'"
+                    + " AND column_name IN ('account_id', 'closed_date')"))
+        .as("account_id/closed_date should be dropped")
+        .isZero();
   }
 
   @Test
   void investmentHoldingsUniqueProductAccountPairIsEnforced() throws Exception {
-    flyway("17").migrate();
-    try (Connection connection = connection()) {
-      UUID accountId = insertAccount(connection, "Broker Holdings Uniqueness Test");
-      UUID productId = insertProduct(connection, "Product Holdings Uniqueness Test");
-      insertHolding(connection, productId, accountId);
+    UUID accountId = insertAccount(connection, "Broker Holdings Uniqueness Test");
+    UUID productId = insertProduct(connection, "Product Holdings Uniqueness Test");
+    insertHolding(connection, productId, accountId);
 
-      assertRejected(
-          () -> insertHolding(connection, productId, accountId),
-          "uq_investment_holdings_product_account");
-    }
+    assertRejected(
+        () -> insertHolding(connection, productId, accountId),
+        "uq_investment_holdings_product_account");
   }
 
   @Test
   void investmentSnapshotsUniqueHoldingDateIsEnforced() throws Exception {
-    flyway("17").migrate();
-    try (Connection connection = connection()) {
-      UUID accountId = insertAccount(connection, "Broker Snapshot Uniqueness Test");
-      UUID productId = insertProduct(connection, "Product Snapshot Uniqueness Test");
-      UUID holdingId = insertHolding(connection, productId, accountId);
+    UUID accountId = insertAccount(connection, "Broker Snapshot Uniqueness Test");
+    UUID productId = insertProduct(connection, "Product Snapshot Uniqueness Test");
+    UUID holdingId = insertHolding(connection, productId, accountId);
 
-      insertSnapshot(connection, UUID.randomUUID(), holdingId, "2026-05-31", "10.00");
-      // A different date for the same holding, and the same date for a different holding, are fine.
-      insertSnapshot(connection, UUID.randomUUID(), holdingId, "2026-06-30", "20.00");
-      UUID otherProduct = insertProduct(connection, "Product Snapshot Uniqueness Test 2");
-      UUID otherHolding = insertHolding(connection, otherProduct, accountId);
-      insertSnapshot(connection, UUID.randomUUID(), otherHolding, "2026-05-31", "5.00");
+    insertSnapshot(connection, UUID.randomUUID(), holdingId, "2026-05-31", "10.00");
+    // A different date for the same holding, and the same date for a different holding, are fine.
+    insertSnapshot(connection, UUID.randomUUID(), holdingId, "2026-06-30", "20.00");
+    UUID otherProduct = insertProduct(connection, "Product Snapshot Uniqueness Test 2");
+    UUID otherHolding = insertHolding(connection, otherProduct, accountId);
+    insertSnapshot(connection, UUID.randomUUID(), otherHolding, "2026-05-31", "5.00");
 
-      assertRejected(
-          () -> insertSnapshot(connection, UUID.randomUUID(), holdingId, "2026-05-31", "99.00"),
-          "uq_investment_snapshots_holding_date");
-    }
+    assertRejected(
+        () -> insertSnapshot(connection, UUID.randomUUID(), holdingId, "2026-05-31", "99.00"),
+        "uq_investment_snapshots_holding_date");
   }
 
   @Test
   void investmentProductNameIsNowGloballyUnique() throws Exception {
-    flyway("17").migrate();
-    try (Connection connection = connection()) {
-      insertProduct(connection, "Tesouro Selic Global Test 2029");
+    insertProduct(connection, "Tesouro Selic Global Test 2029");
 
-      assertRejected(
-          () -> insertProduct(connection, "Tesouro Selic Global Test 2029"),
-          "uq_investment_products_name");
-    }
-  }
-
-  private static void assertRejected(SqlAction action, String constraintName) {
-    assertThatThrownBy(action::run)
-        .isInstanceOf(SQLException.class)
-        .hasMessageContaining(constraintName);
-  }
-
-  @FunctionalInterface
-  private interface SqlAction {
-    void run() throws SQLException;
+    assertRejected(
+        () -> insertProduct(connection, "Tesouro Selic Global Test 2029"),
+        "uq_investment_products_name");
   }
 
   private static UUID insertAccount(Connection connection, String name) throws SQLException {

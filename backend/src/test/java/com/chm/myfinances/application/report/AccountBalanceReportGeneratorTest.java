@@ -6,7 +6,6 @@ import com.chm.myfinances.application.account.AccountBalanceQuery;
 import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapshotQuery;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.CsvTestSupport;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountLedgerActivity;
@@ -17,11 +16,11 @@ import com.chm.myfinances.testsupport.fakes.FakeTransactionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -96,11 +95,7 @@ class AccountBalanceReportGeneratorTest {
         holdingRepository.save(
             InvestmentHoldingMother.holding().withAccountId(broker.getId()).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holding.getId(),
-            LocalDate.of(2026, 3, 31),
-            new BigDecimal("1000.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 3, 31), "1000.00"));
     // No snapshot exists exactly on 2026-04-30; the generator's as-of date falls back to March's.
 
     List<GeneratedFile> files =

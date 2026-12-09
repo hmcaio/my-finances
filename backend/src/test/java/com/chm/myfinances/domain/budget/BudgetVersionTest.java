@@ -38,28 +38,32 @@ class BudgetVersionTest {
   @Test
   void createRejectsNullId() {
     assertThatThrownBy(() -> BudgetVersion.create(null, BUDGET_ID, BigDecimal.TEN, YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
   void createRejectsNullBudgetId() {
     assertThatThrownBy(
             () -> BudgetVersion.create(UUID.randomUUID(), null, BigDecimal.TEN, YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("budgetId must not be null");
   }
 
   @Test
   void createRejectsNullEffectiveFrom() {
     assertThatThrownBy(
             () -> BudgetVersion.create(UUID.randomUUID(), BUDGET_ID, BigDecimal.TEN, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("effectiveFrom must not be null");
   }
 
   @Test
   void createRejectsNullMonthlyCap() {
     assertThatThrownBy(
             () -> BudgetVersion.create(UUID.randomUUID(), BUDGET_ID, null, YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("monthlyCap must not be null");
   }
 
   @Test
@@ -68,7 +72,8 @@ class BudgetVersionTest {
             () ->
                 BudgetVersion.create(
                     UUID.randomUUID(), BUDGET_ID, BigDecimal.ZERO, YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("monthlyCap must be positive");
   }
 
   @Test
@@ -77,7 +82,8 @@ class BudgetVersionTest {
             () ->
                 BudgetVersion.create(
                     UUID.randomUUID(), BUDGET_ID, new BigDecimal("-1.00"), YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("monthlyCap must be positive");
   }
 
   @Test
@@ -111,7 +117,8 @@ class BudgetVersionTest {
     // Only the tombstone factory / reconstitute may produce a null cap.
     assertThatThrownBy(
             () -> BudgetVersion.create(UUID.randomUUID(), BUDGET_ID, null, YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("monthlyCap must not be null");
   }
 
   @Test
@@ -140,7 +147,9 @@ class BudgetVersionTest {
   void updateCapStillRejectsNull() {
     BudgetVersion version = version(YearMonth.now(), "10.00");
 
-    assertThatThrownBy(() -> version.updateCap(null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> version.updateCap(null))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("monthlyCap must not be null");
   }
 
   @Test
@@ -186,7 +195,8 @@ class BudgetVersionTest {
         BudgetVersion.create(UUID.randomUUID(), BUDGET_ID, BigDecimal.TEN, YearMonth.now());
 
     assertThatThrownBy(() -> version.updateCap(BigDecimal.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("monthlyCap must be positive");
   }
 
   @Test

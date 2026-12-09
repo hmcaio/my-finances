@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.networth;
 
+import static com.chm.myfinances.testsupport.Decimals.bd;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -8,7 +9,6 @@ import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapsho
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountLedgerActivity;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
@@ -18,12 +18,11 @@ import com.chm.myfinances.testsupport.fakes.FakeTransactionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
 import com.chm.myfinances.testsupport.mothers.TransferMother;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -71,10 +70,6 @@ class NetWorthQueryTrendTest {
     broker = accountRepository.save(AccountMother.investment().build());
   }
 
-  private static BigDecimal bd(String value) {
-    return new BigDecimal(value);
-  }
-
   private static LocalDate d(int month, int day) {
     return LocalDate.of(2026, month, day);
   }
@@ -92,9 +87,7 @@ class NetWorthQueryTrendTest {
   private void snapshot(LocalDate date, String balance) {
     InvestmentHolding holding =
         holdingRepository.findAll().stream().findFirst().orElseGet(this::newHolding);
-    snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holding.getId(), date, balance));
   }
 
   private InvestmentHolding newHolding() {

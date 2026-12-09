@@ -2,8 +2,6 @@ package com.chm.myfinances.application.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.recurringtemplate.RecurringOccurrenceCatchUpService;
 import com.chm.myfinances.application.recurringtemplate.RecurringTemplateService;
 import com.chm.myfinances.application.transaction.TransactionService;
@@ -67,7 +65,7 @@ class RecurringTemplatesReportGeneratorTest {
           vehicleRepository,
           investmentHoldingRepository,
           idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
   private final RecurringOccurrenceCatchUpService catchUpService =
       new RecurringOccurrenceCatchUpService(
           templateRepository,
@@ -75,7 +73,7 @@ class RecurringTemplatesReportGeneratorTest {
           pendingRepository,
           idGenerator,
           Clock.systemDefaultZone(),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
   private final RecurringTemplateService templateService =
       new RecurringTemplateService(
           templateRepository,
@@ -87,7 +85,7 @@ class RecurringTemplatesReportGeneratorTest {
           catchUpService,
           idGenerator,
           Clock.systemDefaultZone(),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
 
   private RecurringTemplatesReportGenerator generatorAsOf(LocalDate asOf) {
     return new RecurringTemplatesReportGenerator(

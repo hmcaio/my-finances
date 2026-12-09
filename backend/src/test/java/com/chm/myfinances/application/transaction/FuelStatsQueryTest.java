@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.vehicle.VehicleNotFoundException;
 import com.chm.myfinances.application.vehicle.VehicleService;
 import com.chm.myfinances.domain.transaction.FuelDetails;
@@ -32,8 +31,7 @@ class FuelStatsQueryTest {
 
   private final FakeTransactionRepository transactionRepository = new FakeTransactionRepository();
   private final FakeVehicleRepository vehicleRepository = new FakeVehicleRepository();
-  private final AuditRecorder auditRecorder =
-      new AuditRecorder(new FakeAuditLog(), AuditReferenceLabels.none());
+  private final AuditRecorder auditRecorder = new FakeAuditLog().recorder();
   private final FuelStatsQuery query =
       new FuelStatsQuery(
           new VehicleService(

@@ -65,33 +65,40 @@ class InstitutionTest {
   @Test
   void createRejectsBlankName() {
     assertThatThrownBy(() -> Institution.create(UUID.randomUUID(), "  "))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
   void createRejectsNullName() {
     assertThatThrownBy(() -> Institution.create(UUID.randomUUID(), null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
   void createRejectsNullId() {
     assertThatThrownBy(() -> Institution.create(null, "Nubank"))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
   void renameRejectsBlankName() {
     Institution institution = Institution.create(UUID.randomUUID(), "Nubank");
 
-    assertThatThrownBy(() -> institution.rename(" ")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> institution.rename(" "))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
   void renameRejectsBlankNameOnTheBuiltInInstitutionToo() {
     Institution builtIn = Institution.reconstitute(UUID.randomUUID(), "No institution", true);
 
-    assertThatThrownBy(() -> builtIn.rename(" ")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> builtIn.rename(" "))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
     assertThat(builtIn.getName()).isEqualTo("No institution");
   }
 
@@ -109,7 +116,8 @@ class InstitutionTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> Institution.create(UUID.randomUUID(), tooLongName))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test
@@ -118,7 +126,8 @@ class InstitutionTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> institution.rename(tooLongName))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test
@@ -127,6 +136,7 @@ class InstitutionTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> builtIn.rename(tooLongName))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 }

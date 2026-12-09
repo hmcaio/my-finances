@@ -7,9 +7,6 @@ import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
-import com.chm.myfinances.domain.transfer.TradeSide;
-import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.CsvTestSupport;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
@@ -21,6 +18,8 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -68,11 +67,7 @@ class InvestmentsReportGeneratorTest {
                 .withAccountId(broker.getId())
                 .build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holding.getId(),
-            LocalDate.of(2026, 4, 30),
-            new BigDecimal("1000.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 4, 30), "1000.00"));
 
     List<GeneratedFile> files =
         generator.generate(
@@ -95,27 +90,20 @@ class InvestmentsReportGeneratorTest {
     InvestmentProduct product =
         productRepository.save(InvestmentProductMother.product().withName("PETR4 R Test").build());
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 1, 1),
-            checking.getId(),
-            broker.getId(),
-            product.getId(),
-            TradeSide.BUY,
-            BigDecimal.TEN,
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(broker.getId())
+            .withProductId(product.getId())
+            .withFromAccountId(checking.getId())
+            .withQuantity(BigDecimal.TEN)
+            .build());
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            LocalDate.of(2026, 6, 1),
-            checking.getId(),
-            broker.getId(),
-            product.getId(),
-            TradeSide.BUY,
-            BigDecimal.ONE,
-            BigDecimal.TEN,
-            null));
+        TransferTradeLineMother.tradeLine()
+            .withToAccountId(broker.getId())
+            .withProductId(product.getId())
+            .on(LocalDate.of(2026, 6, 1))
+            .withFromAccountId(checking.getId())
+            .withUnitPrice(BigDecimal.TEN)
+            .build());
 
     List<GeneratedFile> files =
         generator.generate(
@@ -168,11 +156,7 @@ class InvestmentsReportGeneratorTest {
     InvestmentHolding holding = holdingOf("FII Pos R Test", "Broker Pos R Test");
     position(holding, LocalDate.of(2026, 6, 1), "40", "150.50");
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holding.getId(),
-            LocalDate.of(2026, 6, 1),
-            new BigDecimal("6400.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 6, 1), "6400.00"));
 
     List<Map<String, String>> rows =
         openingPositionsSection(new ReportFilter(null, null, null, null, null, null, null, null));
@@ -194,17 +178,9 @@ class InvestmentsReportGeneratorTest {
     InvestmentHolding otherDay = holdingOf("FII OtherDay R Test", "Broker OtherDay R Test");
     position(otherDay, LocalDate.of(2026, 6, 1), "10", "10");
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            otherDay.getId(),
-            LocalDate.of(2026, 5, 31),
-            new BigDecimal("99.00")));
+        InvestmentSnapshotMother.snapshot(otherDay.getId(), LocalDate.of(2026, 5, 31), "99.00"));
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            otherDay.getId(),
-            LocalDate.of(2026, 6, 2),
-            new BigDecimal("98.00")));
+        InvestmentSnapshotMother.snapshot(otherDay.getId(), LocalDate.of(2026, 6, 2), "98.00"));
 
     List<Map<String, String>> rows =
         openingPositionsSection(new ReportFilter(null, null, null, null, null, null, null, null));

@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.transaction;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -22,13 +23,13 @@ import com.chm.myfinances.domain.vehicle.VehicleRepository;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.mothers.TestInstitutions;
+import com.chm.myfinances.testsupport.web.JsonBody;
 import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -122,20 +123,43 @@ class TransactionControllerTest {
       UUID paymentMethodId,
       String description)
       throws Exception {
-    return objectMapper.writeValueAsString(
-        Map.of(
-            "date",
-            date,
-            "amount",
-            amount,
-            "categoryId",
-            categoryId.toString(),
-            "accountId",
-            accountId.toString(),
-            "paymentMethodId",
-            paymentMethodId.toString(),
-            "description",
-            description != null ? description : "Test description"));
+    return transactionBody()
+        .with("date", date)
+        .with("amount", amount)
+        .with("categoryId", categoryId)
+        .with("accountId", accountId)
+        .with("paymentMethodId", paymentMethodId)
+        .with("description", description != null ? description : "Test description")
+        .json();
+  }
+
+  /** A valid expense on the open account; tests override only the fields they are about. */
+  private JsonBody transactionBody() {
+    return JsonBody.of(
+        "date",
+        "2026-03-15",
+        "amount",
+        "10.00",
+        "categoryId",
+        expenseCategoryId,
+        "accountId",
+        accountId,
+        "paymentMethodId",
+        paymentMethodId,
+        "description",
+        "Test description");
+  }
+
+  private String postTransaction(JsonBody body) throws Exception {
+    MvcResult result =
+        mockMvc
+            .perform(
+                post("/api/transactions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body.json()))
+            .andExpect(status().isCreated())
+            .andReturn();
+    return JsonSupport.idOf(result);
   }
 
   private String createTransaction(String date, String amount, UUID categoryId, UUID accountId)
@@ -182,7 +206,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -197,32 +222,22 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void createRejectsAdditionalNotesOverLimitWith400() throws Exception {
     String body =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-03-15",
-                "amount",
-                "10.00",
-                "categoryId",
-                expenseCategoryId.toString(),
-                "accountId",
-                accountId.toString(),
-                "paymentMethodId",
-                paymentMethodId.toString(),
-                "description",
-                "Test description",
-                "additionalNotes",
-                "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1)));
+        transactionBody()
+            .with(
+                "additionalNotes", "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1))
+            .json();
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -232,7 +247,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-closed"));
   }
 
   @Test
@@ -246,7 +262,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-type-not-allowed"));
   }
 
   @Test
@@ -255,7 +272,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("category-not-found"));
   }
 
   @Test
@@ -264,7 +282,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -273,7 +292,8 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -288,7 +308,10 @@ class TransactionControllerTest {
 
   @Test
   void getOfUnknownIdReturns404() throws Exception {
-    mockMvc.perform(get("/api/transactions/" + UUID.randomUUID())).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/transactions/" + UUID.randomUUID()))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("transaction-not-found"));
   }
 
   @Test
@@ -296,22 +319,13 @@ class TransactionControllerTest {
     String id = createTransaction("2026-01-10", "20.00", expenseCategoryId, accountId);
 
     String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-02-20",
-                "amount",
-                "35.00",
-                "categoryId",
-                incomeCategoryId.toString(),
-                "accountId",
-                accountId.toString(),
-                "paymentMethodId",
-                paymentMethodId.toString(),
-                "description",
-                "Edited",
-                "additionalNotes",
-                "Edited notes"));
+        transactionBody()
+            .with("date", "2026-02-20")
+            .with("amount", "35.00")
+            .with("categoryId", incomeCategoryId)
+            .with("description", "Edited")
+            .with("additionalNotes", "Edited notes")
+            .json();
 
     mockMvc
         .perform(
@@ -332,27 +346,17 @@ class TransactionControllerTest {
     String id = createTransaction("2026-01-10", "20.00", expenseCategoryId, accountId);
 
     String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-01-10",
-                "amount",
-                "20.00",
-                "categoryId",
-                expenseCategoryId.toString(),
-                "accountId",
-                accountId.toString(),
-                "paymentMethodId",
-                paymentMethodId.toString(),
-                "description",
-                "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1)));
+        transactionBody()
+            .with("description", "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1))
+            .json();
 
     mockMvc
         .perform(
             patch("/api/transactions/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(patchBody))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -360,57 +364,18 @@ class TransactionControllerTest {
     String id = createTransaction("2026-01-10", "20.00", expenseCategoryId, accountId);
 
     String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-01-10",
-                "amount",
-                "20.00",
-                "categoryId",
-                expenseCategoryId.toString(),
-                "accountId",
-                accountId.toString(),
-                "paymentMethodId",
-                paymentMethodId.toString(),
-                "description",
-                "Test description",
-                "additionalNotes",
-                "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1)));
+        transactionBody()
+            .with(
+                "additionalNotes", "a".repeat(TextFieldConstraints.MAX_ADDITIONAL_NOTES_LENGTH + 1))
+            .json();
 
     mockMvc
         .perform(
             patch("/api/transactions/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(patchBody))
-        .andExpect(status().isBadRequest());
-  }
-
-  @Test
-  void editRejectsMovingATransactionOntoAClosedAccountWith409() throws Exception {
-    String id = createTransaction("2026-01-10", "20.00", expenseCategoryId, accountId);
-
-    String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-01-10",
-                "amount",
-                "20.00",
-                "categoryId",
-                expenseCategoryId.toString(),
-                "accountId",
-                closedAccountId.toString(),
-                "paymentMethodId",
-                paymentMethodId.toString(),
-                "description",
-                "Test description"));
-
-    mockMvc
-        .perform(
-            patch("/api/transactions/" + id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(patchBody))
-        .andExpect(status().isConflict());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -419,7 +384,10 @@ class TransactionControllerTest {
 
     mockMvc.perform(delete("/api/transactions/" + id)).andExpect(status().isNoContent());
 
-    mockMvc.perform(get("/api/transactions/" + id)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/transactions/" + id))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("transaction-not-found"));
   }
 
   @Test
@@ -523,37 +491,31 @@ class TransactionControllerTest {
   void spendByCategoryRejectsAMalformedMonthWith400() throws Exception {
     mockMvc
         .perform(get("/api/transactions/spend-by-category").param("month", "nope"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
   }
 
   // F024 (ADR 0021): fuel fields on create/edit, and the computed ratios in the response.
 
-  private Map<String, Object> fuelFields(UUID vehicleId) {
-    Map<String, Object> fields = new HashMap<>();
-    fields.put("vehicleId", vehicleId.toString());
-    fields.put("fuelType", "GASOLINA");
-    fields.put("liters", "40.500");
-    fields.put("pricePerLiter", "5.799");
-    return fields;
+  /** A valid fill-up of {@code vehicleId}. */
+  private JsonBody fuelBody(UUID vehicleId) {
+    return transactionBody()
+        .with("categoryId", fuelCategoryId)
+        .with("description", "Fill up")
+        .with("vehicleId", vehicleId)
+        .with("fuelType", "GASOLINA")
+        .with("liters", "40.500")
+        .with("pricePerLiter", "5.799");
   }
 
   @Test
   void createWithFuelCategoryAndFuelFieldsReturnsFuelFieldsAndNullRatiosOnFirstFill()
       throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("date", "2026-03-15");
-    body.put("amount", "234.85");
-    body.put("categoryId", fuelCategoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("paymentMethodId", paymentMethodId.toString());
-    body.put("description", "Fill up");
-    body.putAll(fuelFields(vehicleId));
+    JsonBody body = fuelBody(vehicleId).with("amount", "234.85");
 
     mockMvc
         .perform(
-            post("/api/transactions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
+            post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body.json()))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.vehicleId").value(vehicleId.toString()))
         .andExpect(jsonPath("$.fuelType").value("GASOLINA"))
@@ -567,22 +529,15 @@ class TransactionControllerTest {
 
   @Test
   void createWithKmSinceLastFillReturnsComputedRatios() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("date", "2026-03-15");
-    body.put("amount", "200.00");
-    body.put("categoryId", fuelCategoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("paymentMethodId", paymentMethodId.toString());
-    body.put("description", "Fill up");
-    body.putAll(fuelFields(vehicleId));
-    body.put("liters", "40");
-    body.put("kmSinceLastFill", "400.0");
+    JsonBody body =
+        fuelBody(vehicleId)
+            .with("amount", "200.00")
+            .with("liters", "40")
+            .with("kmSinceLastFill", "400.0");
 
     mockMvc
         .perform(
-            post("/api/transactions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
+            post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body.json()))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.kmPerLiter").value(10.0))
         .andExpect(jsonPath("$.amountPerKm").value(0.5))
@@ -596,140 +551,69 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("fuel-details-category-mismatch"));
   }
 
   @Test
   void createRejectsNonFuelCategoryWithFuelFieldsWith400() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("date", "2026-03-15");
-    body.put("amount", "10.00");
-    body.put("categoryId", expenseCategoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("paymentMethodId", paymentMethodId.toString());
-    body.put("description", "Not fuel category");
-    body.putAll(fuelFields(vehicleId));
+    JsonBody body = fuelBody(vehicleId).with("categoryId", expenseCategoryId);
 
     mockMvc
         .perform(
-            post("/api/transactions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+            post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body.json()))
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("fuel-details-category-mismatch"));
   }
 
   @Test
   void createRejectsPartialFuelFieldsWith400() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("date", "2026-03-15");
-    body.put("amount", "10.00");
-    body.put("categoryId", fuelCategoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("paymentMethodId", paymentMethodId.toString());
-    body.put("description", "Partial fuel fields");
-    body.put("vehicleId", vehicleId.toString());
-    // fuelType/liters/pricePerLiter deliberately missing.
+    JsonBody body =
+        fuelBody(vehicleId).without("fuelType").without("liters").without("pricePerLiter");
 
     mockMvc
         .perform(
-            post("/api/transactions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+            post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body.json()))
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void createRejectsAnUnknownVehicleIdWith404() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("date", "2026-03-15");
-    body.put("amount", "10.00");
-    body.put("categoryId", fuelCategoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("paymentMethodId", paymentMethodId.toString());
-    body.put("description", "Unknown vehicle");
-    body.putAll(fuelFields(UUID.randomUUID()));
+    JsonBody body = fuelBody(UUID.randomUUID());
 
     mockMvc
         .perform(
-            post("/api/transactions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isNotFound());
+            post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(body.json()))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("vehicle-not-found"));
   }
 
   @Test
   void editRejectsMovingAFuelTransactionsCategoryAwayWithoutClearingFuelFieldsWith400()
       throws Exception {
-    Map<String, Object> createBody = new HashMap<>();
-    createBody.put("date", "2026-03-15");
-    createBody.put("amount", "200.00");
-    createBody.put("categoryId", fuelCategoryId.toString());
-    createBody.put("accountId", accountId.toString());
-    createBody.put("paymentMethodId", paymentMethodId.toString());
-    createBody.put("description", "Fill up");
-    createBody.putAll(fuelFields(vehicleId));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/transactions")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(createBody)))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = postTransaction(fuelBody(vehicleId));
 
-    Map<String, Object> patchBody = new HashMap<>();
-    patchBody.put("date", "2026-03-15");
-    patchBody.put("amount", "200.00");
-    patchBody.put("categoryId", expenseCategoryId.toString());
-    patchBody.put("accountId", accountId.toString());
-    patchBody.put("paymentMethodId", paymentMethodId.toString());
-    patchBody.put("description", "Moved away without clearing fuel fields");
-    patchBody.putAll(fuelFields(vehicleId));
+    JsonBody patchBody = fuelBody(vehicleId).with("categoryId", expenseCategoryId);
 
     mockMvc
         .perform(
             patch("/api/transactions/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(patchBody)))
-        .andExpect(status().isBadRequest());
+                .content(patchBody.json()))
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("fuel-details-category-mismatch"));
   }
 
   @Test
   void editMovingAFuelTransactionsCategoryAwayAfterClearingFuelFieldsSucceeds() throws Exception {
-    Map<String, Object> createBody = new HashMap<>();
-    createBody.put("date", "2026-03-15");
-    createBody.put("amount", "200.00");
-    createBody.put("categoryId", fuelCategoryId.toString());
-    createBody.put("accountId", accountId.toString());
-    createBody.put("paymentMethodId", paymentMethodId.toString());
-    createBody.put("description", "Fill up");
-    createBody.putAll(fuelFields(vehicleId));
-    MvcResult createResult =
-        mockMvc
-            .perform(
-                post("/api/transactions")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(createBody)))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String id = JsonSupport.idOf(createResult);
+    String id = postTransaction(fuelBody(vehicleId));
 
     String patchBody =
-        objectMapper.writeValueAsString(
-            Map.of(
-                "date",
-                "2026-03-15",
-                "amount",
-                "200.00",
-                "categoryId",
-                expenseCategoryId.toString(),
-                "accountId",
-                accountId.toString(),
-                "paymentMethodId",
-                paymentMethodId.toString(),
-                "description",
-                "Fuel fields cleared"));
+        transactionBody()
+            .with("amount", "200.00")
+            .with("description", "Fuel fields cleared")
+            .json();
 
     mockMvc
         .perform(
@@ -769,6 +653,7 @@ class TransactionControllerTest {
 
     loggedOut
         .perform(get("/api/transactions/description-suggestions"))
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
   }
 }

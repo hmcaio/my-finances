@@ -4,15 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.account.AccountNotFoundException;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentproduct.InvestmentAccountRequiredException;
 import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoundException;
 import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapshotQuery;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
 import com.chm.myfinances.testsupport.fakes.FakeAuditLog;
 import com.chm.myfinances.testsupport.fakes.FakeHasHoldingHistoryChecker;
@@ -22,7 +19,7 @@ import com.chm.myfinances.testsupport.fakes.FakeInvestmentProductRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
-import java.math.BigDecimal;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -55,7 +52,7 @@ class InvestmentHoldingServiceTest {
           latestSnapshotQuery,
           idGenerator,
           Clock.systemDefaultZone(),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
 
   private final UUID xpAccountId =
       accountRepository.save(AccountMother.investment().withName("XP Test").build()).getId();
@@ -76,7 +73,7 @@ class InvestmentHoldingServiceTest {
             latestSnapshotQuery,
             new FakeIdGenerator(nextId),
             Clock.systemDefaultZone(),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            auditLog.recorder());
 
     InvestmentHolding created = service.create(productId, xpAccountId, "bought via promo");
 
@@ -203,9 +200,7 @@ class InvestmentHoldingServiceTest {
   }
 
   private void snapshot(InvestmentHolding holding, LocalDate date, String balance) {
-    snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holding.getId(), date, balance));
   }
 
   @Test

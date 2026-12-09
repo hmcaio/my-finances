@@ -3,8 +3,6 @@ package com.chm.myfinances.application.vehicle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.domain.transaction.FuelDetails;
 import com.chm.myfinances.domain.transaction.FuelType;
 import com.chm.myfinances.domain.vehicle.Vehicle;
@@ -29,21 +27,14 @@ class VehicleServiceTest {
   private final FakeIdGenerator idGenerator = new FakeIdGenerator();
   private final FakeAuditLog auditLog = new FakeAuditLog();
   private final VehicleService service =
-      new VehicleService(
-          repository,
-          transactionRepository,
-          idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+      new VehicleService(repository, transactionRepository, idGenerator, auditLog.recorder());
 
   @Test
   void createAssignsIdFromIdGeneratorAndPersists() {
     UUID nextId = UUID.randomUUID();
     VehicleService service =
         new VehicleService(
-            repository,
-            transactionRepository,
-            new FakeIdGenerator(nextId),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            repository, transactionRepository, new FakeIdGenerator(nextId), auditLog.recorder());
 
     Vehicle created = service.create("Civic");
 

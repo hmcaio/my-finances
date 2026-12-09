@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentreport;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -221,6 +222,7 @@ class DividendControllerTest {
             post("/api/transactions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("investment-holding-category-mismatch"));
   }
 }

@@ -3,8 +3,6 @@ package com.chm.myfinances.application.transfer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingClosedException;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingNotFoundException;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingService;
@@ -74,7 +72,7 @@ class TransferServiceInvestmentTest {
               snapshotRepository,
               holdingRepository,
               idGenerator,
-              new AuditRecorder(auditLog, AuditReferenceLabels.none()),
+              auditLog.recorder(),
               HoldingAuditLabels.none()),
           new InvestmentHoldingService(
               holdingRepository,
@@ -84,9 +82,9 @@ class TransferServiceInvestmentTest {
               new LatestInvestmentSnapshotQuery(snapshotRepository, holdingRepository),
               idGenerator,
               Clock.systemUTC(),
-              new AuditRecorder(auditLog, AuditReferenceLabels.none())),
+              auditLog.recorder()),
           idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
 
   private Account checking;
   private Account savings;

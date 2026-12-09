@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.recurringtemplate;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -18,6 +19,7 @@ import com.chm.myfinances.domain.shared.TextFieldConstraints;
 import com.chm.myfinances.testsupport.MutableClock;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
+import com.chm.myfinances.testsupport.web.JsonBody;
 import com.chm.myfinances.testsupport.web.JsonSupport;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
@@ -32,10 +34,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -48,32 +46,20 @@ import org.springframework.web.context.WebApplicationContext;
  * BudgetControllerTest}.
  */
 @WebIntegrationTest
-@Import(RecurringTemplateControllerTest.FixedClockTestConfig.class)
 class RecurringTemplateControllerTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
-
-  /**
-   * Overrides the app's {@code Clock} bean (issue #31, B1) with a {@link MutableClock},
-   * {@code @Primary} so every constructor-injected {@code Clock} in this context (including {@code
-   * RecurringOccurrenceCatchUpService}'s and {@code RecurringTemplateService}'s) resolves to it
-   * instead of the real one. Every test whose outcome depends on which cycles are due "today" pins
-   * it through {@link #pinTodayToMidMonth()}; the others leave it at its default (a plain system
-   * clock), because they do not depend on the day of the month.
-   */
-  @TestConfiguration(proxyBeanMethods = false)
-  public static class FixedClockTestConfig {
-    @Bean
-    @Primary
-    public MutableClock testClock() {
-      return new MutableClock();
-    }
-  }
 
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private WebApplicationContext webApplicationContext;
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private AccountRepository accountRepository;
+
+  /**
+   * The shared test {@code Clock} ({@code TestcontainersConfiguration}). A test whose outcome
+   * depends on which cycles are due "today" pins it through {@link #pinTodayToMidMonth()}; the
+   * others leave it on the system clock.
+   */
   @Autowired private MutableClock testClock;
 
   private final ObjectMapper objectMapper = JsonSupport.MAPPER;
@@ -115,15 +101,25 @@ class RecurringTemplateControllerTest {
     testClock.reset();
   }
 
+  /** A valid template starting this month; tests override only the fields they are about. */
+  private JsonBody templateBody() {
+    return JsonBody.of(
+        "categoryId",
+        categoryId,
+        "accountId",
+        accountId,
+        "description",
+        "Rent",
+        "amount",
+        "1500.00",
+        "dayOfMonth",
+        5,
+        "effectiveFrom",
+        YearMonth.now().toString());
+  }
+
   private String createRequestBody(String effectiveFrom) throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", categoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("description", "Rent");
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", effectiveFrom);
-    return objectMapper.writeValueAsString(body);
+    return templateBody().with("effectiveFrom", effectiveFrom).json();
   }
 
   private String createTemplate(String effectiveFrom) throws Exception {
@@ -153,7 +149,7 @@ class RecurringTemplateControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(createRequestBody(YearMonth.now().toString())))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:dividend-category-not-allowed"));
+        .andExpect(problemType("dividend-category-not-allowed"));
   }
 
   @Test
@@ -162,20 +158,15 @@ class RecurringTemplateControllerTest {
         TestFixtures.account(
                 accountRepository, institutionRepository, "Broker Test", AccountType.INVESTMENT)
             .getId();
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", categoryId.toString());
-    body.put("accountId", investmentAccountId.toString());
-    body.put("description", "Rent");
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", YearMonth.now().toString());
+    JsonBody body = templateBody().with("accountId", investmentAccountId);
 
     mockMvc
         .perform(
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isConflict());
+                .content(body.json()))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("account-type-not-allowed"));
   }
 
   @Test
@@ -195,38 +186,30 @@ class RecurringTemplateControllerTest {
 
   @Test
   void createRejectsDescriptionOverLimitWith400() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", categoryId.toString());
-    body.put("accountId", accountId.toString());
-    body.put("description", "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1));
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", YearMonth.now().toString());
+    JsonBody body =
+        templateBody()
+            .with("description", "a".repeat(TextFieldConstraints.MAX_DESCRIPTION_LENGTH + 1));
 
     mockMvc
         .perform(
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isBadRequest());
+                .content(body.json()))
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void createRejectsAnUnknownCategoryWith404() throws Exception {
-    Map<String, Object> body = new HashMap<>();
-    body.put("categoryId", UUID.randomUUID().toString());
-    body.put("accountId", accountId.toString());
-    body.put("description", "Rent");
-    body.put("amount", "1500.00");
-    body.put("dayOfMonth", 5);
-    body.put("effectiveFrom", YearMonth.now().toString());
+    JsonBody body = templateBody().with("categoryId", UUID.randomUUID());
 
     mockMvc
         .perform(
             post("/api/recurring-templates")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(body)))
-        .andExpect(status().isNotFound());
+                .content(body.json()))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("category-not-found"));
   }
 
   @Test
@@ -406,7 +389,8 @@ class RecurringTemplateControllerTest {
             post("/api/recurring-templates/pending/" + UUID.randomUUID() + "/confirm")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(confirmBody))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("pending-recurring-occurrence-not-found"));
   }
 
   @Test

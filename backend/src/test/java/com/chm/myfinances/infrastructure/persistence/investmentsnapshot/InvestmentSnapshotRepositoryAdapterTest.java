@@ -14,6 +14,7 @@ import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -75,7 +76,7 @@ class InvestmentSnapshotRepositoryAdapterTest {
   }
 
   private InvestmentSnapshot snapshot(UUID holding, LocalDate date, String balance) {
-    return InvestmentSnapshot.create(UUID.randomUUID(), holding, date, new BigDecimal(balance));
+    return InvestmentSnapshotMother.snapshot(holding, date, balance);
   }
 
   @Test

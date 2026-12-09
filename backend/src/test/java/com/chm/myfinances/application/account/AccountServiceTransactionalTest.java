@@ -80,7 +80,8 @@ class AccountServiceTransactionalTest extends AbstractTransactionalBoundaryTest 
 
     try {
       assertThatThrownBy(() -> accountService.close(account.getId()))
-          .isInstanceOf(RuntimeException.class);
+          .isInstanceOf(RuntimeException.class)
+          .hasMessage("simulated failure deactivating a dependent template");
 
       // Both writes must have rolled back together: the account is still open...
       assertThat(accountService.findById(account.getId()).isClosed()).isFalse();

@@ -13,11 +13,11 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
 import com.chm.myfinances.testsupport.StatementCount;
 import com.chm.myfinances.testsupport.mothers.GoalMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import jakarta.persistence.EntityManager;
@@ -87,8 +87,7 @@ class GoalQueriesStatementCountTest {
                       null))
               .getId();
       snapshotRepository.save(
-          InvestmentSnapshot.create(
-              UUID.randomUUID(), holdingId, LocalDate.now().minusDays(1), new BigDecimal("1000")));
+          InvestmentSnapshotMother.snapshot(holdingId, LocalDate.now().minusDays(1), "1000"));
       Goal goal = goalRepository.save(GoalMother.goal().withName("Goal Count " + sequence).build());
       allocationRepository.replaceForGoal(
           goal.getId(),

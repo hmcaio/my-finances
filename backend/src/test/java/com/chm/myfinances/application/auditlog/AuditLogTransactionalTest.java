@@ -46,7 +46,8 @@ class AuditLogTransactionalTest extends AbstractTransactionalBoundaryTest {
                     AccountType.CHECKING,
                     BigDecimal.ZERO,
                     LocalDate.now()))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(RuntimeException.class)
+        .hasMessage("simulated failure writing the audit entry");
 
     // The account, written first, must have rolled back with the failed audit insert.
     boolean exists =

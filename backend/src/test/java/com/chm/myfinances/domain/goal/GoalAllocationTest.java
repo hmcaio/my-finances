@@ -31,22 +31,30 @@ class GoalAllocationTest {
 
   @Test
   void rejectsAZeroPercentage() {
-    assertThatThrownBy(() -> allocation("0")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> allocation("0"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("percentage must be positive");
   }
 
   @Test
   void rejectsANegativePercentage() {
-    assertThatThrownBy(() -> allocation("-1")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> allocation("-1"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("percentage must be positive");
   }
 
   @Test
   void rejectsAPercentageOverOneHundred() {
-    assertThatThrownBy(() -> allocation("100.01")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> allocation("100.01"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("percentage must be at most 100");
   }
 
   @Test
   void rejectsMoreThanTwoDecimals() {
-    assertThatThrownBy(() -> allocation("10.001")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> allocation("10.001"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("percentage allows at most 2 decimal places");
   }
 
   @Test
@@ -61,13 +69,16 @@ class GoalAllocationTest {
             () ->
                 GoalAllocation.create(
                     UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("percentage must not be null");
     assertThatThrownBy(
             () -> GoalAllocation.create(UUID.randomUUID(), UUID.randomUUID(), null, BigDecimal.TEN))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("productId must not be null");
     assertThatThrownBy(
             () -> GoalAllocation.create(UUID.randomUUID(), null, UUID.randomUUID(), BigDecimal.TEN))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("goalId must not be null");
   }
 
   @Test

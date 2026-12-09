@@ -7,8 +7,6 @@ import ch.qos.logback.classic.Level;
 import com.chm.myfinances.application.auditlog.AuditAction;
 import com.chm.myfinances.application.auditlog.AuditEntityType;
 import com.chm.myfinances.application.auditlog.AuditOrigin;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.institution.InstitutionNotFoundException;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountClosedNotifier;
@@ -17,6 +15,7 @@ import com.chm.myfinances.domain.account.AccountType;
 import com.chm.myfinances.domain.institution.Institution;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.testsupport.LogCapture;
+import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
 import com.chm.myfinances.testsupport.fakes.FakeAccountUsageChecker;
 import com.chm.myfinances.testsupport.fakes.FakeAuditLog;
@@ -39,6 +38,11 @@ import org.junit.jupiter.api.Test;
  */
 class AccountServiceTest {
 
+  /** Pinned so catch-up counts and day-of-month logic do not drift with the run date. */
+  private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
+
+  private static final Clock CLOCK = TestClocks.fixedAtStartOf(TODAY);
+
   private final FakeAccountRepository repository = new FakeAccountRepository();
   private final FakeInstitutionRepository institutionRepository = new FakeInstitutionRepository();
   private final FakeInvestmentHoldingRepository investmentHoldingRepository =
@@ -59,8 +63,8 @@ class AccountServiceTest {
           idGenerator,
           notifier,
           usageChecker,
-          Clock.systemDefaultZone(),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          CLOCK,
+          auditLog.recorder());
 
   @Test
   void createAssignsIdFromIdGeneratorAndPersists() {
@@ -73,8 +77,8 @@ class AccountServiceTest {
             new FakeIdGenerator(nextId),
             notifier,
             usageChecker,
-            Clock.systemDefaultZone(),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            CLOCK,
+            auditLog.recorder());
 
     Account created =
         service.create(
@@ -142,17 +146,12 @@ class AccountServiceTest {
 
   @Test
   void createRejectsADuplicateName() {
-    service.create(
-        "Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+    service.create("Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
 
     assertThatThrownBy(
             () ->
                 service.create(
-                    "Checking",
-                    institutionId,
-                    AccountType.SAVINGS,
-                    BigDecimal.ZERO,
-                    LocalDate.now()))
+                    "Checking", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, TODAY))
         .isInstanceOf(AccountNameAlreadyExistsException.class);
   }
 
@@ -165,11 +164,9 @@ class AccountServiceTest {
   @Test
   void findAllExcludesClosedAccountsByDefault() {
     Account open =
-        service.create(
-            "Open", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Open", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     Account closed =
-        service.create(
-            "Closed", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, LocalDate.now());
+        service.create("Closed", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, TODAY);
     service.close(closed.getId());
 
     List<Account> result = service.findAll(false);
@@ -180,11 +177,9 @@ class AccountServiceTest {
   @Test
   void findAllIncludesClosedAccountsWhenRequested() {
     Account open =
-        service.create(
-            "Open", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Open", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     Account closed =
-        service.create(
-            "Closed", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, LocalDate.now());
+        service.create("Closed", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, TODAY);
     service.close(closed.getId());
 
     List<Account> result = service.findAll(true);
@@ -197,10 +192,9 @@ class AccountServiceTest {
   @Test
   void countIsZeroWithNoAccountsAndCountsClosedOnesToo() {
     assertThat(service.count()).isZero();
-    service.create("Open", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+    service.create("Open", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     Account closed =
-        service.create(
-            "Closed", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, LocalDate.now());
+        service.create("Closed", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, TODAY);
     service.close(closed.getId());
 
     assertThat(service.count()).isEqualTo(2);
@@ -210,11 +204,7 @@ class AccountServiceTest {
   void editUpdatesNameAndInstitutionOnly() {
     Account created =
         service.create(
-            "Nubank",
-            institutionId,
-            AccountType.CREDIT_CARD,
-            new BigDecimal("500.00"),
-            LocalDate.now());
+            "Nubank", institutionId, AccountType.CREDIT_CARD, new BigDecimal("500.00"), TODAY);
 
     Account edited = service.edit(created.getId(), "Nubank Credit Card", otherInstitutionId);
 
@@ -228,11 +218,7 @@ class AccountServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    "Checking",
-                    UUID.randomUUID(),
-                    AccountType.CHECKING,
-                    BigDecimal.ZERO,
-                    LocalDate.now()))
+                    "Checking", UUID.randomUUID(), AccountType.CHECKING, BigDecimal.ZERO, TODAY))
         .isInstanceOf(InstitutionNotFoundException.class);
     assertThat(repository.findAll()).isEmpty();
   }
@@ -240,8 +226,7 @@ class AccountServiceTest {
   @Test
   void editRejectsAnUnknownInstitutionAndLeavesTheAccountUntouched() {
     Account created =
-        service.create(
-            "Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
 
     assertThatThrownBy(() -> service.edit(created.getId(), "Renamed", UUID.randomUUID()))
         .isInstanceOf(InstitutionNotFoundException.class);
@@ -253,8 +238,7 @@ class AccountServiceTest {
   @Test
   void editMovesTheAccountToAnotherInstitution() {
     Account created =
-        service.create(
-            "Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
 
     service.edit(created.getId(), "Checking", otherInstitutionId);
 
@@ -264,8 +248,7 @@ class AccountServiceTest {
   @Test
   void editWorksOnAClosedAccount() {
     Account created =
-        service.create(
-            "Old", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Old", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     service.close(created.getId());
 
     Account edited = service.edit(created.getId(), "Old", otherInstitutionId);
@@ -278,11 +261,7 @@ class AccountServiceTest {
   void editToItsOwnCurrentNameIsAllowed() {
     Account created =
         service.create(
-            "Nubank",
-            institutionId,
-            AccountType.CREDIT_CARD,
-            new BigDecimal("500.00"),
-            LocalDate.now());
+            "Nubank", institutionId, AccountType.CREDIT_CARD, new BigDecimal("500.00"), TODAY);
 
     Account edited = service.edit(created.getId(), "Nubank", otherInstitutionId);
 
@@ -291,11 +270,9 @@ class AccountServiceTest {
 
   @Test
   void editRejectsADuplicateName() {
-    service.create(
-        "Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+    service.create("Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     Account savings =
-        service.create(
-            "Savings", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, LocalDate.now());
+        service.create("Savings", institutionId, AccountType.SAVINGS, BigDecimal.ZERO, TODAY);
 
     assertThatThrownBy(() -> service.edit(savings.getId(), "Checking", institutionId))
         .isInstanceOf(AccountNameAlreadyExistsException.class);
@@ -310,8 +287,7 @@ class AccountServiceTest {
   @Test
   void closeSetsClosedDateAndNotifiesThePort() {
     Account created =
-        service.create(
-            "Old Account", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Old Account", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
 
     Account closed = service.close(created.getId());
 
@@ -328,8 +304,7 @@ class AccountServiceTest {
   @Test
   void closeOfAlreadyClosedAccountThrowsConflict() {
     Account created =
-        service.create(
-            "Old Account", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Old Account", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     service.close(created.getId());
 
     assertThatThrownBy(() -> service.close(created.getId()))
@@ -353,11 +328,7 @@ class AccountServiceTest {
     assertThatThrownBy(
             () ->
                 service.create(
-                    "XP Test",
-                    institutionId,
-                    AccountType.INVESTMENT,
-                    BigDecimal.TEN,
-                    LocalDate.now()))
+                    "XP Test", institutionId, AccountType.INVESTMENT, BigDecimal.TEN, TODAY))
         .isInstanceOf(IllegalArgumentException.class);
     assertThat(repository.findAll()).isEmpty();
   }
@@ -388,7 +359,7 @@ class AccountServiceTest {
     Account withHoldings =
         service.create("XP Test", institutionId, AccountType.INVESTMENT, null, null);
     InvestmentHolding holding = addHoldingTo(withHoldings.getId());
-    holding.close(LocalDate.now());
+    holding.close(TODAY);
     investmentHoldingRepository.save(holding);
     Account empty = service.create("Nu Test", institutionId, AccountType.INVESTMENT, null, null);
 
@@ -399,8 +370,7 @@ class AccountServiceTest {
   @Test
   void openHoldingsOnAnotherAccountDoNotBlockClosingANonInvestmentAccount() {
     Account checking =
-        service.create(
-            "Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     addHoldingTo(UUID.randomUUID());
 
     assertThat(service.close(checking.getId()).isClosed()).isTrue();
@@ -428,7 +398,7 @@ class AccountServiceTest {
             institutionId,
             AccountType.CHECKING,
             new BigDecimal("1234.56"),
-            LocalDate.now());
+            TODAY);
 
     try (LogCapture logs = LogCapture.of(AccountService.class)) {
       service.close(created.getId());
@@ -442,8 +412,7 @@ class AccountServiceTest {
   @Test
   void aRejectedCloseOfAnAlreadyClosedAccountLogsNothing() {
     Account created =
-        service.create(
-            "Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, LocalDate.now());
+        service.create("Checking", institutionId, AccountType.CHECKING, BigDecimal.ZERO, TODAY);
     service.close(created.getId());
 
     try (LogCapture logs = LogCapture.of(AccountService.class)) {

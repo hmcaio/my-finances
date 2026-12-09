@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentopeningposition;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -45,8 +46,6 @@ import org.springframework.web.context.WebApplicationContext;
 class InvestmentOpeningPositionControllerTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
-
-  private static final String TYPE_PREFIX = "urn:my-finances:error:";
 
   @Autowired private WebApplicationContext webApplicationContext;
   @Autowired private AccountRepository accountRepository;
@@ -164,7 +163,7 @@ class InvestmentOpeningPositionControllerTest {
     mockMvc
         .perform(get(url(holdingId)))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-opening-position-not-found"));
+        .andExpect(problemType("investment-opening-position-not-found"));
   }
 
   @Test
@@ -174,14 +173,14 @@ class InvestmentOpeningPositionControllerTest {
     mockMvc
         .perform(get(url(unknown)))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-holding-not-found"));
+        .andExpect(problemType("investment-holding-not-found"));
     putPosition(unknown, validBody())
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-holding-not-found"));
+        .andExpect(problemType("investment-holding-not-found"));
     mockMvc
         .perform(delete(url(unknown)))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-holding-not-found"));
+        .andExpect(problemType("investment-holding-not-found"));
   }
 
   @Test
@@ -189,18 +188,19 @@ class InvestmentOpeningPositionControllerTest {
     mockMvc
         .perform(delete(url(holdingId)))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-opening-position-not-found"));
+        .andExpect(problemType("investment-opening-position-not-found"));
   }
 
   @Test
   void aNonPositiveOrMissingFieldIs400WithTheViolationCodes() throws Exception {
     putPosition(holdingId, body("2026-03-01", "0", "150.00"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "method-argument-not-valid"))
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("quantity"))
         .andExpect(jsonPath("$.errors[0].code").value("positive"));
     putPosition(holdingId, body("2026-03-01", "40", "-1"))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("unitPrice"));
     mockMvc
         .perform(
@@ -208,6 +208,7 @@ class InvestmentOpeningPositionControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\": 1, \"unitPrice\": 1}"))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("asOfDate"))
         .andExpect(jsonPath("$.errors[0].code").value("not-null"));
   }
@@ -216,11 +217,13 @@ class InvestmentOpeningPositionControllerTest {
   void moreThanEightDecimalsOrANegativeCurrentValueIs400() throws Exception {
     putPosition(holdingId, body("2026-03-01", "1.123456789", "1"))
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].code").value("digits"));
     Map<String, Object> negativeValue = validBody();
     negativeValue.put("currentValue", "-1");
     putPosition(holdingId, negativeValue)
         .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"))
         .andExpect(jsonPath("$.errors[0].field").value("currentValue"))
         .andExpect(jsonPath("$.errors[0].code").value("positive-or-zero"));
   }
@@ -229,7 +232,7 @@ class InvestmentOpeningPositionControllerTest {
   void aFutureAsOfDateIs400InvalidOpeningPosition() throws Exception {
     putPosition(holdingId, body(LocalDate.now().plusDays(1).toString(), "40", "150.00"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "invalid-opening-position"))
+        .andExpect(problemType("invalid-opening-position"))
         .andExpect(jsonPath("$.detail").doesNotExist());
   }
 
@@ -242,11 +245,11 @@ class InvestmentOpeningPositionControllerTest {
 
     putPosition(holdingId, validBody())
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-holding-closed"));
+        .andExpect(problemType("investment-holding-closed"));
     mockMvc
         .perform(delete(url(holdingId)))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-holding-closed"));
+        .andExpect(problemType("investment-holding-closed"));
   }
 
   // --- the date order against trades, over the real database ---
@@ -282,7 +285,7 @@ class InvestmentOpeningPositionControllerTest {
 
     putPosition(holdingId, body("2026-02-11", "40", "150.00"))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "opening-position-after-trades"));
+        .andExpect(problemType("opening-position-after-trades"));
     putPosition(holdingId, body("2026-02-10", "40", "150.00")).andExpect(status().isCreated());
   }
 
@@ -292,7 +295,7 @@ class InvestmentOpeningPositionControllerTest {
 
     trade("2026-02-09")
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "trade-before-opening-position"));
+        .andExpect(problemType("trade-before-opening-position"));
     trade("2026-02-10").andExpect(status().isCreated());
     trade("2026-03-01").andExpect(status().isCreated());
   }
@@ -304,7 +307,7 @@ class InvestmentOpeningPositionControllerTest {
     mockMvc
         .perform(delete("/api/investment-holdings/" + holdingId))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-holding-has-history"));
+        .andExpect(problemType("investment-holding-has-history"));
 
     mockMvc.perform(delete(url(holdingId))).andExpect(status().isNoContent());
     mockMvc

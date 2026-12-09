@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Domain-level unit tests for {@link AllocationPlanVersion}/{@link AllocationPlanEntry} (F026 spec,
@@ -49,7 +51,8 @@ class AllocationPlanVersionTest {
   void createRejectsNullId() {
     assertThatThrownBy(
             () -> AllocationPlanVersion.create(null, PLAN_ID, fullEntries(), YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
   }
 
   @Test
@@ -58,14 +61,16 @@ class AllocationPlanVersionTest {
             () ->
                 AllocationPlanVersion.create(
                     UUID.randomUUID(), null, fullEntries(), YearMonth.now()))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("planId must not be null");
   }
 
   @Test
   void createRejectsNullEffectiveFrom() {
     assertThatThrownBy(
             () -> AllocationPlanVersion.create(UUID.randomUUID(), PLAN_ID, fullEntries(), null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("effectiveFrom must not be null");
   }
 
   @Test
@@ -74,7 +79,8 @@ class AllocationPlanVersionTest {
             () ->
                 AllocationPlanVersion.create(
                     UUID.randomUUID(), PLAN_ID, List.of(), YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("entries must not be empty");
   }
 
   @Test
@@ -86,7 +92,8 @@ class AllocationPlanVersionTest {
     assertThatThrownBy(
             () ->
                 AllocationPlanVersion.create(UUID.randomUUID(), PLAN_ID, entries, YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("entries must not reference the same product twice");
   }
 
   @Test
@@ -98,11 +105,13 @@ class AllocationPlanVersionTest {
 
     assertThatThrownBy(
             () -> AllocationPlanVersion.create(UUID.randomUUID(), PLAN_ID, tooLow, YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("entries must sum to exactly 100, got 99.00");
     assertThatThrownBy(
             () ->
                 AllocationPlanVersion.create(UUID.randomUUID(), PLAN_ID, tooHigh, YearMonth.now()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("entries must sum to exactly 100, got 101.00");
   }
 
   @Test
@@ -115,20 +124,22 @@ class AllocationPlanVersionTest {
     assertThat(version.getEntries()).hasSize(1);
   }
 
-  @Test
-  void entryRejectsNonPositivePercentage() {
-    assertThatThrownBy(() -> new AllocationPlanEntry(UUID.randomUUID(), BigDecimal.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new AllocationPlanEntry(UUID.randomUUID(), new BigDecimal("-1")))
-        .isInstanceOf(IllegalArgumentException.class);
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "-1"})
+  void entryRejectsNonPositivePercentage(String percentage) {
+    assertThatThrownBy(() -> new AllocationPlanEntry(UUID.randomUUID(), new BigDecimal(percentage)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("targetPercentage must be positive");
   }
 
   @Test
   void entryRejectsNullProductIdOrPercentage() {
     assertThatThrownBy(() -> new AllocationPlanEntry(null, BigDecimal.TEN))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("investmentProductId must not be null");
     assertThatThrownBy(() -> new AllocationPlanEntry(UUID.randomUUID(), null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("targetPercentage must not be null");
   }
 
   @Test
@@ -152,7 +163,8 @@ class AllocationPlanVersionTest {
         AllocationPlanVersion.create(UUID.randomUUID(), PLAN_ID, fullEntries(), YearMonth.now());
 
     assertThatThrownBy(() -> version.updateEntries(List.of(entry(UUID.randomUUID(), "50.00"))))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("entries must sum to exactly 100, got 50.00");
     // The rejected update leaves the version untouched.
     assertThat(version.getEntries()).hasSize(2);
   }

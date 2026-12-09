@@ -50,20 +50,24 @@ class CategoryTest {
   @Test
   void createRejectsBlankName() {
     assertThatThrownBy(() -> Category.create(UUID.randomUUID(), "  ", CategoryType.EXPENSE))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
   void createRejectsNullType() {
     assertThatThrownBy(() -> Category.create(UUID.randomUUID(), "Groceries", null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("type must not be null");
   }
 
   @Test
   void renameRejectsBlankName() {
     Category category = Category.create(UUID.randomUUID(), "Groceries", CategoryType.EXPENSE);
 
-    assertThatThrownBy(() -> category.rename(" ")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> category.rename(" "))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -80,7 +84,8 @@ class CategoryTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> Category.create(UUID.randomUUID(), tooLongName, CategoryType.EXPENSE))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test
@@ -89,7 +94,8 @@ class CategoryTest {
     String tooLongName = "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1);
 
     assertThatThrownBy(() -> category.rename(tooLongName))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test

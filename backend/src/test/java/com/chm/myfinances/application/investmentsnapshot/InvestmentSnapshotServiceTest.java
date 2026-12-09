@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.auditlog.AuditAction;
 import com.chm.myfinances.application.auditlog.AuditEntry;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingNotFoundException;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
@@ -50,7 +48,7 @@ class InvestmentSnapshotServiceTest {
           snapshotRepository,
           holdingRepository,
           idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()),
+          auditLog.recorder(),
           new HoldingAuditLabels(productRepository, accountRepository));
 
   private InvestmentHolding holding;
@@ -83,7 +81,7 @@ class InvestmentSnapshotServiceTest {
             snapshotRepository,
             holdingRepository,
             new FakeIdGenerator(nextId),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()),
+            auditLog.recorder(),
             HoldingAuditLabels.none());
 
     RecordedSnapshot recorded =

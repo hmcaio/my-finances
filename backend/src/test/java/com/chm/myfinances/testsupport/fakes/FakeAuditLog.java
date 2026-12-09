@@ -2,6 +2,8 @@ package com.chm.myfinances.testsupport.fakes;
 
 import com.chm.myfinances.application.auditlog.AuditEntry;
 import com.chm.myfinances.application.auditlog.AuditLog;
+import com.chm.myfinances.application.auditlog.AuditRecorder;
+import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,6 +20,11 @@ public final class FakeAuditLog implements AuditLog {
   @Override
   public void record(AuditEntry entry) {
     entries.add(entry);
+  }
+
+  /** An {@link AuditRecorder} writing to this log, with no reference labels resolved. */
+  public AuditRecorder recorder() {
+    return new AuditRecorder(this, AuditReferenceLabels.none());
   }
 
   public List<AuditEntry> entries() {

@@ -5,16 +5,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.chm.myfinances.testsupport.TestBackupStatusFiles;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -22,23 +22,11 @@ import org.springframework.web.context.WebApplicationContext;
  * REST-layer integration test for {@link BackupStatusController} (F018 spec's Backend section:
  * {@code GET /api/backup-status}), against a real Testcontainers Postgres (ADR 0010) - same full
  * {@code @SpringBootTest} tier every other controller test uses, even though this endpoint itself
- * never touches the database. {@code myfinances.backup.status-path} is pointed at a per-test temp
- * file via {@code @DynamicPropertySource} so each test controls exactly what the marker contains.
+ * never touches the database. Every test context reads the marker from {@link
+ * TestBackupStatusFiles#marker()}, so each test controls exactly what it contains.
  */
 @WebIntegrationTest
 class BackupStatusControllerTest {
-
-  @TempDir static Path tempDir;
-
-  @DynamicPropertySource
-  static void overrideStatusPath(DynamicPropertyRegistry registry) {
-    registry.add("myfinances.backup.status-path", () -> tempDir.resolve("status.json").toString());
-    // No mountinfo: nothing is known about the temp folder's mount, so the adapter never reports it
-    // as an in-memory one. Without this, a machine whose /tmp is a tmpfs would turn every marker
-    // below into storage_not_persistent (issue #239; VolatileMountTest covers the rule itself).
-    registry.add(
-        "myfinances.backup.mountinfo-path", () -> tempDir.resolve("no-mountinfo").toString());
-  }
 
   @Autowired private WebApplicationContext webApplicationContext;
 
@@ -49,8 +37,14 @@ class BackupStatusControllerTest {
     mockMvc = MockMvcSupport.build(webApplicationContext);
   }
 
-  private Path markerPath() {
-    return tempDir.resolve("status.json");
+  /** Leaves no marker behind for another test reading the shared marker path. */
+  @AfterEach
+  void removeTheMarker() throws IOException {
+    Files.deleteIfExists(markerPath());
+  }
+
+  private static Path markerPath() {
+    return TestBackupStatusFiles.marker();
   }
 
   @Test

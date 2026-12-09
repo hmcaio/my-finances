@@ -60,7 +60,8 @@ class TradeConfirmationLineTest {
             () ->
                 new TradeConfirmationLine(
                     null, TradeSide.BUY, BigDecimal.ONE, BigDecimal.TEN, null, false))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("productId must not be null");
   }
 
   @Test
@@ -69,7 +70,8 @@ class TradeConfirmationLineTest {
             () ->
                 new TradeConfirmationLine(
                     PRODUCT_ID, null, BigDecimal.ONE, BigDecimal.TEN, null, false))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("side must not be null");
   }
 
   @Test
@@ -78,17 +80,20 @@ class TradeConfirmationLineTest {
             () ->
                 new TradeConfirmationLine(
                     PRODUCT_ID, TradeSide.BUY, null, BigDecimal.TEN, null, false))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("quantity must not be null");
     assertThatThrownBy(
             () ->
                 new TradeConfirmationLine(
                     PRODUCT_ID, TradeSide.BUY, BigDecimal.ZERO, BigDecimal.TEN, null, false))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("quantity must be positive");
     assertThatThrownBy(
             () ->
                 new TradeConfirmationLine(
                     PRODUCT_ID, TradeSide.BUY, new BigDecimal("-1"), BigDecimal.TEN, null, false))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("quantity must be positive");
   }
 
   @Test
@@ -97,12 +102,14 @@ class TradeConfirmationLineTest {
             () ->
                 new TradeConfirmationLine(
                     PRODUCT_ID, TradeSide.BUY, BigDecimal.ONE, null, null, false))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("unitPrice must not be null");
     assertThatThrownBy(
             () ->
                 new TradeConfirmationLine(
                     PRODUCT_ID, TradeSide.BUY, BigDecimal.ONE, BigDecimal.ZERO, null, false))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("unitPrice must be positive");
   }
 
   @Test
@@ -116,7 +123,8 @@ class TradeConfirmationLineTest {
                     BigDecimal.TEN,
                     new BigDecimal("-0.01"),
                     false))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("resultingBalance must not be negative");
   }
 
   @Test

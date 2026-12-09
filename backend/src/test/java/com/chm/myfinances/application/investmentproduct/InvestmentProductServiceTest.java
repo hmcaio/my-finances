@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chm.myfinances.application.account.AccountNotFoundException;
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.application.investmentcategory.InvestmentCategoryNotFoundException;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingService;
 import com.chm.myfinances.application.investmentopeningposition.InvalidOpeningPositionException;
@@ -84,7 +82,7 @@ class InvestmentProductServiceTest {
           latestSnapshotQuery,
           idGenerator,
           Clock.systemDefaultZone(),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
   private final FakeInvestmentOpeningPositionRepository positionRepository =
       new FakeInvestmentOpeningPositionRepository();
   private final InvestmentOpeningPositionService positionService =
@@ -96,11 +94,11 @@ class InvestmentProductServiceTest {
               snapshotRepository,
               holdingRepository,
               idGenerator,
-              new AuditRecorder(auditLog, AuditReferenceLabels.none()),
+              auditLog.recorder(),
               HoldingAuditLabels.none()),
           idGenerator,
           TestClocks.fixedAtStartOf(LocalDate.of(2026, 10, 29)),
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
   private final InvestmentProductService service =
       new InvestmentProductService(
           productRepository,
@@ -112,7 +110,7 @@ class InvestmentProductServiceTest {
           holdingService,
           positionService,
           idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
 
   private final UUID institutionId = UUID.randomUUID();
   private final UUID xpAccountId = saveInvestmentAccount("XP Test").getId();
@@ -150,7 +148,7 @@ class InvestmentProductServiceTest {
             holdingService,
             positionService,
             singleUseIdGenerator,
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            auditLog.recorder());
 
     InvestmentProduct created =
         service.create(

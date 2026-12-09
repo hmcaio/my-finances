@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.chm.myfinances.domain.shared.TextFieldConstraints;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Domain-level unit tests for {@link InvestmentProduct}'s F022 shape (ADR 0020): pure taxonomy, no
@@ -71,9 +74,11 @@ class InvestmentProductTest {
     InvestmentProduct product = newProduct();
 
     assertThatThrownBy(() -> product.edit(UUID.randomUUID(), null, " ", null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
     assertThatThrownBy(() -> product.edit(null, null, "X", null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("investmentCategoryId must not be null");
 
     assertThat(product.getInvestmentCategoryId()).isEqualTo(CATEGORY_ID);
     assertThat(product.getName()).isEqualTo("Tesouro Selic 2029");
@@ -82,20 +87,22 @@ class InvestmentProductTest {
   @Test
   void createRejectsMissingRequiredReferences() {
     assertThatThrownBy(() -> InvestmentProduct.create(null, CATEGORY_ID, null, "Bitcoin", null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
     assertThatThrownBy(
             () -> InvestmentProduct.create(UUID.randomUUID(), null, null, "Bitcoin", null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("investmentCategoryId must not be null");
   }
 
-  @Test
-  void createRejectsBlankOrNullName() {
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {"  "})
+  void createRejectsBlankOrNullName(String name) {
     assertThatThrownBy(
-            () -> InvestmentProduct.create(UUID.randomUUID(), CATEGORY_ID, null, "  ", null))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () -> InvestmentProduct.create(UUID.randomUUID(), CATEGORY_ID, null, null, null))
-        .isInstanceOf(IllegalArgumentException.class);
+            () -> InvestmentProduct.create(UUID.randomUUID(), CATEGORY_ID, null, name, null))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not be blank");
   }
 
   @Test
@@ -108,10 +115,12 @@ class InvestmentProductTest {
         .isEqualTo(atMax);
     assertThatThrownBy(
             () -> InvestmentProduct.create(UUID.randomUUID(), CATEGORY_ID, null, overMax, null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
     InvestmentProduct product = newProduct();
     assertThatThrownBy(() -> product.edit(CATEGORY_ID, null, overMax, null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("name must not exceed 100 characters");
   }
 
   @Test
@@ -125,10 +134,12 @@ class InvestmentProductTest {
         .isEqualTo(atMax);
     assertThatThrownBy(
             () -> InvestmentProduct.create(UUID.randomUUID(), CATEGORY_ID, null, "X", overMax))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("additionalNotes must not exceed 500 characters");
     InvestmentProduct product = newProduct();
     assertThatThrownBy(() -> product.edit(CATEGORY_ID, null, "X", overMax))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("additionalNotes must not exceed 500 characters");
   }
 
   // F026 (ADR 0023): optional ticker/segmentId, generalized fields usable by any product.
@@ -217,9 +228,11 @@ class InvestmentProductTest {
             () ->
                 InvestmentProduct.create(
                     UUID.randomUUID(), CATEGORY_ID, null, "X", null, overMax, null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("ticker must not exceed 100 characters");
     InvestmentProduct product = newProduct();
     assertThatThrownBy(() -> product.edit(CATEGORY_ID, null, "X", null, overMax, null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("ticker must not exceed 100 characters");
   }
 }

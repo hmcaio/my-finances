@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentsegment;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -64,7 +65,8 @@ class InvestmentSegmentControllerTest {
             post("/api/investment-segments")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Nope Test"))))
-        .andExpect(status().isMethodNotAllowed());
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(problemType("http-request-method-not-supported"));
   }
 
   @Test
@@ -76,7 +78,8 @@ class InvestmentSegmentControllerTest {
             patch("/api/investment-segments/" + segment.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Renamed Test"))))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
   }
 
   @Test
@@ -85,6 +88,7 @@ class InvestmentSegmentControllerTest {
 
     mockMvc
         .perform(delete("/api/investment-segments/" + segment.getId()))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("no-resource-found"));
   }
 }

@@ -1,54 +1,35 @@
 package com.chm.myfinances.infrastructure.persistence.budget;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import com.chm.myfinances.TestcontainersConfiguration;
-import com.chm.myfinances.testsupport.migration.AbstractMigrationTest;
+import com.chm.myfinances.testsupport.migration.AbstractSchemaTest;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.UUID;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 
 /**
  * Proves {@code V16__budget_version_tombstone.sql} (issue #61): {@code monthly_cap} is nullable
  * (the tombstone) and the replaced {@code CHECK} still rejects a zero or negative cap. The one-off
  * "an existing version keeps its cap" backfill test was retired (issue #89, B6).
  *
- * <p>Runs Flyway by hand in its own schema of the shared Testcontainers Postgres (see {@link
- * AbstractMigrationTest}).
+ * <p>Runs against the latest schema (see {@link AbstractSchemaTest}).
  */
-@Tag("integration")
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-class BudgetTombstoneMigrationTest extends AbstractMigrationTest {
-
-  private static final String SCHEMA = "migration_test_budget_tombstone";
-
-  BudgetTombstoneMigrationTest() {
-    super(SCHEMA);
-  }
+class BudgetVersionsSchemaTest extends AbstractSchemaTest {
 
   @Test
   void theCheckAcceptsANullOrPositiveCapAndRejectsZeroOrNegative() throws Exception {
-    flyway("16").migrate();
-    try (Connection connection = connection()) {
-      UUID budgetId = insertBudget(connection);
+    UUID budgetId = insertBudget(connection);
 
-      insertVersion(connection, UUID.randomUUID(), budgetId, "2026-01-01", null);
-      insertVersion(connection, UUID.randomUUID(), budgetId, "2026-02-01", "0.01");
+    insertVersion(connection, UUID.randomUUID(), budgetId, "2026-01-01", null);
+    insertVersion(connection, UUID.randomUUID(), budgetId, "2026-02-01", "0.01");
 
-      assertThatThrownBy(
-              () -> insertVersion(connection, UUID.randomUUID(), budgetId, "2026-03-01", "0.00"))
-          .isInstanceOf(SQLException.class);
-      assertThatThrownBy(
-              () -> insertVersion(connection, UUID.randomUUID(), budgetId, "2026-04-01", "-5.00"))
-          .isInstanceOf(SQLException.class);
-    }
+    assertRejected(
+        () -> insertVersion(connection, UUID.randomUUID(), budgetId, "2026-03-01", "0.00"),
+        "chk_budget_versions_monthly_cap_positive");
+    assertRejected(
+        () -> insertVersion(connection, UUID.randomUUID(), budgetId, "2026-04-01", "-5.00"),
+        "chk_budget_versions_monthly_cap_positive");
   }
 
   private static UUID insertBudget(Connection connection) throws SQLException {

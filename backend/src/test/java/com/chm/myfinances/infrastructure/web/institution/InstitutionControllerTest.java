@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.institution;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -66,19 +67,15 @@ class InstitutionControllerTest {
     return JsonSupport.idOf(result);
   }
 
-  private void createAccountAt(String institutionId, boolean closed) {
-    Account account =
+  private void createAccountAt(String institutionId) {
+    accountRepository.save(
         Account.create(
             UUID.randomUUID(),
             "Account At Institution Test " + UUID.randomUUID(),
             UUID.fromString(institutionId),
             AccountType.CHECKING,
             BigDecimal.ZERO,
-            LocalDate.now());
-    if (closed) {
-      account.close(LocalDate.now());
-    }
-    accountRepository.save(account);
+            LocalDate.now()));
   }
 
   private String builtInId() {
@@ -156,7 +153,7 @@ class InstitutionControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Sem instituicao Test"))))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:built-in-institution"));
+        .andExpect(problemType("built-in-institution"));
   }
 
   @Test
@@ -180,7 +177,8 @@ class InstitutionControllerTest {
             post("/api/institutions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Duplicate Test"))))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("institution-name-already-exists"));
   }
 
   @Test
@@ -190,44 +188,27 @@ class InstitutionControllerTest {
             post("/api/institutions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "No institution"))))
-        .andExpect(status().isConflict());
-  }
-
-  @Test
-  void renameRejectsADuplicateNameWith409() throws Exception {
-    createInstitution("Taken Test");
-    String id = createInstitution("To Rename Test");
-
-    mockMvc
-        .perform(
-            patch("/api/institutions/" + id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("name", "Taken Test"))))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("institution-name-already-exists"));
   }
 
   @Test
   void deleteRejectsAnInstitutionUsedByAnOpenAccountWith409() throws Exception {
     String id = createInstitution("Used Test");
-    createAccountAt(id, false);
+    createAccountAt(id);
 
     mockMvc
         .perform(delete("/api/institutions/" + id))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:institution-in-use"));
-  }
-
-  @Test
-  void deleteRejectsAnInstitutionUsedByAClosedAccountWith409() throws Exception {
-    String id = createInstitution("Used By Closed Test");
-    createAccountAt(id, true);
-
-    mockMvc.perform(delete("/api/institutions/" + id)).andExpect(status().isConflict());
+        .andExpect(problemType("institution-in-use"));
   }
 
   @Test
   void deleteRejectsTheBuiltInInstitutionWith409() throws Exception {
-    mockMvc.perform(delete("/api/institutions/" + builtInId())).andExpect(status().isConflict());
+    mockMvc
+        .perform(delete("/api/institutions/" + builtInId()))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("built-in-institution"));
   }
 
   @Test
@@ -237,9 +218,13 @@ class InstitutionControllerTest {
             patch("/api/institutions/" + builtInId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Renamed Built-in Test"))))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("built-in-institution"));
 
-    mockMvc.perform(delete("/api/institutions/" + builtInId())).andExpect(status().isConflict());
+    mockMvc
+        .perform(delete("/api/institutions/" + builtInId()))
+        .andExpect(status().isConflict())
+        .andExpect(problemType("built-in-institution"));
   }
 
   @Test
@@ -249,15 +234,8 @@ class InstitutionControllerTest {
             patch("/api/institutions/" + UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "Whatever Test"))))
-        .andExpect(status().isNotFound());
-  }
-
-  @Test
-  void deleteOfAnUnknownIdReturns404() throws Exception {
-    mockMvc
-        .perform(delete("/api/institutions/" + UUID.randomUUID()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:institution-not-found"));
+        .andExpect(problemType("institution-not-found"));
   }
 
   @Test
@@ -267,7 +245,8 @@ class InstitutionControllerTest {
             post("/api/institutions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", "  "))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -279,7 +258,8 @@ class InstitutionControllerTest {
             post("/api/institutions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", tooLong))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -291,7 +271,8 @@ class InstitutionControllerTest {
             patch("/api/institutions/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("name", " "))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
     mockMvc
         .perform(
             patch("/api/institutions/" + id)
@@ -299,11 +280,15 @@ class InstitutionControllerTest {
                 .content(
                     objectMapper.writeValueAsString(
                         Map.of("name", "a".repeat(TextFieldConstraints.MAX_NAME_LENGTH + 1)))))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void aMalformedIdReturns400() throws Exception {
-    mockMvc.perform(delete("/api/institutions/not-a-uuid")).andExpect(status().isBadRequest());
+    mockMvc
+        .perform(delete("/api/institutions/not-a-uuid"))
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-type-mismatch"));
   }
 }

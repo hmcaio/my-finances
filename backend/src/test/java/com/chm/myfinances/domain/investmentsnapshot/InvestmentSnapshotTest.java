@@ -44,21 +44,26 @@ class InvestmentSnapshotTest {
             () ->
                 InvestmentSnapshot.create(
                     UUID.randomUUID(), HOLDING_ID, DATE, new BigDecimal("-0.01")))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("balance must not be negative");
   }
 
   @Test
   void createRejectsNullFields() {
     assertThatThrownBy(() -> InvestmentSnapshot.create(null, HOLDING_ID, DATE, BigDecimal.ONE))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("id must not be null");
     assertThatThrownBy(
             () -> InvestmentSnapshot.create(UUID.randomUUID(), null, DATE, BigDecimal.ONE))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("holdingId must not be null");
     assertThatThrownBy(
             () -> InvestmentSnapshot.create(UUID.randomUUID(), HOLDING_ID, null, BigDecimal.ONE))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("date must not be null");
     assertThatThrownBy(() -> InvestmentSnapshot.create(UUID.randomUUID(), HOLDING_ID, DATE, null))
-        .isInstanceOf(NullPointerException.class);
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("balance must not be null");
   }
 
   @Test
@@ -87,7 +92,8 @@ class InvestmentSnapshotTest {
         InvestmentSnapshot.create(UUID.randomUUID(), HOLDING_ID, DATE, BigDecimal.TEN);
 
     assertThatThrownBy(() -> snapshot.replaceBalance(new BigDecimal("-1")))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("balance must not be negative");
     assertThat(snapshot.getBalance()).isEqualByComparingTo("10");
   }
 
@@ -106,7 +112,9 @@ class InvestmentSnapshotTest {
     InvestmentSnapshot snapshot =
         InvestmentSnapshot.create(UUID.randomUUID(), HOLDING_ID, DATE, BigDecimal.TEN);
 
-    assertThatThrownBy(() -> snapshot.moveTo(null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> snapshot.moveTo(null))
+        .isInstanceOf(NullPointerException.class)
+        .hasMessage("date must not be null");
     assertThat(snapshot.getDate()).isEqualTo(DATE);
   }
 

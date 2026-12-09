@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.goal;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,7 +17,6 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshotRepository;
 import com.chm.myfinances.domain.transaction.Transaction;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
@@ -26,6 +26,7 @@ import com.chm.myfinances.domain.transfer.TradeSide;
 import com.chm.myfinances.domain.transfer.Transfer;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import com.chm.myfinances.testsupport.MutableClock;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.web.JsonSupport;
@@ -42,10 +43,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -60,21 +57,9 @@ import org.springframework.web.context.WebApplicationContext;
  * pinned to 2026-11-05 in the pinned non-UTC zone, since the figures depend on the month.
  */
 @WebIntegrationTest
-@Import(GoalReportControllerTest.FixedClockTestConfig.class)
 class GoalReportControllerTest {
 
-  private static final String TYPE_PREFIX = "urn:my-finances:error:";
   private static final LocalDate TODAY = LocalDate.of(2026, 11, 5);
-
-  /** Overrides the app's {@code Clock} with a {@link MutableClock}, pinned in {@link #setUp()}. */
-  @TestConfiguration(proxyBeanMethods = false)
-  public static class FixedClockTestConfig {
-    @Bean
-    @Primary
-    public MutableClock testClock() {
-      return new MutableClock();
-    }
-  }
 
   @Autowired private WebApplicationContext webApplicationContext;
   @Autowired private MutableClock testClock;
@@ -142,16 +127,14 @@ class GoalReportControllerTest {
         holdingRepository
             .save(InvestmentHolding.create(UUID.randomUUID(), productId, brokerId, null))
             .getId();
-    snapshotRepository.save(
-        InvestmentSnapshot.create(UUID.randomUUID(), holdingId, date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holdingId, date, balance));
     return productId;
   }
 
   /** Another snapshot for the product's (single) holding. */
   private void snapshotOf(UUID productId, LocalDate date, String balance) {
     UUID holdingId = holdingRepository.findByProductId(productId).get(0).getId();
-    snapshotRepository.save(
-        InvestmentSnapshot.create(UUID.randomUUID(), holdingId, date, new BigDecimal(balance)));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holdingId, date, balance));
   }
 
   private void allocate(String goalId, UUID productId, String percentage) throws Exception {
@@ -255,11 +238,11 @@ class GoalReportControllerTest {
     mockMvc
         .perform(get("/api/goals/" + UUID.randomUUID() + "/projection"))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "goal-not-found"));
+        .andExpect(problemType("goal-not-found"));
     mockMvc
         .perform(get("/api/goals/" + UUID.randomUUID() + "/history"))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "goal-not-found"));
+        .andExpect(problemType("goal-not-found"));
   }
 
   // --- history ---
@@ -294,7 +277,7 @@ class GoalReportControllerTest {
         .perform(
             get("/api/goals/" + id + "/history").param("from", "2026-10").param("to", "2026-01"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "invalid-value-series-range"));
+        .andExpect(problemType("invalid-value-series-range"));
   }
 
   // --- dashboard ---
@@ -431,11 +414,11 @@ class GoalReportControllerTest {
     mockMvc
         .perform(get("/api/goals/emergency-fund-suggestion").param("months", "0"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "handler-method-validation"));
+        .andExpect(problemType("handler-method-validation"));
     mockMvc
         .perform(get("/api/goals/emergency-fund-suggestion").param("months", "121"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "handler-method-validation"));
+        .andExpect(problemType("handler-method-validation"));
   }
 
   // --- contribution suggestion (F041) ---
@@ -498,7 +481,7 @@ class GoalReportControllerTest {
     mockMvc
         .perform(get("/api/goals/" + UUID.randomUUID() + "/contribution-suggestion"))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "goal-not-found"));
+        .andExpect(problemType("goal-not-found"));
   }
 
   // --- the product side ---
@@ -519,6 +502,6 @@ class GoalReportControllerTest {
     mockMvc
         .perform(get("/api/investment-products/" + UUID.randomUUID() + "/goal-allocations"))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value(TYPE_PREFIX + "investment-product-not-found"));
+        .andExpect(problemType("investment-product-not-found"));
   }
 }

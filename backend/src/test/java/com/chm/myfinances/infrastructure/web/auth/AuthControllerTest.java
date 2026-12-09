@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.auth;
 
 import static com.chm.myfinances.testsupport.web.MockMvcSupport.csrfToken;
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -97,7 +98,7 @@ class AuthControllerTest {
         .perform(get("/api/auth/session"))
         .andExpect(status().isUnauthorized())
         .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:unauthenticated"))
+        .andExpect(problemType("unauthenticated"))
         .andExpect(jsonPath("$.title").value("Unauthenticated"))
         .andExpect(jsonPath("$.status").value(401))
         .andExpect(jsonPath("$.instance").value("/api/auth/session"))
@@ -136,7 +137,7 @@ class AuthControllerTest {
                 .content(loginBody(TestCredentials.USERNAME, "definitely-not-it")))
         .andExpect(status().isUnauthorized())
         .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:unauthenticated"))
+        .andExpect(problemType("unauthenticated"))
         .andExpect(jsonPath("$.status").value(401))
         .andExpect(jsonPath("$.instance").value("/api/auth/login"))
         .andExpect(jsonPath("$.detail").doesNotExist());
@@ -174,7 +175,10 @@ class AuthControllerTest {
     MockHttpSession session = new MockHttpSession();
     login(session, TestCredentials.USERNAME, "definitely-not-it");
 
-    mockMvc.perform(get("/api/auth/session").session(session)).andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(get("/api/auth/session").session(session))
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
   }
 
   @Test
@@ -187,7 +191,7 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(loginBody("", "")))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:method-argument-not-valid"));
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -198,7 +202,10 @@ class AuthControllerTest {
         .perform(post("/api/auth/logout").with(csrfToken()).session(session))
         .andExpect(status().isNoContent());
 
-    mockMvc.perform(get("/api/auth/session").session(session)).andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(get("/api/auth/session").session(session))
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
     assertThat(session.isInvalid()).isTrue();
   }
 
@@ -207,7 +214,7 @@ class AuthControllerTest {
     mockMvc
         .perform(post("/api/auth/logout").with(csrfToken()))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:unauthenticated"));
+        .andExpect(problemType("unauthenticated"));
   }
 
   @Test
@@ -248,7 +255,7 @@ class AuthControllerTest {
           mockMvc
               .perform(request(method, concretePath).with(csrfToken()))
               .andExpect(status().isUnauthorized())
-              .andExpect(jsonPath("$.type").value("urn:my-finances:error:unauthenticated"));
+              .andExpect(problemType("unauthenticated"));
           checked.add(method + " " + path);
         }
       }
@@ -268,8 +275,14 @@ class AuthControllerTest {
 
   @Test
   void theApiDocsAndSwaggerUiAreAlsoBehindTheLogin() throws Exception {
-    mockMvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
-    mockMvc.perform(get("/swagger-ui.html")).andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
+    mockMvc
+        .perform(get("/swagger-ui.html"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(problemType("unauthenticated"));
   }
 
   @Test
@@ -291,7 +304,7 @@ class AuthControllerTest {
                 .content("{\"name\":\"CSRF Test\",\"type\":\"EXPENSE\"}"))
         .andExpect(status().isForbidden())
         .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:access-denied"))
+        .andExpect(problemType("access-denied"))
         .andExpect(jsonPath("$.title").value("Access denied"))
         .andExpect(jsonPath("$.status").value(403))
         .andExpect(jsonPath("$.instance").value("/api/categories"))
@@ -332,6 +345,6 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(loginBody(TestCredentials.USERNAME, TestCredentials.PASSWORD)))
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:access-denied"));
+        .andExpect(problemType("access-denied"));
   }
 }

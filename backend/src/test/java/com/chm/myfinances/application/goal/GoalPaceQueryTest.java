@@ -8,7 +8,6 @@ import com.chm.myfinances.domain.goal.GoalAllocation;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
 import com.chm.myfinances.testsupport.fakes.FakeGoalAllocationRepository;
 import com.chm.myfinances.testsupport.fakes.FakeGoalRepository;
@@ -20,6 +19,7 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.GoalMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -84,11 +84,8 @@ class GoalPaceQueryTest {
     InvestmentHolding holding = holdingRepository.findByProductId(productId).get(0);
     for (int i = 0; i < balances.length; i++) {
       snapshotRepository.save(
-          InvestmentSnapshot.create(
-              UUID.randomUUID(),
-              holding.getId(),
-              first.plusMonths(i).atDay(20),
-              new BigDecimal(balances[i])));
+          InvestmentSnapshotMother.snapshot(
+              holding.getId(), first.plusMonths(i).atDay(20), new BigDecimal(balances[i])));
     }
   }
 

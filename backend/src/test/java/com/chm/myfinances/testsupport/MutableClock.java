@@ -9,8 +9,9 @@ import java.time.ZoneId;
  * a fixed instant, and back again on {@link #reset} - lets a single {@code @SpringBootTest} method
  * fix "today" for the app's one {@code Clock} bean (see {@code infrastructure/config/ClockConfig})
  * without affecting every other test that shares the same cached Spring context (issue #31, B1).
- * Register it as a {@code @Primary} bean in a {@code @TestConfiguration} to override the real
- * {@code Clock} bean, reset it in an {@code @AfterEach} so the fix never leaks into another test.
+ * {@code TestcontainersConfiguration} registers one as the {@code @Primary} {@code Clock} of every
+ * test context; a test that pins it resets it in an {@code @AfterEach} so the fix never leaks into
+ * another test.
  */
 public final class MutableClock extends Clock {
 

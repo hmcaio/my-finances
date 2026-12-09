@@ -3,8 +3,6 @@ package com.chm.myfinances.application.category;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.chm.myfinances.application.auditlog.AuditRecorder;
-import com.chm.myfinances.application.auditlog.AuditReferenceLabels;
 import com.chm.myfinances.domain.category.Category;
 import com.chm.myfinances.domain.category.CategoryRepository;
 import com.chm.myfinances.domain.category.CategoryType;
@@ -49,7 +47,7 @@ class CategoryServiceTest {
           recurringTemplateRepository,
           transactionRepository,
           idGenerator,
-          new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+          auditLog.recorder());
 
   @Test
   void createAssignsIdFromIdGeneratorAndPersists() {
@@ -61,7 +59,7 @@ class CategoryServiceTest {
             recurringTemplateRepository,
             transactionRepository,
             new FakeIdGenerator(nextId),
-            new AuditRecorder(auditLog, AuditReferenceLabels.none()));
+            auditLog.recorder());
 
     Category created = service.create("Groceries", CategoryType.EXPENSE);
 

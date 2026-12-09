@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.web.investmentsnapshot;
 
+import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -119,7 +120,9 @@ class InvestmentSnapshotControllerTest {
 
   @Test
   void aNegativeBalanceIsRejectedWith400() throws Exception {
-    recordSnapshot(holdingId, "2026-03-31", "-0.01").andExpect(status().isBadRequest());
+    recordSnapshot(holdingId, "2026-03-31", "-0.01")
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -129,23 +132,26 @@ class InvestmentSnapshotControllerTest {
             post("/api/investment-holdings/" + holdingId + "/snapshots")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"balance\": 1.00}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
     mockMvc
         .perform(
             post("/api/investment-holdings/" + holdingId + "/snapshots")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"date\": \"2026-03-31\"}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
   void anUnknownHoldingIs404OnBothEndpoints() throws Exception {
     recordSnapshot(UUID.randomUUID(), "2026-03-31", "1.00")
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.type").value("urn:my-finances:error:investment-holding-not-found"));
+        .andExpect(problemType("investment-holding-not-found"));
     mockMvc
         .perform(get("/api/investment-holdings/" + UUID.randomUUID() + "/snapshots"))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-holding-not-found"));
   }
 
   @Test
@@ -179,7 +185,8 @@ class InvestmentSnapshotControllerTest {
         .andExpect(jsonPath("$.needsSnapshot").value(false));
     mockMvc
         .perform(delete("/api/investment-holdings/" + holdingId))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-holding-has-history"));
   }
 
   @Test
@@ -188,7 +195,8 @@ class InvestmentSnapshotControllerTest {
 
     mockMvc
         .perform(post("/api/investment-holdings/" + holdingId + "/close"))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-holding-not-empty"));
 
     recordSnapshot(holdingId, "2026-04-30", "0.00");
 
@@ -244,21 +252,26 @@ class InvestmentSnapshotControllerTest {
     snapshotId(holdingId, "2026-03-30", "50.00");
     String id = snapshotId(holdingId, "2026-03-31", "100.00");
 
-    updateSnapshot(holdingId, id, "2026-03-30", "1.00").andExpect(status().isConflict());
+    updateSnapshot(holdingId, id, "2026-03-30", "1.00")
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-snapshot-date-taken"));
   }
 
   @Test
   void updateValidatesTheBodyLikeRecord() throws Exception {
     String id = snapshotId(holdingId, "2026-03-31", "100.00");
 
-    updateSnapshot(holdingId, id, "2026-03-31", "-0.01").andExpect(status().isBadRequest());
+    updateSnapshot(holdingId, id, "2026-03-31", "-0.01")
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
     updateSnapshot(holdingId, id, "2026-03-31", "0.00").andExpect(status().isOk());
     mockMvc
         .perform(
             put("/api/investment-holdings/" + holdingId + "/snapshots/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"balance\": 1.00}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(problemType("method-argument-not-valid"));
   }
 
   @Test
@@ -271,19 +284,27 @@ class InvestmentSnapshotControllerTest {
             .getId();
 
     updateSnapshot(holdingId, UUID.randomUUID().toString(), "2026-03-31", "1.00")
-        .andExpect(status().isNotFound());
-    updateSnapshot(otherHolding, id, "2026-03-31", "1.00").andExpect(status().isNotFound());
-    updateSnapshot(UUID.randomUUID(), id, "2026-03-31", "1.00").andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-snapshot-not-found"));
+    updateSnapshot(otherHolding, id, "2026-03-31", "1.00")
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-snapshot-not-found"));
+    updateSnapshot(UUID.randomUUID(), id, "2026-03-31", "1.00")
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-holding-not-found"));
     mockMvc
         .perform(
             delete("/api/investment-holdings/" + holdingId + "/snapshots/" + UUID.randomUUID()))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-snapshot-not-found"));
     mockMvc
         .perform(delete("/api/investment-holdings/" + otherHolding + "/snapshots/" + id))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-snapshot-not-found"));
     mockMvc
         .perform(delete("/api/investment-holdings/" + UUID.randomUUID() + "/snapshots/" + id))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("investment-holding-not-found"));
   }
 
   private UUID saveAnotherBroker() {
@@ -319,10 +340,13 @@ class InvestmentSnapshotControllerTest {
         .perform(post("/api/investment-holdings/" + holdingId + "/close"))
         .andExpect(status().isOk());
 
-    updateSnapshot(holdingId, zeroId, "2026-04-30", "5.00").andExpect(status().isConflict());
+    updateSnapshot(holdingId, zeroId, "2026-04-30", "5.00")
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-snapshot-closed-holding"));
     mockMvc
         .perform(delete("/api/investment-holdings/" + holdingId + "/snapshots/" + zeroId))
-        .andExpect(status().isConflict());
+        .andExpect(status().isConflict())
+        .andExpect(problemType("investment-snapshot-closed-holding"));
     updateSnapshot(holdingId, zeroId, "2026-04-29", "0.00").andExpect(status().isOk());
   }
 

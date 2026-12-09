@@ -9,7 +9,6 @@ import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapsho
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentsegment.InvestmentSegment;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategory;
 import com.chm.myfinances.testsupport.CsvTestSupport;
 import com.chm.myfinances.testsupport.TestClocks;
@@ -22,7 +21,7 @@ import com.chm.myfinances.testsupport.fakes.FakeInvestmentSubcategoryRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
-import java.math.BigDecimal;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -97,11 +96,7 @@ class FiiPortfolioReportGeneratorTest {
         holdingRepository.save(
             InvestmentHoldingMother.holding().withProductId(product.getId()).build());
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(),
-            holding.getId(),
-            LocalDate.of(2026, 5, 31),
-            new BigDecimal("1000.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 5, 31), "1000.00"));
 
     List<GeneratedFile> files =
         generator.generate(
@@ -132,11 +127,8 @@ class FiiPortfolioReportGeneratorTest {
             InvestmentHoldingMother.holding().withProductId(product.getId()).build());
     // Dated after TODAY - must not count, since the current month resolves "as of today".
     snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), TODAY.plusDays(1), new BigDecimal("999.00")));
-    snapshotRepository.save(
-        InvestmentSnapshot.create(
-            UUID.randomUUID(), holding.getId(), TODAY, new BigDecimal("500.00")));
+        InvestmentSnapshotMother.snapshot(holding.getId(), TODAY.plusDays(1), "999.00"));
+    snapshotRepository.save(InvestmentSnapshotMother.snapshot(holding.getId(), TODAY, "500.00"));
 
     List<GeneratedFile> files = generator.generate(ReportFilter.none());
 

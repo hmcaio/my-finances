@@ -4,14 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
-import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
-import com.chm.myfinances.domain.transfer.TradeSide;
-import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentHoldingRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentOpeningPositionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
+import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -52,21 +51,12 @@ class InvestmentSnapshotFreshnessQueryTest {
   /** A buy (into the holding's account) tagged with the holding's product, on {@code date}. */
   private void trade(InvestmentHolding holding, LocalDate date) {
     tradeLineRepository.add(
-        new TransferTradeLine(
-            UUID.randomUUID(),
-            date,
-            CHECKING_ID,
-            holding.getAccountId(),
-            holding.getProductId(),
-            TradeSide.BUY,
-            BigDecimal.ONE,
-            BigDecimal.ONE,
-            null));
+        TransferTradeLineMother.buyInto(holding).on(date).withFromAccountId(CHECKING_ID).build());
   }
 
   private void snapshot(InvestmentHolding holding, LocalDate date) {
     snapshotRepository.save(
-        InvestmentSnapshot.create(UUID.randomUUID(), holding.getId(), date, BigDecimal.TEN));
+        InvestmentSnapshotMother.snapshot(holding.getId(), date, BigDecimal.TEN));
   }
 
   @Test
