@@ -6,6 +6,7 @@ import { server } from '../../../../mocks/server'
 import {
   seedAllocationByCategory,
   seedAllocationBySubcategory,
+  seedAllocationTotals,
 } from '../../../../mocks/handlers/investmentAllocation'
 import { expectLoadStates } from '../../../../test/contracts/loadStates'
 import { formatMoney } from '../../../../i18n/format'
@@ -49,9 +50,10 @@ describe('InvestmentAllocationChart', () => {
   it('has no footnote when every value is fresh', async () => {
     server.use(
       http.get('/api/investments/allocation', () =>
-        HttpResponse.json(
-          seedAllocationByCategory.map((row) => ({ ...row, needsSnapshot: false })),
-        ),
+        HttpResponse.json({
+          rows: seedAllocationByCategory.map((row) => ({ ...row, needsSnapshot: false })),
+          totals: seedAllocationTotals,
+        }),
       ),
     )
     renderWithQueryClient(<InvestmentAllocationChart />)
@@ -100,7 +102,10 @@ describe('InvestmentAllocationChart', () => {
     server.use(
       http.get('/api/investments/allocation', ({ request }) => {
         const bySub = new URL(request.url).searchParams.get('groupBy') === 'SUBCATEGORY'
-        return HttpResponse.json(bySub ? seedAllocationBySubcategory : seedAllocationByCategory)
+        return HttpResponse.json({
+          rows: bySub ? seedAllocationBySubcategory : seedAllocationByCategory,
+          totals: seedAllocationTotals,
+        })
       }),
     )
     renderWithQueryClient(<InvestmentAllocationChart />)
@@ -112,7 +117,11 @@ describe('InvestmentAllocationChart', () => {
   })
 
   it('shows an empty-state hint when there is nothing invested yet', async () => {
-    server.use(http.get('/api/investments/allocation', () => HttpResponse.json([])))
+    server.use(
+      http.get('/api/investments/allocation', () =>
+        HttpResponse.json({ rows: [], totals: { totalValue: 0 } }),
+      ),
+    )
     renderWithQueryClient(<InvestmentAllocationChart />)
 
     expect(await screen.findByText(/No investment values yet/)).toBeInTheDocument()
@@ -121,10 +130,13 @@ describe('InvestmentAllocationChart', () => {
   it('keeps a stale group with no value yet in the legend but out of the ring', async () => {
     server.use(
       http.get('/api/investments/allocation', () =>
-        HttpResponse.json([
-          { ...seedAllocationByCategory[0], totalValue: 0, needsSnapshot: true },
-          seedAllocationByCategory[1],
-        ]),
+        HttpResponse.json({
+          rows: [
+            { ...seedAllocationByCategory[0], totalValue: 0, percentage: 0, needsSnapshot: true },
+            { ...seedAllocationByCategory[1], percentage: 100 },
+          ],
+          totals: { totalValue: 3000 },
+        }),
       ),
     )
     renderWithQueryClient(<InvestmentAllocationChart />)
@@ -135,12 +147,63 @@ describe('InvestmentAllocationChart', () => {
     expect(ring.querySelectorAll('path')).toHaveLength(1)
   })
 
+  it('shows a zero share for a total of zero, where the backend has none to send', async () => {
+    server.use(
+      http.get('/api/investments/allocation', () =>
+        HttpResponse.json({
+          rows: [{ ...seedAllocationByCategory[0], totalValue: 0, percentage: null }],
+          totals: { totalValue: 0 },
+        }),
+      ),
+    )
+    renderWithQueryClient(<InvestmentAllocationChart />)
+    const ring = await screen.findByRole('img', { name: 'Allocation by category' })
+
+    expect(legend().getAllByRole('listitem')[0]).toHaveTextContent('Crypto0.00 (0.0%)')
+    expect(ring).toHaveTextContent('0.00')
+    expect(ring.querySelectorAll('path')).toHaveLength(0)
+  })
+
+  // Figures no sum or division of the row values gives, so only the response can be their source.
+  it("shows the response's total and shares, in the drill-down too", async () => {
+    const user = userEvent.setup({ delay: null })
+    server.use(
+      http.get('/api/investments/allocation', ({ request }) => {
+        const bySub = new URL(request.url).searchParams.get('groupBy') === 'SUBCATEGORY'
+        const rows = bySub
+          ? seedAllocationBySubcategory.map((row) => ({ ...row, percentageOfCategory: 44.4 }))
+          : seedAllocationByCategory.map((row) => ({
+              ...row,
+              totalValue: row.categoryId === 'icat-fixed' ? 3333 : row.totalValue,
+              percentage: 11.1,
+            }))
+        return HttpResponse.json({ rows, totals: { totalValue: 5555 } })
+      }),
+    )
+    renderWithQueryClient(<InvestmentAllocationChart />)
+    const ring = await screen.findByRole('img', { name: 'Allocation by category' })
+
+    expect(ring).toHaveTextContent(formatMoney(5555, 'en'))
+    expect(legend().getAllByRole('listitem')[0]).toHaveTextContent('(11.1%)')
+    expect(ring.querySelector('title')).toHaveTextContent('11.1%')
+
+    await user.click(screen.getByRole('button', { name: 'Fixed Income: show sub-categories' }))
+
+    const drilled = await screen.findByRole('img', {
+      name: 'Allocation of Fixed Income by sub-category',
+    })
+    // The category row's own total, not a sum of the sub-category rows.
+    expect(drilled).toHaveTextContent(formatMoney(3333, 'en'))
+    expect(legend().getAllByRole('listitem')[0]).toHaveTextContent('(44.4%)')
+    expect(drilled.querySelector('title')).toHaveTextContent('44.4%')
+  })
+
   // The chart's load state is `combineLoadState` of both groupings; slowing/failing the shared
   // endpoint exercises the skeleton and the failure notice for either.
   expectLoadStates({
     render: () => renderWithQueryClient(<InvestmentAllocationChart />),
     url: '/api/investments/allocation',
-    successBody: seedAllocationByCategory,
+    successBody: { rows: seedAllocationByCategory, totals: seedAllocationTotals },
     loadedText: /Allocation by category|Crypto/,
   })
 })

@@ -1,5 +1,8 @@
 import { http, HttpResponse } from 'msw'
-import type { AllocationRow } from '../../api/investments/allocation/investmentAllocation'
+import type {
+  AllocationRow,
+  InvestmentAllocationTotals,
+} from '../../api/investments/allocation/investmentAllocation'
 import { seedInvestmentAccount } from './accounts'
 
 /**
@@ -17,6 +20,8 @@ export const seedAllocationByCategory: AllocationRow[] = [
     institutionId: null,
     institutionName: null,
     totalValue: 900,
+    percentage: 23.1,
+    percentageOfCategory: null,
     needsSnapshot: false,
   },
   {
@@ -29,6 +34,8 @@ export const seedAllocationByCategory: AllocationRow[] = [
     institutionId: null,
     institutionName: null,
     totalValue: 3000,
+    percentage: 76.9,
+    percentageOfCategory: null,
     needsSnapshot: true,
   },
 ]
@@ -48,6 +55,8 @@ export const seedAllocationBySubcategory: AllocationRow[] = [
     institutionId: null,
     institutionName: null,
     totalValue: 900,
+    percentage: 23.1,
+    percentageOfCategory: 100,
     needsSnapshot: false,
   },
   {
@@ -60,6 +69,8 @@ export const seedAllocationBySubcategory: AllocationRow[] = [
     institutionId: null,
     institutionName: null,
     totalValue: 1000,
+    percentage: 25.6,
+    percentageOfCategory: 33.3,
     needsSnapshot: true,
   },
   {
@@ -72,6 +83,8 @@ export const seedAllocationBySubcategory: AllocationRow[] = [
     institutionId: null,
     institutionName: null,
     totalValue: 2000,
+    percentage: 51.3,
+    percentageOfCategory: 66.7,
     needsSnapshot: false,
   },
 ]
@@ -91,6 +104,8 @@ export const seedAllocationByAccount: AllocationRow[] = [
     institutionId: null,
     institutionName: null,
     totalValue: 3900,
+    percentage: 100,
+    percentageOfCategory: null,
     needsSnapshot: true,
   },
 ]
@@ -107,16 +122,25 @@ export const seedAllocationByInstitution: AllocationRow[] = [
     institutionId: 'inst-no-institution',
     institutionName: 'No institution',
     totalValue: 3900,
+    percentage: 100,
+    percentageOfCategory: null,
     needsSnapshot: true,
   },
 ]
 
+/** The one portfolio every grouping above splits, as the backend would send its total. */
+export const seedAllocationTotals: InvestmentAllocationTotals = { totalValue: 3900 }
+
+const SEEDS: Record<string, AllocationRow[]> = {
+  CATEGORY: seedAllocationByCategory,
+  SUBCATEGORY: seedAllocationBySubcategory,
+  ACCOUNT: seedAllocationByAccount,
+  INSTITUTION: seedAllocationByInstitution,
+}
+
 export const investmentAllocationHandlers = [
   http.get('/api/investments/allocation', ({ request }) => {
     const groupBy = new URL(request.url).searchParams.get('groupBy') ?? 'CATEGORY'
-    if (groupBy === 'SUBCATEGORY') return HttpResponse.json(seedAllocationBySubcategory)
-    if (groupBy === 'ACCOUNT') return HttpResponse.json(seedAllocationByAccount)
-    if (groupBy === 'INSTITUTION') return HttpResponse.json(seedAllocationByInstitution)
-    return HttpResponse.json(seedAllocationByCategory)
+    return HttpResponse.json({ rows: SEEDS[groupBy], totals: seedAllocationTotals })
   }),
 ]

@@ -1919,7 +1919,16 @@ export interface components {
             institutionId?: string;
             institutionName?: string;
             totalValue?: number;
+            percentage?: number;
+            percentageOfCategory?: number;
             needsSnapshot?: boolean;
+        };
+        InvestmentAllocationResponse: {
+            rows?: components["schemas"]["AllocationRowResponse"][];
+            totals?: components["schemas"]["InvestmentAllocationTotalsResponse"];
+        };
+        InvestmentAllocationTotalsResponse: {
+            totalValue?: number;
         };
         SnapshotSheetRowResponse: {
             /** Format: uuid */
@@ -5072,7 +5081,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AllocationRowResponse"][];
+                    "*/*": components["schemas"]["InvestmentAllocationResponse"];
                 };
             };
         };

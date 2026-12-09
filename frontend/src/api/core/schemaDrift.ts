@@ -7,7 +7,11 @@ import type {
   InvestmentCategory,
   InvestmentSubcategoryEntry,
 } from '../investments/taxonomy/investmentCategories'
-import type { AllocationRow } from '../investments/allocation/investmentAllocation'
+import type {
+  AllocationRow,
+  InvestmentAllocation,
+  InvestmentAllocationTotals,
+} from '../investments/allocation/investmentAllocation'
 import type { InvestmentHolding } from '../investments/products/investmentHoldings'
 import type {
   InvestmentProduct,
@@ -98,6 +102,12 @@ export type InvestmentSnapshotKeys = Assert<
   SameKeys<InvestmentSnapshot, Schemas['InvestmentSnapshotResponse']>
 >
 export type AllocationRowKeys = Assert<SameKeys<AllocationRow, Schemas['AllocationRowResponse']>>
+export type InvestmentAllocationKeys = Assert<
+  SameKeys<InvestmentAllocation, Schemas['InvestmentAllocationResponse']>
+>
+export type InvestmentAllocationTotalsKeys = Assert<
+  SameKeys<InvestmentAllocationTotals, Schemas['InvestmentAllocationTotalsResponse']>
+>
 export type ProductValueSeriesKeys = Assert<
   SameKeys<ProductValueSeries, Schemas['ProductSeriesResponse']>
 >

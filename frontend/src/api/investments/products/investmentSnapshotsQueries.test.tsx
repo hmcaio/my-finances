@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import { seedBitcoinSnapshots } from '../../../mocks/handlers/investmentSnapshots'
-import { seedAllocationByCategory } from '../../../mocks/handlers/investmentAllocation'
+import {
+  seedAllocationByCategory,
+  seedAllocationTotals,
+} from '../../../mocks/handlers/investmentAllocation'
 import { seedBitcoinSeries } from '../../../mocks/handlers/investmentValueSeries'
 import { seedBitcoinBuyTransfer } from '../../../mocks/handlers/transfers'
 import { renderHookWithQueryClient } from '../../../test/utils/renderWithQueryClient'
@@ -26,7 +29,12 @@ describe('investment reads', () => {
     }))
 
     await waitFor(() => expect(result.current.snapshots.data).toEqual(seedBitcoinSnapshots))
-    await waitFor(() => expect(result.current.allocation.data).toEqual(seedAllocationByCategory))
+    await waitFor(() =>
+      expect(result.current.allocation.data).toEqual({
+        rows: seedAllocationByCategory,
+        totals: seedAllocationTotals,
+      }),
+    )
     await waitFor(() => expect(result.current.series.data).toEqual([seedBitcoinSeries]))
   })
 

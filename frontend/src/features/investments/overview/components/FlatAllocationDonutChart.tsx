@@ -18,6 +18,7 @@ interface Slice {
   key: string
   label: string
   value: number
+  percentage: number
   needsSnapshot: boolean
   color: string
 }
@@ -53,7 +54,7 @@ export function FlatAllocationDonutChart({
   const { t } = useTranslation('investments')
   const { locale } = useLocale()
   const query = useInvestmentAllocation({ groupBy })
-  const rows = query.data
+  const rows = query.data?.rows
   const state = useQueryState(query)
   const showSkeleton = useDelayedFlag(state.loading)
 
@@ -63,24 +64,27 @@ export function FlatAllocationDonutChart({
         key: getKey(row),
         label: getLabel(row),
         value: row.totalValue,
+        // `null` is a share of a zero total, shown as 0.0.
+        percentage: row.percentage ?? 0,
         needsSnapshot: row.needsSnapshot,
         color: SLICE_COLORS[index % SLICE_COLORS.length],
       })),
     [rows, getKey, getLabel],
   )
 
-  const total = slices.reduce((sum, slice) => sum + slice.value, 0)
+  const total = query.data?.totals.totalValue ?? 0
   const anyStale = slices.some((slice) => slice.needsSnapshot)
 
   // Slice angles in order; zero-value slices (a stale holding with no value yet) stay in the
   // legend only.
   const drawn = slices.filter((slice) => slice.value > 0)
+  const ringValue = drawn.reduce((sum, slice) => sum + slice.value, 0)
   const arcs = drawn.map((slice, index) => {
     const before = drawn.slice(0, index).reduce((sum, s) => sum + s.value, 0)
     return {
       slice,
-      start: (before / total) * Math.PI * 2,
-      end: ((before + slice.value) / total) * Math.PI * 2,
+      start: (before / ringValue) * Math.PI * 2,
+      end: ((before + slice.value) / ringValue) * Math.PI * 2,
     }
   })
 
@@ -124,7 +128,7 @@ export function FlatAllocationDonutChart({
           sx={{ width: SIZE, height: SIZE, flexShrink: 0 }}
         >
           {arcs.map(({ slice, start, end }) => {
-            const percentage = formatNumber((slice.value / total) * 100, locale, 1)
+            const percentage = formatNumber(slice.percentage, locale, 1)
             return (
               <path key={slice.key} d={segmentPath(start, end)} fill={slice.color} stroke="none">
                 <title>
@@ -155,7 +159,7 @@ export function FlatAllocationDonutChart({
           sx={{ listStyle: 'none', p: 0, m: 0 }}
         >
           {slices.map((slice) => {
-            const percentage = formatNumber(total > 0 ? (slice.value / total) * 100 : 0, locale, 1)
+            const percentage = formatNumber(slice.percentage, locale, 1)
             return (
               <Box component="li" key={slice.key} sx={{ py: 0.25, px: 1 }}>
                 <Box
