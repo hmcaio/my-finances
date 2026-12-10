@@ -75,7 +75,8 @@ class TransferServiceTest {
             new LatestInvestmentSnapshotQuery(snapshotRepository, holdingRepository),
             generator,
             Clock.systemUTC(),
-            auditLog.recorder()),
+            auditLog.recorder(),
+            HoldingAuditLabels.none()),
         generator,
         auditLog.recorder());
   }

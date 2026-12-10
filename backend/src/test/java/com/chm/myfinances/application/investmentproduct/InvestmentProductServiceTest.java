@@ -82,7 +82,8 @@ class InvestmentProductServiceTest {
           latestSnapshotQuery,
           idGenerator,
           Clock.systemDefaultZone(),
-          auditLog.recorder());
+          auditLog.recorder(),
+          HoldingAuditLabels.none());
   private final FakeInvestmentOpeningPositionRepository positionRepository =
       new FakeInvestmentOpeningPositionRepository();
   private final InvestmentOpeningPositionService positionService =
@@ -98,7 +99,8 @@ class InvestmentProductServiceTest {
               HoldingAuditLabels.none()),
           idGenerator,
           TestClocks.fixedAtStartOf(LocalDate.of(2026, 10, 29)),
-          auditLog.recorder());
+          auditLog.recorder(),
+          HoldingAuditLabels.none());
   private final InvestmentProductService service =
       new InvestmentProductService(
           productRepository,

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.chm.myfinances.application.account.AccountNotFoundException;
 import com.chm.myfinances.application.investmentproduct.InvestmentAccountRequiredException;
 import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoundException;
+import com.chm.myfinances.application.investmentsnapshot.HoldingAuditLabels;
 import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapshotQuery;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
@@ -52,7 +53,8 @@ class InvestmentHoldingServiceTest {
           latestSnapshotQuery,
           idGenerator,
           Clock.systemDefaultZone(),
-          auditLog.recorder());
+          auditLog.recorder(),
+          new HoldingAuditLabels(productRepository, accountRepository));
 
   private final UUID xpAccountId =
       accountRepository.save(AccountMother.investment().withName("XP Test").build()).getId();
@@ -73,7 +75,8 @@ class InvestmentHoldingServiceTest {
             latestSnapshotQuery,
             new FakeIdGenerator(nextId),
             Clock.systemDefaultZone(),
-            auditLog.recorder());
+            auditLog.recorder(),
+            HoldingAuditLabels.none());
 
     InvestmentHolding created = service.create(productId, xpAccountId, "bought via promo");
 
@@ -320,5 +323,22 @@ class InvestmentHoldingServiceTest {
 
     assertThat(auditLog.onlyEntry().action())
         .isEqualTo(com.chm.myfinances.application.auditlog.AuditAction.DELETE);
+  }
+
+  @Test
+  void everyAuditEntryNamesTheHoldingByProductAndAccount() {
+    UUID namedProductId =
+        productRepository
+            .save(InvestmentProductMother.product().withName("KNRI11 Test").build())
+            .getId();
+
+    InvestmentHolding created = service.create(namedProductId, xpAccountId, null);
+    service.editNotes(created.getId(), "note");
+    service.close(created.getId());
+    service.delete(created.getId());
+
+    assertThat(auditLog.entries())
+        .hasSize(4)
+        .allSatisfy(entry -> assertThat(entry.entityLabel()).isEqualTo("KNRI11 Test (XP Test)"));
   }
 }

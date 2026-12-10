@@ -107,7 +107,6 @@
       "dividendCategory": "Dividend category"
     },
     "budget": {
-      "budgetId": "Budget",
       "monthlyCap": "Monthly cap"
     },
     "recurringTemplate": {
@@ -139,7 +138,6 @@
       "balance": "Balance"
     },
     "allocationPlan": {
-      "planId": "Allocation plan",
       "entries": "Entries",
       "investmentProductId": "Product",
       "targetPercentage": "Target percentage"

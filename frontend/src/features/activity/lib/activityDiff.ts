@@ -50,6 +50,14 @@ const ENUM_KEYS: Record<'categoryType' | 'goalStatus' | 'tradeSide', Map<string,
   ]),
 }
 
+/** The id of the entry's own aggregate, which means nothing to the user. */
+const UNLISTED_FIELDS = new Set(['budgetId', 'planId'])
+
+/** The changed fields an entry lists. */
+export function listedFields(changes: Record<string, unknown>): string[] {
+  return Object.keys(changes).filter((field) => !UNLISTED_FIELDS.has(field))
+}
+
 /** Which field of which entity a value belongs to. */
 export interface DiffField {
   entityType: AuditEntityType
@@ -125,7 +133,7 @@ function formatAs(
   if (typeof format !== 'object') return undefined
   if ('seed' in format) {
     if (!isReferenceValue(value) || !value.label) return undefined
-    return `${translateSeedName(format.seed, value.label, t)} (${value.id})`
+    return translateSeedName(format.seed, value.label, t)
   }
   return Array.isArray(value) ? formatItems(value, format.items, entityType, locale, t) : undefined
 }
@@ -162,16 +170,16 @@ function formatByType(value: unknown, locale: Locale, t: TFunction<'activity'>):
   if (typeof value === 'boolean') return value ? t('boolean.yes') : t('boolean.no')
   if (typeof value === 'number')
     return Number.isInteger(value) ? String(value) : formatNumber(value, locale, 2)
-  if (isReferenceValue(value)) return value.label ? `${value.label} (${value.id})` : value.id
+  if (isReferenceValue(value)) return value.label || value.id
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
 
 /**
  * Renders a diff value in the format of its field (`fieldFormats.ts`). `null`/`undefined` is a
- * dash. Without a format: booleans as Yes/No, a resolved reference as "Label (id)" (falling back
- * to the bare id when the backend had no label for it, e.g. an older audit row predating label
- * resolution, or a deleted referenced entity), everything else as-is.
+ * dash. Without a format: booleans as Yes/No, a resolved reference as its label (falling back to
+ * the id when the backend had no label for it, e.g. an older audit row predating label
+ * resolution), everything else as-is.
  */
 export function formatDiffValue(
   value: unknown,

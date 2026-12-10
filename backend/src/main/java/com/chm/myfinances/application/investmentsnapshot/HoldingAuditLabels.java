@@ -8,12 +8,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * The {@code entityLabel} of a holding's snapshot in the Activity feed (F040): "Product (Account)".
- * A snapshot's own audit fields carry only the holding id (and an UPDATE's diff only the balance),
- * so without a label the Activity row of a snapshot would not say which holding it belongs to.
- * Resolved at write time like every other audit label (ADR 0022), so a later rename never changes
- * an old row. Not an {@code AuditReferenceLabels} field: that resolves one id to one name, and a
- * holding has no single-field label.
+ * A holding's name in the Activity feed, "Product (Account)", since a holding has no name of its
+ * own: the {@code entityLabel} of a holding, its snapshots and its opening position, and the label
+ * of a reference to it ({@code AuditReferenceLabels}). Resolved at write time like every other
+ * audit label (ADR 0022), so a later rename never changes an old row.
  */
 @Component
 public class HoldingAuditLabels {

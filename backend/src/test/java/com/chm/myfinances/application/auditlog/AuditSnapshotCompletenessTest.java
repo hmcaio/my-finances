@@ -52,6 +52,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -353,5 +355,41 @@ class AuditSnapshotCompletenessTest {
 
     assertThat(entries).isNotEmpty();
     assertThat(entries.get(0).keySet()).containsAll(persisted);
+  }
+
+  /** A new reference field would otherwise reach the Activity page as a bare id. */
+  @Test
+  void everyReferenceFieldOfASnapshotHasALabelResolver() {
+    AuditReferenceLabels labels =
+        new AuditReferenceLabels(
+            null, null, null, null, null, null, null, null, null, null, null, null, null);
+    Set<String> references =
+        Stream.of(
+                AccountJpaEntity.class,
+                AllocationPlanEntryJpaEntity.class,
+                AllocationPlanVersionJpaEntity.class,
+                BudgetVersionJpaEntity.class,
+                CategoryJpaEntity.class,
+                GoalAllocationJpaEntity.class,
+                GoalJpaEntity.class,
+                InstitutionJpaEntity.class,
+                InvestmentHoldingJpaEntity.class,
+                InvestmentOpeningPositionJpaEntity.class,
+                InvestmentProductJpaEntity.class,
+                InvestmentSnapshotJpaEntity.class,
+                RecurringTemplateJpaEntity.class,
+                RecurringTemplateVersionJpaEntity.class,
+                TransactionJpaEntity.class,
+                TransferJpaEntity.class,
+                TransferTradeLineJpaEntity.class,
+                VehicleJpaEntity.class)
+            .flatMap(entity -> declaredFieldNames(entity).stream())
+            .filter(field -> field.endsWith("Id"))
+            .collect(Collectors.toSet());
+    // Child rows' keys to their parent (not in the snapshot), then the entry's own aggregate.
+    references.removeAll(Set.of("transferId", "goalId", "versionId"));
+    references.removeAll(Set.of("budgetId", "planId"));
+
+    assertThat(references).isNotEmpty().allMatch(labels::resolves);
   }
 }

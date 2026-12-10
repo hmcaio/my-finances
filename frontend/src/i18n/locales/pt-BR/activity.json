@@ -107,7 +107,6 @@
       "dividendCategory": "Categoria de dividendos"
     },
     "budget": {
-      "budgetId": "Orçamento",
       "monthlyCap": "Limite mensal"
     },
     "recurringTemplate": {
@@ -139,7 +138,6 @@
       "balance": "Saldo"
     },
     "allocationPlan": {
-      "planId": "Plano de alocação",
       "entries": "Itens",
       "investmentProductId": "Produto",
       "targetPercentage": "Percentual-alvo"
