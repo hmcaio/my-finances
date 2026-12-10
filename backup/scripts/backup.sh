@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # backup.sh — one backup run (F018 spec "Sidecar/Scripts", ADR 0015).
 #
-#   pg_dump -Fc -> age encrypt -> temp file -> atomic rename -> optional rclone push -> prune ->
+#   pg_dump -Fc | age encrypt -> temp file -> atomic rename -> optional rclone push -> prune ->
 #   update status.json
+#
+# The dump is piped into age: the backup folder may be synced off the machine, so no plaintext may
+# ever exist in it, not even until a cleanup trap that a SIGKILL would skip (issue #387).
 #
 # Exits non-zero on any failure, leaving every previously existing backup file untouched - a
 # failure before the final rename never creates a partial file in the backup folder at all, and a
@@ -10,7 +13,11 @@
 # to run at all without BACKUP_AGE_RECIPIENT. Logs file names and counts only, never row data
 # (ADR 0011) - pg_dump's own stderr is not echoed, only "ok"/"failed" and a short reason.
 #
-# Usage: backup.sh [--pre-upgrade]
+# Usage: backup.sh [--pre-upgrade | --post-upgrade]
+#
+# A run without a flag names itself .post-upgrade while an upgrade backup is still unsuccessful
+# (the $UPGRADE_PENDING file below): it holds the migrated database, so it is no pre-upgrade copy and
+# prune.sh must be able to tell.
 #
 # Reads from the environment: BACKUP_AGE_RECIPIENT (required), BACKUP_DIR (the *value* configured
 # on the host - just used to tell a bind mount from a named volume for status.json's targetType,
@@ -25,11 +32,16 @@ STORAGE_DIR="${BACKUP_STORAGE_DIR:-/backups}"
 MARKER="$STORAGE_DIR/status.json"
 BUILD_ID_FILE="${BACKUP_BUILD_ID_FILE:-/etc/backup-build-id}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Exists from the start of an upgrade backup until some backup succeeds. A file of its own, not a
+# status.json field: the backend rejects fields it does not know.
+UPGRADE_PENDING="$STORAGE_DIR/.upgrade-backup-pending"
 
-PRE_UPGRADE=0
-if [ "${1:-}" = "--pre-upgrade" ]; then
-  PRE_UPGRADE=1
-fi
+KIND=""
+case "${1:-}" in
+--pre-upgrade) KIND="pre-upgrade" ;;
+--post-upgrade) KIND="post-upgrade" ;;
+*) [ -e "$UPGRADE_PENDING" ] && KIND="post-upgrade" ;;
+esac
 
 log() {
   # ids/counts/state only - never a file's content, a path's data, or a raw tool error message
@@ -126,15 +138,19 @@ if [ -z "${BACKUP_AGE_RECIPIENT:-}" ]; then
   # directly rather than through write_status, which would also try (and fail) a DB query.
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   tmp="$MARKER.tmp.$$"
+  [ -n "$KIND" ] && : >"$UPGRADE_PENDING"
+  # The build id is recorded so that the retry is "stale", not "forced" and tagged pre-upgrade.
   jq -n --arg now "$now" --arg lastSuccessAt "$(read_marker_field '.lastSuccessAt')" \
+    --arg buildId "$(cat "$BUILD_ID_FILE" 2>/dev/null || echo "")" \
     '{lastSuccessAt: (if $lastSuccessAt == "" then null else $lastSuccessAt end),
-      lastAttemptAt: $now, lastError: "missing_recipient", imageTag: null, buildId: null,
+      lastAttemptAt: $now, lastError: "missing_recipient", imageTag: null, buildId: $buildId,
       schemaVersion: null, targetType: null, offsiteDeclared: false, remoteConfigured: false, remoteOk: null, count: 0}' \
     >"$tmp" 2>/dev/null && mv -f "$tmp" "$MARKER" 2>/dev/null
   exit 1
 fi
 
 mkdir -p "$STORAGE_DIR"
+[ -n "$KIND" ] && : >"$UPGRADE_PENDING"
 
 # A folder that is an in-memory mount (a bind that came up before its drive was mounted) loses every
 # file when the container is recreated, yet a dump written into it looks like a success. Refuse
@@ -146,25 +162,19 @@ fi
 
 NOW_EPOCH=$(date -u +%s)
 NOW_COMPACT=$(date -u -d "@$NOW_EPOCH" +%Y%m%dT%H%M%SZ)
-SUFFIX=""
-[ "$PRE_UPGRADE" -eq 1 ] && SUFFIX=".pre-upgrade"
-FINAL_NAME="myfinances-${NOW_COMPACT}${SUFFIX}.dump.age"
+FINAL_NAME="myfinances-${NOW_COMPACT}${KIND:+.$KIND}.dump.age"
 
-TMP_DUMP="$STORAGE_DIR/.tmp-$$.dump"
 TMP_ENC="$STORAGE_DIR/.tmp-$$.dump.age"
-cleanup() { rm -f "$TMP_DUMP" "$TMP_ENC"; }
+cleanup() { rm -f "$TMP_ENC"; }
 trap cleanup EXIT
 
-log "starting backup (pre-upgrade=$PRE_UPGRADE)"
+log "starting backup (kind=${KIND:-ordinary})"
 
-if ! pg_dump -Fc -f "$TMP_DUMP" 2>/tmp/pg_dump.err; then
-  fail "dump_failed"
-fi
-
-if ! age -r "$BACKUP_AGE_RECIPIENT" -o "$TMP_ENC" "$TMP_DUMP" 2>/tmp/age.err; then
-  fail "encrypt_failed"
-fi
-rm -f "$TMP_DUMP"
+pg_dump -Fc 2>/tmp/pg_dump.err | age -r "$BACKUP_AGE_RECIPIENT" -o "$TMP_ENC" 2>/tmp/age.err
+PIPE=("${PIPESTATUS[@]}")
+# age first: when it dies early, pg_dump dies of the broken pipe and would take the blame.
+[ "${PIPE[1]}" -eq 0 ] || fail "encrypt_failed"
+[ "${PIPE[0]}" -eq 0 ] || fail "dump_failed"
 
 if ! mv -f "$TMP_ENC" "$STORAGE_DIR/$FINAL_NAME"; then
   fail "rename_failed"
@@ -214,5 +224,6 @@ if [ "$REMOTE_FAILED" -eq 1 ]; then
 fi
 
 write_status ok "" "$COUNT"
+rm -f "$UPGRADE_PENDING"
 log "backup finished ok ($COUNT file(s) retained)"
 exit 0

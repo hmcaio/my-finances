@@ -4,8 +4,8 @@
 # stdin + "now" (arg 1, UTC ISO 8601) in, the subset to delete (one per line) on stdout. Exits 0
 # even when nothing is deleted; exits non-zero only on a usage error (missing "now").
 #
-# Only names matching myfinances-<UTCyyyymmddThhmmssZ>[.pre-upgrade].dump.age are ever candidates
-# for deletion - anything else on stdin (a foreign file, status.json, a pre-restore-<ts> safety
+# Only names matching myfinances-<UTCyyyymmddThhmmssZ>[.pre-upgrade|.post-upgrade].dump.age are ever
+# candidates for deletion - anything else on stdin (a foreign file, status.json, a pre-restore-<ts> safety
 # dump, which uses a different naming scheme entirely) is silently left out of the output.
 #
 # GFS buckets (day = UTC calendar date, ISO week = date +%G-W%V so a week never mis-sorts across
@@ -20,8 +20,12 @@
 # interpretation versus a fixed calendar window.
 #
 # pre-upgrade files are exempt from every rule above until a later (greater timestamp), ordinary
-# (non-pre-upgrade) file exists among the candidates - then they are pruned under the same rules
-# as any other file.
+# (neither pre- nor post-upgrade) file exists among the candidates - then they are pruned under the
+# same rules as any other file.
+#
+# post-upgrade files are retries of a failed upgrade backup, taken after the migration ran, so they
+# must never cost a copy from before it (issue #387): the bucket rules run once over every file and
+# once without them, and a file kept by either run is kept.
 
 set -euo pipefail
 
@@ -32,14 +36,14 @@ if [ -z "$NOW_ARG" ]; then
 fi
 NOW_EPOCH=$(date -u -d "$NOW_ARG" +%s)
 
-PATTERN='^myfinances-([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})Z(\.pre-upgrade)?\.dump\.age$'
+PATTERN='^myfinances-([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})Z(\.pre-upgrade|\.post-upgrade)?\.dump\.age$'
 
 names=()
 epochs=()
 day_keys=()
 week_keys=()
 month_keys=()
-is_preupgrade=()
+kinds=()
 
 while IFS= read -r line || [ -n "$line" ]; do
   [ -z "$line" ] && continue
@@ -55,11 +59,8 @@ while IFS= read -r line || [ -n "$line" ]; do
     day_keys+=("$(date -u -d "$iso" +%Y-%m-%d)")
     week_keys+=("$(date -u -d "$iso" +%G-W%V)")
     month_keys+=("$(date -u -d "$iso" +%Y-%m)")
-    if [ -n "${BASH_REMATCH[7]:-}" ]; then
-      is_preupgrade+=("1")
-    else
-      is_preupgrade+=("0")
-    fi
+    suffix=${BASH_REMATCH[7]:-}
+    kinds+=("${suffix#.}")
   fi
 done
 
@@ -75,9 +76,11 @@ keep() { keep_index["$1"]=1; }
 
 # Applies one bucket axis: given the per-file bucket-key array (nameref $1) and how many of the
 # most-recent distinct bucket keys to keep ($2), finds each kept bucket's newest file and marks it.
+# Files of kind $3 (when given) are left out of both the buckets and the choice.
 apply_bucket_rule() {
   local -n keys_ref=$1
   local window=$2
+  local ignored=${3:-none}
 
   # Distinct keys, sorted ascending (lexicographic sort is chronological for all three key
   # formats used here: yyyy-mm-dd, %G-W%V and yyyy-mm).
@@ -85,12 +88,14 @@ apply_bucket_rule() {
   local distinct=()
   local i
   for ((i = 0; i < count; i++)); do
+    [ "${kinds[$i]}" = "$ignored" ] && continue
     local k="${keys_ref[$i]}"
     if [ -z "${seen[$k]:-}" ]; then
       seen[$k]=1
       distinct+=("$k")
     fi
   done
+  [ "${#distinct[@]}" -gt 0 ] || return 0
   local sorted
   sorted=$(printf '%s\n' "${distinct[@]}" | sort)
   local -a sorted_keys=()
@@ -101,14 +106,12 @@ apply_bucket_rule() {
   [ "$start" -lt 0 ] && start=0
 
   local -a recent_keys=("${sorted_keys[@]:$start}")
-  local -A recent_set=()
-  for k in "${recent_keys[@]}"; do recent_set[$k]=1; done
 
   for k in "${recent_keys[@]}"; do
     local best_i=-1
     local best_epoch=-1
     for ((i = 0; i < count; i++)); do
-      if [ "${keys_ref[$i]}" = "$k" ] && [ "${epochs[$i]}" -gt "$best_epoch" ]; then
+      if [ "${kinds[$i]}" != "$ignored" ] && [ "${keys_ref[$i]}" = "$k" ] && [ "${epochs[$i]}" -gt "$best_epoch" ]; then
         best_epoch=${epochs[$i]}
         best_i=$i
       fi
@@ -117,16 +120,18 @@ apply_bucket_rule() {
   done
 }
 
-apply_bucket_rule day_keys 7
-apply_bucket_rule week_keys 5
-apply_bucket_rule month_keys 12
+for ignored in none post-upgrade; do
+  apply_bucket_rule day_keys 7 "$ignored"
+  apply_bucket_rule week_keys 5 "$ignored"
+  apply_bucket_rule month_keys 12 "$ignored"
+done
 
 # pre-upgrade exemption: kept unconditionally unless a later, ordinary file exists.
 for ((i = 0; i < count; i++)); do
-  [ "${is_preupgrade[$i]}" = "1" ] || continue
+  [ "${kinds[$i]}" = "pre-upgrade" ] || continue
   released=0
   for ((j = 0; j < count; j++)); do
-    if [ "${is_preupgrade[$j]}" = "0" ] && [ "${epochs[$j]}" -gt "${epochs[$i]}" ]; then
+    if [ -z "${kinds[$j]}" ] && [ "${epochs[$j]}" -gt "${epochs[$i]}" ]; then
       released=1
       break
     fi

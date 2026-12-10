@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # entrypoint.sh — the sidecar's long-running process (F018 spec "Sidecar/Scripts", ADR 0015).
 #
-# On start: wait (bounded) for Postgres, read the marker, run decide.sh (forced/stale/fresh) against this image's own build id,
-# run backup.sh when forced or stale (tagging the result .pre-upgrade when forced), then mark the
-# healthcheck ready - whether that backup succeeded or failed, so a failing backup never blocks
-# the rest of the stack from starting (ADR 0015). Then loop hourly, repeating the same decision
-# and backup-if-needed step while the stack is up.
+# On start: wait (bounded) for Postgres, read the marker, run decide.sh (forced/stale/fresh) against
+# this image's own build id, run backup.sh when forced or stale (tagging the result .pre-upgrade when
+# forced and this container has never been ready), then mark the healthcheck ready - whether that
+# backup succeeded or failed, so a failing backup never blocks the rest of the stack from starting
+# (ADR 0015). Then loop hourly, repeating the same decision and backup-if-needed step while the stack
+# is up. SIGTERM ends it as soon as no backup is running.
 
 set -uo pipefail
 
@@ -37,6 +38,10 @@ if [ "$(id -u)" = "0" ]; then
   chown "$TARGET_UID:$TARGET_GID" "$STORAGE_DIR" 2>/dev/null || true
   exec gosu "$TARGET_UID:$TARGET_GID" "$0" "$@"
 fi
+
+# PID 1 ignores a signal it does not trap. Bash runs the trap only between foreground commands, so a
+# dump in flight finishes first (within the compose stop_grace_period).
+trap 'exit 0' TERM
 
 # Issue #239, ADR 0015: after a Docker Desktop restart a bind mount can come up as an in-memory
 # directory because its drive is not mounted yet. A restart of this container resolves the bind
@@ -89,7 +94,13 @@ check_and_backup_if_needed() {
 
   case "$decision" in
   forced)
-    "$SCRIPT_DIR/backup.sh" --pre-upgrade
+    # Once ready, the backend has been let through and may have migrated: a build still unrecorded
+    # then (the marker could not be written) is no longer a pre-upgrade database.
+    if [ -f "$HEALTH_FILE" ]; then
+      "$SCRIPT_DIR/backup.sh" --post-upgrade
+    else
+      "$SCRIPT_DIR/backup.sh" --pre-upgrade
+    fi
     ;;
   stale)
     "$SCRIPT_DIR/backup.sh"
@@ -120,7 +131,9 @@ touch "$HEALTH_FILE"
 log "ready"
 
 while true; do
-  sleep 3600
+  # In the background and waited for, so the TERM trap runs at once.
+  sleep 3600 &
+  wait $!
   log "hourly check"
   check_and_backup_if_needed || true
 done

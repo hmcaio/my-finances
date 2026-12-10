@@ -166,6 +166,61 @@ run_prune() {
   [ "$output" = "myfinances-20250101T100000Z.pre-upgrade.dump.age" ]
 }
 
+# A .post-upgrade file is a retry taken after the migration ran (issue #387): it must never cost a
+# copy from before it.
+@test "a post-upgrade retry does not remove a same-day backup taken before the upgrade" {
+  run_prune "$NOW" \
+    "myfinances-20260315T080000Z.dump.age" \
+    "myfinances-20260315T110000Z.post-upgrade.dump.age"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "a post-upgrade retry neither releases nor removes the pre-upgrade file whose push failed" {
+  run_prune "$NOW" \
+    "myfinances-20260315T090000Z.pre-upgrade.dump.age" \
+    "myfinances-20260315T100000Z.post-upgrade.dump.age"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "the copy from before the upgrade stays its day's backup once later ordinary backups exist" {
+  run_prune "2026-03-20T12:00:00Z" \
+    "myfinances-20260315T080000Z.dump.age" \
+    "myfinances-20260315T110000Z.post-upgrade.dump.age" \
+    "myfinances-20260316T080000Z.dump.age"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "post-upgrade retries are thinned like any file: the newest of a day replaces the older ones" {
+  run_prune "$NOW" \
+    "myfinances-20260315T080000Z.dump.age" \
+    "myfinances-20260315T090000Z.post-upgrade.dump.age" \
+    "myfinances-20260315T100000Z.post-upgrade.dump.age" \
+    "myfinances-20260315T110000Z.post-upgrade.dump.age"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf '%s\n' \
+    "myfinances-20260315T090000Z.post-upgrade.dump.age" \
+    "myfinances-20260315T100000Z.post-upgrade.dump.age")" ]
+}
+
+@test "a later ordinary backup of the same day replaces a post-upgrade retry" {
+  run_prune "$NOW" \
+    "myfinances-20260315T090000Z.post-upgrade.dump.age" \
+    "myfinances-20260315T110000Z.dump.age"
+  [ "$status" -eq 0 ]
+  [ "$output" = "myfinances-20260315T090000Z.post-upgrade.dump.age" ]
+}
+
+@test "a folder holding only post-upgrade files prunes without error" {
+  run_prune "$NOW" \
+    "myfinances-20260315T090000Z.post-upgrade.dump.age" \
+    "myfinances-20260315T100000Z.post-upgrade.dump.age"
+  [ "$status" -eq 0 ]
+  [ "$output" = "myfinances-20260315T090000Z.post-upgrade.dump.age" ]
+}
+
 @test "running prune twice on its own surviving output deletes nothing further (idempotence)" {
   local files=(
     "myfinances-20260302T100000Z.dump.age"

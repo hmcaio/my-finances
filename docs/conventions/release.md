@@ -37,7 +37,7 @@ The PR-time `Prod smoke` job (and the same check in the tag run, before the push
 - [ ] Restore drill ([Backups](../operations.md#backups)): a wrong key and a corrupt file fail before the database is touched; a good restore brings the data back.
 - [ ] Logging hygiene: grep `docker compose logs` and the `my-finances-logs-prod` volume for the test amounts, descriptions and names; none may appear (ADR 0011, [logging.md](logging.md)).
 - [ ] From the second release on, the upgrade test, which the fresh-install smoke cannot replace (it never starts from a previous release's volumes): `bash scripts/upgrade-test.sh <previous tag> <new tag>` checks the forced `pre-upgrade` backup before the backend starts, that no data is lost and that the new image still writes the existing log file. With new migrations, check the migrated values by hand. `--keep` leaves that stack up for the UI flow and the restore drill.
-- [ ] Rollback works: restore the `pre-upgrade` backup, run the old tag.
+- [ ] Rollback works, following [Rolling back](../operations.md#rolling-back).
 
 ## Gotchas
 
