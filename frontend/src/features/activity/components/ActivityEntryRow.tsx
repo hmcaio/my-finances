@@ -8,7 +8,7 @@ import { VISUALLY_HIDDEN_SX, WRAP_ANYWHERE } from '../../../components/layout/la
 import { formatDate } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import type { Tone } from '../../../theme'
-import { formatDiffValue } from '../lib/activityDiff'
+import { formatDiffValue, listedFields } from '../lib/activityDiff'
 import { actionLabel, entityTypeLabel, originLabel } from '../lib/activityEnumLabels'
 import { fieldLabel } from '../lib/fieldLabels'
 
@@ -27,7 +27,7 @@ const ACTION_TONES: Record<AuditAction, Tone> = {
 function DiffList({ entry }: { entry: AuditLogEntry }) {
   const { t } = useTranslation('activity')
   const { locale } = useLocale()
-  const fields = Object.keys(entry.changes)
+  const fields = listedFields(entry.changes)
   if (fields.length === 0) {
     return (
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>

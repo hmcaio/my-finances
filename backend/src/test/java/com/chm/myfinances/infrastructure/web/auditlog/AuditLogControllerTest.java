@@ -9,9 +9,15 @@ import com.chm.myfinances.application.auditlog.AuditEntityType;
 import com.chm.myfinances.application.auditlog.AuditEntry;
 import com.chm.myfinances.application.auditlog.AuditLog;
 import com.chm.myfinances.application.auditlog.AuditOrigin;
+import com.chm.myfinances.application.auditlog.AuditRecorder;
 import com.chm.myfinances.application.auditlog.FieldChange;
+import com.chm.myfinances.domain.investmentcategory.InvestmentCategoryRepository;
+import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
+import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
+import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
 import com.chm.myfinances.testsupport.web.MockMvcSupport;
 import com.chm.myfinances.testsupport.web.WebIntegrationTest;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,14 +30,17 @@ import org.springframework.web.context.WebApplicationContext;
  * REST-layer integration test for {@link AuditLogController}, against a real Testcontainers
  * Postgres (ADR 0010). Hand-built {@link MockMvc} - same pattern as F002's {@code
  * CategoryControllerTest}. Read-only: there is nothing to {@code POST}/{@code PATCH}/{@code DELETE}
- * here (F025 spec's API section), so entries are seeded directly through the {@link AuditLog} port
- * rather than via another endpoint's side effect.
+ * here (F025 spec's API section), so entries are seeded directly rather than via another endpoint's
+ * side effect.
  */
 @WebIntegrationTest
 class AuditLogControllerTest {
 
   @Autowired private WebApplicationContext webApplicationContext;
   @Autowired private AuditLog auditLog;
+  @Autowired private AuditRecorder auditRecorder;
+  @Autowired private InvestmentProductRepository productRepository;
+  @Autowired private InvestmentCategoryRepository investmentCategoryRepository;
 
   private MockMvc mockMvc;
 
@@ -89,6 +98,31 @@ class AuditLogControllerTest {
             get("/api/audit-log").param("entityId", accountId.toString()).param("action", "DELETE"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.page.totalElements").value(0));
+  }
+
+  /** The one case that goes through {@link AuditRecorder}: real repositories, stored as jsonb. */
+  @Test
+  void listReturnsTheLabelOfAReferenceInsideAList() throws Exception {
+    UUID goalId = UUID.randomUUID();
+    InvestmentProduct product =
+        productRepository.save(
+            InvestmentProductMother.product()
+                .withInvestmentCategoryId(investmentCategoryRepository.findAll().get(0).getId())
+                .withInvestmentSubcategoryId(null)
+                .withName("KNRI11 Test")
+                .build());
+    auditRecorder.recordCreate(
+        AuditEntityType.GOAL,
+        goalId,
+        "House",
+        Map.of("allocations", List.of(Map.of("productId", product.getId().toString()))));
+
+    mockMvc
+        .perform(get("/api/audit-log").param("entityId", goalId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.content[0].changes.allocations.to[0].productId.label")
+                .value("KNRI11 Test"));
   }
 
   @Test

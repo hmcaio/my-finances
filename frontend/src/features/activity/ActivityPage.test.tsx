@@ -232,7 +232,7 @@ describe('ActivityPage', () => {
 })
 
 describe('ActivityPage reference values', () => {
-  it('shows a resolved reference as "label (id)", and falls back to the bare id with no label', async () => {
+  it('shows a resolved reference by its label, and falls back to the id with no label', async () => {
     server.use(
       http.get('/api/audit-log', () =>
         HttpResponse.json({
@@ -263,10 +263,32 @@ describe('ActivityPage reference values', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Expand details' }))
 
-    expect(
-      await screen.findByText('Nubank (f892b930-3956-4a1f-8b2f-c1f2acfdf1d4)'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Nubank')).toBeInTheDocument()
+    expect(screen.queryByText(/f892b930-3956-4a1f-8b2f-c1f2acfdf1d4/)).not.toBeInTheDocument()
     expect(screen.getByText('f892b930-3956-4a1f-8b2f-c1f2acfdf1d5')).toBeInTheDocument()
+  })
+
+  it('does not list the budget id, and names the budget row by its category', async () => {
+    const set = (to: unknown) => ({ from: null, to })
+    serveEntries([
+      {
+        ...baseEntry,
+        entityType: 'BUDGET',
+        entityLabel: 'Pets',
+        action: 'CREATE',
+        changes: {
+          budgetId: set('f892b930-3956-4a1f-8b2f-c1f2acfdf1d6'),
+          monthlyCap: set(750),
+        },
+      },
+    ])
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<ActivityPage />)
+
+    await user.click((await entryOf('Pets')).getByRole('button', { name: 'Expand details' }))
+
+    const changes = within(await screen.findByRole('list', { name: 'Changes for Budget' }))
+    expect(changes.getByRole('listitem')).toHaveTextContent(/^Monthly cap.*750\.00$/)
   })
 })
 

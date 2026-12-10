@@ -7,6 +7,7 @@ import com.chm.myfinances.application.auditlog.AuditOrigin;
 import com.chm.myfinances.application.auditlog.AuditRecorder;
 import com.chm.myfinances.application.investmentproduct.InvestmentAccountRequiredException;
 import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoundException;
+import com.chm.myfinances.application.investmentsnapshot.HoldingAuditLabels;
 import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapshotQuery;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
@@ -49,6 +50,7 @@ public class InvestmentHoldingService {
   private final IdGenerator idGenerator;
   private final Clock clock;
   private final AuditRecorder auditRecorder;
+  private final HoldingAuditLabels holdingLabels;
 
   public InvestmentHoldingService(
       InvestmentHoldingRepository holdingRepository,
@@ -58,7 +60,8 @@ public class InvestmentHoldingService {
       LatestInvestmentSnapshotQuery latestSnapshotQuery,
       IdGenerator idGenerator,
       Clock clock,
-      AuditRecorder auditRecorder) {
+      AuditRecorder auditRecorder,
+      HoldingAuditLabels holdingLabels) {
     this.holdingRepository = holdingRepository;
     this.productRepository = productRepository;
     this.accountRepository = accountRepository;
@@ -67,6 +70,7 @@ public class InvestmentHoldingService {
     this.idGenerator = idGenerator;
     this.clock = clock;
     this.auditRecorder = auditRecorder;
+    this.holdingLabels = holdingLabels;
   }
 
   @Transactional
@@ -88,7 +92,10 @@ public class InvestmentHoldingService {
         holdingRepository.save(
             InvestmentHolding.create(idGenerator.newId(), productId, accountId, additionalNotes));
     auditRecorder.recordCreate(
-        AuditEntityType.INVESTMENT_HOLDING, saved.getId(), null, saved.toAuditSnapshot());
+        AuditEntityType.INVESTMENT_HOLDING,
+        saved.getId(),
+        holdingLabels.labelFor(saved),
+        saved.toAuditSnapshot());
     return saved;
   }
 
@@ -121,7 +128,11 @@ public class InvestmentHoldingService {
     holding.editNotes(additionalNotes);
     InvestmentHolding saved = holdingRepository.save(holding);
     auditRecorder.recordUpdate(
-        AuditEntityType.INVESTMENT_HOLDING, saved.getId(), null, before, saved.toAuditSnapshot());
+        AuditEntityType.INVESTMENT_HOLDING,
+        saved.getId(),
+        holdingLabels.labelFor(saved),
+        before,
+        saved.toAuditSnapshot());
     return saved;
   }
 
@@ -147,7 +158,7 @@ public class InvestmentHoldingService {
     auditRecorder.recordAction(
         AuditEntityType.INVESTMENT_HOLDING,
         saved.getId(),
-        null,
+        holdingLabels.labelFor(saved),
         AuditAction.CLOSE,
         before,
         saved.toAuditSnapshot(),
@@ -163,7 +174,10 @@ public class InvestmentHoldingService {
     }
     holdingRepository.deleteById(id);
     auditRecorder.recordDelete(
-        AuditEntityType.INVESTMENT_HOLDING, holding.getId(), null, holding.toAuditSnapshot());
+        AuditEntityType.INVESTMENT_HOLDING,
+        holding.getId(),
+        holdingLabels.labelFor(holding),
+        holding.toAuditSnapshot());
   }
 
   /** Whether the holding has history - drives the API response's {@code hasHistory} flag. */

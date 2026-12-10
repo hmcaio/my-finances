@@ -4,6 +4,7 @@ import com.chm.myfinances.application.auditlog.AuditEntityType;
 import com.chm.myfinances.application.auditlog.AuditRecorder;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingClosedException;
 import com.chm.myfinances.application.investmentholding.InvestmentHoldingNotFoundException;
+import com.chm.myfinances.application.investmentsnapshot.HoldingAuditLabels;
 import com.chm.myfinances.application.investmentsnapshot.InvestmentSnapshotService;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
@@ -50,6 +51,7 @@ public class InvestmentOpeningPositionService {
   private final IdGenerator idGenerator;
   private final Clock clock;
   private final AuditRecorder auditRecorder;
+  private final HoldingAuditLabels holdingLabels;
 
   public InvestmentOpeningPositionService(
       InvestmentOpeningPositionRepository positionRepository,
@@ -58,7 +60,8 @@ public class InvestmentOpeningPositionService {
       InvestmentSnapshotService snapshotService,
       IdGenerator idGenerator,
       Clock clock,
-      AuditRecorder auditRecorder) {
+      AuditRecorder auditRecorder,
+      HoldingAuditLabels holdingLabels) {
     this.positionRepository = positionRepository;
     this.holdingRepository = holdingRepository;
     this.tradeLineRepository = tradeLineRepository;
@@ -66,6 +69,7 @@ public class InvestmentOpeningPositionService {
     this.idGenerator = idGenerator;
     this.clock = clock;
     this.auditRecorder = auditRecorder;
+    this.holdingLabels = holdingLabels;
   }
 
   /** Creates the holding's opening position, or replaces the one it has. */
@@ -109,7 +113,10 @@ public class InvestmentOpeningPositionService {
     requireNotAfterEarliestTrade(holding, asOfDate);
     InvestmentOpeningPosition saved = positionRepository.save(position);
     auditRecorder.recordCreate(
-        AuditEntityType.INVESTMENT_OPENING_POSITION, saved.getId(), null, saved.toAuditSnapshot());
+        AuditEntityType.INVESTMENT_OPENING_POSITION,
+        saved.getId(),
+        holdingLabels.labelFor(holding),
+        saved.toAuditSnapshot());
     return saved;
   }
 
@@ -130,7 +137,7 @@ public class InvestmentOpeningPositionService {
     auditRecorder.recordUpdate(
         AuditEntityType.INVESTMENT_OPENING_POSITION,
         saved.getId(),
-        null,
+        holdingLabels.labelFor(holding),
         before,
         saved.toAuditSnapshot());
     return saved;
@@ -149,7 +156,7 @@ public class InvestmentOpeningPositionService {
     auditRecorder.recordDelete(
         AuditEntityType.INVESTMENT_OPENING_POSITION,
         position.getId(),
-        null,
+        holdingLabels.labelFor(holding),
         position.toAuditSnapshot());
   }
 

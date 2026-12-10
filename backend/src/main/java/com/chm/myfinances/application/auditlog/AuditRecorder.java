@@ -1,6 +1,7 @@
 package com.chm.myfinances.application.auditlog;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -138,26 +139,38 @@ public class AuditRecorder {
 
   /**
    * Replaces a known reference field's bare id string with a {@link ReferenceValue} carrying its
-   * resolved label, on both sides of the diff. A {@code null} side (CREATE's {@code from}, DELETE's
-   * {@code to}) stays {@code null}; an id that no longer resolves (deleted mid-transaction, which
-   * shouldn't happen, or a resolver with no match) keeps a {@code null} label rather than failing
-   * the write.
+   * resolved label, on both sides of the diff, whether the field is top-level or inside a list of
+   * records (trade lines, goal allocations, plan entries). Runs after the diff, so labels never
+   * count as a change. A {@code null} side (CREATE's {@code from}, DELETE's {@code to}) stays
+   * {@code null}; an id that no longer resolves (deleted mid-transaction, which shouldn't happen,
+   * or a resolver with no match) keeps a {@code null} label rather than failing the write.
    */
   private Map<String, FieldChange> withResolvedReferences(Map<String, FieldChange> changes) {
     Map<String, FieldChange> resolved = new LinkedHashMap<>();
-    for (Map.Entry<String, FieldChange> entry : changes.entrySet()) {
-      String field = entry.getKey();
-      FieldChange change = entry.getValue();
-      if (referenceLabels.resolves(field)) {
-        resolved.put(
-            field,
-            new FieldChange(
-                referenceValueOrNull(field, change.from()),
-                referenceValueOrNull(field, change.to())));
-      } else {
-        resolved.put(field, change);
-      }
+    changes.forEach(
+        (field, change) ->
+            resolved.put(
+                field,
+                new FieldChange(resolve(field, change.from()), resolve(field, change.to()))));
+    return resolved;
+  }
+
+  private Object resolve(String field, Object value) {
+    if (referenceLabels.resolves(field)) {
+      return referenceValueOrNull(field, value);
     }
+    if (value instanceof List<?> items) {
+      return items.stream().map(this::resolveItem).toList();
+    }
+    return value;
+  }
+
+  private Object resolveItem(Object item) {
+    if (!(item instanceof Map<?, ?> record)) {
+      return item;
+    }
+    Map<String, Object> resolved = new LinkedHashMap<>();
+    record.forEach((key, value) -> resolved.put((String) key, resolve((String) key, value)));
     return resolved;
   }
 

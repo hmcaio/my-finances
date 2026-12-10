@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AuditEntityType } from '../../../api/auditLog/auditLog'
 import i18n from '../../../i18n/i18n'
-import { formatDiffValue } from './activityDiff'
+import { formatDiffValue, listedFields } from './activityDiff'
 
 const en = i18n.getFixedT('en', 'activity')
 const ptBr = i18n.getFixedT('pt-BR', 'activity')
@@ -25,8 +25,8 @@ describe('formatDiffValue', () => {
     expect(formatDiffValue(1234.5, 'pt-BR', ptBr)).toBe('1.234,50')
   })
 
-  it('renders a resolved reference as "label (id)" and falls back to the bare id without a label', () => {
-    expect(formatDiffValue({ id: 'abc', label: 'Nubank' }, 'en', en)).toBe('Nubank (abc)')
+  it('renders a resolved reference as its label and falls back to the id without one', () => {
+    expect(formatDiffValue({ id: 'abc', label: 'Nubank' }, 'en', en)).toBe('Nubank')
     expect(formatDiffValue({ id: 'abc', label: null }, 'en', en)).toBe('abc')
     expect(formatDiffValue({ id: 'abc', label: '' }, 'en', en)).toBe('abc')
   })
@@ -129,9 +129,25 @@ describe('formatDiffValue with a known field', () => {
     // Accounts have no seeded names, so a user's "Cash" account stays "Cash".
     ['TRANSACTION', 'accountId', 'Cash', 'Cash', 'Cash'],
   ] as const)('translates a seeded name behind %s %s', (entityType, field, label, inEn, inPtBr) => {
-    expect(show(entityType, field, { id: 'abc', label })).toEqual([
-      `${inEn} (abc)`,
-      `${inPtBr} (abc)`,
+    expect(show(entityType, field, { id: 'abc', label })).toEqual([inEn, inPtBr])
+  })
+
+  it('shows the references inside a list by their label alone', () => {
+    const product = { id: 'p-1', label: 'KNRI11' }
+
+    expect(show('GOAL', 'allocations', [{ percentage: 50, productId: product }])).toEqual([
+      'Product: KNRI11 · Percentage: 50%',
+      'Produto: KNRI11 · Percentual: 50%',
+    ])
+    expect(
+      show('ALLOCATION_PLAN', 'entries', [{ targetPercentage: 40, investmentProductId: product }]),
+    ).toEqual([
+      'Product: KNRI11 · Target percentage: 40%',
+      'Produto: KNRI11 · Percentual-alvo: 40%',
+    ])
+    expect(show('TRANSFER', 'tradeConfirmationLines', [{ productId: product }])).toEqual([
+      'Product: KNRI11',
+      'Produto: KNRI11',
     ])
   })
 
@@ -184,5 +200,12 @@ describe('formatDiffValue with a known field', () => {
     expect(show('GOAL', 'status', 'PAUSED')).toEqual(['PAUSED', 'PAUSED'])
     expect(show('GOAL', 'targetDate', 'someday')).toEqual(['someday', 'someday'])
     expect(show('GOAL', 'targetAmount', null)).toEqual(['—', '—'])
+  })
+})
+
+describe('listedFields', () => {
+  it("leaves out the id of the entry's own budget or allocation plan", () => {
+    expect(listedFields({ budgetId: {}, monthlyCap: {} })).toEqual(['monthlyCap'])
+    expect(listedFields({ planId: {}, entries: {} })).toEqual(['entries'])
   })
 })

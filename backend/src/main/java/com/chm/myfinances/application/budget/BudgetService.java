@@ -85,7 +85,7 @@ public class BudgetService {
         budgetVersionRepository.save(
             BudgetVersion.create(idGenerator.newId(), budget.getId(), monthlyCap, effectiveFrom));
     auditRecorder.recordCreate(
-        AuditEntityType.BUDGET, budget.getId(), null, version.toAuditSnapshot());
+        AuditEntityType.BUDGET, budget.getId(), category.getName(), version.toAuditSnapshot());
     return budget;
   }
 
@@ -119,7 +119,11 @@ public class BudgetService {
       BudgetVersion replaced = budgetVersionRepository.save(version);
       log.info("Budget {}: version effective {} replaced", budget.getId(), effectiveFrom);
       auditRecorder.recordUpdate(
-          AuditEntityType.BUDGET, budget.getId(), null, before, replaced.toAuditSnapshot());
+          AuditEntityType.BUDGET,
+          budget.getId(),
+          categoryName(budget),
+          before,
+          replaced.toAuditSnapshot());
       return replaced;
     }
     BudgetVersion version =
@@ -127,7 +131,11 @@ public class BudgetService {
     BudgetVersion saved = budgetVersionRepository.save(version);
     log.info("Budget {}: new version effective {}", budget.getId(), effectiveFrom);
     auditRecorder.recordUpdate(
-        AuditEntityType.BUDGET, budget.getId(), null, before, saved.toAuditSnapshot());
+        AuditEntityType.BUDGET,
+        budget.getId(),
+        categoryName(budget),
+        before,
+        saved.toAuditSnapshot());
     return saved;
   }
 
@@ -162,11 +170,16 @@ public class BudgetService {
     auditRecorder.recordAction(
         AuditEntityType.BUDGET,
         budget.getId(),
-        null,
+        categoryName(budget),
         AuditAction.STOPPED,
         before,
         saved.toAuditSnapshot(),
         AuditOrigin.USER);
     return saved;
+  }
+
+  /** The Activity label of a budget, which has no name of its own. */
+  private String categoryName(Budget budget) {
+    return categoryRepository.findById(budget.getCategoryId()).map(Category::getName).orElse(null);
   }
 }

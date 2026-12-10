@@ -1,14 +1,17 @@
 package com.chm.myfinances.application.auditlog;
 
+import com.chm.myfinances.application.investmentsnapshot.HoldingAuditLabels;
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.category.CategoryRepository;
 import com.chm.myfinances.domain.institution.InstitutionRepository;
 import com.chm.myfinances.domain.investmentcategory.InvestmentCategoryRepository;
+import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
 import com.chm.myfinances.domain.investmentsegment.InvestmentSegmentRepository;
 import com.chm.myfinances.domain.investmentsubcategory.InvestmentSubcategoryRepository;
 import com.chm.myfinances.domain.paymentmethod.PaymentMethodRepository;
 import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateRepository;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersionRepository;
 import com.chm.myfinances.domain.vehicle.VehicleRepository;
 import java.util.Map;
 import java.util.Optional;
@@ -18,15 +21,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves a reference field's id to the referenced entity's label, for the handful of {@code
- * toAuditSnapshot()} fields whose referenced aggregate has a single-field name/description ({@code
- * TextFieldConstraints.MAX_NAME_LENGTH}-style flat taxonomy entities, plus {@code
- * RecurringTemplate.description}). Deliberately excludes reference fields whose target has no such
- * single-field label - {@code budgetId}, {@code planId}, {@code holdingId}/{@code
- * investmentHoldingId}, {@code recurringTemplateVersionId} - those already pass {@code null} as
- * their own {@code entityLabel} (see e.g. {@code BudgetService}) because there's no one field to
- * show; resolving them would need a composed label, not a lookup, so they stay bare ids on the
- * frontend for now.
+ * Resolves a {@code toAuditSnapshot()} reference field's id to a label: the referenced entity's
+ * name, "Product (Account)" for a holding, the template's description for a template or one of its
+ * versions. {@code budgetId} and {@code planId} are left out on purpose: they are the entry's own
+ * aggregate, which the Activity page does not list.
  *
  * <p>Looked up by {@link AuditRecorder} at write time (same transaction as the change, ADR 0022),
  * not at read time - so a later rename or delete never changes what an old audit row shows.
@@ -60,7 +58,10 @@ public class AuditReferenceLabels {
       InvestmentSubcategoryRepository investmentSubcategoryRepository,
       InvestmentSegmentRepository investmentSegmentRepository,
       InvestmentProductRepository investmentProductRepository,
-      RecurringTemplateRepository recurringTemplateRepository) {
+      RecurringTemplateRepository recurringTemplateRepository,
+      RecurringTemplateVersionRepository recurringTemplateVersionRepository,
+      InvestmentHoldingRepository investmentHoldingRepository,
+      HoldingAuditLabels holdingLabels) {
     Function<UUID, Optional<String>> accountName =
         id -> accountRepository.findById(id).map(a -> a.getName());
     Function<UUID, Optional<String>> categoryName =
@@ -81,6 +82,13 @@ public class AuditReferenceLabels {
         id -> investmentProductRepository.findById(id).map(p -> p.getName());
     Function<UUID, Optional<String>> recurringTemplateDescription =
         id -> recurringTemplateRepository.findById(id).map(t -> t.getDescription());
+    Function<UUID, Optional<String>> recurringTemplateVersionDescription =
+        id ->
+            recurringTemplateVersionRepository
+                .findById(id)
+                .flatMap(v -> recurringTemplateDescription.apply(v.getTemplateId()));
+    Function<UUID, Optional<String>> holdingLabel =
+        id -> investmentHoldingRepository.findById(id).map(h -> holdingLabels.labelFor(h));
 
     resolversByField =
         Map.ofEntries(
@@ -96,7 +104,10 @@ public class AuditReferenceLabels {
             Map.entry("segmentId", investmentSegmentName),
             Map.entry("productId", investmentProductName),
             Map.entry("investmentProductId", investmentProductName),
-            Map.entry("templateId", recurringTemplateDescription));
+            Map.entry("templateId", recurringTemplateDescription),
+            Map.entry("recurringTemplateVersionId", recurringTemplateVersionDescription),
+            Map.entry("holdingId", holdingLabel),
+            Map.entry("investmentHoldingId", holdingLabel));
   }
 
   boolean resolves(String fieldName) {

@@ -330,4 +330,16 @@ class BudgetServiceTest {
             new com.chm.myfinances.application.auditlog.FieldChange(
                 new BigDecimal("500.00"), null));
   }
+
+  @Test
+  void everyAuditEntryNamesTheBudgetsCategory() {
+    Budget budget = service.create(groceriesId, new BigDecimal("500.00"), YearMonth.of(2026, 1));
+    service.setCap(budget.getId(), new BigDecimal("600.00"), YearMonth.of(2026, 2));
+    service.setCap(budget.getId(), new BigDecimal("650.00"), YearMonth.of(2026, 2));
+    service.stop(budget.getId(), YearMonth.of(2026, 4));
+
+    assertThat(auditLog.entries())
+        .hasSize(4)
+        .allSatisfy(entry -> assertThat(entry.entityLabel()).isEqualTo("Groceries"));
+  }
 }

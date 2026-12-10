@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.testsupport.fakes.FakeAuditLog;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -209,6 +211,29 @@ class AuditRecorderTest {
     assertThat(entry.changes())
         .containsEntry(
             "categoryId", new FieldChange(null, new ReferenceValue(categoryId.toString(), null)));
+  }
+
+  @Test
+  void referencesInsideAListOfRecordsAreResolvedAndTheOtherValuesKept() {
+    String productId = UUID.randomUUID().toString();
+    AuditRecorder withResolver =
+        new AuditRecorder(
+            auditLog,
+            new AuditReferenceLabels(
+                Map.of(
+                    "productId", (Function<UUID, Optional<String>>) id -> Optional.of("KNRI11"))));
+    Map<String, Object> line = new LinkedHashMap<>();
+    line.put("productId", productId);
+    line.put("quantity", 10);
+    line.put("resultingBalance", null);
+
+    withResolver.recordCreate(
+        AuditEntityType.TRANSFER, entityId, "Buy", Map.of("lines", List.of(line)));
+
+    Map<String, Object> resolved = new LinkedHashMap<>(line);
+    resolved.put("productId", new ReferenceValue(productId, "KNRI11"));
+    assertThat(auditLog.onlyEntry().changes())
+        .containsEntry("lines", new FieldChange(null, List.of(resolved)));
   }
 
   @Test

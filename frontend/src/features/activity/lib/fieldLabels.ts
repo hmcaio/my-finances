@@ -6,8 +6,7 @@ import { translateKey, type QualifiedKey, type Translate } from '../../../i18n/t
  * spec: "friendly field labels from a small per-entity map; unknown fields fall back to the raw
  * field name"; F033/ADR 0027 moved the literal English strings onto the `activity` namespace).
  * Fields shared by most aggregates (`name`, `description`, ...) live under `COMMON` and apply to
- * every entity type unless that type's own map overrides them; reference fields (ids) are shown
- * as-is - no extra lookups in v1.
+ * every entity type unless that type's own map overrides them.
  */
 const COMMON: Record<string, QualifiedKey> = {
   name: 'activity:fields.common.name',
@@ -60,7 +59,6 @@ const BY_ENTITY_TYPE: Partial<Record<AuditEntityType, Record<string, QualifiedKe
     dividendCategory: 'activity:fields.category.dividendCategory',
   },
   BUDGET: {
-    budgetId: 'activity:fields.budget.budgetId',
     monthlyCap: 'activity:fields.budget.monthlyCap',
   },
   RECURRING_TEMPLATE: {
@@ -98,7 +96,6 @@ const BY_ENTITY_TYPE: Partial<Record<AuditEntityType, Record<string, QualifiedKe
     unitPrice: 'activity:fields.investmentOpeningPosition.unitPrice',
   },
   ALLOCATION_PLAN: {
-    planId: 'activity:fields.allocationPlan.planId',
     entries: 'activity:fields.allocationPlan.entries',
     investmentProductId: 'activity:fields.allocationPlan.investmentProductId',
     targetPercentage: 'activity:fields.allocationPlan.targetPercentage',

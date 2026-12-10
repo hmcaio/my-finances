@@ -14,13 +14,17 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.investmentopeningposition.InvestmentOpeningPosition;
 import com.chm.myfinances.domain.investmentsnapshot.InvestmentSnapshot;
 import com.chm.myfinances.testsupport.TestClocks;
+import com.chm.myfinances.testsupport.fakes.FakeAccountRepository;
 import com.chm.myfinances.testsupport.fakes.FakeAuditLog;
 import com.chm.myfinances.testsupport.fakes.FakeIdGenerator;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentHoldingRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentOpeningPositionRepository;
+import com.chm.myfinances.testsupport.fakes.FakeInvestmentProductRepository;
 import com.chm.myfinances.testsupport.fakes.FakeInvestmentSnapshotRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferTradeLineRepository;
+import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentHoldingMother;
+import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
 import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -62,7 +66,8 @@ class InvestmentOpeningPositionServiceTest {
               HoldingAuditLabels.none()),
           new FakeIdGenerator(),
           clock,
-          auditRecorder);
+          auditRecorder,
+          HoldingAuditLabels.none());
 
   private InvestmentHolding holding;
 
@@ -115,7 +120,8 @@ class InvestmentOpeningPositionServiceTest {
                 HoldingAuditLabels.none()),
             new FakeIdGenerator(nextId),
             clock,
-            auditRecorder);
+            auditRecorder,
+            HoldingAuditLabels.none());
 
     RecordedOpeningPosition recorded =
         seeded.upsert(holding.getId(), AS_OF, BigDecimal.TEN, BigDecimal.ONE, null);
@@ -342,6 +348,44 @@ class InvestmentOpeningPositionServiceTest {
     assertThatThrownBy(() -> service.delete(holding.getId()))
         .isInstanceOf(InvestmentHoldingClosedException.class);
     assertThat(positionRepository.findByHoldingId(holding.getId())).isPresent();
+  }
+
+  // --- audit label ---
+
+  @Test
+  void everyAuditEntryNamesTheHoldingByProductAndAccount() {
+    FakeInvestmentProductRepository products = new FakeInvestmentProductRepository();
+    FakeAccountRepository accounts = new FakeAccountRepository();
+    products.save(
+        InvestmentProductMother.product()
+            .withId(holding.getProductId())
+            .withName("KNRI11 Test")
+            .build());
+    accounts.save(
+        AccountMother.investment().withId(holding.getAccountId()).withName("XP Test").build());
+    InvestmentOpeningPositionService labelled =
+        new InvestmentOpeningPositionService(
+            positionRepository,
+            holdingRepository,
+            tradeLineRepository,
+            new InvestmentSnapshotService(
+                snapshotRepository,
+                holdingRepository,
+                new FakeIdGenerator(),
+                auditRecorder,
+                HoldingAuditLabels.none()),
+            new FakeIdGenerator(),
+            clock,
+            auditRecorder,
+            new HoldingAuditLabels(products, accounts));
+
+    labelled.upsert(holding.getId(), AS_OF, BigDecimal.TEN, BigDecimal.ONE, null);
+    labelled.upsert(holding.getId(), AS_OF, BigDecimal.TWO, BigDecimal.ONE, null);
+    labelled.delete(holding.getId());
+
+    assertThat(auditLog.entries())
+        .hasSize(3)
+        .allSatisfy(entry -> assertThat(entry.entityLabel()).isEqualTo("KNRI11 Test (XP Test)"));
   }
 
   // --- findByHoldingId ---
