@@ -7,8 +7,10 @@ import com.chm.myfinances.domain.shared.IdGenerator;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -75,8 +77,18 @@ public class AllocationPlanVersionRepositoryAdapter implements AllocationPlanVer
 
   @Override
   public List<AllocationPlanVersion> findByPlanId(UUID planId) {
-    return versionJpaRepository.findByPlanId(planId).stream()
-        .map(entity -> toDomain(entity, entryJpaRepository.findByVersionId(entity.getId())))
+    List<AllocationPlanVersionJpaEntity> versions = versionJpaRepository.findByPlanId(planId);
+    if (versions.isEmpty()) {
+      return List.of();
+    }
+    Map<UUID, List<AllocationPlanEntryJpaEntity>> entries =
+        entryJpaRepository
+            .findByVersionIdIn(
+                versions.stream().map(AllocationPlanVersionJpaEntity::getId).toList())
+            .stream()
+            .collect(Collectors.groupingBy(AllocationPlanEntryJpaEntity::getVersionId));
+    return versions.stream()
+        .map(entity -> toDomain(entity, entries.getOrDefault(entity.getId(), List.of())))
         .toList();
   }
 

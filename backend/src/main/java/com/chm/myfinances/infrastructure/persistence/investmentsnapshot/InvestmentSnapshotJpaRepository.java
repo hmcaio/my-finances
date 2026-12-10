@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.persistence.investmentsnapshot;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,8 @@ interface InvestmentSnapshotJpaRepository extends JpaRepository<InvestmentSnapsh
   Optional<InvestmentSnapshotJpaEntity> findByHoldingIdAndDate(UUID holdingId, LocalDate date);
 
   List<InvestmentSnapshotJpaEntity> findByHoldingIdOrderByDateDesc(UUID holdingId);
+
+  List<InvestmentSnapshotJpaEntity> findByHoldingIdInOrderByDateDesc(Collection<UUID> holdingIds);
 
   List<InvestmentSnapshotJpaEntity> findByDateLessThanEqual(LocalDate date);
 

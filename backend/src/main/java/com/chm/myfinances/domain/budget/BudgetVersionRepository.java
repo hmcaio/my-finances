@@ -1,6 +1,7 @@
 package com.chm.myfinances.domain.budget;
 
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,9 @@ public interface BudgetVersionRepository {
    * one via {@link BudgetVersion#resolveEffective}.
    */
   List<BudgetVersion> findByBudgetId(UUID budgetId);
+
+  /** {@link #findByBudgetId} of several budgets, in one read. */
+  List<BudgetVersion> findByBudgetIds(Collection<UUID> budgetIds);
 
   /**
    * The version for the exact {@code (budgetId, effectiveFrom)} pair, if one already exists - backs

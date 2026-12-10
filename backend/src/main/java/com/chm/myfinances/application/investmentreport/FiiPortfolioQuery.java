@@ -23,23 +23,24 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
  * The FII portfolio summary (F026 spec, ADR 0023): for every {@code InvestmentProduct} classified
  * under the "REITs (FIIs)" sub-category, {@code cotasHeld}/{@code amountContributed} are computed
  * on read the same way {@code InvestmentValueSeriesQuery.seriesOf} already derives {@code units}/
- * {@code contributed} - reusing {@code TransferTradeLineRepository.findByProductId} (F027, ADR
- * 0024) and each line's own quantity/total, signed by its {@code side} (BUY adds, SELL subtracts) -
- * but as a running total over all trades to date, not bucketed by month. An opening position (F038,
- * ADR 0033) is added like a BUY line dated its {@code asOfDate}. {@code currentValue}/ {@code
+ * {@code contributed} - reusing {@code TransferTradeLineRepository}'s lines (F027, ADR 0024) and
+ * each line's own quantity/total, signed by its {@code side} (BUY adds, SELL subtracts) - but as a
+ * running total over all trades to date, not bucketed by month. An opening position (F038, ADR
+ * 0033) is added like a BUY line dated its {@code asOfDate}. {@code currentValue}/ {@code
  * needsSnapshot} reuse {@code LatestInvestmentSnapshotQuery}/{@code
  * InvestmentSnapshotFreshnessQuery}, summed per product across its holdings. Nothing here is
- * price-derived (PRD S3/S9).
+ * price-derived (PRD S3/S9). Each of these is read once for all products (issue #362).
  */
 @Service
 public class FiiPortfolioQuery {
@@ -87,17 +88,35 @@ public class FiiPortfolioQuery {
     Set<UUID> staleHoldingIds =
         asOf.equals(today) ? freshnessQuery.staleHoldingIds(today) : Set.of();
 
+    Map<UUID, List<InvestmentHolding>> holdingsByProduct =
+        holdingRepository.findAll().stream()
+            .collect(Collectors.groupingBy(InvestmentHolding::getProductId));
+    Map<UUID, List<TransferTradeLine>> linesByProduct =
+        tradeLineRepository.findAll().stream()
+            .collect(Collectors.groupingBy(TransferTradeLine::productId));
+    Map<UUID, List<InvestmentOpeningPosition>> positionsByHolding =
+        openingPositionRepository.findAll().stream()
+            .collect(Collectors.groupingBy(InvestmentOpeningPosition::getHoldingId));
+    Map<UUID, InvestmentSnapshot> latestByHolding = latestSnapshotQuery.latestByHolding(asOf);
+
     List<FiiPortfolioRow> rows = new ArrayList<>();
     for (InvestmentProduct product : productRepository.findAll()) {
       if (!fiiSubcategoryIds.contains(product.getInvestmentSubcategoryId())) {
         continue;
       }
-      List<InvestmentHolding> holdings = holdingRepository.findByProductId(product.getId());
+      List<InvestmentHolding> holdings = holdingsByProduct.getOrDefault(product.getId(), List.of());
       boolean hasOpenHolding = holdings.stream().anyMatch(h -> !h.isClosed());
       if (!matchesStatus(status, hasOpenHolding)) {
         continue;
       }
-      rows.add(rowFor(product, holdings, hasOpenHolding, staleHoldingIds, asOf));
+      ProductHistory history =
+          new ProductHistory(
+              holdings,
+              linesByProduct.getOrDefault(product.getId(), List.of()),
+              holdings.stream()
+                  .flatMap(h -> positionsByHolding.getOrDefault(h.getId(), List.of()).stream())
+                  .toList());
+      rows.add(rowFor(product, history, latestByHolding, hasOpenHolding, staleHoldingIds, asOf));
     }
     return rows.stream()
         .sorted(Comparator.comparing(r -> r.ticker() != null ? r.ticker() : r.name()))
@@ -120,17 +139,16 @@ public class FiiPortfolioQuery {
     return rows.stream().map(figure).reduce(BigDecimal.ZERO, BigDecimal::add);
   }
 
-  private FiiPortfolioRow rowFor(
+  private static FiiPortfolioRow rowFor(
       InvestmentProduct product,
-      List<InvestmentHolding> holdings,
+      ProductHistory history,
+      Map<UUID, InvestmentSnapshot> latestByHolding,
       boolean hasOpenHolding,
       Set<UUID> staleHoldingIds,
       LocalDate asOf) {
-    List<TransferTradeLine> lines = tradeLineRepository.findByProductId(product.getId());
-
     BigDecimal cotasHeld = BigDecimal.ZERO;
     BigDecimal amountContributed = BigDecimal.ZERO;
-    for (TransferTradeLine line : lines) {
+    for (TransferTradeLine line : history.lines()) {
       if (line.date().isAfter(asOf)) {
         continue;
       }
@@ -140,9 +158,7 @@ public class FiiPortfolioQuery {
       amountContributed = buy ? amountContributed.add(total) : amountContributed.subtract(total);
     }
     // F038 (ADR 0033): an opening position counts like a BUY line dated its asOfDate.
-    List<UUID> holdingIds = holdings.stream().map(InvestmentHolding::getId).toList();
-    for (InvestmentOpeningPosition position :
-        openingPositionRepository.findByHoldingIds(holdingIds)) {
+    for (InvestmentOpeningPosition position : history.positions()) {
       if (position.getAsOfDate().isAfter(asOf)) {
         continue;
       }
@@ -153,11 +169,11 @@ public class FiiPortfolioQuery {
     BigDecimal currentValue = BigDecimal.ZERO;
     LocalDate latestSnapshotDate = null;
     boolean needsSnapshot = false;
-    for (InvestmentHolding holding : holdings) {
-      Optional<InvestmentSnapshot> latest = latestSnapshotQuery.latestOf(holding.getId(), asOf);
-      if (latest.isPresent()) {
-        currentValue = currentValue.add(latest.get().getBalance());
-        LocalDate date = latest.get().getDate();
+    for (InvestmentHolding holding : history.holdings()) {
+      InvestmentSnapshot latest = latestByHolding.get(holding.getId());
+      if (latest != null) {
+        currentValue = currentValue.add(latest.getBalance());
+        LocalDate date = latest.getDate();
         if (latestSnapshotDate == null || date.isAfter(latestSnapshotDate)) {
           latestSnapshotDate = date;
         }
@@ -201,4 +217,10 @@ public class FiiPortfolioQuery {
     }
     return ids;
   }
+
+  /** One product's holdings, trade lines and opening positions. */
+  private record ProductHistory(
+      List<InvestmentHolding> holdings,
+      List<TransferTradeLine> lines,
+      List<InvestmentOpeningPosition> positions) {}
 }

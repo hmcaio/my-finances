@@ -20,8 +20,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -34,7 +36,8 @@ import org.springframework.stereotype.Service;
  * line is its own {@code side} (F027, ADR 0024, superseding the old "a transfer into a holding
  * account is a buy" derivation): BUY adds to contributed/units, SELL subtracts. Computed on read
  * from raw data; nothing is derived from quantity or price. An opening position (F038, ADR 0033)
- * counts like a BUY line dated its as-of date.
+ * counts like a BUY line dated its as-of date. The holdings, trade lines, opening positions and
+ * snapshots are each read once, whatever the number of products and holdings (issue #362).
  */
 @Service
 public class InvestmentValueSeriesQuery {
@@ -72,21 +75,18 @@ public class InvestmentValueSeriesQuery {
    */
   public List<ProductSeries> series(YearMonth from, YearMonth to, UUID productId) {
     requireValidRange(from, to);
-    List<InvestmentProduct> products =
-        productId == null
-            ? productRepository.findAll().stream()
-                .sorted(
-                    Comparator.comparing(InvestmentProduct::getName)
-                        .thenComparing(InvestmentProduct::getId))
-                .toList()
-            : List.of(
-                productRepository
-                    .findById(productId)
-                    .orElseThrow(() -> new InvestmentProductNotFoundException(productId)));
-
-    LocalDate today = LocalDate.now(clock);
-    YearMonth last = to.isAfter(YearMonth.from(today)) ? YearMonth.from(today) : to;
-    return products.stream().map(product -> seriesOf(product, from, last, today)).toList();
+    if (productId == null) {
+      return seriesOf(productsByName(), historyOfAll(), from, to);
+    }
+    InvestmentProduct product =
+        productRepository
+            .findById(productId)
+            .orElseThrow(() -> new InvestmentProductNotFoundException(productId));
+    History history =
+        history(
+            holdingRepository.findByProductId(productId),
+            tradeLineRepository.findByProductId(productId));
+    return seriesOf(List.of(product), history, from, to);
   }
 
   /**
@@ -99,10 +99,12 @@ public class InvestmentValueSeriesQuery {
     YearMonth effectiveTo = to != null ? to : current;
     YearMonth effectiveFrom =
         from != null ? from : effectiveTo.minusMonths(TOTAL_DEFAULT_MONTHS - 1);
-    List<ProductSeries> series = series(effectiveFrom, effectiveTo, null);
+    requireValidRange(effectiveFrom, effectiveTo);
+    History history = historyOfAll();
+    List<ProductSeries> series = seriesOf(productsByName(), history, effectiveFrom, effectiveTo);
     YearMonth last = effectiveTo.isAfter(current) ? current : effectiveTo;
 
-    BigDecimal contributedToDate = contributedBefore(effectiveFrom.atDay(1));
+    BigDecimal contributedToDate = contributedBefore(history, effectiveFrom.atDay(1));
     List<TotalSeriesPoint> total = new ArrayList<>();
     for (YearMonth month = effectiveFrom; !month.isAfter(last); month = month.plusMonths(1)) {
       int index = total.size();
@@ -122,15 +124,15 @@ public class InvestmentValueSeriesQuery {
   }
 
   /** Buys minus sells plus opening-position costs, of every product, dated before {@code date}. */
-  private BigDecimal contributedBefore(LocalDate date) {
+  private static BigDecimal contributedBefore(History history, LocalDate date) {
     BigDecimal total = BigDecimal.ZERO;
-    for (TransferTradeLine line : tradeLineRepository.findAll()) {
+    for (TransferTradeLine line : history.lines()) {
       if (line.date().isBefore(date)) {
         BigDecimal amount = line.quantity().multiply(line.unitPrice());
         total = line.side() == TradeSide.BUY ? total.add(amount) : total.subtract(amount);
       }
     }
-    for (InvestmentOpeningPosition position : openingPositionRepository.findAll()) {
+    for (InvestmentOpeningPosition position : history.positions()) {
       if (position.getAsOfDate().isBefore(date)) {
         total = total.add(position.amountContributed());
       }
@@ -153,17 +155,73 @@ public class InvestmentValueSeriesQuery {
     }
   }
 
-  private ProductSeries seriesOf(
-      InvestmentProduct product, YearMonth from, YearMonth last, LocalDate today) {
-    List<InvestmentHolding> holdings = holdingRepository.findByProductId(product.getId());
-    List<List<InvestmentSnapshot>> snapshotsByHolding = new ArrayList<>();
-    for (InvestmentHolding holding : holdings) {
-      snapshotsByHolding.add(snapshotRepository.findByHoldingId(holding.getId()));
-    }
-    List<TransferTradeLine> lines = tradeLineRepository.findByProductId(product.getId());
-    List<InvestmentOpeningPosition> positions =
-        openingPositionRepository.findByHoldingIds(
-            holdings.stream().map(InvestmentHolding::getId).toList());
+  private List<InvestmentProduct> productsByName() {
+    return productRepository.findAll().stream()
+        .sorted(
+            Comparator.comparing(InvestmentProduct::getName)
+                .thenComparing(InvestmentProduct::getId))
+        .toList();
+  }
+
+  private History historyOfAll() {
+    return history(holdingRepository.findAll(), tradeLineRepository.findAll());
+  }
+
+  /** {@code holdings} and {@code lines} with the holdings' opening positions and snapshots. */
+  private History history(List<InvestmentHolding> holdings, List<TransferTradeLine> lines) {
+    List<UUID> holdingIds = holdings.stream().map(InvestmentHolding::getId).toList();
+    return new History(
+        holdings,
+        lines,
+        openingPositionRepository.findByHoldingIds(holdingIds),
+        snapshotRepository.findByHoldingIds(holdingIds));
+  }
+
+  private List<ProductSeries> seriesOf(
+      List<InvestmentProduct> products, History history, YearMonth from, YearMonth to) {
+    Map<UUID, List<InvestmentHolding>> holdings =
+        history.holdings().stream().collect(Collectors.groupingBy(InvestmentHolding::getProductId));
+    Map<UUID, List<TransferTradeLine>> lines =
+        history.lines().stream().collect(Collectors.groupingBy(TransferTradeLine::productId));
+    Map<UUID, List<InvestmentOpeningPosition>> positions =
+        history.positions().stream()
+            .collect(Collectors.groupingBy(InvestmentOpeningPosition::getHoldingId));
+    // Grouping keeps the read's order, so each holding's snapshots stay most recent first.
+    Map<UUID, List<InvestmentSnapshot>> snapshots =
+        history.snapshots().stream()
+            .collect(Collectors.groupingBy(InvestmentSnapshot::getHoldingId));
+
+    LocalDate today = LocalDate.now(clock);
+    YearMonth last = to.isAfter(YearMonth.from(today)) ? YearMonth.from(today) : to;
+    return products.stream()
+        .map(
+            product -> {
+              List<InvestmentHolding> ofProduct = holdings.getOrDefault(product.getId(), List.of());
+              return seriesOf(
+                  product,
+                  new ProductHistory(
+                      ofProduct.stream()
+                          .map(h -> snapshots.getOrDefault(h.getId(), List.of()))
+                          .toList(),
+                      lines.getOrDefault(product.getId(), List.of()),
+                      ofProduct.stream()
+                          .flatMap(h -> positions.getOrDefault(h.getId(), List.of()).stream())
+                          .toList()),
+                  from,
+                  last,
+                  today);
+            })
+        .toList();
+  }
+
+  private static ProductSeries seriesOf(
+      InvestmentProduct product,
+      ProductHistory history,
+      YearMonth from,
+      YearMonth last,
+      LocalDate today) {
+    List<TransferTradeLine> lines = history.lines();
+    List<InvestmentOpeningPosition> positions = history.positions();
 
     List<SeriesPoint> points = new ArrayList<>();
     for (YearMonth month = from; !month.isAfter(last); month = month.plusMonths(1)) {
@@ -171,7 +229,7 @@ public class InvestmentValueSeriesQuery {
       LocalDate point = month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth();
 
       BigDecimal value = null;
-      for (List<InvestmentSnapshot> holdingSnapshots : snapshotsByHolding) {
+      for (List<InvestmentSnapshot> holdingSnapshots : history.snapshotsByHolding()) {
         BigDecimal holdingValue =
             holdingSnapshots.stream() // most recent first
                 .filter(s -> !s.getDate().isAfter(point))
@@ -212,4 +270,17 @@ public class InvestmentValueSeriesQuery {
     }
     return new ProductSeries(product.getId(), List.copyOf(points));
   }
+
+  /** What the series are computed from, as read. */
+  private record History(
+      List<InvestmentHolding> holdings,
+      List<TransferTradeLine> lines,
+      List<InvestmentOpeningPosition> positions,
+      List<InvestmentSnapshot> snapshots) {}
+
+  /** One product's part of a {@link History}. */
+  private record ProductHistory(
+      List<List<InvestmentSnapshot>> snapshotsByHolding,
+      List<TransferTradeLine> lines,
+      List<InvestmentOpeningPosition> positions) {}
 }

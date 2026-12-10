@@ -5,9 +5,9 @@ import com.chm.myfinances.domain.budget.BudgetRepository;
 import com.chm.myfinances.domain.budget.BudgetVersion;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -15,12 +15,12 @@ import org.springframework.stereotype.Service;
 /**
  * Computes budget-vs-actual for every budgeted category for a given month (F006 spec's {@code GET
  * /api/budgets/report?month=YYYY-MM}, PRD S5.6): {@code cap} is whichever {@link BudgetVersion}
- * {@link BudgetCapQuery} resolves as effective for that month, {@code actual} is summed at the
- * persistence layer by F004's {@link TransactionRepository#sumAmountByCategoryAndDateRange} across
- * all accounts for that category/month - one aggregate query per budget rather than loading every
- * matching transaction into memory. Same application-layer "query object for a computed-not-stored
- * value" convention as F003's {@code AccountBalanceQuery} and this feature's own {@code
- * BudgetCapQuery}.
+ * {@link BudgetCapQuery} resolves as effective for that month, {@code actual} is the sum of the
+ * month's expense transactions in the category across all accounts (PRD S5.6), summed at the
+ * persistence layer by {@link TransactionRepository#sumExpenseAmountByCategoryForDateRange}. The
+ * caps and the sums are each one read for all budgets (issue #362). Same application-layer "query
+ * object for a computed-not-stored value" convention as F003's {@code AccountBalanceQuery} and this
+ * feature's own {@code BudgetCapQuery}.
  */
 @Service
 public class BudgetReportQuery {
@@ -39,8 +39,19 @@ public class BudgetReportQuery {
   }
 
   public List<BudgetReportLine> forMonth(YearMonth month) {
-    return budgetRepository.findAll().stream()
-        .map(budget -> toReportLine(budget, month))
+    List<Budget> budgets = budgetRepository.findAll();
+    Map<UUID, BudgetVersion> caps =
+        budgetCapQuery.effectiveCaps(budgets.stream().map(Budget::getId).toList(), month);
+    Map<UUID, BigDecimal> actuals =
+        transactionRepository.sumExpenseAmountByCategoryForDateRange(
+            month.atDay(1), month.atEndOfMonth());
+    return budgets.stream()
+        .map(
+            budget ->
+                toReportLine(
+                    budget,
+                    caps.get(budget.getId()),
+                    actuals.getOrDefault(budget.getCategoryId(), BigDecimal.ZERO)))
         .flatMap(Optional::stream)
         .toList();
   }
@@ -60,26 +71,15 @@ public class BudgetReportQuery {
   }
 
   /**
-   * Empty when the budget is stopped as of {@code month} (its effective version is a tombstone).
+   * Empty when the budget is stopped (its {@code effective} version is a tombstone); a {@code null}
+   * {@code effective} is a budget with no version yet, which has a line with no cap.
    */
-  private Optional<BudgetReportLine> toReportLine(Budget budget, YearMonth month) {
-    Optional<BudgetVersion> effective = budgetCapQuery.effectiveCap(budget.getId(), month);
-    if (effective.isPresent() && effective.get().isTombstone()) {
+  private static Optional<BudgetReportLine> toReportLine(
+      Budget budget, BudgetVersion effective, BigDecimal actual) {
+    if (effective != null && effective.isTombstone()) {
       return Optional.empty();
     }
-    BigDecimal cap = effective.map(BudgetVersion::getMonthlyCap).orElse(null);
-    BigDecimal actual = sumActualExpenses(budget.getCategoryId(), month);
+    BigDecimal cap = effective == null ? null : effective.getMonthlyCap();
     return Optional.of(BudgetReportLine.of(budget.getCategoryId(), cap, actual));
-  }
-
-  /**
-   * Sums every transaction in {@code categoryId} within {@code month}, across all accounts (PRD
-   * S5.6: "actual for a given month = sum of expense transactions in that category within the
-   * month, across all accounts").
-   */
-  private BigDecimal sumActualExpenses(UUID categoryId, YearMonth month) {
-    LocalDate from = month.atDay(1);
-    LocalDate to = month.atEndOfMonth();
-    return transactionRepository.sumAmountByCategoryAndDateRange(categoryId, from, to);
   }
 }

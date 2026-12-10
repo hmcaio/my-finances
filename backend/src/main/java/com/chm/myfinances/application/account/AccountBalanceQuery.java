@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -48,8 +49,8 @@ public class AccountBalanceQuery {
 
   /**
    * The balance of every given account as of the date, keyed by account id. The ledger accounts
-   * cost one read-model query between them and the {@code INVESTMENT} ones one snapshot lookup,
-   * whatever the number of accounts and ledger rows (issue #189).
+   * cost one read-model query between them and the {@code INVESTMENT} ones one snapshot and one
+   * holdings read, whatever the number of accounts, holdings and ledger rows (issues #189, #362).
    */
   public Map<UUID, BigDecimal> balancesAsOf(Collection<Account> accounts, LocalDate asOfDate) {
     List<Account> ledgerAccounts =
@@ -58,16 +59,20 @@ public class AccountBalanceQuery {
         ledgerAccounts.isEmpty()
             ? Map.of()
             : ledgerActivityPort.activityAsOf(ledgerAccounts, asOfDate);
+    boolean anyInvestment = ledgerAccounts.size() != accounts.size();
     Map<UUID, InvestmentSnapshot> latest =
-        ledgerAccounts.size() == accounts.size()
-            ? Map.of()
-            : latestSnapshotQuery.latestByHolding(asOfDate);
+        anyInvestment ? latestSnapshotQuery.latestByHolding(asOfDate) : Map.of();
+    Map<UUID, List<InvestmentHolding>> holdings =
+        anyInvestment
+            ? holdingRepository.findAll().stream()
+                .collect(Collectors.groupingBy(InvestmentHolding::getAccountId))
+            : Map.of();
     Map<UUID, BigDecimal> balances = new HashMap<>();
     for (Account account : accounts) {
       balances.put(
           account.getId(),
           account.getType() == AccountType.INVESTMENT
-              ? investmentBalance(account, latest)
+              ? investmentBalance(holdings.getOrDefault(account.getId(), List.of()), latest)
               : account.getOpeningBalance().add(activity.get(account.getId())));
     }
     return balances;
@@ -75,13 +80,14 @@ public class AccountBalanceQuery {
 
   /**
    * An {@code INVESTMENT} account has no opening balance and transactions/transfers on it don't
-   * contribute (ADR 0012): its balance is the sum of the latest snapshots of the holdings pointing
-   * at it as of the date, {@code latest} being those snapshots by holding (F009, rewired onto
-   * holdings by F022). A holding with no snapshot by then contributes nothing.
+   * contribute (ADR 0012): its balance is the sum of the latest snapshots of the {@code holdings}
+   * pointing at it as of the date, {@code latest} being those snapshots by holding (F009, rewired
+   * onto holdings by F022). A holding with no snapshot by then contributes nothing.
    */
-  private BigDecimal investmentBalance(Account account, Map<UUID, InvestmentSnapshot> latest) {
+  private static BigDecimal investmentBalance(
+      List<InvestmentHolding> holdings, Map<UUID, InvestmentSnapshot> latest) {
     BigDecimal balance = BigDecimal.ZERO.setScale(2);
-    for (InvestmentHolding holding : holdingRepository.findByAccountId(account.getId())) {
+    for (InvestmentHolding holding : holdings) {
       InvestmentSnapshot snapshot = latest.get(holding.getId());
       if (snapshot != null) {
         balance = balance.add(snapshot.getBalance());

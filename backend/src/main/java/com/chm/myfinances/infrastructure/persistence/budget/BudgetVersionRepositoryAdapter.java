@@ -4,6 +4,7 @@ import com.chm.myfinances.domain.budget.BudgetVersion;
 import com.chm.myfinances.domain.budget.BudgetVersionRepository;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +47,16 @@ public class BudgetVersionRepositoryAdapter implements BudgetVersionRepository {
   @Override
   public List<BudgetVersion> findByBudgetId(UUID budgetId) {
     return jpaRepository.findByBudgetId(budgetId).stream()
+        .map(BudgetVersionRepositoryAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<BudgetVersion> findByBudgetIds(Collection<UUID> budgetIds) {
+    if (budgetIds.isEmpty()) {
+      return List.of();
+    }
+    return jpaRepository.findByBudgetIdIn(budgetIds).stream()
         .map(BudgetVersionRepositoryAdapter::toDomain)
         .toList();
   }

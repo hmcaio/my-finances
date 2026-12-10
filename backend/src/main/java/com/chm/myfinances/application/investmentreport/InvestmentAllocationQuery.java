@@ -234,9 +234,13 @@ public class InvestmentAllocationQuery {
             .collect(
                 Collectors.toMap(InvestmentSubcategory::getId, InvestmentSubcategory::getName));
 
+    Map<UUID, List<InvestmentHolding>> holdingsByProduct =
+        holdingRepository.findAll().stream()
+            .collect(Collectors.groupingBy(InvestmentHolding::getProductId));
+
     Map<GroupKey, Accumulator> groups = new LinkedHashMap<>();
     for (InvestmentProduct product : productRepository.findAll()) {
-      List<InvestmentHolding> holdings = holdingRepository.findByProductId(product.getId());
+      List<InvestmentHolding> holdings = holdingsByProduct.getOrDefault(product.getId(), List.of());
       BigDecimal value = BigDecimal.ZERO;
       boolean isStale = false;
       for (InvestmentHolding holding : holdings) {

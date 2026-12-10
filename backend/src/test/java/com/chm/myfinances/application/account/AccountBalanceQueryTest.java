@@ -21,6 +21,7 @@ import com.chm.myfinances.testsupport.mothers.TransferMother;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -406,5 +407,34 @@ class AccountBalanceQueryTest {
   @Test
   void balancesAsOfOfNoAccountsIsEmpty() {
     assertThat(query.balancesAsOf(List.of(), LocalDate.of(2026, 2, 1))).isEmpty();
+  }
+
+  @Test
+  void balancesAsOfKeepsEveryInvestmentAccountsHoldingsApart() {
+    Account first = AccountMother.investment().withName("First Broker").build();
+    Account second = AccountMother.investment().withName("Second Broker").build();
+    Account empty = AccountMother.investment().withName("Empty Broker").build();
+    InvestmentHolding open = holdingIn(first, "Open");
+    InvestmentHolding closed = holdingIn(first, "Closed");
+    holdingIn(first, "Never valued");
+    InvestmentHolding other = holdingIn(second, "Other");
+    snapshot(open, LocalDate.of(2026, 1, 31), "100.10");
+    snapshot(closed, LocalDate.of(2026, 1, 31), "50.05");
+    snapshot(closed, LocalDate.of(2026, 3, 31), "0.00");
+    closed.close(LocalDate.of(2026, 3, 31));
+    snapshot(other, LocalDate.of(2026, 1, 31), "7.00");
+    List<Account> accounts = List.of(first, second, empty);
+
+    assertThat(query.balancesAsOf(accounts, LocalDate.of(2026, 2, 28)))
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(
+                first.getId(), new BigDecimal("150.15"),
+                second.getId(), new BigDecimal("7.00"),
+                empty.getId(), new BigDecimal("0.00")));
+    assertThat(query.balancesAsOf(accounts, LocalDate.of(2026, 4, 30)))
+        .containsEntry(first.getId(), new BigDecimal("100.10"));
+    assertThat(query.balancesAsOf(accounts, LocalDate.of(2025, 12, 31)))
+        .containsEntry(first.getId(), new BigDecimal("0.00"))
+        .containsEntry(second.getId(), new BigDecimal("0.00"));
   }
 }

@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.persistence.allocationplan;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,6 +24,9 @@ interface AllocationPlanEntryJpaRepository
     extends JpaRepository<AllocationPlanEntryJpaEntity, UUID> {
 
   List<AllocationPlanEntryJpaEntity> findByVersionId(UUID versionId);
+
+  /** One statement for a plan's whole history, instead of one per version (issue #362). */
+  List<AllocationPlanEntryJpaEntity> findByVersionIdIn(Collection<UUID> versionIds);
 
   @Modifying
   @Query("delete from AllocationPlanEntryJpaEntity e where e.versionId = :versionId")

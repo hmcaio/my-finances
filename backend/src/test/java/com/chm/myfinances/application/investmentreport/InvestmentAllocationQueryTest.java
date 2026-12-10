@@ -556,4 +556,23 @@ class InvestmentAllocationQueryTest {
     assertThat(allocation.rows()).isEmpty();
     assertThat(allocation.totals().totalValue().toPlainString()).isEqualTo("0.00");
   }
+
+  @Test
+  void productsWithNoHoldingsOrOnlyClosedOnesAddNothingFromTheCloseOn() {
+    productWithoutHolding("Never Held", crypto, null);
+    InvestmentProduct sold = product("Sold Off", variableIncome, stocks);
+    snapshot(sold, LocalDate.of(2026, 1, 31), "80.00");
+    snapshot(sold, LocalDate.of(2026, 5, 31), "0.00");
+    holdingByProduct.get(sold.getId()).close(LocalDate.of(2026, 5, 31));
+    InvestmentProduct kept = product("Kept", fixedIncome, cdb);
+    snapshot(kept, LocalDate.of(2026, 1, 31), "20.00");
+
+    assertThat(query.allocation(ASOF, AllocationGrouping.CATEGORY))
+        .extracting(AllocationRow::categoryName)
+        .containsExactly("Fixed Income");
+    assertThat(query.allocation(LocalDate.of(2026, 4, 30), AllocationGrouping.SUBCATEGORY))
+        .extracting(AllocationRow::subcategoryName, AllocationRow::totalValue)
+        .containsExactly(
+            tuple("CDB", new BigDecimal("20.00")), tuple("Stocks", new BigDecimal("80.00")));
+  }
 }

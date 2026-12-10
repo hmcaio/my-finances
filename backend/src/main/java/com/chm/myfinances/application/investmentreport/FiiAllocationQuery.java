@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -154,7 +156,7 @@ public class FiiAllocationQuery {
         .toList();
   }
 
-  /** An entry paired with the product it resolves to (looked up once, not per comparison). */
+  /** An entry paired with the product it resolves to ({@code null} when there is none). */
   private record ResolvedEntry(AllocationPlanEntry entry, InvestmentProduct product) {
     UUID segmentId() {
       return product == null ? null : product.getSegmentId();
@@ -173,13 +175,10 @@ public class FiiAllocationQuery {
     if (current.isEmpty()) {
       return List.of();
     }
+    Map<UUID, InvestmentProduct> products = productsById();
     List<ResolvedEntry> resolved =
         current.get().getEntries().stream()
-            .map(
-                entry ->
-                    new ResolvedEntry(
-                        entry,
-                        productRepository.findById(entry.investmentProductId()).orElse(null)))
+            .map(entry -> new ResolvedEntry(entry, products.get(entry.investmentProductId())))
             .toList();
     Map<UUID, BigDecimal> segmentTotals = new HashMap<>();
     for (ResolvedEntry resolvedEntry : resolved) {
@@ -210,14 +209,11 @@ public class FiiAllocationQuery {
       return List.of();
     }
     Map<UUID, String> segmentNames = segmentNames();
+    Map<UUID, InvestmentProduct> products = productsById();
     Map<UUID, BigDecimal> bySegment = new LinkedHashMap<>();
     for (AllocationPlanEntry entry : current.get().getEntries()) {
-      UUID segmentId =
-          productRepository
-              .findById(entry.investmentProductId())
-              .map(InvestmentProduct::getSegmentId)
-              .orElse(null);
-      bySegment.merge(segmentId, entry.targetPercentage(), BigDecimal::add);
+      ResolvedEntry resolved = new ResolvedEntry(entry, products.get(entry.investmentProductId()));
+      bySegment.merge(resolved.segmentId(), entry.targetPercentage(), BigDecimal::add);
     }
     return bySegment.entrySet().stream()
         .map(
@@ -232,6 +228,12 @@ public class FiiAllocationQuery {
                     null))
         .sorted(BY_SIZE_THEN_LABEL)
         .toList();
+  }
+
+  /** All products in one read, however many entries the plan has (issue #362). */
+  private Map<UUID, InvestmentProduct> productsById() {
+    return productRepository.findAll().stream()
+        .collect(Collectors.toMap(InvestmentProduct::getId, Function.identity()));
   }
 
   private Map<UUID, String> segmentNames() {

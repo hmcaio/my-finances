@@ -1,6 +1,7 @@
 package com.chm.myfinances.application.investmentreport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.chm.myfinances.application.allocationplan.AllocationPlanService;
 import com.chm.myfinances.application.investmentsnapshot.InvestmentSnapshotFreshnessQuery;
@@ -217,5 +218,29 @@ class FiiAllocationComparisonQueryTest {
   @Test
   void neitherHoldingsNorAPlanGivesNoRows() {
     assertThat(compare(FiiAllocationGroupBy.SEGMENT)).isEmpty();
+  }
+
+  @Test
+  void theMonthsOwnPlanVersionAndEveryHoldingOfAProductCount() {
+    InvestmentProduct alpha = fiiProduct("Alpha Fund", "ALPH11", null);
+    InvestmentProduct beta = fiiProduct("Beta Fund", "BETA11", null);
+    withSnapshot(alpha, "100.00");
+    withSnapshot(alpha, "200.00");
+    withSnapshot(beta, "100.00");
+    allocationPlanService.setAllocation(List.of(target(alpha, "100.00")), YearMonth.of(2026, 1));
+    allocationPlanService.setAllocation(
+        List.of(target(alpha, "10.00"), target(beta, "90.00")), YearMonth.of(2026, 5));
+    allocationPlanService.setAllocation(List.of(target(beta, "100.00")), YearMonth.of(2026, 7));
+
+    List<FiiAllocationComparisonRow> rows = compare(FiiAllocationGroupBy.TICKER);
+
+    assertThat(rows)
+        .extracting(
+            FiiAllocationComparisonRow::label,
+            FiiAllocationComparisonRow::actualPercent,
+            FiiAllocationComparisonRow::plannedPercent)
+        .containsExactly(
+            tuple("ALPH11", new BigDecimal("75.00"), new BigDecimal("10.00")),
+            tuple("BETA11", new BigDecimal("25.00"), new BigDecimal("90.00")));
   }
 }
