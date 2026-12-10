@@ -9,9 +9,8 @@ import {
   isMockSessionActive,
   signOutMockSession,
 } from '../../mocks/handlers/auth'
-import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
+import { renderApp } from '../../test/utils/renderApp'
 import { stubMatchMedia } from '../../test/utils/viewport'
-import App from '../../App'
 
 function problem(status: number, slug: string) {
   return HttpResponse.json(
@@ -40,7 +39,7 @@ describe('authentication (F036)', () => {
     it('redirects a signed-out visit to /login and remembers the requested path', async () => {
       signOutMockSession()
       window.history.pushState({}, '', '/accounts?includeClosed=true')
-      renderWithQueryClient(<App />)
+      renderApp()
 
       expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
       expect(window.location.pathname).toBe('/login')
@@ -52,7 +51,7 @@ describe('authentication (F036)', () => {
       signOutMockSession()
       window.history.pushState({}, '', '/accounts')
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       await signIn(user)
 
@@ -67,7 +66,7 @@ describe('authentication (F036)', () => {
       signOutMockSession()
       window.history.pushState({}, '', '/login')
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       await signIn(user)
 
@@ -77,7 +76,7 @@ describe('authentication (F036)', () => {
 
     it('sends a signed-in visit to /login straight to the app', async () => {
       window.history.pushState({}, '', '/login')
-      renderWithQueryClient(<App />)
+      renderApp()
 
       expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
       expect(window.location.pathname).toBe('/')
@@ -90,7 +89,7 @@ describe('authentication (F036)', () => {
         http.get('/api/categories', () => problem(401, 'unauthenticated')),
       )
       window.history.pushState({}, '', '/accounts')
-      renderWithQueryClient(<App />)
+      renderApp()
 
       expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
       expect(window.location.pathname).toBe('/login')
@@ -98,7 +97,7 @@ describe('authentication (F036)', () => {
 
     it('offers a retry instead of the login form when the session check itself fails', async () => {
       server.use(http.get('/api/auth/session', () => new HttpResponse(null, { status: 503 })))
-      renderWithQueryClient(<App />)
+      renderApp()
 
       expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument()
@@ -108,7 +107,7 @@ describe('authentication (F036)', () => {
   describe('login form', () => {
     it('keeps text correction off the username, so a phone keyboard leaves it as typed', async () => {
       signOutMockSession()
-      renderWithQueryClient(<App />)
+      renderApp()
 
       const username = await screen.findByLabelText(/username/i)
 
@@ -121,7 +120,7 @@ describe('authentication (F036)', () => {
       signOutMockSession()
       window.history.pushState({}, '', '/login')
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
       const password = await screen.findByLabelText(/^password/i)
       await user.type(password, MOCK_PASSWORD)
       expect(password).toHaveAttribute('type', 'password')
@@ -156,7 +155,7 @@ describe('authentication (F036)', () => {
       signOutMockSession()
       window.history.pushState({}, '', '/login')
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
       await user.click(await screen.findByRole('button', { name: 'Show password' }))
 
       // A failed sign-in keeps the page, and the typed password, on screen.
@@ -175,7 +174,7 @@ describe('authentication (F036)', () => {
     it('shows one fixed message for wrong credentials and stays on /login', async () => {
       signOutMockSession()
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       await signIn(user, MOCK_USERNAME, 'not-the-password')
 
@@ -188,7 +187,7 @@ describe('authentication (F036)', () => {
       signOutMockSession()
       server.use(http.post('/api/auth/login', () => problem(429, 'too-many-login-attempts')))
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       await signIn(user)
 
@@ -198,7 +197,7 @@ describe('authentication (F036)', () => {
     it('can retry after a failure', async () => {
       signOutMockSession()
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
       await signIn(user, MOCK_USERNAME, 'wrong')
       await screen.findByText('Incorrect username or password.')
 
@@ -213,7 +212,7 @@ describe('authentication (F036)', () => {
   describe('sign-in card (F044)', () => {
     it('shows the logo lockup above the form and no navigation', async () => {
       signOutMockSession()
-      renderWithQueryClient(<App />)
+      renderApp()
       await screen.findByRole('heading', { name: 'Sign in' })
 
       const brand = screen.getByRole('heading', { level: 1, name: 'My Finances' })
@@ -224,7 +223,7 @@ describe('authentication (F036)', () => {
     it('switches language and colour mode from under the card', async () => {
       signOutMockSession()
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
       await screen.findByRole('heading', { name: 'Sign in' })
 
       await user.click(screen.getByRole('button', { name: 'Dark mode' }))
@@ -241,7 +240,7 @@ describe('authentication (F036)', () => {
   describe('logout', () => {
     it('ends the session from the nav and lands on /login', async () => {
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
       await screen.findByRole('heading', { name: 'Dashboard' })
 
       await user.click(screen.getByRole('button', { name: 'Log out' }))

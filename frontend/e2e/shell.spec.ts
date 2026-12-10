@@ -22,6 +22,22 @@ async function scrollToEndOfALongPage(page: Page) {
   })
 }
 
+const scrollOffset = (page: Page) => page.evaluate(() => window.scrollY)
+
+async function scrollToOffset(page: Page, offset: number) {
+  await page.evaluate((top) => window.scrollTo(0, top), offset)
+  expect(await scrollOffset(page)).toBe(offset)
+}
+
+/** A destination, clicked in whichever navigation shape is on screen. */
+async function openFromNav(page: Page, name: string) {
+  const inMoreSheet = page.viewportSize()!.width < 600 && name !== 'Investments'
+  if (inMoreSheet) await nav(page).getByRole('button', { name: 'More' }).click()
+  const scope = inMoreSheet ? page.getByRole('dialog', { name: 'More' }) : nav(page)
+  await scope.getByRole('link', { name }).click()
+  await expect(page.getByRole('heading', { level: 1, name })).toBeAttached()
+}
+
 /** An element on a half pixel snaps to its neighbour when the browser lands on a fractional offset. */
 async function expectOnWholePixels(...locators: Locator[]) {
   for (const locator of locators) {
@@ -59,6 +75,73 @@ test.describe('shell', () => {
       await expect(page.getByRole('button', { name: 'Log out' })).toBeInViewport()
     }
   })
+
+  test('opens a page from the navigation at the top, first visit and again', async ({ page }) => {
+    await openDashboard(page)
+    // The filler sits in <main>, which outlives the pages: none is too short to hold an offset.
+    await scrollToEndOfALongPage(page)
+
+    for (const name of ['Budgets', 'Investments', 'Budgets', 'Investments']) {
+      await scrollToOffset(page, 500)
+      await openFromNav(page, name)
+      await expect.poll(() => scrollOffset(page)).toBe(0)
+    }
+  })
+
+  test('returns to the position the page was left at on Back', async ({ page }) => {
+    // Short enough that the dashboard's own content scrolls: no filler, it must survive a remount.
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 400 })
+    await openDashboard(page)
+    await page.waitForLoadState('networkidle')
+    await scrollToOffset(page, 400)
+    await openFromNav(page, 'Fuel')
+    await expect.poll(() => scrollOffset(page)).toBe(0)
+
+    await page.goBack()
+
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeAttached()
+    await expect.poll(() => scrollOffset(page)).toBe(400)
+  })
+
+  // A control that changes only the view through the URL, and the attribute it takes once it has.
+  const VIEW_CHANGES = [
+    {
+      what: 'an Investments tab',
+      route: '/investments',
+      control: (page: Page) => page.getByRole('tab', { name: 'Products' }),
+      taken: 'aria-selected',
+    },
+    {
+      what: 'a Settings tab',
+      route: '/settings/categories',
+      control: (page: Page) => page.getByRole('tab', { name: 'Institutions' }),
+      taken: 'aria-selected',
+    },
+    {
+      what: 'a Ledger type filter',
+      route: '/ledger',
+      control: (page: Page) => page.getByRole('button', { name: 'Expenses' }),
+      taken: 'aria-pressed',
+    },
+  ]
+
+  for (const { what, route, control, taken } of VIEW_CHANGES) {
+    test(`keeps the position when ${what} changes`, async ({ page }) => {
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      await scrollToEndOfALongPage(page)
+      const top = await control(page).evaluate((el) => el.getBoundingClientRect().y + scrollY)
+      // Scrolled, with the control still clear of the phone's top bar.
+      const offset = Math.max(10, Math.round(top) - 200)
+      await scrollToOffset(page, offset)
+
+      await control(page).click()
+
+      // Rendered, not just in the address bar: the router would scroll as it renders.
+      await expect(control(page)).toHaveAttribute(taken, 'true')
+      expect(await scrollOffset(page)).toBe(offset)
+    })
+  }
 
   test('marks the parent of a detail page as current', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile'

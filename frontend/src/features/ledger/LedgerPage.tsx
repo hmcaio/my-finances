@@ -80,6 +80,7 @@ export function LedgerPage() {
     // `focus` is consumed on arrival (below), so it never survives a view change.
     setSearchParams(serializeLedgerView({ ...view, ...patch, focus: '' }), {
       replace: options?.replace ?? false,
+      preventScrollReset: true,
     })
   }
 

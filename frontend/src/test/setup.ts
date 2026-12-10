@@ -11,6 +11,9 @@ import i18n from '../i18n/i18n'
 // `findBy*`/`waitFor` have their own 1s limit, which a loaded machine also exceeds.
 configure({ asyncUtilTimeout: 4000 })
 
+// jsdom has no layout and logs an error for `scrollTo`, which the router calls on every navigation.
+window.scrollTo = () => {}
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
   // React Testing Library normally auto-registers this itself via a global `afterEach`, but that

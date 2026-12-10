@@ -20,7 +20,7 @@ export function useFocusParam(focus: string, onFocus: (id: string) => void): voi
         next.delete('focus')
         return next
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     )
   }, [focus, setSearchParams])
 }

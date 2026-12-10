@@ -57,7 +57,7 @@ export function InvestmentsPage() {
 
   function handleTabChange(_: SyntheticEvent, value: InvestmentsTab) {
     // replace: a tab click is a view change, not a page to go back to (same as the Ledger's filters)
-    setSearchParams(serializeInvestmentsTab(value), { replace: true })
+    setSearchParams(serializeInvestmentsTab(value), { replace: true, preventScrollReset: true })
   }
 
   return (

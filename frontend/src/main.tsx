@@ -6,6 +6,7 @@ import '@fontsource-variable/manrope'
 import './index.css'
 import './i18n/i18n'
 import App from './App'
+import { createAppRouter } from './appRouter'
 import { createQueryClient } from './api/core/queryClient'
 import { lazyNamed } from './utils/lazyNamed'
 import { installGlobalErrorLogging, reactRootErrorHandlers } from './utils/globalErrorLogging'
@@ -13,6 +14,8 @@ import { installGlobalErrorLogging, reactRootErrorHandlers } from './utils/globa
 installGlobalErrorLogging()
 
 const queryClient = createQueryClient()
+// Outside React: `StrictMode` would build a spare router from a `useState` initializer.
+const router = createAppRouter()
 
 // Dev only: the `import.meta.env.DEV` guard is replaced by `false` in a production build, so the
 // dynamic import (and the whole devtools package) is dropped from the bundle. Also off under
@@ -27,7 +30,7 @@ const ReactQueryDevtools =
 createRoot(document.getElementById('root')!, reactRootErrorHandlers).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <App router={router} />
       {ReactQueryDevtools && (
         <Suspense fallback={null}>
           <ReactQueryDevtools initialIsOpen={false} />

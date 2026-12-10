@@ -24,7 +24,7 @@ export function useConsumeNavigationState<T>(
     cleared.current = true
     navigate(
       { pathname: location.pathname, search: location.search },
-      { replace: true, state: null },
+      { replace: true, state: null, preventScrollReset: true },
     )
   }, [consumed, navigate, location.pathname, location.search])
 

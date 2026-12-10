@@ -1,5 +1,11 @@
 import { Suspense, useMemo, useState } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import {
+  Route,
+  RouterProvider,
+  Routes,
+  ScrollRestoration,
+  type RouterProviderProps,
+} from 'react-router-dom'
 import { Box, CssBaseline, Skeleton, ThemeProvider } from '@mui/material'
 import { ColorModeProvider } from './providers/colorMode/ColorModeProvider'
 import { useColorMode } from './providers/colorMode/useColorMode'
@@ -87,7 +93,42 @@ function AuthenticatedApp() {
   )
 }
 
-function ThemedApp() {
+/** The data router's one route (`appRouter.tsx`): scroll handling around the two top-level paths. */
+export function AppRoutes() {
+  return (
+    <>
+      {/* A new page starts at the top and Back returns to where the page was left (issue #390). */}
+      <ScrollRestoration />
+      <Routes>
+        {/* The one route reachable without a session; everything else is behind the guard. */}
+        <Route
+          path="/login"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <LoginPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <RequireAuth>
+              <AuthenticatedApp />
+            </RequireAuth>
+          }
+        />
+      </Routes>
+    </>
+  )
+}
+
+// Left to itself the router `console.error`s a caught crash, past our logger (ADR 0011);
+// React's `onCaughtError` already logs it.
+const ignoreRouterError = () => {}
+
+type AppProps = Pick<RouterProviderProps, 'router'>
+
+function ThemedApp({ router }: AppProps) {
   const { mode } = useColorMode()
   const theme = useMemo(() => getTheme(mode), [mode])
   return (
@@ -95,36 +136,16 @@ function ThemedApp() {
       {/* `enableColorScheme` puts `color-scheme: <palette.mode>` on <html>, so scrollbars and other
           browser-drawn controls follow the manual toggle, not only the OS preference. */}
       <CssBaseline enableColorScheme />
-      <BrowserRouter>
-        <Routes>
-          {/* The one route reachable without a session; everything else is behind the guard. */}
-          <Route
-            path="/login"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <LoginPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <RequireAuth>
-                <AuthenticatedApp />
-              </RequireAuth>
-            }
-          />
-        </Routes>
-      </BrowserRouter>
+      <RouterProvider router={router} onError={ignoreRouterError} />
     </ThemeProvider>
   )
 }
 
-function App() {
+function App({ router }: AppProps) {
   return (
     <ColorModeProvider>
       <LocaleProvider>
-        <ThemedApp />
+        <ThemedApp router={router} />
       </LocaleProvider>
     </ColorModeProvider>
   )
