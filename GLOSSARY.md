@@ -94,6 +94,16 @@ Generating a pending occurrence for every missed cycle when the app next runs. T
 The label of a transaction, either income or expense. Distinct from an investment category.
 _Avoid_: Tag
 
+**Income kind**:
+Whether an income category is active (earned by working), passive (received without it) or other (neither).
+_Avoid_: Income type (type is income or expense), income source
+_UI (pt-BR)_: Renda ativa, Renda passiva, Outras
+
+**Passive income coverage**:
+Passive income as a share of all expenses over the last 12 full months.
+_Avoid_: Financial independence ratio, yield
+_UI (pt-BR)_: Cobertura pela renda passiva
+
 **Protected category**:
 A category the user can neither rename nor delete: the two "Other" fallbacks, the fuel category and the dividend category. Its row in Settings reads "Built-in" ("Integrada").
 _Avoid_: System category; built-in category outside that label (the `built_in` flag names only the two fallbacks)
