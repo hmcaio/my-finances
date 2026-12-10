@@ -69,7 +69,9 @@ describe('AccountDetailPage', () => {
     // No conflictMessage applies to a GET, and the backend sends no body here, so this is
     // apiError.ts's own generic `toApiError` fallback ("Request failed with status ${status}") -
     // not Axios's literal default wording (which reads "status code", not "status").
-    expect(await screen.findByText('Request failed with status 500')).toBeInTheDocument()
+    expect(
+      await screen.findByText(/^Request failed with status 500 - request ID [A-Za-z0-9-]+$/),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: seedCheckingAccount.name }),
     ).not.toBeInTheDocument()

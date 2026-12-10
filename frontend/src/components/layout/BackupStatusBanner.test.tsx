@@ -95,6 +95,17 @@ describe('BackupStatusBanner', () => {
     expect(alert).not.toHaveTextContent(/last success/i)
   })
 
+  it('says there is no backup status when the marker is missing in prod', async () => {
+    mockStatus({ state: 'FAILING', lastError: 'status_missing', lastSuccessAt: null })
+
+    renderWithQueryClient(<BackupStatusBanner />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/no backup status/i)
+    expect(alert).toHaveTextContent('docker compose -f docker-compose.prod.yml logs backup')
+    expect(alert).not.toHaveTextContent(/last success/i)
+  })
+
   it('keeps the generic text for any other failure category', async () => {
     mockStatus({ state: 'FAILING', lastError: 'dump_failed' })
 

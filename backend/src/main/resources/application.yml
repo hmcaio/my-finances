@@ -88,8 +88,7 @@ myfinances:
     # F018, ADR 0015: where FileBackupStatusAdapter reads the sidecar's status.json. Same default
     # in every profile (matches the read-only /backups mount docker-compose.prod.yml gives the
     # backend container); BACKUP_STATUS_PATH overrides it without a rebuild. Dev has no sidecar
-    # and no mount at all, so the file is simply absent there - GET /api/backup-status returns
-    # UNKNOWN, not an error.
+    # and no mount at all, so the file is simply absent there (marker-expected, per profile).
     status-path: ${BACKUP_STATUS_PATH:/backups/status.json}
     # Exactly "1" skips the in-memory-mount check, as for the sidecar's storage.sh (smoke test and
     # benchmark only; never for a real stack).

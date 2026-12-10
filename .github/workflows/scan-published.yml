@@ -1,0 +1,29 @@
+name: Scan published images
+
+# ci.yml scans images before publishing them (ADR 0031), which only knows that day's advisories. This
+# re-scans the newest stable release (`latest`, what people run) every week with the same check, so a
+# CVE published later turns this run red. What to do then: docs/conventions/tooling.md.
+on:
+  schedule:
+    - cron: '23 6 * * 1' # Mondays, 06:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan latest images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Scan the published latest images for vulnerabilities
+        # Public packages: pulled anonymously, so no registry login and no packages permission.
+        env:
+          SCAN_IMAGES: >-
+            ghcr.io/hmcaio/my-finances-backend:latest
+            ghcr.io/hmcaio/my-finances-frontend:latest
+            ghcr.io/hmcaio/my-finances-backup:latest
+        run: bash scripts/verify.sh scan

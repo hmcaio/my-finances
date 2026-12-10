@@ -1,10 +1,11 @@
 # Operations
 
-Running the published images, the shared login, reaching the app from other devices, and backups and restore. This is the operator's manual; the project overview and the dev quick start are in the [root README](../README.md).
+Running the published images, the shared login, reaching the app from other devices, backups and restore, and troubleshooting. This is the operator's manual; the project overview and the dev quick start are in the [root README](../README.md).
 
 - [Running the published images (production)](#running-the-published-images-production), including [Upgrading](#upgrading) and [Rolling back](#rolling-back)
 - [Login](#login), and [Reaching the app from other devices](#reaching-the-app-from-other-devices)
 - [Backups](#backups): setup, taking one now, restoring (also onto a new machine)
+- [Troubleshooting](#troubleshooting): health, logs, disk, the login pause, turning `rclone` on later
 
 ## Running the published images (production)
 
@@ -94,8 +95,8 @@ The production stack (`docker-compose.prod.yml`) runs a `backup` sidecar that ta
 
 1. Choose where backups go, now: either create the backups volume once, `docker volume create my-finances-backups-prod`, or set `BACKUP_DIR` in `.env` to a host folder (see `.env.example`) and skip the volume. A folder already synced by Dropbox/OneDrive/Syncthing/etc. gives an off-machine copy with no cloud credentials in this repo; for such a folder also set `BACKUP_DIR_IS_OFFSITE=1`, because the app cannot detect syncing and otherwise warns that backups exist only on this machine. Set later, it takes effect at the next backup ("Take a backup now" below).
 2. Generate an age keypair: `docker compose -f docker-compose.prod.yml run --rm --no-deps backup backup-keygen`. Put the printed recipient in `.env` as `BACKUP_AGE_RECIPIENT`. **Store the printed private key somewhere off this machine right now** — a password manager, or printed and locked away. It is never written to disk by this command and must never go in `.env` or anywhere on this host. Losing it makes every existing backup permanently unrecoverable; there is no recovery path.
-3. Optional: create an `rclone.conf` (gitignored, next to `.env`) and set `BACKUP_RCLONE_REMOTE` to push the encrypted file to a remote — useful on a VPS with no synced folder of its own. A push failure counts as a backup failure in the status below.
-4. `docker compose -f docker-compose.prod.yml up -d` as usual. A `myfinances-<timestamp>.dump.age` file and a `status.json` appear in the backups folder/volume after the first catch-up check. The backend reads that file read-only (`GET /api/backup-status`) and the frontend shows a banner only when something needs attention — stale, failing, or backups existing on only this one machine; nothing when everything is fine.
+3. Optional: create an `rclone.conf` (gitignored, next to `.env`) and set `BACKUP_RCLONE_REMOTE` to push the encrypted file to a remote — useful on a VPS with no synced folder of its own. A push failure counts as a backup failure in the status below. To add it after the stack has already run, see [Turning rclone on later](#turning-rclone-on-later).
+4. `docker compose -f docker-compose.prod.yml up -d` as usual. A `myfinances-<timestamp>.dump.age` file and a `status.json` appear in the backups folder/volume after the first catch-up check. The backend reads that file read-only (`GET /api/backup-status`) and the frontend shows a banner only when something needs attention — stale, failing, no `status.json` to read, or backups existing on only this one machine; nothing when everything is fine.
 
 **Take a backup now** (for example before a risky change): the sidecar backs up only when the last success is older than `BACKUP_MAX_AGE_HOURS` (20 by default) or the last attempt failed, checked at container start and then hourly, so restarting it after a success does not force one (a new image does: the `pre-upgrade` backup above). To take one on demand:
 
@@ -138,3 +139,37 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps \
 Only when that ends in `restore.sh: done`, start the rest: `docker compose -f docker-compose.prod.yml up -d`.
 
 Backups don't change who can reach the app: that is the login above plus the network it is published on ([Reaching the app from other devices](#reaching-the-app-from-other-devices)). Running the stack on a VPS instead of your own computer means making that machine private on its own — a VPN or overlay network, an SSH tunnel — and putting TLS in front of it if the network isn't already encrypted, before putting any real data on it; the login alone is a lock on the door, not a reason to publish the port to the internet.
+
+## Troubleshooting
+
+Run these from the folder holding `docker-compose.prod.yml`. For a bug report, include the version (Settings > Preferences) and, for a "status 5xx" error, the request ID the message ends with.
+
+**Health.** `docker compose -f docker-compose.prod.yml ps` shows all four services `healthy`. Docker restarts a container that exits (the backend exits on running out of memory, which also signs you out), not one that is only `unhealthy`: read its logs, then `docker compose -f docker-compose.prod.yml restart <service>`.
+
+**Logs.** `docker compose -f docker-compose.prod.yml logs --tail=200 <service>` (`postgres`, `backup`, `backend` or `frontend`). The backend also keeps a log file that survives upgrades: [Reading prod logs](conventions/logging.md#backend). To follow one request ID:
+
+```bash
+docker compose -f docker-compose.prod.yml logs frontend | grep <request-id>   # nginx: did it reach the backend, with what status
+docker compose -f docker-compose.prod.yml exec backend grep <request-id> /var/log/my-finances/backend.log
+docker compose -f docker-compose.prod.yml exec backend sh -c 'zcat /var/log/my-finances/*.gz | grep <request-id>'   # earlier days
+```
+
+A 502 or 504 means nginx got no answer from the backend, so the ID is only in the `frontend` log. A backend stack trace can quote database values: redact it before posting it anywhere.
+
+**"No backup status found".** The backend cannot read `status.json` in the backups folder. Check that the `backup` service is up and read its log: `Permission denied` means `BACKUP_UID:BACKUP_GID` cannot write the folder. Fix that, then `docker compose -f docker-compose.prod.yml restart backup`, which checks again at once. For a folder that comes up in memory, see `storage is volatile` under [Backups](#backups).
+
+**Disk.** `docker system df` shows what Docker holds. The logs are capped (the backend's log files at about 300 MB, each container's output at 30 MB) and retention bounds the scheduled backups, but `pre-restore-*.dump.age` files are never deleted, and the images of earlier releases stay until you `docker image rm` them (they can be pulled again). Do not reclaim space with `docker volume prune` or `down -v`: the database is a volume.
+
+**Login pause.** After five wrong passwords, even the right one is refused for 15 minutes. Wait, or `docker compose -f docker-compose.prod.yml restart backend`, which clears the count and signs every session out. A forgotten password is replaced as in [Login](#login).
+
+### Turning rclone on later
+
+If the stack has run without an `rclone.conf`, Docker made an empty **directory** of that name next to `.env`. Remove it before creating the file:
+
+```bash
+docker compose -f docker-compose.prod.yml stop backup
+rmdir rclone.conf
+# now create the rclone.conf file and set BACKUP_RCLONE_REMOTE in .env
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml exec -u 1000:1000 backup backup.sh   # ends in "backup finished ok" and pushes the file
+```

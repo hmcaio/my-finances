@@ -52,7 +52,8 @@
       "language": "Idioma",
       "colorMode": "Modo de cor",
       "light": "Claro",
-      "dark": "Escuro"
+      "dark": "Escuro",
+      "version": "Versão {{version}}"
     }
   },
   "pagination": {
@@ -99,6 +100,7 @@
     "failing": "falhando",
     "message": "Os backups estão {{state}} - último sucesso: {{lastSuccess}}.",
     "volatileStorage": "Os backups não estão sendo salvos na pasta configurada - verifique se a unidade de BACKUP_DIR está disponível e reinicie os serviços de backup e do backend (docker compose restart backup backend).",
+    "statusMissing": "Nenhum status de backup encontrado - verifique se o serviço de backup está em execução e consegue gravar na pasta de backups (docker compose -f docker-compose.prod.yml logs backup).",
     "localOnly": "Os backups existem apenas nesta máquina - defina BACKUP_DIR para uma pasta sincronizada e BACKUP_DIR_IS_OFFSITE=1, ou configure o rclone para uma cópia fora da máquina."
   },
   "form": {

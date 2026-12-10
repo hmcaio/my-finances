@@ -97,7 +97,7 @@ Framework-free, so it lives in `src/utils` per the layout in `docs/conventions/f
 
 ### HTTP logging (`src/api/client.ts`)
 Axios interceptors on the shared `apiClient` — the single place, so **no page/hook call site changes**:
-- Request: set `X-Request-Id` to `crypto.randomUUID()` — falling back to 16 random bytes as hex where `randomUUID` doesn't exist (it is secure-context-only, so `http://<lan-ip>` would otherwise break every request) — and stash it + start time in a `WeakMap` keyed by the request config, not a mutated public field.
+- Request: set `X-Request-Id` to `crypto.randomUUID()` — falling back to 16 random bytes in the same shape where `randomUUID` doesn't exist (it is secure-context-only, so `http://<lan-ip>` would otherwise break every request) — and stash it + start time in a `WeakMap` keyed by the request config, not a mutated public field.
 - Response success: `logger.debug('GET /categories 200 (12 ms)', { requestId })`.
 - Response error: `logger.warn` for 4xx (expected conflicts/validation land here), `logger.error` for 5xx and for no-response failures (network down/CORS — status `0`, matching `ApiError`). Include method, relative URL (no base URL, no query string, no params), status, duration, request id: `GET /categories 200 (12 ms)` with `{ requestId }` as context (a no-response failure reads `GET /categories failed with no response (12 ms)`). The Axios error itself is never passed as context (its `config`/`response` hold the bodies), and cancelled requests aren't logged.
 - **Never log request or response bodies** — they are amounts and descriptions.

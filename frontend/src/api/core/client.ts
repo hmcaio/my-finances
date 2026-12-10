@@ -44,7 +44,7 @@ export const apiClient = axios.create({
   withXSRFToken: true,
 })
 
-const REQUEST_ID_HEADER = 'X-Request-Id'
+export const REQUEST_ID_HEADER = 'X-Request-Id'
 
 interface InFlightRequest {
   requestId: string
@@ -63,9 +63,11 @@ const inFlight = new WeakMap<object, InFlightRequest>()
  */
 function newRequestId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+  const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
     byte.toString(16).padStart(2, '0'),
   ).join('')
+  // UUID-shaped: a 5xx message shows the id, and the hyphens let it wrap on a phone.
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
 }
 
 /** `GET /categories` — relative url only: no base URL, no query string, no params. */

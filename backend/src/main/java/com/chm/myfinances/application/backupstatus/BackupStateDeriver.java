@@ -12,7 +12,8 @@ import java.time.Instant;
  * attempt whose last success is also old): it is the more actionable signal - the operator needs to
  * know *why* backups stopped, not just that they are old. A missing marker is {@code UNKNOWN}, not
  * {@code STALE}: there is no history to say anything was ever stale, only that nothing is known yet
- * (e.g. a fresh dev checkout with no sidecar running at all).
+ * (e.g. a fresh dev checkout with no sidecar running at all). Where a sidecar is expected, {@link
+ * BackupStatusService} reports a failure instead of asking here.
  */
 public final class BackupStateDeriver {
 

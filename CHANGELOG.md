@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Preferences shows the app version, and a server error (status 5xx) ends with the request ID that finds it in the logs. (closes [#387](https://github.com/hmcaio/my-finances/issues/387))
+
 ### Changed
 
 - **BREAKING:** `GET /api/investments/allocation` returns `{ rows, totals }` instead of a list, and the server now computes the allocation donuts' total and percentages (an exact half rounds up, so a share can read 0.1 higher than before). (closes [#360](https://github.com/hmcaio/my-finances/issues/360))
@@ -17,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Upgrade: delete any `.tmp-*.dump` or `pre-restore-*.dump` file left in the backup folder by an earlier release (also from a synced folder's trash): it is unencrypted.
 - A failed backup is retried within the hour instead of waiting until the last success is 20 hours old; after a failed pre-upgrade backup the retries are named `.post-upgrade` and never replace a copy from before the upgrade. (part of [#387](https://github.com/hmcaio/my-finances/issues/387))
 - Stopping or upgrading the stack no longer waits 60 seconds for the backup service. (part of [#387](https://github.com/hmcaio/my-finances/issues/387))
+- The production stack now warns when there is no backup status to read, for example when the backup service cannot write its folder, instead of showing nothing. (closes [#387](https://github.com/hmcaio/my-finances/issues/387))
+- A backend that runs out of memory now exits so Docker restarts it, instead of staying up broken. (closes [#387](https://github.com/hmcaio/my-finances/issues/387))
 - Activity shows names instead of ids (products, holdings, recurring templates, and no id after a name) and budget, holding and opening position entries say which one changed; entries logged before this update keep their ids. (closes [#378](https://github.com/hmcaio/my-finances/issues/378))
 - The FII Dividends tab shows dates and months in your language instead of `2026-12-08` and `2026-12`. (closes [#359](https://github.com/hmcaio/my-finances/issues/359))
 - Icons and labels in the navigation (desktop sidebar, tablet rail, phone top bar) no longer sit on half pixels, which could make them shift slightly when a page is scrolled. (closes [#365](https://github.com/hmcaio/my-finances/issues/365))

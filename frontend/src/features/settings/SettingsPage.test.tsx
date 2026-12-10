@@ -12,6 +12,7 @@ import { LocaleProvider } from '../../providers/locale/LocaleProvider'
 import { PageErrorBoundary } from '../../routes/PageErrorBoundary'
 import { getTheme } from '../../theme'
 import { SettingsPage } from './SettingsPage'
+import { version } from '../../../package.json'
 
 function Probe() {
   const { pathname } = useLocation()
@@ -178,6 +179,12 @@ describe('SettingsPage', () => {
       expect(screen.getByRole('cell', { name: 'Debit Card' })).toBeInTheDocument()
     },
   )
+
+  it('shows the app version in Preferences', () => {
+    renderAt('/settings/preferences')
+
+    expect(within(panel()).getByText(`Version ${version}`)).toBeInTheDocument()
+  })
 
   it('changes the language from Preferences', async () => {
     const user = userEvent.setup({ delay: null })

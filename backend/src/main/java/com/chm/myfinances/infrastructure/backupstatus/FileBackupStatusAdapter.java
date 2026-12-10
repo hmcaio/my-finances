@@ -19,9 +19,7 @@ import org.springframework.stereotype.Component;
  * is an in-memory mount (and no rclone remote holds the copy, and {@code
  * BACKUP_ALLOW_VOLATILE_STORAGE} is not {@code 1}) the marker is reported with {@code lastError =
  * storage_not_persistent}, see {@link VolatileMount}. A missing folder/file or a file that doesn't
- * parse is {@link Optional#empty()}, never an exception - the dev stack has no sidecar and no mount
- * at all, which must behave the same as a prod stack whose sidecar hasn't written its first marker
- * yet.
+ * parse is {@link Optional#empty()}, never an exception; what that means is the service's call.
  *
  * <p>Logs only that the marker could not be read, never its content or the parse exception's own
  * message (which could echo a file-content snippet) - ADR 0011.
