@@ -81,10 +81,20 @@ run_decide() {
   [ "$output" = "stale" ]
 }
 
-@test "a previous failure (lastError set) does not override the build-id/staleness decision" {
-  # decide.sh only decides *whether* to run a backup, not whether the last one succeeded - that's
-  # the backend's state derivation (BackupState), a separate concern.
-  run_decide '{"buildId":"abc123","lastSuccessAt":"2026-03-15T06:00:00Z","lastError":"disk_full"}'
+@test "a failed last attempt is stale, however recent the last success (retried, issue #387)" {
+  run_decide '{"buildId":"abc123","lastSuccessAt":"2026-03-15T06:00:00Z","lastError":"dump_failed"}'
+  [ "$status" -eq 0 ]
+  [ "$output" = "stale" ]
+}
+
+@test "a different buildId is still forced when the last attempt failed" {
+  run_decide '{"buildId":"old-build","lastSuccessAt":"2026-03-15T06:00:00Z","lastError":"dump_failed"}'
+  [ "$status" -eq 0 ]
+  [ "$output" = "forced" ]
+}
+
+@test "a null lastError, as every successful run writes it, is not a failure" {
+  run_decide '{"buildId":"abc123","lastSuccessAt":"2026-03-15T06:00:00Z","lastError":null}'
   [ "$status" -eq 0 ]
   [ "$output" = "fresh" ]
 }

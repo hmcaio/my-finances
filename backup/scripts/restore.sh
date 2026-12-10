@@ -15,8 +15,9 @@
 #
 # Preflight (decrypt + pg_restore --list) runs before anything is touched, so a wrong key or a
 # corrupt file fails cleanly with the database untouched. A pre-restore-<timestamp>.dump.age
-# safety dump of the *current* database is always taken first, encrypted with the same
-# BACKUP_AGE_RECIPIENT as ordinary backups - its name deliberately does not match the
+# safety dump of the *current* database is always taken first, piped into age so no plaintext lands
+# in the backup folder, encrypted to the same BACKUP_AGE_RECIPIENT as ordinary backups (without one,
+# to the key supplied for the restore) - its name deliberately does not match the
 # myfinances-*.dump.age pattern prune.sh prunes, so it is never auto-deleted.
 #
 # This script only handles the database itself. Stopping the backend/frontend containers before
@@ -50,7 +51,8 @@ if [ ! -r "$AGE_KEY_FILE" ]; then
 fi
 
 PREFLIGHT_DUMP="/tmp/restore-preflight-$$.dump"
-cleanup() { rm -f "$PREFLIGHT_DUMP"; }
+SAFETY_TMP="$STORAGE_DIR/.tmp-safety-$$.dump.age"
+cleanup() { rm -f "$PREFLIGHT_DUMP" "$SAFETY_TMP"; }
 trap cleanup EXIT
 
 echo "restore.sh: decrypting $FILE for preflight..."
@@ -73,27 +75,18 @@ fi
 
 TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
 SAFETY_NAME="pre-restore-${TIMESTAMP}.dump.age"
-SAFETY_TMP="$STORAGE_DIR/.tmp-safety-$$.dump"
-
-echo "restore.sh: taking a pre-restore safety dump of the current database..."
-if ! pg_dump -Fc -f "$SAFETY_TMP"; then
-  echo "restore.sh: could not take the pre-restore safety dump - aborting before touching anything." >&2
-  rm -f "$SAFETY_TMP"
-  exit 1
-fi
 
 if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
-  if ! age -r "$BACKUP_AGE_RECIPIENT" -o "$STORAGE_DIR/$SAFETY_NAME" "$SAFETY_TMP"; then
-    echo "restore.sh: could not encrypt the safety dump - aborting before touching anything." >&2
-    rm -f "$SAFETY_TMP"
-    exit 1
-  fi
-  rm -f "$SAFETY_TMP"
+  ENCRYPT_TO=(-r "$BACKUP_AGE_RECIPIENT")
 else
-  # No recipient configured (e.g. a dev/test run) - keep the safety dump unencrypted rather than
-  # fail the whole restore over it, but say so loudly.
-  mv "$SAFETY_TMP" "$STORAGE_DIR/pre-restore-${TIMESTAMP}.dump"
-  echo "restore.sh: BACKUP_AGE_RECIPIENT not set - safety dump written unencrypted."
+  ENCRYPT_TO=(-e -i "$AGE_KEY_FILE")
+  echo "restore.sh: BACKUP_AGE_RECIPIENT not set - encrypting the safety dump to the restore key."
+fi
+
+echo "restore.sh: taking a pre-restore safety dump of the current database..."
+if ! pg_dump -Fc | age "${ENCRYPT_TO[@]}" -o "$SAFETY_TMP" || ! mv -f "$SAFETY_TMP" "$STORAGE_DIR/$SAFETY_NAME"; then
+  echo "restore.sh: could not take the pre-restore safety dump - aborting before touching anything." >&2
+  exit 1
 fi
 echo "restore.sh: safety dump written ($SAFETY_NAME)."
 
@@ -118,5 +111,5 @@ if ! pg_restore -d "$PGDATABASE" "$PREFLIGHT_DUMP"; then
   exit 1
 fi
 
-echo "restore.sh: done. Restart the backend and frontend containers now."
+echo "restore.sh: done. Continue with the steps in docs/operations.md (a rollback sets the old IMAGE_TAG before starting anything)."
 exit 0

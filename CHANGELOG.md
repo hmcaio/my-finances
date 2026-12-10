@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Backups and restores no longer write an unencrypted dump into the backup folder, where a killed run could leave it for a synced folder to copy. (part of [#387](https://github.com/hmcaio/my-finances/issues/387))
+  - Upgrade: delete any `.tmp-*.dump` or `pre-restore-*.dump` file left in the backup folder by an earlier release (also from a synced folder's trash): it is unencrypted.
+- A failed backup is retried within the hour instead of waiting until the last success is 20 hours old; after a failed pre-upgrade backup the retries are named `.post-upgrade` and never replace a copy from before the upgrade. (part of [#387](https://github.com/hmcaio/my-finances/issues/387))
+- Stopping or upgrading the stack no longer waits 60 seconds for the backup service. (part of [#387](https://github.com/hmcaio/my-finances/issues/387))
 - Activity shows names instead of ids (products, holdings, recurring templates, and no id after a name) and budget, holding and opening position entries say which one changed; entries logged before this update keep their ids. (closes [#378](https://github.com/hmcaio/my-finances/issues/378))
 - The FII Dividends tab shows dates and months in your language instead of `2026-12-08` and `2026-12`. (closes [#359](https://github.com/hmcaio/my-finances/issues/359))
 - Icons and labels in the navigation (desktop sidebar, tablet rail, phone top bar) no longer sit on half pixels, which could make them shift slightly when a page is scrolled. (closes [#365](https://github.com/hmcaio/my-finances/issues/365))

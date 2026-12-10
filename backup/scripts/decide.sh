@@ -7,11 +7,13 @@
 #   forced   the marker's buildId doesn't match arg 1 (including missing/blank) - a Flyway
 #            migration on upgrade is the likeliest data-loss event, so this always backs up and
 #            is tagged pre-upgrade, regardless of how fresh the last success was.
-#   stale    marker missing, unparseable, or its buildId matches but lastSuccessAt is absent or
-#            older than the max-age threshold - back up now, not tagged pre-upgrade.
-#   fresh    marker's buildId matches and lastSuccessAt is within the threshold - nothing to do.
+#   stale    marker missing, unparseable, or its buildId matches but the last attempt failed
+#            (lastError set), or lastSuccessAt is absent or older than the max-age threshold -
+#            back up now.
+#   fresh    marker's buildId matches, no lastError, and lastSuccessAt is within the threshold -
+#            nothing to do.
 #
-# entrypoint.sh runs backup.sh (tagging the result .pre-upgrade when the decision was "forced")
+# entrypoint.sh runs backup.sh (tagging the result .pre-upgrade on a "forced" start-time check)
 # whenever the decision is "forced" or "stale", and does nothing for "fresh".
 
 set -euo pipefail
@@ -33,13 +35,14 @@ fi
 
 MARKER_BUILD_ID=$(echo "$MARKER_JSON" | jq -r '.buildId // ""')
 LAST_SUCCESS_AT=$(echo "$MARKER_JSON" | jq -r '.lastSuccessAt // ""')
+LAST_ERROR=$(echo "$MARKER_JSON" | jq -r '.lastError // ""')
 
 if [ -z "$MARKER_BUILD_ID" ] || [ "$MARKER_BUILD_ID" != "$BUILD_ID" ]; then
   echo "forced"
   exit 0
 fi
 
-if [ -z "$LAST_SUCCESS_AT" ]; then
+if [ -n "$LAST_ERROR" ] || [ -z "$LAST_SUCCESS_AT" ]; then
   echo "stale"
   exit 0
 fi
