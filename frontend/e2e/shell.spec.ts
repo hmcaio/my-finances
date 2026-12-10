@@ -1,4 +1,6 @@
-import { expect, expectNavMode, expectNoHorizontalOverflow, test } from './support'
+import { http, HttpResponse } from 'msw'
+import { seedCivicVehicle } from '../src/mocks/handlers/vehicles'
+import { expect, expectNavMode, expectNoHorizontalOverflow, mockApi, test } from './support'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 
 // F044 / ADR 0039: a sidebar from lg (1200), an icon rail from sm (600), a tab bar below.
@@ -102,6 +104,49 @@ test.describe('shell', () => {
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeAttached()
     await expect.poll(() => scrollOffset(page)).toBe(400)
   })
+
+  // A chart sizes its drawing after measuring: any height it gains then moves what is below it.
+  for (const { name, route } of [
+    { name: 'Dashboard', route: '/' },
+    { name: 'Fuel', route: '/fuel' },
+  ]) {
+    test(`returns to the position below a chart on Back to ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width: page.viewportSize()!.width, height: 400 })
+      // Fill-ups for the Fuel chart to draw, and enough of them to scroll past it.
+      const fills = Array.from({ length: 12 }, (_, month) => ({
+        id: `fill-${month}`,
+        vehicleId: seedCivicVehicle.id,
+        date: `2026-${String(month + 1).padStart(2, '0')}-10`,
+        fuelType: 'GASOLINA',
+        amount: 200,
+        liters: 36,
+        pricePerLiter: 5.5,
+        kmSinceLastFill: 400,
+        odometer: 40000 + month * 400,
+        kmPerLiter: 11,
+        amountPerKm: 0.5,
+        litersPerKm: 0.09,
+      }))
+      await mockApi(page, [
+        http.get('/api/vehicles/:id/fuel-history', () => HttpResponse.json(fills)),
+      ])
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      const chart = page.locator('main svg[role="img"][viewBox]').first()
+      const unmeasured = '0 0 640 260'
+      await expect(chart).not.toHaveAttribute('viewBox', unmeasured)
+      const bottom = await chart.evaluate((el) => el.getBoundingClientRect().bottom + scrollY)
+      const offset = Math.round(bottom) + 20
+      await scrollToOffset(page, offset)
+      await openFromNav(page, 'Budgets')
+      await expect.poll(() => scrollOffset(page)).toBe(0)
+
+      await page.goBack()
+
+      await expect(chart).not.toHaveAttribute('viewBox', unmeasured)
+      expect(await scrollOffset(page)).toBe(offset)
+    })
+  }
 
   // A control that changes only the view through the URL, and the attribute it takes once it has.
   const VIEW_CHANGES = [
