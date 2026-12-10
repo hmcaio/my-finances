@@ -50,4 +50,6 @@ USER spring
 ENV SPRING_PROFILES_ACTIVE=prod
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Exit on OutOfMemoryError: the JVM can otherwise stay up but broken, and Docker restarts an exited
+# container, never an unhealthy one.
+ENTRYPOINT ["java", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

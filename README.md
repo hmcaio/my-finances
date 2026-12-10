@@ -61,6 +61,7 @@ To run a published release rather than develop on it you need only Docker with C
 - [Login](docs/operations.md#login): generating the credential, sessions, rate limiting
 - [Reaching the app from other devices](docs/operations.md#reaching-the-app-from-other-devices): `BIND_ADDR`, and why TLS is yours to add
 - [Backups](docs/operations.md#backups): setup, taking one now, restoring
+- [Troubleshooting](docs/operations.md#troubleshooting): health, logs, disk, login lockout
 
 ## Tech stack
 
@@ -81,7 +82,7 @@ Hexagonal Architecture, Domain-Driven Design and test-first for the rules-heavy 
 | [docs/adr/](docs/adr/README.md) | Architectural Decision Records |
 | [docs/features/](docs/features/README.md) | One `spec.md` + `plan.md` per feature, in build order |
 | [docs/conventions/](docs/conventions/README.md) | Area mechanics (errors, auth, logging, data constraints, tooling, release, backend and frontend structure) |
-| [docs/operations.md](docs/operations.md) | Running, upgrading and backing up the published images |
+| [docs/operations.md](docs/operations.md) | Running, upgrading, backing up and troubleshooting the published images |
 | [CHANGELOG.md](CHANGELOG.md) | What each release contains, with `Upgrade:` notes |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Review-time judgement rules |
 

@@ -17,6 +17,9 @@ myfinances:
     # with the real peer address (frontend/nginx.conf) - so the login rate limiter can key on it
     # instead of seeing every client as the nginx container.
     client-ip-header: X-Real-IP
+  backup:
+    # The prod stack always runs the sidecar, so a missing status.json is a warning (issue #387).
+    marker-expected: true
 
 spring:
   datasource:

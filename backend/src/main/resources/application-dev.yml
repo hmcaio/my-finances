@@ -8,6 +8,9 @@ myfinances:
     # F036, ADR 0029: credentialed CORS needs exact origins. Vite's dev server; the `full` compose
     # profile appends http://<BIND_ADDR>:5173 when BIND_ADDR is set (MYFINANCES_CORS_ALLOWED_ORIGINS).
     allowed-origins: http://localhost:5173
+  backup:
+    # No sidecar here, so a missing status.json says nothing.
+    marker-expected: false
 
 spring:
   datasource:

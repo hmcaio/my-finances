@@ -13,6 +13,9 @@ import { formatDate } from '../../i18n/format'
  */
 const VOLATILE_STORAGE_ERROR = 'storage_not_persistent'
 
+/** The backend's `lastError` when prod has no readable status marker (issue #387). */
+const STATUS_MISSING_ERROR = 'status_missing'
+
 /** `lastSuccessAt` is `null` before any backup has ever succeeded. */
 function formatLastSuccess(
   lastSuccessAt: string | null,
@@ -30,8 +33,7 @@ function formatLastSuccess(
  *
  * `STALE`/`FAILING` win over `localOnly`: a stack can be simultaneously `OK` and local-only (an
  * info-level notice), but a stack that is actively failing or stale needs the one warning, not
- * two banners. `OK` (not local-only) and `UNKNOWN` (no marker - a dev stack, or a prod stack
- * whose sidecar hasn't written its first marker yet) render nothing.
+ * two banners. `OK` (not local-only) and `UNKNOWN` (no marker on a dev stack) render nothing.
  *
  * Dismissal is per-session only (plan.md Phase 5): this is a plain `useState`, not
  * `sessionStorage` - a route change within the SPA never remounts the shell's banner, so a dismissal
@@ -49,6 +51,14 @@ export function BackupStatusBanner() {
     return (
       <Alert severity="warning" onClose={() => setDismissed(true)}>
         {t('backupStatus.volatileStorage')}
+      </Alert>
+    )
+  }
+
+  if (status.state === 'FAILING' && status.lastError === STATUS_MISSING_ERROR) {
+    return (
+      <Alert severity="warning" onClose={() => setDismissed(true)}>
+        {t('backupStatus.statusMissing')}
       </Alert>
     )
   }

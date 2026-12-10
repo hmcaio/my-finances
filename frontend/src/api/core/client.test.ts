@@ -60,7 +60,8 @@ describe('apiClient request/response logging', () => {
 
       await apiClient.get('/things')
 
-      expect(seen).toMatch(/^[A-Za-z0-9-]{8,64}$/)
+      // UUID-shaped like randomUUID's, so an id shown in a 5xx message wraps on a narrow screen.
+      expect(seen).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
     } finally {
       vi.unstubAllGlobals()
     }
@@ -173,5 +174,65 @@ describe('apiClient request/response logging', () => {
     expect(logged).not.toContain(RESPONSE_BODY_MARKER)
     expect(logged).not.toContain(QUERY_MARKER)
     expect(warnSpy.mock.calls[0][0]).toMatch(/^POST \/conflicts 409 \(\d+ ms\)$/)
+  })
+})
+
+describe('request id on a failed call', () => {
+  beforeEach(() => {
+    vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    vi.spyOn(logger, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  async function failure(path: string): Promise<ApiError> {
+    return unwrap(apiClient.get(path)).then(
+      () => {
+        throw new Error('expected a failure')
+      },
+      (error: unknown) => error as ApiError,
+    )
+  }
+
+  it('carries the id it sent on a 5xx and shows it in the message', async () => {
+    let sentId: string | null = null
+    server.use(
+      http.get('/api/things', ({ request }) => {
+        sentId = request.headers.get('X-Request-Id')
+        return new HttpResponse(null, { status: 502 })
+      }),
+    )
+
+    const error = await failure('/things')
+
+    expect(sentId).not.toBeNull()
+    expect(error.requestId).toBe(sentId)
+    expect(error.message).toBe(`Request failed with status 502 - request ID ${sentId}`)
+  })
+
+  it('prefers the id the server answered with, which is the one in its log', async () => {
+    server.use(
+      http.get('/api/things', () =>
+        HttpResponse.json(
+          { type: 'urn:my-finances:error:internal-error' },
+          { status: 500, headers: { 'X-Request-Id': 'server-id-1' } },
+        ),
+      ),
+    )
+
+    const error = await failure('/things')
+
+    expect(error.requestId).toBe('server-id-1')
+    expect(error.message).toBe('Request failed with status 500 - request ID server-id-1')
+  })
+
+  it('keeps the id out of a 4xx message', async () => {
+    server.use(http.get('/api/things', () => new HttpResponse(null, { status: 404 })))
+
+    const error = await failure('/things')
+
+    expect(error.message).toBe('Request failed with status 404')
   })
 })

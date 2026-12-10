@@ -4,7 +4,7 @@ Rationale: ADR 0011; design: `docs/features/F016-logging/spec.md`. Boot `logging
 
 ## Cross-stack: request id
 
-The frontend sends `X-Request-Id` (`crypto.randomUUID()`) on every Axios request, nginx fills one in if it's missing and forwards it, and the backend accepts it only if it matches `^[A-Za-z0-9-]{1,64}$` (else generates its own), puts it in the MDC and echoes it back, so one failing click can be followed browser console -> nginx -> backend log.
+The frontend sends `X-Request-Id` (`crypto.randomUUID()`) on every Axios request, nginx fills one in if it's missing and forwards it, and the backend accepts it only if it matches `^[A-Za-z0-9-]{1,64}$` (else generates its own), puts it in the MDC and echoes it back, so one failing click can be followed browser console -> nginx -> backend log. A 5xx error message in the UI ends with that id, so a bug report can quote it ([operations.md](../operations.md#troubleshooting)).
 
 ## Backend
 

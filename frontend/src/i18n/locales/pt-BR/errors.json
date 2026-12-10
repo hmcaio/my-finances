@@ -74,6 +74,7 @@
     "investmentHoldingNotFound": "Esta posição não existe mais. Limpe o saldo dela e salve de novo."
   },
   "requestFailed": "A requisição falhou com status {{status}}",
+  "withRequestId": "{{message}} - ID da requisição {{requestId}}",
   "networkError": "Erro de rede",
   "unknownError": "Erro desconhecido",
   "defaultErrorMessage": "Algo deu errado."

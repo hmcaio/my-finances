@@ -74,6 +74,7 @@
     "investmentHoldingNotFound": "This holding no longer exists. Clear its balance and save again."
   },
   "requestFailed": "Request failed with status {{status}}",
+  "withRequestId": "{{message}} - request ID {{requestId}}",
   "networkError": "Network error",
   "unknownError": "Unknown error",
   "defaultErrorMessage": "Something went wrong."

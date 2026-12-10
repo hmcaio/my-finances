@@ -31,4 +31,10 @@ public record BackupStatus(
    * the sidecar writes it, and the backend reports it too when its own view of the folder is one.
    */
   public static final String STORAGE_NOT_PERSISTENT = "storage_not_persistent";
+
+  /**
+   * The {@code lastError} category the backend reports when a marker is expected (prod) and none
+   * can be read (issue #387). The sidecar never writes it.
+   */
+  public static final String STATUS_MISSING = "status_missing";
 }

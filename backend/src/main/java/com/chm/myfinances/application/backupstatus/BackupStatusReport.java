@@ -42,6 +42,23 @@ public record BackupStatusReport(
         0);
   }
 
+  static BackupStatusReport missing() {
+    return new BackupStatusReport(
+        BackupState.FAILING,
+        false,
+        null,
+        null,
+        BackupStatus.STATUS_MISSING,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        null,
+        0);
+  }
+
   static BackupStatusReport of(BackupStatus status, BackupState state, boolean localOnly) {
     return new BackupStatusReport(
         state,

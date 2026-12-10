@@ -1,5 +1,6 @@
-import { isAxiosError } from 'axios'
+import { isAxiosError, type AxiosError } from 'axios'
 import i18n from '../../i18n/i18n'
+import { REQUEST_ID_HEADER } from './client'
 
 /**
  * `PROBLEM_TYPE_MESSAGES`/`VALIDATION_CODE_MESSAGES` are deliberately `Record<string, string>`
@@ -32,18 +33,23 @@ export class ApiError extends Error {
    * {@link message}; a future per-field `TextField` UI can read this passthrough without another
    * backend change. */
   readonly fieldErrors?: { field: string | null; code: string }[]
+  /** The `X-Request-Id` of the failed call, which finds it in the backend and nginx logs. A 5xx
+   * {@link message} already ends with it. */
+  readonly requestId?: string
 
   constructor(
     status: number,
     message: string,
     type?: string,
     fieldErrors?: { field: string | null; code: string }[],
+    requestId?: string,
   ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.type = type
     this.fieldErrors = fieldErrors
+    this.requestId = requestId
   }
 }
 
@@ -292,9 +298,24 @@ function toApiError(error: unknown): ApiError {
       (fieldErrors && fieldErrors.length > 0
         ? summaryFor(fieldErrors, status)
         : i18n.t('errors:requestFailed', { status }))
-    return new ApiError(status, message, type, fieldErrors)
+    const requestId = requestIdOf(error)
+    // Only a 5xx is a bug to report; on a 4xx the id would be noise beside the reason.
+    const shown =
+      status >= 500 && requestId ? i18n.t('errors:withRequestId', { message, requestId }) : message
+    return new ApiError(status, shown, type, fieldErrors, requestId)
   }
   return new ApiError(0, error instanceof Error ? error.message : i18n.t('errors:unknownError'))
+}
+
+/**
+ * The echoed header is the id in the backend's log. A response without a readable one (dev is
+ * cross-origin, nginx's own 502) falls back to the id sent, which nginx logs.
+ */
+function requestIdOf(error: AxiosError): string | undefined {
+  const id: unknown =
+    error.response?.headers?.[REQUEST_ID_HEADER.toLowerCase()] ??
+    error.config?.headers?.[REQUEST_ID_HEADER]
+  return typeof id === 'string' ? id : undefined
 }
 
 /**

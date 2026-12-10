@@ -1,11 +1,22 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FormControl, FormControlLabel, FormLabel, Radio, RadioGroup } from '@mui/material'
+import {
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  Radio,
+  RadioGroup,
+  Typography,
+} from '@mui/material'
+import { version } from '../../../package.json'
 import { PageSection } from '../../components/layout/PageSection'
 import { useColorMode } from '../../providers/colorMode/useColorMode'
 import { useLocale } from '../../providers/locale/useLocale'
 
-/** The footer's two settings, where a new user looks for them. Nothing else is stored. */
+/**
+ * The footer's two settings, where a new user looks for them, plus the version a bug report needs
+ * (the one every release shares, ADR 0007). Nothing else is stored.
+ */
 export function PreferencesTab() {
   const { t } = useTranslation()
   const { locale, toggleLocale } = useLocale()
@@ -47,6 +58,9 @@ export function PreferencesTab() {
           />
         </RadioGroup>
       </FormControl>
+      <Typography variant="body2" sx={{ mt: 3, color: 'text.secondary' }}>
+        {t('settings.preferences.version', { version })}
+      </Typography>
     </PageSection>
   )
 }

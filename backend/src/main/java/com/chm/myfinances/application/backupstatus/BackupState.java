@@ -13,6 +13,6 @@ public enum BackupState {
   STALE,
   /** The most recent attempt recorded a failure. Takes priority over {@link #STALE}. */
   FAILING,
-  /** The marker is missing or could not be parsed. */
+  /** The marker is missing or could not be parsed, where none is expected (dev). */
   UNKNOWN
 }
