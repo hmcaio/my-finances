@@ -29,6 +29,7 @@ import { MonthPicker } from '../../components/inputs/MonthPicker'
 import { SELECT_MIN_WIDTH_WIDE } from '../../components/layout/layoutSx'
 import { ResponsiveFilterBar } from '../../components/layout/ResponsiveFilterBar'
 import { useQueryState } from '../../hooks/queryState'
+import { translateSeedName } from '../../i18n/seedNames'
 import { translateKey } from '../../i18n/translate'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
@@ -200,7 +201,7 @@ export function ReportsPage() {
                 <MenuItem value="">{t('filters.allCategories')}</MenuItem>
                 {categories?.map((c) => (
                   <MenuItem key={c.id} value={c.id}>
-                    {c.name}
+                    {translateSeedName('categories', c.name, t)}
                   </MenuItem>
                 ))}
               </Select>

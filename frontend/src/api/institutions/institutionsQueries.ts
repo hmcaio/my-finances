@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { translateSeedName } from '../../i18n/seedNames'
+import type { Translate } from '../../i18n/translate'
 import { API_KEY_ROOT, STALE_TIME } from '../core/queryClient'
+import { useNameOrder } from '../core/useNameOrder'
 import {
   createInstitution,
   deleteInstitution,
   getInstitutions,
   renameInstitution,
+  type Institution,
   type UpdateInstitutionRequest,
 } from './institutions'
 
@@ -13,12 +17,16 @@ export const institutionKeys = {
   list: () => [...institutionKeys.all, 'list'] as const,
 }
 
-/** Shared by the institutions page, the accounts page and every `InstitutionSelect`. */
+const institutionLabel = (institution: Institution, t: Translate) =>
+  translateSeedName('institutions', institution.name, t)
+
+/** Every institution, by name; shared by the institutions page, the accounts page and every `InstitutionSelect`. */
 export function useInstitutions() {
   return useQuery({
     queryKey: institutionKeys.list(),
     queryFn: getInstitutions,
     staleTime: STALE_TIME.reference,
+    select: useNameOrder(institutionLabel),
   })
 }
 

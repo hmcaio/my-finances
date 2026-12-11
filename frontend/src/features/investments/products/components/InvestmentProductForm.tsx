@@ -188,7 +188,7 @@ export function InvestmentProductForm({
           <MenuItem value="">{t('investmentProducts:form.noSegmentOption')}</MenuItem>
           {segments.map((segment) => (
             <MenuItem key={segment.id} value={segment.id}>
-              {segment.name}
+              {translateSeedName('investmentSegments', segment.name, t)}
             </MenuItem>
           ))}
         </Select>

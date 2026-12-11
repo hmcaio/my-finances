@@ -56,7 +56,7 @@ export function FuelStatsTiles({ vehicleId }: { vehicleId: string | null }) {
         value={lastFill ? formatNumber(lastFill.pricePerLiter, locale, 3) : '—'}
         note={
           lastFill
-            ? `${fuelTypeLabel(lastFill.fuelType)} · ${formatDate(lastFill.date, locale, FUEL_DATE_OPTIONS)}`
+            ? `${fuelTypeLabel(lastFill.fuelType, t)} · ${formatDate(lastFill.date, locale, FUEL_DATE_OPTIONS)}`
             : undefined
         }
       />

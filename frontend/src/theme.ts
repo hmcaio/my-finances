@@ -1,9 +1,12 @@
+import { enUS, ptBR } from '@mui/material/locale'
 import {
   createTheme,
   type PaletteMode,
   type PaletteOptions,
   type Theme,
 } from '@mui/material/styles'
+
+import type { Locale } from './providers/locale/useLocale'
 
 export type Tone = 'teal' | 'rust' | 'blue' | 'gold' | 'violet' | 'grey'
 
@@ -91,11 +94,14 @@ const HEADING = {
   letterSpacing: '-0.01em',
 } as const
 
+// MUI's own texts (Autocomplete's Open, Alert's Close) come from its locale bundle.
+const MUI_LOCALES = { en: enUS, 'pt-BR': ptBR } satisfies Record<Locale, unknown>
+
 /**
  * One palette definition shared by every later feature's components, exposed in both
  * light and dark modes via MUI's `palette.mode` (see F001 spec's "UI library" section).
  */
-export function getTheme(mode: PaletteMode): Theme {
+export function getTheme(mode: PaletteMode, locale: Locale = 'en'): Theme {
   const { breakpoints } = createTheme()
   const palette = PALETTES[mode]
   // Cards with a border and no shadow read the same in both modes.
@@ -104,67 +110,70 @@ export function getTheme(mode: PaletteMode): Theme {
     boxShadow: 'none',
     border: `1px solid ${String(palette.divider)}`,
   }
-  return createTheme({
-    palette: { mode, secondary: { main: '#FBBF24' }, ...palette },
-    shape: { borderRadius: 10 },
-    typography: {
-      fontFamily: BODY_FONT,
-      h1: HEADING,
-      h2: HEADING,
-      h3: HEADING,
-      // The page title of every page (`PageHeader`).
-      h4: { ...HEADING, fontSize: '1.75rem', [breakpoints.down('sm')]: { fontSize: '1.375rem' } },
-      h5: TABULAR_NUMS,
-      h6: TABULAR_NUMS,
-      body1: TABULAR_NUMS,
-      body2: TABULAR_NUMS,
-      button: { textTransform: 'none', fontWeight: 600 },
-    },
-    components: {
-      // Touch devices (not merely narrow windows) get 44px minimum targets; desktop density is
-      // unchanged (F021).
-      MuiIconButton: { styleOverrides: { root: COARSE_POINTER_TARGET } },
-      MuiButton: { styleOverrides: { root: COARSE_POINTER_TARGET } },
-      MuiListItemButton: { styleOverrides: { root: COARSE_POINTER_TARGET } },
-      MuiPaper: { styleOverrides: { outlined: outlinedSurface } },
-      MuiCard: {
-        styleOverrides: {
-          root: { variants: [{ props: { variant: 'outlined' }, style: outlinedSurface }] },
-        },
+  return createTheme(
+    {
+      palette: { mode, secondary: { main: '#FBBF24' }, ...palette },
+      shape: { borderRadius: 10 },
+      typography: {
+        fontFamily: BODY_FONT,
+        h1: HEADING,
+        h2: HEADING,
+        h3: HEADING,
+        // The page title of every page (`PageHeader`).
+        h4: { ...HEADING, fontSize: '1.75rem', [breakpoints.down('sm')]: { fontSize: '1.375rem' } },
+        h5: TABULAR_NUMS,
+        h6: TABULAR_NUMS,
+        body1: TABULAR_NUMS,
+        body2: TABULAR_NUMS,
+        button: { textTransform: 'none', fontWeight: 600 },
       },
-      MuiTableCell: { styleOverrides: { root: TABULAR_NUMS } },
-      // A full-screen dialog's buttons stay above the home indicator (`viewport-fit=cover`).
-      MuiDialog: {
-        styleOverrides: {
-          paper: {
-            // Dark mode's elevation overlay would lift a dialog off the card colour (F045 mocks).
-            backgroundImage: 'none',
-            variants: [
-              {
-                props: { fullScreen: true },
-                style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
-              },
-            ],
+      components: {
+        // Touch devices (not merely narrow windows) get 44px minimum targets; desktop density is
+        // unchanged (F021).
+        MuiIconButton: { styleOverrides: { root: COARSE_POINTER_TARGET } },
+        MuiButton: { styleOverrides: { root: COARSE_POINTER_TARGET } },
+        MuiListItemButton: { styleOverrides: { root: COARSE_POINTER_TARGET } },
+        MuiPaper: { styleOverrides: { outlined: outlinedSurface } },
+        MuiCard: {
+          styleOverrides: {
+            root: { variants: [{ props: { variant: 'outlined' }, style: outlinedSurface }] },
           },
         },
-      },
-      // The expandable tablet row (`ResponsiveTable`) slides open with Collapse.
-      MuiCollapse: {
-        styleOverrides: {
-          root: { '@media (prefers-reduced-motion: reduce)': { transition: 'none' } },
+        MuiTableCell: { styleOverrides: { root: TABULAR_NUMS } },
+        // A full-screen dialog's buttons stay above the home indicator (`viewport-fit=cover`).
+        MuiDialog: {
+          styleOverrides: {
+            paper: {
+              // Dark mode's elevation overlay would lift a dialog off the card colour (F045 mocks).
+              backgroundImage: 'none',
+              variants: [
+                {
+                  props: { fullScreen: true },
+                  style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
+                },
+              ],
+            },
+          },
         },
-      },
-      // MUI's pulse/wave animations ignore prefers-reduced-motion on their own.
-      MuiSkeleton: {
-        styleOverrides: {
-          root: {
-            '@media (prefers-reduced-motion: reduce)': {
-              animation: 'none',
-              '&::after': { animation: 'none' },
+        // The expandable tablet row (`ResponsiveTable`) slides open with Collapse.
+        MuiCollapse: {
+          styleOverrides: {
+            root: { '@media (prefers-reduced-motion: reduce)': { transition: 'none' } },
+          },
+        },
+        // MUI's pulse/wave animations ignore prefers-reduced-motion on their own.
+        MuiSkeleton: {
+          styleOverrides: {
+            root: {
+              '@media (prefers-reduced-motion: reduce)': {
+                animation: 'none',
+                '&::after': { animation: 'none' },
+              },
             },
           },
         },
       },
     },
-  })
+    MUI_LOCALES[locale],
+  )
 }

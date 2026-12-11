@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Box, Skeleton, TableBody, TableCell, TableRow } from '@mui/material'
 import type { LoadState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
@@ -52,6 +53,7 @@ export function DataTableBody({
   actionsColumn = false,
   children,
 }: DataTableBodyProps) {
+  const { t } = useTranslation('common')
   const { loading, loadError, reload } = state
   const showSkeleton = useDelayedFlag(loading)
 
@@ -67,7 +69,7 @@ export function DataTableBody({
                   <TableCell key={column} align={isActions ? 'right' : undefined}>
                     {row === 0 && column === 0 && (
                       <Box component="span" sx={VISUALLY_HIDDEN}>
-                        Loading…
+                        {t('loading')}
                       </Box>
                     )}
                     {isActions ? (

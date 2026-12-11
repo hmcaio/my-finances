@@ -77,6 +77,49 @@ describe('CategoriesPage', () => {
     expect(names('Income')).toEqual([builtInIncome.name, 'Salary'])
   })
 
+  it.each([
+    {
+      locale: 'en',
+      type: 'Expense',
+      expected: ['Other Expense', 'Dining', 'Groceries', 'Health', 'Rent', 'Transport'],
+    },
+    {
+      locale: 'pt-BR',
+      type: 'Despesa',
+      expected: ['Outras Despesas', 'Aluguel', 'Mercado', 'Restaurantes', 'Saúde', 'Transporte'],
+    },
+  ])(
+    'lists the seeded names in the order they read in $locale (issue #379)',
+    async ({ locale, type, expected }) => {
+      localStorage.setItem('my-finances:locale', locale)
+      const expense = (id: string, name: string, builtIn = false) => ({
+        ...builtInExpense,
+        id,
+        name,
+        builtIn,
+      })
+      server.use(
+        http.get('/api/categories', () =>
+          HttpResponse.json([
+            expense('c1', 'Rent'),
+            expense('c2', 'Groceries'),
+            expense('c3', 'Health'),
+            expense('c4', 'Dining'),
+            expense('c5', 'Transport'),
+            expense('c6', 'Other Expense', true),
+          ]),
+        ),
+      )
+      renderWithQueryClient(<CategoriesPage />)
+      await screen.findByText(expected[0])
+
+      const names = card(type)
+        .getAllByRole('row')
+        .map((row) => within(row).getAllByRole('cell')[0].textContent)
+      expect(names).toEqual(expected)
+    },
+  )
+
   it('opens the add dialog with the type of the card that asked (F044)', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<CategoriesPage />)

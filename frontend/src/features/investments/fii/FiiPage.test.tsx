@@ -163,7 +163,7 @@ describe('FiiPage', () => {
       renderWithQueryClient(<FiiPage />)
 
       const card = within(await screen.findByRole('region', { name: 'Actual vs planned' }))
-      expect(await card.findByText('Shoppings')).toBeInTheDocument()
+      expect(await card.findByText('Shopping Malls')).toBeInTheDocument()
       expect(card.getByText('+13.6 pp')).toBeInTheDocument()
       expect(screen.queryByRole('img', { name: 'Actual allocation' })).not.toBeInTheDocument()
       expect(screen.queryByRole('img', { name: 'Planned allocation' })).not.toBeInTheDocument()

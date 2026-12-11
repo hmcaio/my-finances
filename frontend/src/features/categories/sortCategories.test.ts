@@ -7,14 +7,14 @@ function category(name: string, type: Category['type'], builtIn = false): Catego
 }
 
 describe('sortCategories', () => {
-  it('puts expenses before income, the built-in row first within a type, then names ignoring case', () => {
+  it('puts expenses before income and the built-in row first within a type, keeping the arrival order otherwise', () => {
     const sorted = sortCategories([
-      category('salary', 'INCOME'),
-      category('Rent', 'EXPENSE'),
-      category('Other Income', 'INCOME', true),
-      category('dining', 'EXPENSE'),
-      category('Other Expense', 'EXPENSE', true),
       category('Bonus', 'INCOME'),
+      category('dining', 'EXPENSE'),
+      category('Other Income', 'INCOME', true),
+      category('Rent', 'EXPENSE'),
+      category('Other Expense', 'EXPENSE', true),
+      category('salary', 'INCOME'),
     ])
 
     expect(sorted.map((c) => c.name)).toEqual([

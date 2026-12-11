@@ -19,7 +19,7 @@ Without an `ORDER BY`, PostgreSQL may move an updated row, so every list needs a
 ## Frontend
 
 - `src/utils/sortByName.ts` is the one name comparator.
-- A list with its own names is sorted in its query hook (`src/api/core/useNameOrder.ts`), so pages and dropdowns agree.
+- A list with its own names is sorted in its query hook (`src/api/core/useNameOrder.ts`), so pages and dropdowns agree; a page that regroups it (`sortCategories`, `sortInstitutions`) must not re-sort by the stored name.
 - A response that carries only ids (budgets, holdings, pending occurrences) is sorted where the names are joined.
 
 ## Testing an order

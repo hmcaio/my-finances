@@ -87,7 +87,7 @@ export function LedgerTable({
     content = showSkeleton && (
       <Paper variant="outlined" sx={{ px: 2.5, py: 1.5 }}>
         <Box component="span" sx={VISUALLY_HIDDEN_SX}>
-          Loading…
+          {t('common:loading')}
         </Box>
         {Array.from({ length: SKELETON_ROWS }, (_, row) => (
           <Skeleton key={row} variant="text" height={48} />

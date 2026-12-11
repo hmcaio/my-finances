@@ -75,6 +75,22 @@ describe('App', () => {
     )
   })
 
+  // MUI's own texts (Autocomplete's Open button) follow the language toggle (issue #379).
+  it.each([
+    { locale: 'en', add: 'Add account', open: 'Open' },
+    { locale: 'pt-BR', add: 'Adicionar conta', open: 'Abrir' },
+  ])('names MUI built-ins in $locale', async ({ locale, add, open }) => {
+    stubMatchMedia()
+    localStorage.setItem('my-finances:locale', locale)
+    window.history.pushState({}, '', '/accounts')
+    const user = userEvent.setup({ delay: null })
+    renderApp()
+
+    await user.click(await screen.findByRole('button', { name: add }, FIRST_LOAD))
+
+    expect(await screen.findByRole('button', { name: open })).toBeInTheDocument()
+  })
+
   it('routes the Reports nav link to the reports page', async () => {
     stubMatchMedia()
     const user = userEvent.setup({ delay: null })
