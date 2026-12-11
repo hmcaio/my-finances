@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A page opened from a link or the navigation starts at the top instead of at the previous page's scroll position, and Back returns to where you were. (closes [#390](https://github.com/hmcaio/my-finances/issues/390))
 - Backups and restores no longer write an unencrypted dump into the backup folder, where a killed run could leave it for a synced folder to copy. (part of [#387](https://github.com/hmcaio/my-finances/issues/387))
   - Upgrade: delete any `.tmp-*.dump` or `pre-restore-*.dump` file left in the backup folder by an earlier release (also from a synced folder's trash): it is unencrypted.
 - A failed backup is retried within the hour instead of waiting until the last success is 20 hours old; after a failed pre-upgrade backup the retries are named `.post-upgrade` and never replace a copy from before the upgrade. (part of [#387](https://github.com/hmcaio/my-finances/issues/387))

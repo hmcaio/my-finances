@@ -1,4 +1,4 @@
-import { CHART_HEIGHT, CHART_WIDTH } from './ChartSvg'
+import { CHART_HEIGHT, CHART_WIDTH, HEIGHT_RATIO, MAX_CHART_HEIGHT } from './ChartSvg'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -68,9 +68,6 @@ export function createDayScale(
 
 /** A container-fitted drawing never gets narrower than this, so the plot stays readable. */
 const MIN_CHART_WIDTH = 280
-/** The fitted drawing is about this tall per unit of width, within the bounds below. */
-const HEIGHT_RATIO = 0.35
-const MAX_CHART_HEIGHT = 400
 
 /**
  * The viewBox size of a chart that fills its container (`useElementWidth`, `ChartSvg`'s

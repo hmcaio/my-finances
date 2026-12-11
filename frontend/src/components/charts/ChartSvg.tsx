@@ -4,6 +4,9 @@ import { Box } from '@mui/material'
 /** The fixed viewBox shared by the line charts; the svg itself scales fluidly. */
 export const CHART_WIDTH = 640
 export const CHART_HEIGHT = 260
+/** A container-fitted chart is about this tall per unit of width, from `CHART_HEIGHT` up to the max. */
+export const HEIGHT_RATIO = 0.35
+export const MAX_CHART_HEIGHT = 400
 
 interface ChartSvgProps {
   /** Accessible name of the chart. */
@@ -13,6 +16,8 @@ interface ChartSvgProps {
    * A chart that measures its container (`useElementWidth`) passes its own viewBox size and fills
    * the width: it is drawn 1:1, so text and strokes keep their size at any width. Without these the
    * frame is the fixed `CHART_WIDTH` x `CHART_HEIGHT`, scaled down to fit and capped at that width.
+   * Set `fillWidth` before the width is known too: CSS then holds the final height from the first
+   * render, so nothing below moves (and a scroll position restored on Back stays put).
    */
   width?: number
   height?: number
@@ -38,6 +43,14 @@ export function ChartSvg({
         maxWidth: fillWidth ? 'none' : CHART_WIDTH,
         height: 'auto',
         display: 'block',
+        // The CSS twin of `fitChartSize`'s height.
+        ...(fillWidth && {
+          aspectRatio: `1 / ${HEIGHT_RATIO}`,
+          minHeight: CHART_HEIGHT,
+          maxHeight: MAX_CHART_HEIGHT,
+          // The drawing shifts inside that box once measured: scrolling must not follow it.
+          overflowAnchor: 'none',
+        }),
       }}
     >
       {children}

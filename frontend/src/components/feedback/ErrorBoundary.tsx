@@ -1,6 +1,5 @@
 import { Component, type PropsWithChildren, type ReactNode } from 'react'
-import { Alert, Button } from '@mui/material'
-import i18n from '../../i18n/i18n'
+import { ErrorFallback } from './ErrorFallback'
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -13,10 +12,7 @@ interface ErrorBoundaryState {
  *
  * It deliberately doesn't log: `createRoot`'s `onCaughtError` (see `globalErrorLogging.ts`)
  * receives every error a boundary catches, with its component stack. To reset it after the user
- * navigates elsewhere, give it a `key` (`App.tsx` keys it on the route's pathname).
- *
- * Resolves its fallback text via the `i18next` singleton (F033/ADR 0027, same `apiError.ts`
- * pattern) rather than the `useTranslation()` hook - a class component has no hooks.
+ * navigates elsewhere, give it a `key` (`PageErrorBoundary` keys it on the route's pathname).
  */
 export class ErrorBoundary extends Component<PropsWithChildren, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false }
@@ -26,20 +22,6 @@ export class ErrorBoundary extends Component<PropsWithChildren, ErrorBoundarySta
   }
 
   render(): ReactNode {
-    if (!this.state.hasError) {
-      return this.props.children
-    }
-    return (
-      <Alert
-        severity="error"
-        action={
-          <Button color="inherit" size="small" onClick={() => window.location.reload()}>
-            {i18n.t('errorBoundary.reload')}
-          </Button>
-        }
-      >
-        {i18n.t('errorBoundary.message')}
-      </Alert>
-    )
+    return this.state.hasError ? <ErrorFallback /> : this.props.children
   }
 }

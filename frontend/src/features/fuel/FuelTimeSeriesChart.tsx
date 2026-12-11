@@ -99,7 +99,7 @@ export function FuelTimeSeriesChart({
 
   return (
     <Box>
-      <ChartSvg label={label} width={width} height={height} fillWidth={availableWidth !== null}>
+      <ChartSvg label={label} width={width} height={height} fillWidth>
         <YGrid
           ticks={ticks}
           width={width}

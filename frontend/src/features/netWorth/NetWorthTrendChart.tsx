@@ -202,7 +202,7 @@ function Chart({
         label={granularity === 'MONTH' ? t('chartAriaMonth') : t('chartAriaChange')}
         width={chartWidth}
         height={chartHeight}
-        fillWidth={availableWidth !== null}
+        fillWidth
       >
         <YGrid
           ticks={ticks}

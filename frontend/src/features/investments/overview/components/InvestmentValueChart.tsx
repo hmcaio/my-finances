@@ -102,12 +102,7 @@ function Lines({
 
   return (
     <Box sx={fadeInSx}>
-      <ChartSvg
-        label={t('valueChart.title')}
-        width={width}
-        height={height}
-        fillWidth={availableWidth !== null}
-      >
+      <ChartSvg label={t('valueChart.title')} width={width} height={height} fillWidth>
         <YGrid
           ticks={ticks}
           width={width}

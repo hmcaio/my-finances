@@ -324,7 +324,6 @@ function Chart({
   t,
   locale,
 }: ChartProps) {
-  const measured = availableWidth !== null
   const { width: chartWidth, height: chartHeight } = fitChartSize(availableWidth)
   const projectionStart = scenarios[0].points[0].month
   const projectionEnd = scenarios[0].points[scenarios[0].points.length - 1].month
@@ -367,12 +366,7 @@ function Chart({
   const todayLabelX = Math.min(Math.max(todayX, MARGIN.left + 18), chartWidth - MARGIN.right - 18)
 
   return (
-    <ChartSvg
-      label={t('timeline.chartAria')}
-      width={chartWidth}
-      height={chartHeight}
-      fillWidth={measured}
-    >
+    <ChartSvg label={t('timeline.chartAria')} width={chartWidth} height={chartHeight} fillWidth>
       <YGrid
         ticks={ticks}
         y={y}

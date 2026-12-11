@@ -59,6 +59,7 @@ export function SettingsPage() {
             label={t(labelKey)}
             component={Link}
             to={`/settings/${slug}`}
+            preventScrollReset
             aria-controls={slug === current.slug ? PANEL_ID : undefined}
           />
         ))}

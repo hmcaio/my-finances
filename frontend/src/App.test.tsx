@@ -1,24 +1,23 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from './mocks/server'
 import { seedCheckingAccount } from './mocks/handlers/accounts'
 import { emittedCss } from './test/utils/emittedCss'
-import App from './App'
-import { renderWithQueryClient } from './test/utils/renderWithQueryClient'
+import { renderApp } from './test/utils/renderApp'
 import { stubMatchMedia } from './test/utils/viewport'
 
 const FIRST_LOAD = { timeout: 4000 }
 
 describe('App', () => {
-  // BrowserRouter reads the real jsdom URL, which the navigation test leaves on /accounts.
+  // The router reads the real jsdom URL, which the navigation test leaves on /accounts.
   beforeEach(() => window.history.pushState({}, '', '/'))
 
   it('renders the nav on the dashboard and navigates to another page on a link click', async () => {
     stubMatchMedia()
     const user = userEvent.setup({ delay: null })
-    renderWithQueryClient(<App />)
+    renderApp()
 
     // The first lazy page of a worker can outlast the 1s default on a loaded machine.
     expect(
@@ -33,6 +32,29 @@ describe('App', () => {
     expect(await screen.findByRole('checkbox', { name: 'Show closed' })).toBeInTheDocument()
   })
 
+  // The shell sits outside `PageErrorBoundary`: only the router's `errorElement` is left.
+  it("shows the app's own fallback when the shell crashes", async () => {
+    stubMatchMedia()
+    const wide = window.matchMedia
+    // `Layout` is what asks for the desktop breakpoint.
+    window.matchMedia = (query) => {
+      if (query.includes('min-width:1200px')) throw new Error('shell crash')
+      return wide(query)
+    }
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => consoleError.mockRestore())
+    renderApp()
+
+    expect(
+      await screen.findByText('Something went wrong on this page', undefined, FIRST_LOAD),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/shell crash|Unexpected Application Error/)).not.toBeInTheDocument()
+    // The router stays out of the console (ADR 0011): React's root handlers log the crash.
+    expect(consoleError.mock.calls.flat()).not.toContain(
+      'React Router caught the following error during render',
+    )
+  })
+
   describe('native UI color scheme', () => {
     afterEach(() => localStorage.clear())
 
@@ -43,7 +65,7 @@ describe('App', () => {
       async (mode) => {
         stubMatchMedia()
         localStorage.setItem('my-finances:color-mode', mode)
-        renderWithQueryClient(<App />)
+        renderApp()
         await screen.findByRole('heading', { name: 'Dashboard' })
 
         // A literal regex that captures the value (not one built from `mode`), so the assertion
@@ -56,7 +78,7 @@ describe('App', () => {
   it('routes the Reports nav link to the reports page', async () => {
     stubMatchMedia()
     const user = userEvent.setup({ delay: null })
-    renderWithQueryClient(<App />)
+    renderApp()
     await screen.findByRole('heading', { name: 'Dashboard' })
 
     await user.click(screen.getByRole('link', { name: 'Reports' }))
@@ -77,7 +99,7 @@ describe('App', () => {
           return HttpResponse.json([])
         }),
       )
-      renderWithQueryClient(<App />)
+      renderApp()
 
       expect(await screen.findByRole('heading', { name: /welcome/i })).toBeInTheDocument()
       expect(listRequested).toBe(false)
@@ -100,7 +122,7 @@ describe('App', () => {
         }),
       )
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       await user.click(await screen.findByRole('button', { name: `Actions for ${only.name}` }))
       await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
@@ -122,7 +144,7 @@ describe('App', () => {
         }),
       )
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       await screen.findByRole('heading', { name: /welcome/i })
       await screen.findByRole('combobox', { name: 'Institution' })
@@ -156,7 +178,7 @@ describe('App', () => {
         }),
       )
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       await screen.findByRole('heading', { name: /welcome/i })
       await screen.findByRole('combobox', { name: 'Institution' })
@@ -182,7 +204,7 @@ describe('App', () => {
         }),
       )
       const user = userEvent.setup({ delay: null })
-      renderWithQueryClient(<App />)
+      renderApp()
 
       expect(await screen.findByText(/Could not load data/)).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: /welcome/i })).not.toBeInTheDocument()
