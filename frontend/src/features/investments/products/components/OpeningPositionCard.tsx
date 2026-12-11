@@ -27,9 +27,6 @@ interface OpeningPositionCardProps {
   holding: InvestmentHolding
 }
 
-/** A plain `YYYY-MM-DD` date: formatted in UTC so no local time zone shifts it a day. */
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'long', timeZone: 'UTC' }
-
 /**
  * The selected holding's opening position (F038, ADR 0033), next to its current-value card: as-of
  * date, cotas, average price and the amount contributed, with Edit and Delete (confirmation), or an
@@ -121,7 +118,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
         <Box component="dl" sx={{ ...fadeInSx, m: 0, display: 'grid', gap: 1 }}>
           <Row
             label={t('investmentProducts:openingPosition.asOfDate')}
-            value={formatDate(position.asOfDate, locale, DATE_OPTIONS)}
+            value={formatDate(position.asOfDate, locale)}
           />
           <Row
             label={t('investmentProducts:openingPosition.quantity')}
@@ -166,7 +163,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
         open={confirmDelete}
         title={t('investmentProducts:openingPosition.deleteTitle')}
         body={t('investmentProducts:openingPosition.deleteBody', {
-          date: position ? formatDate(position.asOfDate, locale, DATE_OPTIONS) : '',
+          date: position ? formatDate(position.asOfDate, locale) : '',
         })}
         confirmLabel={t('investmentProducts:openingPosition.deleteConfirm')}
         loading={deleteAction.pending}

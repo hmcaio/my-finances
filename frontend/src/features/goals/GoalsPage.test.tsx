@@ -46,8 +46,8 @@ describe('GoalsPage', () => {
 
     const car = await cardOf('Car')
     expect(car.getByText('37.5%')).toBeInTheDocument()
-    expect(car.getByText('By November 2028')).toBeInTheDocument()
-    expect(car.getByText('Short by 5,000.00 by November 15, 2028')).toBeInTheDocument()
+    expect(car.getByText('By Nov 2028')).toBeInTheDocument()
+    expect(car.getByText('Short by 5,000.00 by Nov 15, 2028')).toBeInTheDocument()
     expect(car.getByRole('progressbar', { name: 'Progress of Car' })).toHaveAttribute(
       'aria-valuenow',
       '37.5',

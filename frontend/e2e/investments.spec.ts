@@ -100,7 +100,7 @@ test.describe('investments', () => {
     await expect(page.getByText('Bitcoin')).toBeVisible()
     // Issue #327: each open holding's latest value and date, in the columns or on the card.
     await expect(page.getByText('900.00', { exact: true }).first()).toBeVisible()
-    await expect(page.getByText('Aug 5, 2026').first()).toBeVisible()
+    await expect(page.getByText('Aug 05, 2026').first()).toBeVisible()
     // "Old CDB"'s only holding is closed, so it's excluded under the default Open status filter.
     await expect(page.getByText('Old CDB')).toHaveCount(0)
     await page.waitForLoadState('networkidle')

@@ -25,19 +25,14 @@ import { useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
 import { useElementWidth } from '../../hooks/useElementWidth'
 import { useLocale, type Locale } from '../../providers/locale/useLocale'
-import { formatCompactNumber, formatDate, formatMoney } from '../../i18n/format'
+import { formatAxisDate, formatCompactNumber, formatDate, formatMoney } from '../../i18n/format'
 
 const MARGIN = { top: 16, right: 16, bottom: 32, left: 72 }
 const X_LABELS = 4
 
 /** The x-axis label of a point: its month for the monthly series, month and day otherwise. */
 function dateLabel(date: string, granularity: NetWorthGranularity, locale: Locale): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return formatDate(
-    new Date(year, month - 1, day),
-    locale,
-    granularity === 'MONTH' ? { month: 'short' } : { month: 'short', day: 'numeric' },
-  )
+  return formatAxisDate(date, locale, granularity === 'MONTH' ? 'month' : 'monthDay')
 }
 
 /**
@@ -259,7 +254,7 @@ function Chart({
           >
             <title>
               {t('tooltip', {
-                date: p.date,
+                date: formatDate(p.date, locale),
                 netWorth: formatMoney(p.netWorth, locale),
                 assets: formatMoney(p.assets, locale),
                 investments: formatMoney(p.investments, locale),

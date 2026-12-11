@@ -57,7 +57,8 @@ describe('BackupStatusBanner', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/stale/i)
-    expect(alert).toHaveTextContent('2026')
+    // 06:00 UTC is 03:00 in the suite's America/Sao_Paulo.
+    expect(alert).toHaveTextContent('Jan 01, 2026, 3:00 AM')
   })
 
   it('warns for STALE with no last success at all', async () => {

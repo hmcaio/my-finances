@@ -55,8 +55,8 @@ const SHEET_URL = '/api/investment-snapshot-sheet'
 const sheetHandler = http.get(SHEET_URL, () => HttpResponse.json(sheetRows))
 
 // Dates are the plain ones sent, under the suite's non-UTC zone.
-const BTC_NUBANK_DATE = 'Jul 1, 2026'
-const BTC_XP_DATE = 'Aug 5, 2026'
+const BTC_NUBANK_DATE = 'Jul 01, 2026'
+const BTC_XP_DATE = 'Aug 05, 2026'
 /** Shown once per latest snapshot, so it marks that the sheet's rows are on screen. */
 const BTC_XP_LINE = '1,234.50'
 
@@ -156,7 +156,7 @@ describe('InvestmentProductsOverviewSection', () => {
       renderWithRouter(<InvestmentProductsOverviewSection />)
 
       const bitcoin = await findRow('Bitcoin', within(table()))
-      expect(await bitcoin.findByText('Jul 1, 2026 · Needs snapshot')).toBeInTheDocument()
+      expect(await bitcoin.findByText('Jul 01, 2026 · Needs snapshot')).toBeInTheDocument()
       expect(bitcoin.getByText(BTC_XP_DATE)).toBeInTheDocument()
     })
 

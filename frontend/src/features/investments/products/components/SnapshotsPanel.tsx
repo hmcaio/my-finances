@@ -17,7 +17,7 @@ import { DataTableBody } from '../../../../components/table/DataTableBody'
 import { InlineEditActions } from '../../../../components/table/InlineEditActions'
 import type { LoadState } from '../../../../hooks/queryState'
 import { useLocale } from '../../../../providers/locale/useLocale'
-import { formatMoney } from '../../../../i18n/format'
+import { formatDate, formatMoney } from '../../../../i18n/format'
 import { PageSection } from '../../../../components/layout/PageSection'
 import { DateField } from '../../../../components/inputs/DateField'
 
@@ -100,7 +100,7 @@ export function SnapshotsPanel({
                         onChange={(date) => onEditingChange({ ...edit, date })}
                       />
                     ) : (
-                      snapshot.date
+                      formatDate(snapshot.date, locale)
                     )}
                   </TableCell>
                   <TableCell align="right">

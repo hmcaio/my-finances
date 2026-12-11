@@ -318,7 +318,7 @@ describe('BudgetsPage', () => {
     const dialog = await openEditDialog(user)
 
     expect(within(dialog).getByText(`Edit budget cap — ${groceries}`)).toBeInTheDocument()
-    expect(within(dialog).getByText('Current cap from January 2026')).toBeInTheDocument()
+    expect(within(dialog).getByText('Current cap from Jan 2026')).toBeInTheDocument()
     const cap = within(dialog).getByRole('spinbutton', { name: 'Monthly cap' })
     expect(cap).toHaveValue(seedGroceriesBudget.currentCap)
     expect(cap).toHaveFocus()

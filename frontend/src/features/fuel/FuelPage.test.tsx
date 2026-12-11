@@ -102,7 +102,7 @@ describe('FuelPage', () => {
     // Newest fill (2026-01-20) renders before the older one (2026-01-01).
     const rows = within(table).getAllByRole('row')
     expect(within(rows[1]).getByText('Jan 20, 2026')).toBeInTheDocument()
-    expect(within(rows[2]).getByText('Jan 1, 2026')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('Jan 01, 2026')).toBeInTheDocument()
   })
 
   it('lists fill-ups of one day newest first, reversing the order the API returns', async () => {

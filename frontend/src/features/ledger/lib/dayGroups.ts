@@ -1,5 +1,5 @@
 import type { LedgerEntry } from '../../../api/ledger/ledger'
-import { formatDay } from '../../../i18n/format'
+import { formatDayHeader } from '../../../i18n/format'
 import type { Locale } from '../../../providers/locale/useLocale'
 
 export interface DayGroup {
@@ -20,5 +20,5 @@ export function groupByDay(entries: LedgerEntry[]): DayGroup[] {
 
 /** "Sun, Dec 6", with the year only for a day outside `today`'s. */
 export function dayLabel(date: string, today: string, locale: Locale): string {
-  return formatDay(date, today, locale, { weekday: 'short', month: 'short', day: 'numeric' })
+  return formatDayHeader(date, today, locale)
 }

@@ -9,7 +9,7 @@ import { fadeInSx } from '../../components/feedback/fadeIn'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
 import { useLocale } from '../../providers/locale/useLocale'
-import { formatMoney } from '../../i18n/format'
+import { formatDate, formatMoney } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
 import { nameLookup } from '../../utils/nameLookup'
 import { accountTypeLabel } from './lib/accountTypes'
@@ -87,11 +87,13 @@ export function AccountDetailPage() {
               {account.openingBalance !== null && account.openingBalanceDate !== null
                 ? t('accounts:detail.openingBalanceLine', {
                     amount: formatMoney(account.openingBalance, locale),
-                    date: account.openingBalanceDate,
+                    date: formatDate(account.openingBalanceDate, locale),
                   })
                 : t('accounts:detail.noOpeningBalance')}
               {account.closedDate
-                ? t('accounts:detail.closedSuffix', { date: account.closedDate })
+                ? t('accounts:detail.closedSuffix', {
+                    date: formatDate(account.closedDate, locale),
+                  })
                 : ''}
             </Typography>
           </PageSection>

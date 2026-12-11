@@ -31,9 +31,7 @@ describe('GoalScenarioTable', () => {
     expect(base.getByText('32,040.00')).toBeInTheDocument()
     expect(base.getByText('Short by 47,960.00')).toBeInTheDocument()
     expect(base.getByText('1,504.00')).toBeInTheDocument()
-    expect(
-      screen.getByRole('columnheader', { name: 'Value at November 15, 2028' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Value at Nov 15, 2028' })).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(5)
   })
 

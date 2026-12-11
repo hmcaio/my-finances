@@ -17,7 +17,6 @@ import { useLocale } from '../../providers/locale/useLocale'
 import { formatDate, formatMoney, formatNumber } from '../../i18n/format'
 import { fuelTypeLabel } from '../../utils/fuelType'
 import type { Transaction } from '../../api/transactions/transactions'
-import { FUEL_DATE_OPTIONS } from './fuelDate'
 import { FuelStatsTiles } from './FuelStatsTiles'
 import { FuelTrendsCard } from './FuelTrendsCard'
 import { PageContainer } from '../../components/layout/PageContainer'
@@ -60,7 +59,7 @@ export function FuelPage() {
     {
       key: 'date',
       header: t('columns.date'),
-      render: (tx) => formatDate(tx.date, locale, FUEL_DATE_OPTIONS),
+      render: (tx) => formatDate(tx.date, locale),
       role: 'secondary',
     },
     {

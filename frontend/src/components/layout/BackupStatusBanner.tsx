@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import { Alert } from '@mui/material'
 import { useBackupStatus } from '../../api/backupStatus/backupStatusQueries'
 import { useLocale, type Locale } from '../../providers/locale/useLocale'
-import { formatDate } from '../../i18n/format'
+import { formatDateTime } from '../../i18n/format'
 
 /**
  * The sidecar's `lastError` category for a backups folder that is an in-memory mount (issue #239,
@@ -23,7 +23,7 @@ function formatLastSuccess(
   t: TFunction<'common'>,
 ): string {
   if (lastSuccessAt === null) return t('backupStatus.never')
-  return formatDate(lastSuccessAt, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatDateTime(lastSuccessAt, locale)
 }
 
 /**

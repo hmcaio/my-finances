@@ -30,8 +30,10 @@ interface FuelTimeSeriesChartProps {
    * formatter (`formatMoney`/`formatNumber` from `src/i18n/format.ts`), since this component has
    * no `locale` of its own to fall back on. */
   formatValue: (value: number) => string
-  /** How a point's `YYYY-MM-DD` date reads on the axis and in its tooltip. */
-  formatDate?: (date: string) => string
+  /** How a point's `YYYY-MM-DD` date reads on the axis. */
+  formatAxisDate?: (date: string) => string
+  /** How it reads in the point's tooltip. */
+  formatTooltipDate?: (date: string) => string
   /** Shown when every series has no points. */
   emptyMessage?: string
   /** Axis label/gridline colors - the caller passes its theme's `text.secondary`/`divider` (same
@@ -56,7 +58,8 @@ export function FuelTimeSeriesChart({
   series,
   label,
   formatValue,
-  formatDate = (date) => date,
+  formatAxisDate = (date) => date,
+  formatTooltipDate = (date) => date,
   emptyMessage,
   axisColor,
   gridColor,
@@ -127,7 +130,7 @@ export function FuelTimeSeriesChart({
             fontSize="11"
             fill={axisColor}
           >
-            {formatDate(date)}
+            {formatAxisDate(date)}
           </text>
         ))}
         {nonEmptySeries.map((s) => {
@@ -147,7 +150,7 @@ export function FuelTimeSeriesChart({
                   fill={s.color}
                 >
                   <title>
-                    {`${formatDate(p.date)}: ${formatValue(p.value)}${p.tooltip ? ` (${p.tooltip})` : ''}`}
+                    {`${formatTooltipDate(p.date)}: ${formatValue(p.value)}${p.tooltip ? ` (${p.tooltip})` : ''}`}
                   </title>
                 </circle>
               ))}

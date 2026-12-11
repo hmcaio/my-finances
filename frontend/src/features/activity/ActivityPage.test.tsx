@@ -13,8 +13,8 @@ function findDay(day: RegExp) {
   return screen.findByRole('region', { name: day })
 }
 
-const MARCH_16 = /Monday, March 16/
-const MARCH_15 = /Sunday, March 15/
+const MARCH_16 = /Mon, Mar 16/
+const MARCH_15 = /Sun, Mar 15/
 
 function queryDay(day: RegExp) {
   return screen.queryByRole('region', { name: day })
@@ -47,8 +47,8 @@ describe('ActivityPage', () => {
     vi.setSystemTime(new Date('2026-03-17T01:30:00Z'))
     renderWithQueryClient(<ActivityPage />)
 
-    expect(await findDay(/^Today · Monday, March 16$/)).toBeInTheDocument()
-    expect(await findDay(/^Sunday, March 15$/)).toBeInTheDocument()
+    expect(await findDay(/^Today · Mon, Mar 16$/)).toBeInTheDocument()
+    expect(await findDay(/^Sun, Mar 15$/)).toBeInTheDocument()
   })
 
   it('shows an entry with its time, action, entity type, label and origin', async () => {
@@ -106,7 +106,7 @@ describe('ActivityPage', () => {
     expect(day.getByText('third')).toBeInTheDocument()
     expect(day.getAllByRole('listitem')).toHaveLength(1)
     expect(queryDay(MARCH_16)).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: /March 14/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /Mar 14/ })).toBeInTheDocument()
   })
 
   it('shows each entry label, falling back to the entity type when there is no label', async () => {
@@ -437,7 +437,7 @@ describe('ActivityPage entry rendering', () => {
     const changes = within(await screen.findByRole('list', { name: 'Changes for Goal' }))
     const rows = changes.getAllByRole('listitem')
     expect(rows[0]).toHaveTextContent('90,000,000.00')
-    expect(rows[1]).toHaveTextContent('March 16, 2030')
+    expect(rows[1]).toHaveTextContent('Mar 16, 2030')
     expect(rows[2]).toHaveTextContent('Active')
     expect(rows[2]).not.toHaveTextContent('ACTIVE')
   })

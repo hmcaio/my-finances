@@ -4,6 +4,8 @@ import { ConfirmDialog } from '../../../../components/feedback/ConfirmDialog'
 import { FormDialog } from '../../../../components/feedback/FormDialog'
 import { FormGrid } from '../../../../components/feedback/ResponsiveDialog'
 import { isValidSnapshotInput, type SnapshotActions } from '../hooks/useSnapshotActions'
+import { formatDate } from '../../../../i18n/format'
+import { useLocale } from '../../../../providers/locale/useLocale'
 import { DateField } from '../../../../components/inputs/DateField'
 
 interface SnapshotDialogsProps {
@@ -16,6 +18,7 @@ interface SnapshotDialogsProps {
 /** The delete-snapshot confirmation and the "Record snapshot" dialog. */
 export function SnapshotDialogs({ actions, error, onDismissError }: SnapshotDialogsProps) {
   const { t } = useTranslation('investmentProducts')
+  const { locale } = useLocale()
   const { record, remove } = actions
   return (
     <>
@@ -23,7 +26,7 @@ export function SnapshotDialogs({ actions, error, onDismissError }: SnapshotDial
         open={remove.target !== null}
         title={t('detail.deleteSnapshotTitle')}
         body={t('detail.deleteSnapshotBody', {
-          date: remove.target?.date ?? '',
+          date: remove.target ? formatDate(remove.target.date, locale) : '',
         })}
         confirmLabel={t('detail.deleteSnapshotConfirm')}
         loading={remove.pending}

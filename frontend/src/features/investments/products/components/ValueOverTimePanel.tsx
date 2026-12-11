@@ -7,7 +7,7 @@ import {
 } from '../../../../components/table/ResponsiveTable'
 import type { LoadState } from '../../../../hooks/queryState'
 import { useLocale } from '../../../../providers/locale/useLocale'
-import { formatMoney } from '../../../../i18n/format'
+import { formatMonthYear, formatMoney } from '../../../../i18n/format'
 import { ValueSeriesChart } from './ValueSeriesChart'
 import { PageSection } from '../../../../components/layout/PageSection'
 
@@ -27,7 +27,7 @@ export function ValueOverTimePanel({ points, state }: ValueOverTimePanelProps) {
       key: 'month',
       header: t('detail.monthlyColumns.month'),
       role: 'primary',
-      render: (p) => p.month,
+      render: (p) => formatMonthYear(p.month, locale),
     },
     {
       key: 'value',

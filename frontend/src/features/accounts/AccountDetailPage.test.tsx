@@ -3,7 +3,11 @@ import { screen } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
 import { server } from '../../mocks/server'
-import { seedCheckingAccount, seedInvestmentAccount } from '../../mocks/handlers/accounts'
+import {
+  seedAccounts,
+  seedCheckingAccount,
+  seedInvestmentAccount,
+} from '../../mocks/handlers/accounts'
 import { seedInvestmentProducts } from '../../mocks/handlers/investmentProducts'
 import { BUILT_IN_INSTITUTION_ID, seedInstitutions } from '../../mocks/handlers/institutions'
 import { seedGroceriesTransaction } from '../../mocks/handlers/transactions'
@@ -147,6 +151,25 @@ describe('AccountDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Transactions & transfers' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View in Ledger' })).toBeInTheDocument()
   })
+
+  it.each([
+    {
+      locale: 'en',
+      line: 'Opening balance 500.00 as of Jan 01, 2025 · Closed Jan 01, 2026',
+    },
+    {
+      locale: 'pt-BR',
+      line: 'Saldo de abertura 500,00 em 01 de jan. de 2025 · Encerrada em 01 de jan. de 2026',
+    },
+  ])(
+    'writes the opening and closing dates of a closed account in $locale',
+    async ({ locale, line }) => {
+      localStorage.setItem('my-finances:locale', locale)
+      renderDetail(seedAccounts.find((a) => a.closed)!.id)
+
+      expect(await screen.findByText(line)).toBeInTheDocument()
+    },
+  )
 
   it('handles the missing opening balance of an INVESTMENT account', async () => {
     renderDetail(seedInvestmentAccount.id)

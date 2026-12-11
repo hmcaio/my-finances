@@ -11,7 +11,12 @@ import { VISUALLY_HIDDEN_SX } from '../../../../components/layout/layoutSx'
 import { useQueryState } from '../../../../hooks/queryState'
 import { useDelayedFlag } from '../../../../hooks/useDelayedFlag'
 import { useElementWidth } from '../../../../hooks/useElementWidth'
-import { formatCompactNumber, formatMoney, formatMonth } from '../../../../i18n/format'
+import {
+  formatAxisDate,
+  formatCompactNumber,
+  formatMoney,
+  formatMonthYear,
+} from '../../../../i18n/format'
 import { useLocale } from '../../../../providers/locale/useLocale'
 
 const MARGIN = { top: 12, right: 20, bottom: 28, left: 56 }
@@ -122,7 +127,7 @@ function Lines({
             fontSize="11"
             fill={theme.palette.text.secondary}
           >
-            {formatMonth(p.month, locale, { month: 'short' })}
+            {formatAxisDate(p.month, locale, 'month')}
           </text>
         ))}
         <path
@@ -155,7 +160,7 @@ function Lines({
           >
             <title>
               {t('valueChart.tooltip', {
-                month: formatMonth(p.month, locale, { month: 'short', year: 'numeric' }),
+                month: formatMonthYear(p.month, locale),
                 value: money(p.value),
                 contributed: money(p.contributedToDate),
               })}

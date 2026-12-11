@@ -18,20 +18,13 @@ import { CARD_TITLE_SX } from '../../../components/display/cardSx'
 import { OVERLINE_SX } from '../../../components/display/figureSx'
 import { toneSx } from '../../../components/display/toneSx'
 import { SECTION_PADDING, WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
-import { formatDate, formatMoney } from '../../../i18n/format'
+import { formatMoney, formatMonthYear } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatProgress } from '../lib/goalFormat'
 import { goalStatusLine } from '../lib/goalStatusLine'
 import { GoalProjectionBand } from './GoalProjectionBand'
 import { GoalRing } from './GoalRing'
 import { GoalStatusLine } from './GoalStatusLine'
-
-/** A plain `YYYY-MM-DD` date shown as its month: formatted in UTC so it never shifts. */
-const MONTH_OPTIONS: Intl.DateTimeFormatOptions = {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-}
 
 export interface GoalCardProps {
   goal: Goal
@@ -104,7 +97,7 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
         </Stack>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {goal.targetDate
-            ? t('card.by', { date: formatDate(goal.targetDate, locale, MONTH_OPTIONS) })
+            ? t('card.by', { date: formatMonthYear(goal.targetDate, locale) })
             : t('noDate')}
         </Typography>
         {goal.notes && (

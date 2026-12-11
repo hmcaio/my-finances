@@ -26,7 +26,7 @@ describe('InvestmentProductDetailPage', () => {
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     await within(history).findByText('800.00')
 
-    const row = within(history).getByText('2026-07-31').closest('tr')!
+    const row = within(history).getByText('Jul 31, 2026').closest('tr')!
     await user.click(within(row).getByRole('button', { name: 'Edit snapshot' }))
     await typePicker(user, 'Edit snapshot date', '2026-07-30', within(row))
     const balance = within(row).getByLabelText('Edit snapshot balance')
@@ -35,8 +35,8 @@ describe('InvestmentProductDetailPage', () => {
     await user.click(within(row).getByRole('button', { name: 'Save snapshot' }))
 
     expect(await within(history).findByText('810.00')).toBeInTheDocument()
-    expect(within(history).getByText('2026-07-30')).toBeInTheDocument()
-    expect(within(history).queryByText('2026-07-31')).not.toBeInTheDocument()
+    expect(within(history).getByText('Jul 30, 2026')).toBeInTheDocument()
+    expect(within(history).queryByText('Jul 31, 2026')).not.toBeInTheDocument()
     expect(sent).toEqual({ date: '2026-07-30', balance: 810 })
     expect(
       within(history).queryByRole('group', { name: 'Edit snapshot date' }),
@@ -48,7 +48,7 @@ describe('InvestmentProductDetailPage', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
-    const row = (await within(history).findByText('2026-07-31')).closest('tr')!
+    const row = (await within(history).findByText('Jul 31, 2026')).closest('tr')!
 
     await user.click(within(row).getByRole('button', { name: 'Edit snapshot' }))
     await user.click(within(row).getByRole('button', { name: 'Cancel' }))
@@ -72,7 +72,7 @@ describe('InvestmentProductDetailPage', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
-    const row = (await within(history).findByText('2026-07-31')).closest('tr')!
+    const row = (await within(history).findByText('Jul 31, 2026')).closest('tr')!
 
     await user.click(within(row).getByRole('button', { name: 'Edit snapshot' }))
     await user.click(within(row).getByRole('button', { name: 'Save snapshot' }))
@@ -91,7 +91,7 @@ describe('InvestmentProductDetailPage', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
-    const row = (await within(history).findByText('2026-07-31')).closest('tr')!
+    const row = (await within(history).findByText('Jul 31, 2026')).closest('tr')!
 
     await user.click(within(row).getByRole('button', { name: 'Edit snapshot' }))
     await user.click(within(row).getByRole('button', { name: 'Save snapshot' }))
@@ -110,7 +110,7 @@ describe('InvestmentProductDetailPage', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
-    const row = (await within(history).findByText('2026-08-05')).closest('tr')!
+    const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
 
     await user.click(within(row).getByRole('button', { name: 'Delete snapshot' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete snapshot?' })
@@ -125,15 +125,16 @@ describe('InvestmentProductDetailPage', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
-    const row = (await within(history).findByText('2026-08-05')).closest('tr')!
+    const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
 
     await user.click(within(row).getByRole('button', { name: 'Delete snapshot' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete snapshot?' })
+    expect(within(dialog).getByText(/^Delete the Aug 05, 2026 snapshot\?/)).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    await waitFor(() => expect(within(history).queryByText('2026-08-05')).not.toBeInTheDocument())
-    expect(within(history).getByText('2026-07-31')).toBeInTheDocument()
-    expect(await screen.findByText('Latest snapshot 2026-07-31')).toBeInTheDocument()
+    await waitFor(() => expect(within(history).queryByText('Aug 05, 2026')).not.toBeInTheDocument())
+    expect(within(history).getByText('Jul 31, 2026')).toBeInTheDocument()
+    expect(await screen.findByText('Latest snapshot Jul 31, 2026')).toBeInTheDocument()
   })
 
   it('does not delete when the confirmation is cancelled', async () => {
@@ -141,14 +142,14 @@ describe('InvestmentProductDetailPage', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
-    const row = (await within(history).findByText('2026-08-05')).closest('tr')!
+    const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
 
     await user.click(within(row).getByRole('button', { name: 'Delete snapshot' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete snapshot?' })
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(within(history).getByText('2026-08-05')).toBeInTheDocument()
+    expect(within(history).getByText('Aug 05, 2026')).toBeInTheDocument()
   })
 
   it('shows the conflict message when a delete is refused with 409', async () => {
@@ -164,13 +165,13 @@ describe('InvestmentProductDetailPage', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
-    const row = (await within(history).findByText('2026-08-05')).closest('tr')!
+    const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
 
     await user.click(within(row).getByRole('button', { name: 'Delete snapshot' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete snapshot?' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByText(/latest snapshot would no longer be zero/)).toBeInTheDocument()
-    expect(within(history).getByText('2026-08-05')).toBeInTheDocument()
+    expect(within(history).getByText('Aug 05, 2026')).toBeInTheDocument()
   })
 })

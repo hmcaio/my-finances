@@ -5,7 +5,7 @@ import { Box, Link as MuiLink, Paper, Stack, Typography } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import { InitialsAvatar } from '../../../components/display/InitialsAvatar'
 import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
-import { formatMoney, formatMonth } from '../../../i18n/format'
+import { formatMoney, formatMonthYear } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { HEADING_FONT } from '../../../theme'
 import { initials } from '../../../utils/initials'
@@ -34,10 +34,7 @@ export function AccountCard({ account, institution, actions }: AccountCardProps)
     accountTypeLabel(account.type, t),
     account.closedDate &&
       t('card.closedIn', {
-        month: formatMonth(account.closedDate.slice(0, 7), locale, {
-          month: 'short',
-          year: 'numeric',
-        }),
+        month: formatMonthYear(account.closedDate, locale),
       }),
   ].filter(Boolean)
 

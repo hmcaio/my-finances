@@ -110,7 +110,7 @@ describe('FuelTimeSeriesChart', () => {
         axisColor={axisColor}
         gridColor={gridColor}
         formatValue={(v) => v.toFixed(2)}
-        formatDate={(date) => `day ${date.slice(5)}`}
+        formatAxisDate={(date) => `day ${date.slice(5)}`}
         availableWidth={316}
       />,
     )
@@ -139,7 +139,7 @@ describe('FuelTimeSeriesChart', () => {
         axisColor={axisColor}
         gridColor={gridColor}
         formatValue={(v) => v.toFixed(2)}
-        formatDate={(date) => `day ${date.slice(5)}`}
+        formatAxisDate={(date) => `day ${date.slice(5)}`}
         availableWidth={600}
       />,
     )

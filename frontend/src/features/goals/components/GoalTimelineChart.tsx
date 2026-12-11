@@ -25,9 +25,9 @@ import { LoadFailedNotice } from '../../../components/feedback/LoadFailedNotice'
 import { useQueryState } from '../../../hooks/queryState'
 import { useDelayedFlag } from '../../../hooks/useDelayedFlag'
 import { useElementWidth } from '../../../hooks/useElementWidth'
-import { formatMoney, formatNumber } from '../../../i18n/format'
+import { formatDate, formatMoney, formatMonthYear, formatNumber } from '../../../i18n/format'
 import { useLocale, type Locale } from '../../../providers/locale/useLocale'
-import { formatGoalDate, formatGoalMonth, formatMonthsDuration } from '../lib/goalFormat'
+import { formatMonthsDuration } from '../lib/goalFormat'
 import { monthRange } from '../lib/monthRange'
 
 const MARGIN = { top: 24, right: 16, bottom: 32, left: 72 }
@@ -236,7 +236,7 @@ function GoalTimeline({ goal, availableWidth }: { goal: Goal; availableWidth: nu
       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
         {projection.latestSnapshotDate
           ? t('projection.captionWithSnapshot', {
-              date: formatGoalDate(projection.latestSnapshotDate, locale),
+              date: formatDate(projection.latestSnapshotDate, locale),
             })
           : t('projection.captionNoSnapshot')}
       </Typography>
@@ -394,7 +394,7 @@ function Chart({
           fontSize="11"
           fill={axisColor}
         >
-          {formatGoalMonth(months[index], locale)}
+          {formatMonthYear(months[index], locale)}
         </text>
       ))}
       <line
@@ -454,7 +454,7 @@ function Chart({
             >
               <title>
                 {t('history.tooltip', {
-                  month: formatGoalMonth(point.month, locale),
+                  month: formatMonthYear(point.month, locale),
                   value: formatMoney(point.value, locale),
                 })}
               </title>

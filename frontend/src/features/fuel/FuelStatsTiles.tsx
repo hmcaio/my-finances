@@ -7,7 +7,6 @@ import { useQueryState } from '../../hooks/queryState'
 import { formatDate, formatMoney, formatNumber } from '../../i18n/format'
 import { useLocale } from '../../providers/locale/useLocale'
 import { fuelTypeLabel } from '../../utils/fuelType'
-import { FUEL_DATE_OPTIONS } from './fuelDate'
 
 /**
  * A vehicle's four statistics (PRD S6.11, F046), all computed by the backend (ADR 0038). A figure
@@ -56,7 +55,7 @@ export function FuelStatsTiles({ vehicleId }: { vehicleId: string | null }) {
         value={lastFill ? formatNumber(lastFill.pricePerLiter, locale, 3) : '—'}
         note={
           lastFill
-            ? `${fuelTypeLabel(lastFill.fuelType, t)} · ${formatDate(lastFill.date, locale, FUEL_DATE_OPTIONS)}`
+            ? `${fuelTypeLabel(lastFill.fuelType, t)} · ${formatDate(lastFill.date, locale)}`
             : undefined
         }
       />

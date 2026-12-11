@@ -18,11 +18,10 @@ import { LoadFailedNotice } from '../../components/feedback/LoadFailedNotice'
 import { VISUALLY_HIDDEN_SX } from '../../components/layout/layoutSx'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { formatDay, formatMoney } from '../../i18n/format'
+import { formatAxisDate, formatDate, formatMoney } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
 import { useLocale } from '../../providers/locale/useLocale'
 import { initials } from '../../utils/initials'
-import { today } from '../../utils/localDate'
 import { nameLookup } from '../../utils/nameLookup'
 import { ConfirmOccurrenceDialog } from './components/ConfirmOccurrenceDialog'
 import { DismissOccurrenceDialog } from './components/DismissOccurrenceDialog'
@@ -101,9 +100,6 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
   if (block && loaded && pending?.length === 0 && error === null) return null
   if (block && state.loading && !showSkeleton) return null
 
-  const dueDate = (date: string, options: Intl.DateTimeFormatOptions) =>
-    formatDay(date, today(), locale, options)
-
   function row(occurrence: PendingRecurringOccurrence) {
     const template = templateById(occurrence.templateId)
     const income = categories?.find((c) => c.id === template?.categoryId)?.type === 'INCOME'
@@ -111,7 +107,7 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
     const names = template
       ? [categoryName(template.categoryId), accountName(template.accountId)]
       : []
-    const due = dueDate(occurrence.dueDate, { month: 'short', day: 'numeric' })
+    const due = formatDate(occurrence.dueDate, locale)
     let leading: ReactNode = (
       <InitialsAvatar text={initials(title)} tone={income ? 'teal' : 'rust'} />
     )
@@ -123,7 +119,7 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
           </Box>
           <Box aria-hidden="true">
             <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-              {dueDate(occurrence.dueDate, { month: 'short' })}
+              {formatAxisDate(occurrence.dueDate, locale, 'month')}
             </Typography>
             <Typography sx={{ ...CARD_TITLE_SX, fontSize: 18, fontWeight: 800 }}>
               {Number(occurrence.dueDate.slice(8))}

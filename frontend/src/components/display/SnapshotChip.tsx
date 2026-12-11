@@ -4,9 +4,6 @@ import { formatDate } from '../../i18n/format'
 import { useLocale } from '../../providers/locale/useLocale'
 import { toneSx } from './toneSx'
 
-/** A plain `YYYY-MM-DD` date: formatted in UTC so no local time zone shifts it a day. */
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeZone: 'UTC' }
-
 interface SnapshotChipProps {
   /** The latest snapshot's date, `null` while there is none. */
   date: string | null
@@ -18,7 +15,7 @@ interface SnapshotChipProps {
 export function SnapshotChip({ date, needsSnapshot }: SnapshotChipProps) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const shown = date && formatDate(date, locale, DATE_OPTIONS)
+  const shown = date && formatDate(date, locale)
   const label = needsSnapshot
     ? shown
       ? t('snapshot.neededSince', { date: shown })

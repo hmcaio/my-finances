@@ -43,7 +43,7 @@ describe('InvestmentProductDetailPage', () => {
       expect(screen.queryByRole('dialog', { name: 'Record snapshot' })).not.toBeInTheDocument(),
     )
     // Newest first.
-    expect(within(history).getAllByRole('row')[1]).toHaveTextContent('2026-09-01')
+    expect(within(history).getAllByRole('row')[1]).toHaveTextContent('Sep 01, 2026')
   })
 
   it('focuses Balance, marks Date and Balance required and records on Enter (F040)', async () => {

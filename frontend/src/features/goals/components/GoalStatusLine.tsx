@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Typography } from '@mui/material'
 import { useLocale } from '../../../providers/locale/useLocale'
-import { formatMoney } from '../../../i18n/format'
+import { formatDate, formatMoney } from '../../../i18n/format'
 import { goalStatusLine } from '../lib/goalStatusLine'
-import { formatGoalDate, formatMonthsDuration } from '../lib/goalFormat'
+import { formatMonthsDuration } from '../lib/goalFormat'
 
 interface GoalStatusLineProps {
   /** The "Target reached" line is left out where the card already carries that badge. */
@@ -32,7 +32,7 @@ export function GoalStatusLine({ goal, omitReached = false }: GoalStatusLineProp
       case 'short':
         return t('statusLine.short', {
           amount: formatMoney(line.amount, locale),
-          date: formatGoalDate(line.date, locale),
+          date: formatDate(line.date, locale),
         })
       case 'reached':
         return t('statusLine.reached')

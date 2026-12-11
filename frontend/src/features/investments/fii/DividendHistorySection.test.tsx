@@ -66,8 +66,8 @@ describe('DividendHistorySection (issue #325)', () => {
   })
 
   it.each([
-    { locale: 'en', day: 'Jan 15, 2026', month: 'January 2026' },
-    { locale: 'pt-BR', day: '15 de jan. de 2026', month: 'janeiro de 2026' },
+    { locale: 'en', day: 'Jan 15, 2026', month: 'Jan 2026' },
+    { locale: 'pt-BR', day: '15 de jan. de 2026', month: 'jan. de 2026' },
   ])('shows dates and months in $locale (issue #359)', async ({ locale, day, month }) => {
     localStorage.setItem('my-finances:locale', locale)
     render()

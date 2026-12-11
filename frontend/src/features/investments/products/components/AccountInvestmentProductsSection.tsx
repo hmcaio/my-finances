@@ -27,7 +27,7 @@ import {
 import { combineLoadState, useQueryState } from '../../../../hooks/queryState'
 import { useLocale } from '../../../../providers/locale/useLocale'
 import { useAction } from '../../../../hooks/useAction'
-import { formatMoney } from '../../../../i18n/format'
+import { formatDate, formatMoney } from '../../../../i18n/format'
 import { translateSeedName } from '../../../../i18n/seedNames'
 import { nameLookup } from '../../../../utils/nameLookup'
 import { InvestmentProductForm, type InvestmentProductFormValues } from './InvestmentProductForm'
@@ -200,7 +200,7 @@ export function AccountInvestmentProductsSection({
         h.latestSnapshot ? (
           <Tooltip
             title={t('investmentProducts:section.snapshotTooltip', {
-              date: h.latestSnapshot.date,
+              date: formatDate(h.latestSnapshot.date, locale),
             })}
           >
             <span>{formatMoney(h.latestSnapshot.balance, locale)}</span>
