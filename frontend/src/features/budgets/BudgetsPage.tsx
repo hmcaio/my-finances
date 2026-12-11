@@ -151,7 +151,7 @@ export function BudgetsPage() {
       return showSkeleton ? (
         <Box aria-busy="true">
           <Box component="span" sx={VISUALLY_HIDDEN_SX}>
-            Loading…
+            {t('common:loading')}
           </Box>
           <Skeleton variant="rounded" height={240} />
         </Box>

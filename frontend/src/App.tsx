@@ -10,6 +10,7 @@ import { Box, CssBaseline, Skeleton, ThemeProvider } from '@mui/material'
 import { ColorModeProvider } from './providers/colorMode/ColorModeProvider'
 import { useColorMode } from './providers/colorMode/useColorMode'
 import { LocaleProvider } from './providers/locale/LocaleProvider'
+import { useLocale } from './providers/locale/useLocale'
 import { useHasAccounts } from './hooks/useHasAccounts'
 import { getTheme } from './theme'
 import { Layout } from './components/layout/Layout'
@@ -130,7 +131,8 @@ type AppProps = Pick<RouterProviderProps, 'router'>
 
 function ThemedApp({ router }: AppProps) {
   const { mode } = useColorMode()
-  const theme = useMemo(() => getTheme(mode), [mode])
+  const { locale } = useLocale()
+  const theme = useMemo(() => getTheme(mode, locale), [mode, locale])
   return (
     <ThemeProvider theme={theme}>
       {/* `enableColorScheme` puts `color-scheme: <palette.mode>` on <html>, so scrollbars and other

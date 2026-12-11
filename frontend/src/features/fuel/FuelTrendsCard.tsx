@@ -45,7 +45,7 @@ export function FuelTrendsCard({ history }: { history: Transaction[] }) {
       if (!fill.fuelType || fill.pricePerLiter === null) continue
       if (!byType.has(fill.fuelType)) {
         byType.set(fill.fuelType, {
-          label: fuelTypeLabel(fill.fuelType),
+          label: fuelTypeLabel(fill.fuelType, t),
           color: colors[fill.fuelType] ?? theme.palette.primary.main,
           points: [],
         })

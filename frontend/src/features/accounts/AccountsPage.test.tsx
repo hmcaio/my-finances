@@ -14,6 +14,7 @@ import {
 } from '../../mocks/handlers/accounts'
 import { BUILT_IN_INSTITUTION_ID, seedInstitutions } from '../../mocks/handlers/institutions'
 import { formatMoney } from '../../i18n/format'
+import { expectLoadStates } from '../../test/contracts/loadStates'
 import { resolveErrorMessage } from '../../test/utils/errorMessages'
 import { renderWithRouter } from '../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
@@ -649,5 +650,14 @@ describe('AccountsPage closed accounts', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Delete' })).not.toHaveAttribute(
       'aria-disabled',
     )
+  })
+
+  describe('load states', () => {
+    expectLoadStates({
+      render: renderPage,
+      url: '/api/accounts',
+      successBody: seedAccounts,
+      loadedText: seedCheckingAccount.name,
+    })
   })
 })

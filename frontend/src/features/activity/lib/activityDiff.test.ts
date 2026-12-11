@@ -108,7 +108,7 @@ describe('formatDiffValue with a known field', () => {
     ['CATEGORY', 'type', 'INCOME', 'Income', 'Receita'],
     ['ACCOUNT', 'type', 'CASH_WALLET', 'Cash Wallet', 'Carteira'],
     ['GOAL', 'status', 'ACTIVE', 'Active', 'Ativa'],
-    ['TRANSACTION', 'fuelType', 'ETANOL_ADITIVADO', 'Etanol Aditivado', 'Etanol Aditivado'],
+    ['TRANSACTION', 'fuelType', 'ETANOL_ADITIVADO', 'Additized ethanol', 'Etanol aditivado'],
   ] as const)('translates %s %s', (entityType, field, value, inEn, inPtBr) => {
     expect(show(entityType, field, value)).toEqual([inEn, inPtBr])
   })

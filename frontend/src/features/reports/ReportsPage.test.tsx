@@ -110,6 +110,33 @@ describe('ReportsPage', () => {
     expect(screen.queryByRole('combobox', { name: 'Vehicle filter' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    {
+      locale: 'en',
+      card: 'Transactions & Transfers',
+      filter: 'Category filter',
+      other: 'Other Expense',
+    },
+    {
+      locale: 'pt-BR',
+      card: 'Transações e Transferências',
+      filter: 'Filtro de categoria',
+      other: 'Outras Despesas',
+    },
+  ])(
+    'names the seeded categories in the filter in $locale (issue #379)',
+    async ({ locale, card: cardName, filter, other }) => {
+      localStorage.setItem('my-finances:locale', locale)
+      const user = userEvent.setup({ delay: null })
+      renderWithQueryClient(<ReportsPage />)
+
+      await user.click(card(cardName))
+      await user.click(await screen.findByRole('combobox', { name: filter }))
+
+      expect(await screen.findByRole('option', { name: other })).toBeInTheDocument()
+    },
+  )
+
   it('merges filter dimensions across multiple checked types', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<ReportsPage />)

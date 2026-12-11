@@ -108,7 +108,9 @@ function formatStringAs(
         ? accountTypeLabel(value as AccountType, t)
         : undefined
     case 'fuelType':
-      return FUEL_TYPES.includes(value as FuelType) ? fuelTypeLabel(value as FuelType) : undefined
+      return FUEL_TYPES.includes(value as FuelType)
+        ? fuelTypeLabel(value as FuelType, t)
+        : undefined
     case 'categoryType':
     case 'goalStatus':
     case 'tradeSide': {

@@ -102,7 +102,7 @@ export function TransactionFormFields({
       accounts.find((a) => a.id === fills.accountId)?.name,
       paymentMethod && translateSeedName('paymentMethods', paymentMethod.name, t),
       vehicles?.find((v) => v.id === fills.vehicleId)?.name,
-      fills.fuelType && fuelTypeLabel(fills.fuelType as FuelType),
+      fills.fuelType && fuelTypeLabel(fills.fuelType as FuelType, t),
     ].filter(Boolean)
     return values.length > 0 ? t('common:suggestion.fills', { values: values.join(' · ') }) : ''
   }
@@ -234,7 +234,7 @@ export function TransactionFormFields({
             </MenuItem>
             {FUEL_TYPES.map((f) => (
               <MenuItem key={f} value={f}>
-                {fuelTypeLabel(f)}
+                {fuelTypeLabel(f, t)}
               </MenuItem>
             ))}
           </Select>

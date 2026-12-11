@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Box, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import type {
   FiiAllocationComparisonRow,
@@ -14,12 +15,26 @@ import { VISUALLY_HIDDEN_SX, WRAP_ANYWHERE } from '../../../components/layout/la
 import { useQueryState } from '../../../hooks/queryState'
 import { useDelayedFlag } from '../../../hooks/useDelayedFlag'
 import { formatNumber } from '../../../i18n/format'
+import { translateSeedName } from '../../../i18n/seedNames'
 import { useLocale, type Locale } from '../../../providers/locale/useLocale'
+import { compareNames } from '../../../utils/sortByName'
 
 /** `+13.5`, `−15.0`, `0.0`: the sign of the backend's figure, which this only formats. */
 function signed(value: number, locale: Locale): string {
   const sign = value > 0 ? '+' : value < 0 ? '−' : ''
   return `${sign}${formatNumber(Math.abs(value), locale, 1)}`
+}
+
+/** The name on screen: a segment row carries a seeded name, and its null key is the unsegmented bucket. */
+function rowLabel(
+  row: FiiAllocationComparisonRow,
+  groupBy: FiiAllocationGroupBy,
+  t: TFunction<'fii'>,
+): string {
+  if (groupBy !== 'SEGMENT') return row.label
+  return row.key === null
+    ? t('comparison.noSegment')
+    : translateSeedName('investmentSegments', row.label, t)
 }
 
 /**
@@ -58,9 +73,16 @@ export function FiiAllocationComparison({ month }: { month: string }) {
 function ComparisonBody({ groupBy, month }: { groupBy: FiiAllocationGroupBy; month: string }) {
   const { t } = useTranslation('fii')
   const query = useFiiAllocationComparison(groupBy, month)
-  const rows = query.data
+  const { locale } = useLocale()
   const { loading, loadError, reload } = useQueryState(query)
   const showSkeleton = useDelayedFlag(loading)
+  // The backend ranks by share and breaks a tie on the stored name: break it on the one on screen.
+  const rows = useMemo(() => {
+    const compare = compareNames(locale)
+    return query.data
+      ?.map((row) => ({ row, label: rowLabel(row, groupBy, t) }))
+      .sort((a, b) => b.row.actualPercent - a.row.actualPercent || compare(a.label, b.label))
+  }, [query.data, groupBy, locale, t])
 
   if (loadError) return <LoadFailedNotice message={loadError} onRetry={reload} />
   if (showSkeleton) {
@@ -91,8 +113,8 @@ function ComparisonBody({ groupBy, month }: { groupBy: FiiAllocationGroupBy; mon
         aria-label={t('comparison.aria')}
         sx={{ listStyle: 'none', m: 0, p: 0, gap: 1.5 }}
       >
-        {rows.map((row) => (
-          <ComparisonRow key={row.key ?? 'none'} row={row} />
+        {rows.map(({ row, label }) => (
+          <ComparisonRow key={row.key ?? 'none'} row={row} label={label} />
         ))}
       </Stack>
       <Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: 'text.secondary' }}>
@@ -102,7 +124,7 @@ function ComparisonBody({ groupBy, month }: { groupBy: FiiAllocationGroupBy; mon
   )
 }
 
-function ComparisonRow({ row }: { row: FiiAllocationComparisonRow }) {
+function ComparisonRow({ row, label }: { row: FiiAllocationComparisonRow; label: string }) {
   const { t } = useTranslation('fii')
   const { locale } = useLocale()
   const percent = (value: number) => formatNumber(value, locale, 1)
@@ -124,7 +146,7 @@ function ComparisonRow({ row }: { row: FiiAllocationComparisonRow }) {
         variant="body2"
         sx={{ gridArea: 'name', fontWeight: 600, ...WRAP_ANYWHERE }}
       >
-        {row.label}
+        {label}
       </Typography>
       <Stack sx={{ gridArea: 'bars', gap: 0.5, minWidth: 0 }}>
         <Bar

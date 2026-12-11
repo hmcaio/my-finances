@@ -110,7 +110,7 @@ test.describe('fii', () => {
     await page.waitForLoadState('networkidle')
 
     const [name, bar] = await Promise.all([
-      row.getByText('Shoppings').boundingBox(),
+      row.getByText('Shopping Malls').boundingBox(),
       row.getByRole('img').first().boundingBox(),
     ])
     if (testInfo.project.name === 'mobile') {

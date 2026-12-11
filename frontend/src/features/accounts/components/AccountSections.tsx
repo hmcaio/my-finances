@@ -40,7 +40,7 @@ export function AccountSections({
   showClosed,
   renderCard,
 }: AccountSectionsProps) {
-  const { t } = useTranslation('accounts')
+  const { t } = useTranslation(['accounts', 'common'])
   const { locale } = useLocale()
   const showSkeleton = useDelayedFlag(state.loading)
 
@@ -48,7 +48,7 @@ export function AccountSections({
     return showSkeleton ? (
       <Box aria-busy="true">
         <Box component="span" sx={VISUALLY_HIDDEN_SX}>
-          Loading…
+          {t('common:loading')}
         </Box>
         <Box sx={GRID_SX}>
           {[0, 1, 2].map((card) => (

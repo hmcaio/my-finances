@@ -7,11 +7,11 @@ function institution(name: string, builtIn = false): Institution {
 }
 
 describe('sortInstitutions', () => {
-  it('puts the built-in row first, then the rest by name ignoring case', () => {
+  it('puts the built-in row first and keeps the arrival order otherwise', () => {
     const sorted = sortInstitutions([
-      institution('nubank'),
-      institution('No institution', true),
       institution('Itau'),
+      institution('No institution', true),
+      institution('nubank'),
     ])
 
     expect(sorted.map((i) => i.name)).toEqual(['No institution', 'Itau', 'nubank'])

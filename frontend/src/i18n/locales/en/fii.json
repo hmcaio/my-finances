@@ -60,6 +60,7 @@
     "plannedBar": "Planned {{percent}}%",
     "difference": "{{value}} pp",
     "footnote": "Share of the FII portfolio by value. The figure on the right is actual minus planned, in percentage points.",
+    "noSegment": "No segment",
     "empty": "Nothing to compare yet.",
     "loading": "Loading…",
     "loadingAria": "Loading allocation comparison"

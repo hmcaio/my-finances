@@ -182,7 +182,7 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
       {state.loading && showSkeleton && (
         <Box aria-busy="true">
           <Box component="span" sx={VISUALLY_HIDDEN_SX}>
-            Loading…
+            {t('common:loading')}
           </Box>
           <Skeleton variant="rounded" height={56} sx={{ mt: 1.5 }} />
         </Box>

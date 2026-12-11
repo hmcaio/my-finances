@@ -2,6 +2,7 @@
   "pageInfo": {
     "label": "Sobre esta página"
   },
+  "loading": "Carregando…",
   "upLink": "Voltar para {{page}}",
   "language": {
     "switchToEnglish": "Mudar para inglês",
@@ -119,6 +120,12 @@
     "name": "Nome",
     "actions": "Ações",
     "close": "Fechar"
+  },
+  "fuelTypes": {
+    "ETANOL": "Etanol",
+    "ETANOL_ADITIVADO": "Etanol aditivado",
+    "GASOLINA": "Gasolina",
+    "GASOLINA_ADITIVADA": "Gasolina aditivada"
   },
   "seedNames": {
     "categories": {

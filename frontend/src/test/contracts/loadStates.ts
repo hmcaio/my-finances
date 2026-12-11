@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse, type JsonBodyType } from 'msw'
 import { server } from '../../mocks/server'
@@ -56,6 +56,22 @@ export function expectLoadStates({
     expect((await screen.findAllByText('Loading…')).length).toBeGreaterThan(0)
     expect((await screen.findAllByText(loadedText)).length).toBeGreaterThan(0)
     expect(screen.queryAllByText('Loading…')).toHaveLength(0)
+  })
+
+  it('says "Carregando…" for a screen reader in Brazilian Portuguese (issue #379)', async () => {
+    localStorage.setItem('my-finances:locale', 'pt-BR')
+    server.use(
+      http.get(url, async () => {
+        await delay(400)
+        return HttpResponse.json(successBody)
+      }),
+    )
+    renderPage()
+
+    expect((await screen.findAllByText('Carregando…')).length).toBeGreaterThan(0)
+    expect(screen.queryAllByText('Loading…')).toHaveLength(0)
+    // Let the held response land inside the test, so it cannot leak into the next one.
+    await waitForElementToBeRemoved(() => screen.queryAllByText('Carregando…'))
   })
 
   it('shows a "Could not load data" notice on failure, and Retry reloads successfully', async () => {

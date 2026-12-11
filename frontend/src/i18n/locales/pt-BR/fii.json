@@ -60,6 +60,7 @@
     "plannedBar": "Planejado {{percent}}%",
     "difference": "{{value}} p.p.",
     "footnote": "Participação na carteira de FIIs por valor. O número à direita é o real menos o planejado, em pontos percentuais.",
+    "noSegment": "Sem segmento",
     "empty": "Nada para comparar ainda.",
     "loading": "Carregando…",
     "loadingAria": "Carregando comparação de alocação"

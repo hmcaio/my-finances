@@ -23,7 +23,7 @@ describe('EntryDialog', () => {
       const { user } = renderDialog({ presetCategoryId: seedFuelCategory.id })
       await screen.findByRole('combobox', { name: 'Vehicle' })
       await selectOption(user, 'Vehicle', seedCivicVehicle.name)
-      await selectOption(user, 'Fuel Type', 'Gasolina')
+      await selectOption(user, 'Fuel Type', 'Gasoline')
       await user.type(screen.getByRole('spinbutton', { name: 'Amount' }), '200')
       await selectOption(user, 'Account', seedCheckingAccount.name)
       await selectOption(user, 'Payment Method', seedDebitCardPaymentMethod.name)
@@ -45,7 +45,7 @@ describe('EntryDialog', () => {
       expect(screen.getByRole('combobox', { name: 'Vehicle' })).toHaveTextContent(
         seedCivicVehicle.name,
       )
-      expect(screen.getByRole('combobox', { name: 'Fuel Type' })).toHaveTextContent('Gasolina')
+      expect(screen.getByRole('combobox', { name: 'Fuel Type' })).toHaveTextContent('Gasoline')
       for (const name of [/^Liters/, /^Price per Liter/, 'Km Since Last Fill', 'Amount']) {
         expect(screen.getByRole('spinbutton', { name })).toHaveValue(null)
       }

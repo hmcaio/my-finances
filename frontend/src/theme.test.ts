@@ -112,4 +112,11 @@ describe('getTheme', () => {
       variants: [{ props: { variant: 'outlined' }, style: surface }],
     })
   })
+
+  it("takes MUI's own texts from the pt-BR locale (issue #379)", () => {
+    const { components } = getTheme('light', 'pt-BR')
+
+    expect(components?.MuiAutocomplete?.defaultProps?.openText).toBe('Abrir')
+    expect(components?.MuiAlert?.defaultProps?.closeText).toBe('Fechar')
+  })
 })

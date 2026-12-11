@@ -70,7 +70,7 @@ export function FuelPage() {
         tx.fuelType && (
           <Chip
             size="small"
-            label={fuelTypeLabel(tx.fuelType)}
+            label={fuelTypeLabel(tx.fuelType, t)}
             sx={toneSx(tx.fuelType.startsWith('ETANOL') ? 'gold' : 'teal')}
           />
         ),

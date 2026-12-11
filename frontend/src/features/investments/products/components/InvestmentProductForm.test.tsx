@@ -78,12 +78,22 @@ describe('InvestmentProductForm ticker and segment visibility (#230)', () => {
     await selectOption(user, 'Category', 'Variable Income')
     await selectOption(user, 'Sub-category', 'REITs (FIIs)')
     await user.type(screen.getByRole('textbox', { name: 'Ticker' }), 'KNRI11')
-    await selectOption(user, 'Segment', 'Shoppings')
+    await selectOption(user, 'Segment', 'Shopping Malls')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ ticker: 'KNRI11', segmentId: 'seg-shop' }),
     )
+  })
+
+  it.each([
+    { locale: 'en', label: 'Segment', shown: 'Shopping Malls' },
+    { locale: 'pt-BR', label: 'Segmento', shown: 'Shoppings' },
+  ])('names the seeded segment in $locale (issue #379)', ({ locale, label, shown }) => {
+    localStorage.setItem('my-finances:locale', locale)
+    renderForm({ ...empty, segmentId: 'seg-shop' })
+
+    expect(screen.getByRole('combobox', { name: label })).toHaveTextContent(shown)
   })
 
   it('keeps a typed value while hidden but does not submit it, and restores it on switching back', async () => {

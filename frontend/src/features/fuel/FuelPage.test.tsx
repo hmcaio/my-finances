@@ -94,7 +94,7 @@ describe('FuelPage', () => {
     renderWithRouter(<FuelPage />)
 
     const table = await screen.findByRole('table', { name: 'Fuel history' })
-    expect(await within(table).findAllByText('Gasolina')).toHaveLength(2)
+    expect(await within(table).findAllByText('Gasoline')).toHaveLength(2)
     expect(within(table).getByText('10.00')).toBeInTheDocument()
     expect(within(table).getByText('400.0')).toBeInTheDocument()
     expect(within(table).getByText(formatNumber(1400, 'en', 1))).toBeInTheDocument()
@@ -140,13 +140,42 @@ describe('FuelPage', () => {
 
     await user.click(await screen.findByRole('tab', { name: 'Price/L' }))
     const priceChart = await screen.findByRole('img', { name: 'Price per liter by fuel type' })
-    // One <path> per series (Etanol, Gasolina) drawing the line, plus the legend caption for
-    // each - scoped to the chart's own Paper section, since the list below also says "Etanol"/
-    // "Gasolina" in its Fuel Type column.
+    // One <path> per series (Ethanol, Gasoline) drawing the line, plus the legend caption for
+    // each - scoped to the chart's own Paper section, since the list below also says "Ethanol"/
+    // "Gasoline" in its Fuel Type column.
     expect(priceChart.querySelectorAll('path')).toHaveLength(2)
     const chartSection = priceChart.closest('.MuiPaper-root') as HTMLElement
-    expect(within(chartSection).getByText(/Etanol/)).toBeInTheDocument()
-    expect(within(chartSection).getByText(/Gasolina/)).toBeInTheDocument()
+    expect(within(chartSection).getByText(/Ethanol/)).toBeInTheDocument()
+    expect(within(chartSection).getByText(/Gasoline/)).toBeInTheDocument()
+  })
+
+  it.each([
+    { locale: 'en', gasoline: 'Gasoline', additized: 'Additized ethanol' },
+    { locale: 'pt-BR', gasoline: 'Gasolina', additized: 'Etanol aditivado' },
+  ])('names the fuel types in $locale (issue #379)', async ({ locale, gasoline, additized }) => {
+    localStorage.setItem('my-finances:locale', locale)
+    useCategoriesWithFuel()
+    server.use(
+      http.get('/api/vehicles/:id/fuel-history', ({ params }) =>
+        HttpResponse.json(
+          params.id === seedCivicVehicle.id
+            ? [
+                fuelTransaction({ id: 'fuel-1', date: '2026-01-01' }),
+                fuelTransaction({ id: 'fuel-2', date: '2026-01-20', fuelType: 'ETANOL_ADITIVADO' }),
+              ]
+            : [],
+        ),
+      ),
+    )
+    renderWithRouter(<FuelPage />)
+
+    const table = await screen.findByRole('table')
+    expect(await within(table).findByText(gasoline)).toBeInTheDocument()
+    expect(within(table).getByText(additized)).toBeInTheDocument()
+    // The last-fill tile comes from the statistics endpoint's fixture, a gasoline fill.
+    expect(
+      screen.getByRole('group', { name: /^(Last price per liter|Último preço por litro)/ }),
+    ).toHaveTextContent(`${gasoline} ·`)
   })
 
   it("shows the selected vehicle's statistics as tiles", async () => {
@@ -158,7 +187,7 @@ describe('FuelPage', () => {
     expect(tile('Spend per km')).toHaveTextContent('0.52')
     expect(tile('Spend per km')).toHaveTextContent('Last 90 days')
     expect(tile('Last price per liter')).toHaveTextContent('5.899')
-    expect(tile('Last price per liter')).toHaveTextContent('Gasolina · Feb 20, 2026')
+    expect(tile('Last price per liter')).toHaveTextContent('Gasoline · Feb 20, 2026')
     expect(tile('Spent this year')).toHaveTextContent('412.50')
     expect(tile('Spent this year')).toHaveTextContent('2 fill-ups')
   })
@@ -195,7 +224,7 @@ describe('FuelPage', () => {
     expect(tile('Spent this year')).toHaveTextContent('0.00')
     expect(await screen.findByRole('img', { name: 'Km per liter over time' })).toBeInTheDocument()
     const table = await screen.findByRole('table', { name: 'Fuel history' })
-    expect(await within(table).findByText('Gasolina')).toBeInTheDocument()
+    expect(await within(table).findByText('Gasoline')).toBeInTheDocument()
   })
 
   it('switches the one chart between km per liter, spend per km and price per liter', async () => {
