@@ -1,7 +1,6 @@
 {
   "detail": {
     "notFound": "Investment product not found.",
-    "backLink": "← Back to account",
     "loading": "Loading product",
     "editProductAria": "Edit product",
     "deleteProductAria": "Delete product",

@@ -2,6 +2,7 @@
   "pageInfo": {
     "label": "About this page"
   },
+  "upLink": "Back to {{page}}",
   "language": {
     "switchToEnglish": "Switch to English",
     "switchToPortuguese": "Switch to Portuguese (Brazil)",

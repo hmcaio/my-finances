@@ -93,7 +93,6 @@
     "hint": "Only fills the target field; nothing is stored."
   },
   "detail": {
-    "backLink": "Back to goals",
     "notFound": "Goal not found.",
     "edit": "Edit goal",
     "allocationHeading": "Allocation",

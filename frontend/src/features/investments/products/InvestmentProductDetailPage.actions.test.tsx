@@ -80,7 +80,7 @@ describe('InvestmentProductDetailPage actions', () => {
       expect(screen.queryByRole('button', { name: 'Delete product' })).not.toBeInTheDocument()
     })
 
-    it('deletes a product with no holdings after confirming, and returns to Accounts', async () => {
+    it('deletes a product with no holdings after confirming, and lands on the Products tab of Investments', async () => {
       const user = userEvent.setup({ delay: null })
       renderDetail('iprod-selic')
       await deleteSelicHolding(user)
@@ -90,7 +90,7 @@ describe('InvestmentProductDetailPage actions', () => {
       expect(confirm.getByText('Delete Tesouro Selic 2029?')).toBeInTheDocument()
       await user.click(confirm.getByRole('button', { name: 'Delete product' }))
 
-      expect(await screen.findByText('Accounts page')).toBeInTheDocument()
+      expect(await screen.findByText('Investments page?tab=products')).toBeInTheDocument()
     })
 
     it('shows the error on the page and stays put when the product delete is rejected', async () => {
@@ -111,7 +111,7 @@ describe('InvestmentProductDetailPage actions', () => {
       // The confirm dialog closes on failure, restoring the page to the accessibility tree.
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(screen.getByRole('heading', { name: 'Tesouro Selic 2029' })).toBeInTheDocument()
-      expect(screen.queryByText('Accounts page')).not.toBeInTheDocument()
+      expect(screen.queryByText(/^Investments page/)).not.toBeInTheDocument()
     })
   })
 

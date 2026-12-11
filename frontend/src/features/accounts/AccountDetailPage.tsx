@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Alert, Box, Chip, Link as MuiLink, Skeleton, Stack, Typography } from '@mui/material'
+import { useParams } from 'react-router-dom'
+import { Alert, Box, Chip, Skeleton, Stack, Typography } from '@mui/material'
 import { useAccount } from '../../api/accounts/accountsQueries'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import { useInstitutions } from '../../api/institutions/institutionsQueries'
@@ -16,7 +16,9 @@ import { accountTypeLabel } from './lib/accountTypes'
 import { AccountInvestmentProductsSection } from '../investments/products/components/AccountInvestmentProductsSection'
 import { AccountLedger } from '../ledger/components/AccountLedger'
 import { PageContainer } from '../../components/layout/PageContainer'
+import { PageHeader } from '../../components/layout/PageHeader'
 import { PageSection } from '../../components/layout/PageSection'
+import { UpLink } from '../../components/layout/UpLink'
 import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 
 /** Section padding: tighter on phones so the embedded lists keep their width (F021). */
@@ -46,36 +48,30 @@ export function AccountDetailPage() {
   // The header names the institution, so the page stays in its skeleton until both have loaded.
   const { loading, loadError: error } = combineLoadState(accountState, institutionsState)
   const showSkeleton = useDelayedFlag(loading)
+  const back = { to: '/accounts', label: t('common:nav.accounts') }
 
   return (
     <PageContainer>
-      <MuiLink component={RouterLink} to="/accounts" underline="hover">
-        {t('accounts:detail.backLink')}
-      </MuiLink>
+      {!(account && institutions) && <UpLink {...back} />}
 
-      {error && (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {error}
-        </Alert>
-      )}
+      {error && <Alert severity="error">{error}</Alert>}
 
       {showSkeleton && <AccountDetailSkeleton />}
 
       {account && institutions && (
         <Box sx={fadeInSx}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2, mt: 2, mb: 1 }}
-          >
-            <Typography variant="h4" component="h1" sx={WRAP_ANYWHERE}>
-              {account.name}
-            </Typography>
-            {account.closed ? (
-              <Chip label={t('accounts:status.closed')} />
-            ) : (
-              <Chip label={t('accounts:status.open')} color="success" />
-            )}
-          </Stack>
+          <PageHeader
+            title={account.name}
+            back={back}
+            status={
+              account.closed ? (
+                <Chip label={t('accounts:status.closed')} />
+              ) : (
+                <Chip label={t('accounts:status.open')} color="success" />
+              )
+            }
+            sx={{ mb: 1 }}
+          />
           <Typography sx={{ color: 'text.secondary', mb: 3, ...WRAP_ANYWHERE }}>
             {institutionName(account.institutionId)} &middot; {accountTypeLabel(account.type, t)}
           </Typography>
@@ -84,7 +80,7 @@ export function AccountDetailPage() {
             <Typography variant="overline" sx={{ color: 'text.secondary' }}>
               {t('accounts:detail.runningBalance')}
             </Typography>
-            <Typography variant="h3" sx={{ mb: 2, ...WRAP_ANYWHERE }}>
+            <Typography variant="h3" component="p" sx={{ mb: 2, ...WRAP_ANYWHERE }}>
               {formatMoney(account.balance, locale)}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -104,7 +100,7 @@ export function AccountDetailPage() {
             // An investment account's value comes from its products (F008 spec), listed above its
             // transfers (buys and sells).
             <PageSection sx={{ mb: 3 }}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" component="h2" gutterBottom>
                 {t('accounts:detail.products')}
               </Typography>
               <AccountInvestmentProductsSection
@@ -132,7 +128,7 @@ function AccountDetailSkeleton() {
   const { t } = useTranslation('accounts')
   return (
     <Box role="status" aria-label={t('detail.loading')}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 2, mt: 2, mb: 1 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 2, mb: 1 }}>
         <Skeleton variant="text" width={240} sx={{ typography: 'h4', maxWidth: '60%' }} />
         <Skeleton variant="rounded" width={60} height={32} />
       </Stack>

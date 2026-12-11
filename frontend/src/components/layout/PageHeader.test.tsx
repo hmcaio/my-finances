@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { PageHeader } from './PageHeader'
 
 function renderHeader(props: { sx?: object } = {}) {
@@ -80,6 +81,31 @@ describe('PageHeader', () => {
     renderHeader()
 
     expect(screen.queryByRole('button', { name: 'About this page' })).not.toBeInTheDocument()
+  })
+
+  it('renders one up link above the title and keeps the title row as it was (issue #391)', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader title="Itau" back={{ to: '/accounts', label: 'Accounts' }} status={<i>Open</i>}>
+          <button>Edit</button>
+        </PageHeader>
+      </MemoryRouter>,
+    )
+
+    const link = screen.getByRole('link', { name: 'Back to Accounts' })
+    const heading = screen.getByRole('heading', { level: 1, name: 'Itau' })
+    expect(link).toHaveAttribute('href', '/accounts')
+    expect(link).toHaveTextContent('Accounts')
+    expect(link.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The status sits beside the title, outside the h1 so the heading's name stays the title.
+    expect(heading).not.toContainElement(screen.getByText('Open'))
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+  })
+
+  it('has no up link without `back`', () => {
+    renderHeader()
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('renders without actions', () => {

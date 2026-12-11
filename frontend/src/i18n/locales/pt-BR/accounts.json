@@ -37,7 +37,6 @@
     "openingBalanceDateLabel": "Data de Abertura"
   },
   "detail": {
-    "backLink": "← Voltar para contas",
     "notFound": "Conta não encontrada.",
     "loading": "Carregando conta",
     "runningBalance": "Saldo atual",

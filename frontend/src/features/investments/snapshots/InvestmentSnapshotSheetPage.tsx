@@ -31,11 +31,11 @@ export function InvestmentSnapshotSheetPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('sheet.title')} info={t('sheet.description')}>
-        <Button component={RouterLink} to="/investments" variant="text">
-          {t('sheet.backToInvestments')}
-        </Button>
-      </PageHeader>
+      <PageHeader
+        title={t('sheet.title')}
+        info={t('sheet.description')}
+        back={{ to: '/investments', label: tCommon('nav.investments') }}
+      />
 
       <ErrorAlert message={sheet.error} onDismiss={sheet.dismissError} />
 

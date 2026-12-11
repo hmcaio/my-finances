@@ -2,6 +2,7 @@
   "pageInfo": {
     "label": "Sobre esta página"
   },
+  "upLink": "Voltar para {{page}}",
   "language": {
     "switchToEnglish": "Mudar para inglês",
     "switchToPortuguese": "Mudar para português (Brasil)",

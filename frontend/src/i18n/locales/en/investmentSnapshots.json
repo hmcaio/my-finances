@@ -6,7 +6,6 @@
   "sheet": {
     "title": "Record snapshots",
     "description": "Enter the current balance of each holding on one date. Rows you leave blank are skipped, and the filled rows are saved together: all of them or none.",
-    "backToInvestments": "Back to Investments",
     "dateLabel": "Date",
     "tableAria": "Open holdings",
     "columns": {

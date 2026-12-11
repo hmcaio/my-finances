@@ -8,6 +8,7 @@ import { accountsStore, seedInvestmentAccount } from '../../../mocks/handlers/ac
 import { investmentHoldingsStore } from '../../../mocks/handlers/investmentHoldings'
 import { investmentProductsStore } from '../../../mocks/handlers/investmentProducts'
 import { getSnapshot } from '../../../providers/notifications/notificationStore'
+import { expectUpLink } from '../../../test/contracts/upLink'
 import { renderWithRouter } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { InvestmentSnapshotSheetPage } from './InvestmentSnapshotSheetPage'
@@ -102,6 +103,13 @@ describe('InvestmentSnapshotSheetPage', () => {
     expect(bitcoin.getAllByRole('cell')[2].textContent).toContain('Aug 5, 2026')
     expect(bitcoin.getByRole('spinbutton')).toHaveAttribute('placeholder', '900.00')
     expect(within(rows[0]).getAllByRole('cell')[2].textContent).toBe('None yet')
+  })
+
+  it('links up to Investments above the title', async () => {
+    renderSheet()
+
+    await screen.findByRole('group', { name: /^Date/ })
+    expectUpLink('Investments', '/investments')
   })
 
   it('marks the date as required, with the hint', async () => {

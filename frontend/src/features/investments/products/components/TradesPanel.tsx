@@ -104,7 +104,7 @@ export function TradesPanel({ lines, state }: TradesPanelProps) {
 
   return (
     <PageSection>
-      <Typography variant="h6" gutterBottom>
+      <Typography variant="h6" component="h2" gutterBottom>
         {t('detail.tradesTitle')}
       </Typography>
       <ResponsiveTable

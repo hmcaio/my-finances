@@ -1,24 +1,16 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink, useParams } from 'react-router-dom'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  LinearProgress,
-  Link as MuiLink,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { useParams } from 'react-router-dom'
+import { Alert, Box, Button, Chip, LinearProgress, Skeleton, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import type { Goal } from '../../api/goals/goals'
 import { useGoal } from '../../api/goals/goalsQueries'
 import { fadeInSx } from '../../components/feedback/fadeIn'
 import { PageContainer } from '../../components/layout/PageContainer'
+import { PageHeader } from '../../components/layout/PageHeader'
 import { PageSection } from '../../components/layout/PageSection'
+import { UpLink } from '../../components/layout/UpLink'
 import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
@@ -47,20 +39,15 @@ export function GoalDetailPage() {
   )
   const showSkeleton = useDelayedFlag(loading)
   const [editing, setEditing] = useState(false)
+  const back = { to: '/goals', label: t('common:nav.goals') }
 
   return (
     <PageContainer>
-      <MuiLink component={RouterLink} to="/goals" underline="hover">
-        {t('goals:detail.backLink')}
-      </MuiLink>
+      {!goal && <UpLink {...back} />}
 
-      {loadError && (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {loadError}
-        </Alert>
-      )}
+      {loadError && <Alert severity="error">{loadError}</Alert>}
       {loading && showSkeleton && (
-        <Box role="status" aria-label={t('goals:loadingGoal')} sx={{ mt: 2 }}>
+        <Box role="status" aria-label={t('goals:loadingGoal')}>
           <Skeleton variant="text" width={280} sx={{ typography: 'h4' }} />
           <Skeleton variant="rounded" height={160} sx={{ mt: 2 }} />
         </Box>
@@ -68,7 +55,17 @@ export function GoalDetailPage() {
 
       {goal && (
         <Box sx={fadeInSx}>
-          <GoalSummary goal={goal} onEdit={() => setEditing(true)} />
+          <PageHeader
+            title={goal.name}
+            back={back}
+            status={<GoalStatusChips goal={goal} />}
+            sx={{ mb: 2 }}
+          >
+            <Button startIcon={<EditIcon />} onClick={() => setEditing(true)}>
+              {t('goals:detail.edit')}
+            </Button>
+          </PageHeader>
+          <GoalSummary goal={goal} />
 
           <PageSection sx={{ mb: 3 }}>
             <Typography variant="h5" component="h2" gutterBottom>
@@ -94,24 +91,24 @@ export function GoalDetailPage() {
   )
 }
 
-function GoalSummary({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
+function GoalStatusChips({ goal }: { goal: Goal }) {
+  const { t } = useTranslation('goals')
+  return (
+    <>
+      {goal.status !== 'ACTIVE' && (
+        <Chip size="small" variant="outlined" label={t(`status.${goal.status}`)} />
+      )}
+      {goal.targetReached && <Chip size="small" color="success" label={t('targetReached')} />}
+    </>
+  )
+}
+
+function GoalSummary({ goal }: { goal: Goal }) {
   const { t } = useTranslation('goals')
   const { locale } = useLocale()
   const rate = (value: number) => formatNumber(value, locale, Number.isInteger(value) ? 0 : 2)
   return (
-    <PageSection sx={{ mt: 2, mb: 3 }}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Typography variant="h4" component="h1" sx={{ ...WRAP_ANYWHERE, flexGrow: 1 }}>
-          {goal.name}
-        </Typography>
-        {goal.status !== 'ACTIVE' && (
-          <Chip size="small" variant="outlined" label={t(`status.${goal.status}`)} />
-        )}
-        {goal.targetReached && <Chip size="small" color="success" label={t('targetReached')} />}
-        <Button startIcon={<EditIcon />} onClick={onEdit}>
-          {t('detail.edit')}
-        </Button>
-      </Stack>
+    <PageSection sx={{ mb: 3 }}>
       {goal.notes && (
         <Typography sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}>{goal.notes}</Typography>
       )}
