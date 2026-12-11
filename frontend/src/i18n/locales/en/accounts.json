@@ -37,7 +37,6 @@
     "openingBalanceDateLabel": "Opening Balance Date"
   },
   "detail": {
-    "backLink": "← Back to accounts",
     "notFound": "Account not found.",
     "loading": "Loading account",
     "runningBalance": "Running balance",

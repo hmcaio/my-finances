@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Alert, Box, IconButton, Link as MuiLink, Skeleton, Stack, Typography } from '@mui/material'
+import { useParams } from 'react-router-dom'
+import { Alert, Box, IconButton, Skeleton, Stack, Typography } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
@@ -34,6 +34,8 @@ import { useSnapshotActions } from './hooks/useSnapshotActions'
 import { useTradeDialog } from './hooks/useTradeDialog'
 import { ValueOverTimePanel } from './components/ValueOverTimePanel'
 import { PageContainer } from '../../../components/layout/PageContainer'
+import { PageHeader } from '../../../components/layout/PageHeader'
+import { UpLink } from '../../../components/layout/UpLink'
 import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
 import { sortByName } from '../../../utils/sortByName'
 import { useLocale } from '../../../providers/locale/useLocale'
@@ -118,6 +120,8 @@ export function InvestmentProductDetailPage() {
     accounts !== undefined
 
   const points = series?.[0]?.points ?? []
+  // Not the holding's account: a product can be held in several, Investments is its one parent.
+  const back = { to: '/investments?tab=products', label: t('common:nav.investments') }
 
   // The same dismissible banner, rendered inside a dialog.
   const errorBanner = <ErrorAlert message={error} onDismiss={() => setError(null)} />
@@ -131,21 +135,11 @@ export function InvestmentProductDetailPage() {
 
   return (
     <PageContainer>
-      <MuiLink
-        component={RouterLink}
-        to={selectedHolding ? `/accounts/${selectedHolding.accountId}` : '/accounts'}
-        underline="hover"
-      >
-        {t('investmentProducts:detail.backLink')}
-      </MuiLink>
+      {!product && <UpLink {...back} />}
 
-      {loadError && (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {loadError}
-        </Alert>
-      )}
+      {loadError && <Alert severity="error">{loadError}</Alert>}
       {showSkeleton && (
-        <Box role="status" aria-label={t('investmentProducts:detail.loading')} sx={{ mt: 2 }}>
+        <Box role="status" aria-label={t('investmentProducts:detail.loading')}>
           <Skeleton variant="text" width={280} sx={{ typography: 'h4' }} />
           <Skeleton variant="rounded" height={160} sx={{ mt: 2 }} />
         </Box>
@@ -153,30 +147,26 @@ export function InvestmentProductDetailPage() {
 
       {product && (
         <Box sx={fadeInSx}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', gap: 2, mt: 2, mb: 1, flexWrap: 'wrap' }}
-          >
-            <Typography variant="h4" component="h1" sx={WRAP_ANYWHERE}>
-              {product.name}
-            </Typography>
-            <IconButton
-              size="small"
-              aria-label={t('investmentProducts:detail.editProductAria')}
-              onClick={() => productActions.edit.setOpen(true)}
-            >
-              <EditIcon fontSize="small" />
-            </IconButton>
-            {(holdingsQuery.data?.length ?? 0) === 0 && (
+          <PageHeader title={product.name} back={back} sx={{ mb: 1 }}>
+            <Stack direction="row" sx={{ gap: 0.5 }}>
               <IconButton
                 size="small"
-                aria-label={t('investmentProducts:detail.deleteProductAria')}
-                onClick={() => productActions.remove.setOpen(true)}
+                aria-label={t('investmentProducts:detail.editProductAria')}
+                onClick={() => productActions.edit.setOpen(true)}
               >
-                <DeleteIcon fontSize="small" />
+                <EditIcon fontSize="small" />
               </IconButton>
-            )}
-          </Stack>
+              {(holdingsQuery.data?.length ?? 0) === 0 && (
+                <IconButton
+                  size="small"
+                  aria-label={t('investmentProducts:detail.deleteProductAria')}
+                  onClick={() => productActions.remove.setOpen(true)}
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Stack>
+          </PageHeader>
           {product.additionalNotes && (
             <Typography sx={{ color: 'text.secondary', mb: 2, ...WRAP_ANYWHERE }}>
               {product.additionalNotes}

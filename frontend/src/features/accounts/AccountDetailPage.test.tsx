@@ -8,6 +8,7 @@ import { seedInvestmentProducts } from '../../mocks/handlers/investmentProducts'
 import { BUILT_IN_INSTITUTION_ID, seedInstitutions } from '../../mocks/handlers/institutions'
 import { seedGroceriesTransaction } from '../../mocks/handlers/transactions'
 import { seedCreditCardPaymentTransfer } from '../../mocks/handlers/transfers'
+import { expectUpLink } from '../../test/contracts/upLink'
 import { renderWithRouter } from '../../test/utils/testUtils'
 import { formatMoney } from '../../i18n/format'
 import { AccountDetailPage } from './AccountDetailPage'
@@ -52,6 +53,23 @@ describe('AccountDetailPage', () => {
     expect(
       screen.getByText(`${institutionName(account.institutionId)} · Checking`),
     ).toBeInTheDocument()
+  })
+
+  it('links up to the accounts list above the title', async () => {
+    renderDetail(seedCheckingAccount.id)
+
+    await screen.findByRole('heading', { level: 1, name: seedCheckingAccount.name })
+    expectUpLink('Accounts', '/accounts')
+  })
+
+  it('keeps the up link on the page of an unknown account', async () => {
+    renderDetail('missing')
+
+    await screen.findByText('Account not found.')
+    expect(screen.getByRole('link', { name: 'Back to Accounts' })).toHaveAttribute(
+      'href',
+      '/accounts',
+    )
   })
 
   it('shows the built-in row for an account with no institution', async () => {
@@ -120,7 +138,8 @@ describe('AccountDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: seedInvestmentAccount.name }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Products' })).toBeInTheDocument()
+    // h2 under the page's h1, like the ledger section's.
+    expect(screen.getByRole('heading', { level: 2, name: 'Products' })).toBeInTheDocument()
     for (const product of seedInvestmentProducts) {
       expect(await screen.findByText(product.name)).toBeInTheDocument()
     }

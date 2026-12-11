@@ -93,7 +93,6 @@
     "hint": "Só preenche o campo do alvo; nada é salvo."
   },
   "detail": {
-    "backLink": "Voltar para as metas",
     "notFound": "Meta não encontrada.",
     "edit": "Editar meta",
     "allocationHeading": "Alocação",

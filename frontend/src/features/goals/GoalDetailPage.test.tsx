@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
 import { server } from '../../mocks/server'
+import { expectUpLink } from '../../test/contracts/upLink'
 import { renderWithRouter } from '../../test/utils/testUtils'
 import { GoalDetailPage } from './GoalDetailPage'
 
@@ -35,7 +36,7 @@ describe('GoalDetailPage', () => {
         name: 'Value of the goal: history as of its current allocation, then three projected scenarios, against the target',
       }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to goals' })).toHaveAttribute('href', '/goals')
+    expectUpLink('Goals', '/goals')
   })
 
   it('badges a goal whose target is reached and shows its status when not active', async () => {

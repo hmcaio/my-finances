@@ -6,7 +6,6 @@
   "sheet": {
     "title": "Registrar valores",
     "description": "Informe o saldo atual de cada posição em uma única data. As linhas em branco são ignoradas e as preenchidas são salvas juntas: todas ou nenhuma.",
-    "backToInvestments": "Voltar para Investimentos",
     "dateLabel": "Data",
     "tableAria": "Posições abertas",
     "columns": {

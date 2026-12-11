@@ -39,7 +39,7 @@ export function CurrentValueCard({
           </Tooltip>
         )}
       </Stack>
-      <Typography variant="h3" sx={{ mb: 1, mt: 1 }}>
+      <Typography variant="h3" component="p" sx={{ mb: 1, mt: 1 }}>
         {holding.latestSnapshot ? formatMoney(holding.latestSnapshot.balance, locale) : '-'}
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>

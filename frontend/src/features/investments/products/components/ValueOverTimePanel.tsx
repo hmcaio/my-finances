@@ -55,7 +55,7 @@ export function ValueOverTimePanel({ points, state }: ValueOverTimePanelProps) {
 
   return (
     <PageSection sx={{ mb: 3 }}>
-      <Typography variant="h6" gutterBottom>
+      <Typography variant="h6" component="h2" gutterBottom>
         {t('detail.valueOverTimeTitle')}
       </Typography>
       {state.loading ? (

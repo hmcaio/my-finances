@@ -61,7 +61,9 @@ export function SnapshotsPanel({
         direction="row"
         sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}
       >
-        <Typography variant="h6">{t('detail.snapshotsTitle')}</Typography>
+        <Typography variant="h6" component="h2">
+          {t('detail.snapshotsTitle')}
+        </Typography>
         <Button variant="contained" onClick={onRecord}>
           {t('detail.recordSnapshotButton')}
         </Button>

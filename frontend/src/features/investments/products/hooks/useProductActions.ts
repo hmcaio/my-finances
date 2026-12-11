@@ -47,7 +47,7 @@ export function useProductActions({
   async function confirmDelete() {
     if (!product) return
     if (await deleteAction.run(() => deleteProduct.mutateAsync(product.id))) {
-      navigate('/accounts')
+      navigate('/investments?tab=products')
     } else {
       setDeleteOpen(false)
     }

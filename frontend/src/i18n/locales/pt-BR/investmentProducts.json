@@ -1,7 +1,6 @@
 {
   "detail": {
     "notFound": "Produto de investimento não encontrado.",
-    "backLink": "← Voltar para a conta",
     "loading": "Carregando produto",
     "editProductAria": "Editar produto",
     "deleteProductAria": "Excluir produto",

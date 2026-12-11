@@ -41,7 +41,7 @@ See ADR 0040 for the format and panel rationale. Implementation-level decisions 
 - `src/hooks/useBreakpointBand.ts`: add `useIsWide()` (`theme.breakpoints.up('xl')`); it stays the only file importing `useMediaQuery`.
 - `src/components/layout/Layout.tsx`: render `HelpPanel`; when docked and open, pad the content column by the panel width. `layoutSx.ts`: `HELP_PANEL_WIDTH = 360`.
 - `src/components/layout/PageHeader.tsx`: delete `info` and `PageInfo`; render `HelpButton` beside an `h1` (never beside an `h2`).
-- `SettingsPage`, `AccountDetailPage`, `GoalDetailPage`, `InvestmentProductDetailPage`: show `HelpButton` beside their `h1` (they do not use `PageHeader` today).
+- `SettingsPage`: shows `HelpButton` beside its `h1` (it does not use `PageHeader`). The account, goal and investment product pages already go through `PageHeader` (issue #391), so they need nothing of their own.
 - Remove: every `info=` prop, `ReadOnlyNameListPage`'s `description` prop, the footnotes of `CategoriesPage`, `InstitutionsPage` and `VehiclesPage`, and the translation keys that only fed them (`pageInfo.label`, the page `description` / `subtitle` keys, `sheet.description`, `categories:footnote`). Rules those texts stated move into the articles. Other footnotes, notes and field hints stay.
 - i18n: a new `help` namespace (button, panel, "All topics", load error, the 20 topic titles) in `en` and `pt-BR`.
 

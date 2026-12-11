@@ -12,6 +12,7 @@ import {
 } from '../../../mocks/handlers/investmentOpeningPositions'
 import { seedBitcoinSnapshots } from '../../../mocks/handlers/investmentSnapshots'
 import { seedBitcoinBuyTransfer, seedBitcoinSellTransfer } from '../../../mocks/handlers/transfers'
+import { expectUpLink } from '../../../test/contracts/upLink'
 import { selectOption } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { renderDetail } from './InvestmentProductDetailPage.testSupport'
@@ -32,10 +33,11 @@ describe('InvestmentProductDetailPage', () => {
     expect(screen.getByText('Latest snapshot 2026-08-05')).toBeInTheDocument()
     // The big figure is the latest snapshot (also a row of the history table below).
     expect(screen.getAllByText('900.00').length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: /Back to account/ })).toHaveAttribute(
-      'href',
-      `/accounts/${seedInvestmentAccount.id}`,
-    )
+    expectUpLink('Investments', '/investments?tab=products')
+    // Panels are h2s under the page's h1.
+    for (const name of ['Holdings', 'Snapshots', 'Trades']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
+    }
   })
 
   it('lists the holdings by account name and selects the first of them', async () => {
@@ -60,10 +62,8 @@ describe('InvestmentProductDetailPage', () => {
         .getAllByText(/ Broker$/)
         .map((cell) => cell.textContent),
     ).toEqual(['Ágora Broker', 'beta Broker', 'Zeta Broker'])
-    expect(screen.getByRole('link', { name: /Back to account/ })).toHaveAttribute(
-      'href',
-      '/accounts/agora',
-    )
+    // Not the first holding's account: a product is held in several, Investments is its parent.
+    expectUpLink('Investments', '/investments?tab=products')
   })
 
   it('lists, read-only, the goals the product is allocated to as chips linking to them (F039)', async () => {

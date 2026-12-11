@@ -55,7 +55,9 @@ export function HoldingsPanel({
         direction="row"
         sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}
       >
-        <Typography variant="h6">{t('detail.holdingsTitle')}</Typography>
+        <Typography variant="h6" component="h2">
+          {t('detail.holdingsTitle')}
+        </Typography>
         <Button variant="outlined" size="small" disabled={addDisabled} onClick={onAdd}>
           {t('detail.addHoldingButton')}
         </Button>
