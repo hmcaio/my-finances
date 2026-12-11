@@ -21,6 +21,7 @@ import com.chm.myfinances.testsupport.mothers.InvestmentProductMother;
 import com.chm.myfinances.testsupport.mothers.InvestmentSnapshotMother;
 import com.chm.myfinances.testsupport.mothers.TransferTradeLineMother;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -219,5 +220,73 @@ class InvestmentsReportGeneratorTest {
             openingPositionsSection(
                 new ReportFilter(null, null, null, null, null, null, null, null)))
         .isEmpty();
+  }
+
+  @Test
+  void holdingsAreOrderedByProductNameThenAccountName() {
+    for (InvestmentHolding holding :
+        List.of(
+            holdingOf("Zeta", "Broker A"),
+            holdingOf("beta", "Broker B"),
+            holdingOf("Índice", "Broker C"))) {
+      snapshotRepository.save(
+          InvestmentSnapshotMother.snapshot(holding.getId(), LocalDate.of(2026, 6, 1), "1.00"));
+    }
+    InvestmentProduct beta =
+        productRepository.findAll().stream()
+            .filter(p -> p.getName().equals("beta"))
+            .findFirst()
+            .orElseThrow();
+    Account first = accountRepository.save(AccountMother.investment().withName("Ágora").build());
+    InvestmentHolding second =
+        holdingRepository.save(
+            InvestmentHoldingMother.holding()
+                .withProductId(beta.getId())
+                .withAccountId(first.getId())
+                .build());
+    snapshotRepository.save(
+        InvestmentSnapshotMother.snapshot(second.getId(), LocalDate.of(2026, 6, 1), "1.00"));
+
+    List<GeneratedFile> files = generator.generate(ReportFilter.none());
+
+    assertThat(CsvTestSupport.parseSections(files.get(0).content(), 3).get(0))
+        .extracting(r -> r.get("product_name") + "/" + r.get("account_name"))
+        .containsExactly("beta/Ágora", "beta/Broker B", "Índice/Broker C", "Zeta/Broker A");
+  }
+
+  @Test
+  void activityIsOrderedByDateThenWhenEachConfirmationWasEnteredThenProductName() {
+    InvestmentProduct zeta =
+        productRepository.save(InvestmentProductMother.product().withName("Zeta").build());
+    InvestmentProduct indice =
+        productRepository.save(InvestmentProductMother.product().withName("Índice").build());
+    UUID older = UUID.randomUUID();
+    UUID newer = UUID.randomUUID();
+    trade(newer, zeta, LocalDate.of(2026, 6, 1), "2026-06-01T11:00:00Z", "3");
+    trade(older, zeta, LocalDate.of(2026, 6, 1), "2026-06-01T10:00:00Z", "2");
+    trade(older, indice, LocalDate.of(2026, 6, 1), "2026-06-01T10:00:00Z", "1");
+    trade(UUID.randomUUID(), zeta, LocalDate.of(2026, 5, 1), "2026-06-02T10:00:00Z", "4");
+
+    List<GeneratedFile> files = generator.generate(ReportFilter.none());
+
+    assertThat(CsvTestSupport.parseSections(files.get(0).content(), 3).get(1))
+        .extracting(r -> r.get("quantity"))
+        .containsExactly("4", "1", "2", "3");
+  }
+
+  private void trade(
+      UUID transferId,
+      InvestmentProduct product,
+      LocalDate date,
+      String createdAt,
+      String quantity) {
+    tradeLineRepository.add(
+        TransferTradeLineMother.tradeLine()
+            .withTransferId(transferId)
+            .withProductId(product.getId())
+            .on(date)
+            .withCreatedAt(Instant.parse(createdAt))
+            .withQuantity(new BigDecimal(quantity))
+            .build());
   }
 }

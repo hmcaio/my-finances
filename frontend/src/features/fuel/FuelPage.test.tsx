@@ -105,6 +105,25 @@ describe('FuelPage', () => {
     expect(within(rows[2]).getByText('Jan 1, 2026')).toBeInTheDocument()
   })
 
+  it('lists fill-ups of one day newest first, reversing the order the API returns', async () => {
+    useCategoriesWithFuel()
+    server.use(
+      http.get('/api/vehicles/:id/fuel-history', () =>
+        HttpResponse.json([
+          fuelTransaction({ id: 'morning', odometer: 1000 }),
+          fuelTransaction({ id: 'evening', odometer: 1400 }),
+        ]),
+      ),
+    )
+    renderWithRouter(<FuelPage />)
+
+    const table = await screen.findByRole('table', { name: 'Fuel history' })
+    await within(table).findByText(formatNumber(1400, 'en', 1))
+    const rows = within(table).getAllByRole('row')
+    expect(within(rows[1]).getByText(formatNumber(1400, 'en', 1))).toBeInTheDocument()
+    expect(within(rows[2]).getByText(formatNumber(1000, 'en', 1))).toBeInTheDocument()
+  })
+
   it('draws a separate price-per-liter line per fuel type used, with a legend', async () => {
     useCategoriesWithFuel()
     server.use(

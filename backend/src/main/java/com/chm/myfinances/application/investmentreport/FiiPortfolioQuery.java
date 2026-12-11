@@ -119,7 +119,9 @@ public class FiiPortfolioQuery {
       rows.add(rowFor(product, history, latestByHolding, hasOpenHolding, staleHoldingIds, asOf));
     }
     return rows.stream()
-        .sorted(Comparator.comparing(r -> r.ticker() != null ? r.ticker() : r.name()))
+        .sorted(
+            Comparator.comparing((FiiPortfolioRow r) -> r.ticker() != null ? r.ticker() : r.name())
+                .thenComparing(FiiPortfolioRow::productId))
         .toList();
   }
 

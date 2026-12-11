@@ -15,6 +15,7 @@ public interface CategoryRepository {
 
   Optional<Category> findById(UUID id);
 
+  /** In id order. */
   List<Category> findAll();
 
   void deleteById(UUID id);

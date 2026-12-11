@@ -21,10 +21,10 @@ public interface InvestmentHoldingRepository {
   /** The holdings with these ids, in one read; an id that has no holding is simply absent. */
   List<InvestmentHolding> findAllByIds(Collection<UUID> ids);
 
-  /** Every holding of a product, across every account it's held in. */
+  /** Every holding of a product, across every account it's held in, in id order. */
   List<InvestmentHolding> findByProductId(UUID productId);
 
-  /** Every holding in an account, across every product held there. */
+  /** Every holding in an account, across every product held there, in id order. */
   List<InvestmentHolding> findByAccountId(UUID accountId);
 
   /** The holding of this product in this account, if one has been explicitly created. */

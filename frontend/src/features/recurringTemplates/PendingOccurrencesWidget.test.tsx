@@ -6,7 +6,10 @@ import { server } from '../../mocks/server'
 import { seedGroceriesCategory } from '../../mocks/handlers/categories'
 import { seedCheckingAccount } from '../../mocks/handlers/accounts'
 import { seedDebitCardPaymentMethod, seedPaymentMethods } from '../../mocks/handlers/paymentMethods'
-import { seedRentPendingOccurrence } from '../../mocks/handlers/recurringTemplates'
+import {
+  seedRecurringTemplates,
+  seedRentPendingOccurrence,
+} from '../../mocks/handlers/recurringTemplates'
 import { renderWithRouter } from '../../test/utils/testUtils'
 import { expectLoadStates } from '../../test/contracts/loadStates'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../test/utils/viewport'
@@ -40,6 +43,39 @@ describe('PendingOccurrencesWidget', () => {
     expect(row.getByText('− 1,500.00')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Waiting to confirm' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Recurring' })).toHaveAttribute('href', '/recurring')
+  })
+
+  it('lists occurrences due the same day by template description', async () => {
+    const descriptions = ['Zoo', 'internet', 'Água']
+    server.use(
+      http.get('*/recurring-templates', () =>
+        HttpResponse.json(
+          descriptions.map((description) => ({
+            ...seedRecurringTemplates[0],
+            id: description,
+            description,
+          })),
+        ),
+      ),
+      http.get('*/recurring-templates/pending', () =>
+        HttpResponse.json(
+          descriptions.map((templateId) => ({
+            ...seedRentPendingOccurrence,
+            id: `pending-${templateId}`,
+            templateId,
+          })),
+        ),
+      ),
+    )
+    renderWidget()
+
+    const list = await screen.findByRole('list', { name: 'Waiting to confirm' })
+    await within(list).findByText('Zoo')
+    expect(
+      within(list)
+        .getAllByText(/^(Zoo|internet|Água)$/)
+        .map((node) => node.textContent),
+    ).toEqual(['Água', 'internet', 'Zoo'])
   })
 
   it('lists the occurrence due first at the top, whatever order the API returns', async () => {

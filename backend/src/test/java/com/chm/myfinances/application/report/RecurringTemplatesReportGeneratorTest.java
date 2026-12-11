@@ -169,4 +169,20 @@ class RecurringTemplatesReportGeneratorTest {
 
     assertThat(CsvTestSupport.parseSingleSection(files.get(0).content())).isEmpty();
   }
+
+  @Test
+  void ordersTemplatesByDescriptionIgnoringCaseAndAccents() {
+    UUID categoryId = category();
+    UUID accountId = account();
+    for (String description : List.of("Zoo", "internet", "Água")) {
+      template(categoryId, accountId, description, "10.00", 20);
+    }
+
+    List<GeneratedFile> files =
+        generatorAsOf(LocalDate.of(2026, 6, 10)).generate(ReportFilter.none());
+
+    assertThat(CsvTestSupport.parseSingleSection(files.get(0).content()))
+        .extracting(r -> r.get("description"))
+        .containsExactly("Água", "internet", "Zoo");
+  }
 }

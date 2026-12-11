@@ -5,6 +5,7 @@ import com.chm.myfinances.domain.vehicle.VehicleRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,7 +42,9 @@ public class VehicleRepositoryAdapter implements VehicleRepository {
 
   @Override
   public List<Vehicle> findAll() {
-    return jpaRepository.findAll().stream().map(VehicleRepositoryAdapter::toDomain).toList();
+    return jpaRepository.findAll(Sort.by("id")).stream()
+        .map(VehicleRepositoryAdapter::toDomain)
+        .toList();
   }
 
   @Override

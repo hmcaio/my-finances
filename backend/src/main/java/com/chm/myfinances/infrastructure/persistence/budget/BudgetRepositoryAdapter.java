@@ -5,6 +5,7 @@ import com.chm.myfinances.domain.budget.BudgetRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -38,7 +39,9 @@ public class BudgetRepositoryAdapter implements BudgetRepository {
 
   @Override
   public List<Budget> findAll() {
-    return jpaRepository.findAll().stream().map(BudgetRepositoryAdapter::toDomain).toList();
+    return jpaRepository.findAll(Sort.by("id")).stream()
+        .map(BudgetRepositoryAdapter::toDomain)
+        .toList();
   }
 
   @Override

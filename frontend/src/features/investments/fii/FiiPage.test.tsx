@@ -232,6 +232,31 @@ describe('FiiPage', () => {
     expect(screen.queryByRole('option', { name: 'Bitcoin' })).not.toBeInTheDocument()
   })
 
+  it('lists the ticker picker by ticker, not by the product name behind it', async () => {
+    investmentProductsStore.add({
+      id: 'iprod-aaaa11',
+      investmentCategoryId: 'icat-variable',
+      investmentSubcategoryId: FII_SUBCATEGORY_ID,
+      name: 'Zeta Fundo',
+      additionalNotes: null,
+      closed: false,
+      ticker: 'AAAA11',
+      segmentId: 'iseg-logistica',
+    })
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<FiiPage />)
+    await portfolioTable().findByText('KNRI11')
+
+    await user.click(screen.getByRole('button', { name: 'Register dividend' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.click(dialog.getByRole('combobox', { name: 'Ticker' }))
+    await screen.findByRole('option', { name: 'AAAA11' })
+
+    expect(
+      screen.getAllByRole('option', { name: /11$/ }).map((option) => option.textContent),
+    ).toEqual(['AAAA11', 'HGLG11', 'KNRI11'])
+  })
+
   it('shows the account name, not the raw holding id, in the Holding picker', async () => {
     // The default accounts handler excludes the investment account from the list (every other
     // page only ever needs it absent, e.g. the generic transaction form's account picker) - this

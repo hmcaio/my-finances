@@ -15,7 +15,7 @@ public interface PendingRecurringOccurrenceRepository {
 
   Optional<PendingRecurringOccurrence> findById(UUID id);
 
-  /** Every pending occurrence, dashboard-ready (F007 spec's {@code GET .../pending}). */
+  /** Every pending occurrence by due date, then id (F007 spec's {@code GET .../pending}). */
   List<PendingRecurringOccurrence> findAll();
 
   /**

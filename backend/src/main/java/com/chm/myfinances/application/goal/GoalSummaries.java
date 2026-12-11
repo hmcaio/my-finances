@@ -1,6 +1,7 @@
 package com.chm.myfinances.application.goal;
 
 import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapshotQuery;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.goal.Goal;
 import com.chm.myfinances.domain.goal.GoalAllocationRepository;
 import java.math.BigDecimal;
@@ -23,15 +24,14 @@ final class GoalSummaries {
   private static final BigDecimal HUNDRED = new BigDecimal("100");
 
   /**
-   * Dated goals first by target date ascending, then dateless goals by name ignoring case; ties by
+   * Dated goals first by target date ascending, then dateless goals by name (accent-aware); ties by
    * id (F039 spec: no priority field, ADR 0034).
    */
   static final Comparator<Goal> STANDARD_ORDER =
       Comparator.comparing((Goal goal) -> goal.getTargetDate() == null)
           .thenComparing(Goal::getTargetDate, Comparator.nullsLast(Comparator.naturalOrder()))
           .thenComparing(
-              goal -> goal.getTargetDate() == null ? goal.getName() : "",
-              String.CASE_INSENSITIVE_ORDER)
+              goal -> goal.getTargetDate() == null ? goal.getName() : "", ListOrder.byName())
           .thenComparing(Goal::getId);
 
   private final GoalValuation valuation;

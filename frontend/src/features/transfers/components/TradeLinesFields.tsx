@@ -23,6 +23,7 @@ import { netSettlementDirection, type TradeSide } from '../lib/tradeMath'
 import type { FormState, LineState } from '../lib/transferFormState'
 import { duplicateResultingBalanceProductIds, tradeNetPreview } from '../lib/transferValidation'
 import type { LineActions } from '../hooks/useTransferForm'
+import { sortByName } from '../../../utils/sortByName'
 
 interface TradeLinesFieldsProps {
   form: FormState
@@ -49,9 +50,10 @@ export function TradeLinesFields({
   const { locale } = useLocale()
 
   const productName = (id: string) => products?.find((p) => p.id === id)?.name ?? ''
+  const sortedHoldings = sortByName(holdings ?? [], (h) => productName(h.productId), locale)
   // A closed holding takes no new line, but stays selectable on the line that already holds it.
   const holdingOptionsFor = (line: LineState) =>
-    (holdings ?? []).filter((h) => !h.closed || h.productId === line.productId)
+    sortedHoldings.filter((h) => !h.closed || h.productId === line.productId)
   const duplicateResultingBalanceIds = duplicateResultingBalanceProductIds(form.lines)
 
   const netPreview = tradeNetPreview(form)

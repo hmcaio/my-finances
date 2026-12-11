@@ -176,6 +176,70 @@ class InvestmentAllocationQueryTest {
   }
 
   @Test
+  void rowsSortByNameWithAccentsAndCaseFoldedAndTiesBrokenById() {
+    InvestmentProduct inZeta = product("P1", category("Zeta"), null);
+    InvestmentProduct inAgora = product("P2", category("Ágora"), null);
+    InvestmentProduct inBanco = product("P3", category("banco"), null);
+    for (InvestmentProduct product : List.of(inZeta, inAgora, inBanco)) {
+      snapshot(product, LocalDate.of(2026, 6, 1), "10.00");
+    }
+
+    assertThat(query.allocation(ASOF, AllocationGrouping.CATEGORY))
+        .extracting(AllocationRow::categoryName)
+        .containsExactly("Ágora", "banco", "Zeta");
+  }
+
+  @Test
+  void subcategoryRowsSortByNameWithTheSliceWithoutOneLast() {
+    UUID parent = category("Parent");
+    InvestmentProduct inZeta = product("P1", parent, subcategory(parent, "Zeta"));
+    InvestmentProduct inAgil = product("P2", parent, subcategory(parent, "Ágil"));
+    InvestmentProduct bare = product("P3", parent, null);
+    for (InvestmentProduct product : List.of(inZeta, inAgil, bare)) {
+      snapshot(product, LocalDate.of(2026, 6, 1), "10.00");
+    }
+
+    assertThat(query.allocation(ASOF, AllocationGrouping.SUBCATEGORY))
+        .extracting(AllocationRow::subcategoryName)
+        .containsExactly("Ágil", "Zeta", null);
+  }
+
+  @Test
+  void accountRowsSortByNameAndBreakTiesById() {
+    InvestmentProduct product = productWithoutHolding("P1", fixedIncome, cdb);
+    for (UUID account : List.of(account("Zeta"), account("Ágora"), account("banco"))) {
+      snapshot(holdingAt(product, account), LocalDate.of(2026, 6, 1), "10.00");
+    }
+    UUID twinA = account("Twin");
+    UUID twinB = account("Twin");
+    snapshot(holdingAt(product, twinA), LocalDate.of(2026, 6, 1), "10.00");
+    snapshot(holdingAt(product, twinB), LocalDate.of(2026, 6, 1), "10.00");
+
+    List<AllocationRow> rows = query.allocation(ASOF, AllocationGrouping.ACCOUNT);
+
+    assertThat(rows)
+        .extracting(AllocationRow::accountName)
+        .containsExactly("Ágora", "banco", "Twin", "Twin", "Zeta");
+    assertThat(rows.subList(2, 4)).extracting(r -> r.accountId().toString()).isSorted();
+  }
+
+  @Test
+  void institutionRowsSortByNameAndBreakTiesById() {
+    InvestmentProduct product = productWithoutHolding("P1", fixedIncome, cdb);
+    for (String name : List.of("Zeta", "Ágora", "banco", "Twin", "Twin")) {
+      UUID account = accountAt("Account of " + name, institution(name));
+      snapshot(holdingAt(product, account), LocalDate.of(2026, 6, 1), "10.00");
+    }
+
+    List<AllocationRow> rows = query.allocation(ASOF, AllocationGrouping.INSTITUTION);
+
+    assertThat(rows)
+        .extracting(AllocationRow::institutionName)
+        .containsExactly("Ágora", "banco", "Twin", "Twin", "Zeta");
+    assertThat(rows.subList(2, 4)).extracting(r -> r.institutionId().toString()).isSorted();
+  }
+
+  @Test
   void byCategorySumsTheLatestSnapshotOfEveryProductInTheCategory() {
     InvestmentProduct a = product("CDB A", fixedIncome, cdb);
     InvestmentProduct b = product("Selic", fixedIncome, selicSub);

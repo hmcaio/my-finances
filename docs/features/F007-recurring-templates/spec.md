@@ -41,7 +41,7 @@ Versioned recurring bill/income templates with lazy/catch-up occurrence generati
 - `DELETE /api/recurring-templates/pending/{id}` — dismiss without confirming.
 
 ## Frontend
-- Recurring templates settings view: list (description, category, account, amount, day-of-month, active/inactive), create/edit-cap forms, stop/reactivate toggle. The list is sorted on the frontend (`recurringTemplateSort.ts`; the API keeps database order): active before stopped, then day of month (a template with no version effective yet has none and comes after the dated ones), then description.
+- Recurring templates settings view: list (description, category, account, amount, day-of-month, active/inactive), create/edit-cap forms, stop/reactivate toggle. The list is sorted on the frontend (`recurringTemplateSort.ts`; the API returns id order): active before stopped, then day of month (a template with no version effective yet has none and comes after the dated ones), then description.
 - "Upcoming recurring bills" widget (also embedded in F012's dashboard): pending occurrences with confirm (opens a pre-filled transaction form for override) and dismiss actions.
 
 ## Dependencies

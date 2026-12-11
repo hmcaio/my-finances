@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT } from '../core/queryClient'
+import { useNameOrder } from '../core/useNameOrder'
 import {
   closeAccount,
   createAccount,
@@ -9,6 +10,7 @@ import {
   getAccountCount,
   getAccounts,
   getAccountTotals,
+  type Account,
   type UpdateAccountRequest,
 } from './accounts'
 
@@ -20,8 +22,10 @@ export const accountKeys = {
   totals: (includeClosed: boolean) => [...accountKeys.all, 'totals', { includeClosed }] as const,
 }
 
+const accountLabel = (account: Account) => account.name
+
 /**
- * The account list. Toggling `includeClosed` keeps the previous rows on screen while the other
+ * The account list, by name. Toggling `includeClosed` keeps the previous rows on screen while the other
  * list loads, so the table doesn't fall back to its skeleton.
  */
 export function useAccounts(includeClosed = false) {
@@ -29,6 +33,7 @@ export function useAccounts(includeClosed = false) {
     queryKey: accountKeys.list(includeClosed),
     queryFn: () => getAccounts(includeClosed),
     placeholderData: keepPreviousData,
+    select: useNameOrder(accountLabel),
   })
 }
 

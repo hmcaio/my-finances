@@ -78,8 +78,8 @@ public interface TransactionRepository {
 
   /**
    * Every fuel-purchase transaction for {@code vehicleId}, optionally bounded by {@code from}/
-   * {@code to} (either or both may be {@code null} - unbounded on that side), ordered by date
-   * ascending - backs the Fuel page's per-vehicle history/chart endpoint (F024 spec).
+   * {@code to} (either or both may be {@code null} - unbounded on that side), oldest first (date,
+   * creation time, id) - backs the Fuel page's per-vehicle history/chart endpoint (F024 spec).
    */
   List<Transaction> findByVehicleId(UUID vehicleId, LocalDate from, LocalDate to);
 
@@ -101,8 +101,8 @@ public interface TransactionRepository {
 
   /**
    * Every transaction in {@code categoryId}, optionally bounded by {@code from}/{@code to} (either
-   * or both may be {@code null} - unbounded on that side), ordered by date ascending - backs F026's
-   * {@code DividendHistoryQuery} (the dividend category's own transactions).
+   * or both may be {@code null} - unbounded on that side), oldest first (date, creation time, id) -
+   * backs F026's {@code DividendHistoryQuery} (the dividend category's own transactions).
    */
   List<Transaction> findByCategoryIdAndDateRange(UUID categoryId, LocalDate from, LocalDate to);
 

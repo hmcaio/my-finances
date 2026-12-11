@@ -1,6 +1,8 @@
 package com.chm.myfinances.application.report;
 
 import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapshotQuery;
+import com.chm.myfinances.application.shared.ListOrder;
+import com.chm.myfinances.application.transfer.TradeConfirmationLineQuery;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
@@ -93,7 +95,17 @@ public class InvestmentsReportGenerator implements ReportGenerator {
 
     Map<UUID, InvestmentSnapshot> latestByHolding = latestSnapshotQuery.latestByHolding(asOf);
     List<List<Object>> snapshotRows = new ArrayList<>();
-    for (InvestmentHolding holding : holdingRepository.findAll()) {
+    List<InvestmentHolding> holdings =
+        holdingRepository.findAll().stream()
+            .sorted(
+                Comparator.comparing(
+                        (InvestmentHolding h) -> productNames.getOrDefault(h.getProductId(), ""),
+                        ListOrder.byName())
+                    .thenComparing(
+                        h -> accountNames.getOrDefault(h.getAccountId(), ""), ListOrder.byName())
+                    .thenComparing(InvestmentHolding::getId))
+            .toList();
+    for (InvestmentHolding holding : holdings) {
       InvestmentSnapshot snapshot = latestByHolding.get(holding.getId());
       if (snapshot == null) {
         continue;
@@ -107,7 +119,17 @@ public class InvestmentsReportGenerator implements ReportGenerator {
     }
 
     List<List<Object>> activityRows = new ArrayList<>();
-    for (TransferTradeLine line : tradeLineRepository.findAll()) {
+    // Oldest first, like the other statements; a confirmation's lines go by product name.
+    List<TransferTradeLine> lines =
+        tradeLineRepository.findAll().stream()
+            .sorted(
+                TradeConfirmationLineQuery.BY_TRANSFER
+                    .thenComparing(
+                        l -> productNames.getOrDefault(l.productId(), ""), ListOrder.byName())
+                    .thenComparing(TransferTradeLine::productId)
+                    .thenComparing(TradeConfirmationLineQuery.BY_FIGURES))
+            .toList();
+    for (TransferTradeLine line : lines) {
       if (filter.dateFrom() != null && line.date().isBefore(filter.dateFrom())) {
         continue;
       }

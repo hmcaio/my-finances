@@ -17,6 +17,7 @@ import { translateSeedName } from '../../i18n/seedNames'
 import { useLocale } from '../../providers/locale/useLocale'
 import { nameLookup } from '../../utils/nameLookup'
 import { OverBudgetChip } from './OverBudgetChip'
+import { sortByName } from '../../utils/sortByName'
 
 /** The card is the container: the columns line up only where it is wide enough for all of them. */
 const WIDE = '@container (min-width: 560px)'
@@ -72,6 +73,10 @@ export function BudgetVsActualReport({ month, onEdit, embedded }: BudgetVsActual
     () => nameLookup(categories ?? [], (c) => translateSeedName('categories', c.name, t)),
     [categories, t],
   )
+  const lines = useMemo(
+    () => sortByName(report?.lines ?? [], (line) => categoryName(line.categoryId), locale),
+    [report, categoryName, locale],
+  )
   const editable = onEdit !== undefined
 
   return (
@@ -112,7 +117,7 @@ export function BudgetVsActualReport({ month, onEdit, embedded }: BudgetVsActual
                 aria-label={t('budgets:title')}
                 sx={{ listStyle: 'none', m: 0, p: 0 }}
               >
-                {report.lines.map((line) => {
+                {lines.map((line) => {
                   const category = categoryName(line.categoryId)
                   return (
                     <Box

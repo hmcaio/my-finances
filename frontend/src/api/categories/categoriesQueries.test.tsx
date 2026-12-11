@@ -7,11 +7,13 @@ import { renderHookWithQueryClient } from '../../test/utils/renderWithQueryClien
 import { resolveErrorMessage } from '../../test/utils/errorMessages'
 import { useCategories, useCreateCategory } from './categoriesQueries'
 
+const seedCategoriesByName = seedCategories.toSorted((a, b) => a.name.localeCompare(b.name))
+
 describe('categories hooks', () => {
   it('loads the category list', async () => {
     const { result } = renderHookWithQueryClient(() => useCategories())
 
-    await waitFor(() => expect(result.current.data).toEqual(seedCategories))
+    await waitFor(() => expect(result.current.data).toEqual(seedCategoriesByName))
   })
 
   it('surfaces a failed load as the query error', async () => {
@@ -33,7 +35,7 @@ describe('categories hooks', () => {
     const { result } = renderHookWithQueryClient(() => ({ a: useCategories(), b: useCategories() }))
 
     await waitFor(() => expect(result.current.a.data).toBeDefined())
-    expect(result.current.b.data).toEqual(seedCategories)
+    expect(result.current.b.data).toEqual(seedCategoriesByName)
     expect(requests).toBe(1)
   })
 

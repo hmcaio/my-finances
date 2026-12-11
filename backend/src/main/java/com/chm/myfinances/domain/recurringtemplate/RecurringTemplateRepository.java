@@ -19,6 +19,7 @@ public interface RecurringTemplateRepository {
 
   Optional<RecurringTemplate> findById(UUID id);
 
+  /** In id order. */
   List<RecurringTemplate> findAll();
 
   /** Every {@code active} template - what the catch-up job iterates (F007 spec). */

@@ -27,6 +27,7 @@ Read the file when you touch the area.
 - A read, write, paged list, self-fetching widget, loading skeleton or load-failure state → `docs/conventions/frontend-data-loading.md`.
 - A list page, form dialog (autofocus), error banner, confirmation, month field or pagination (the shared components to reuse, and their gotchas) → `docs/conventions/frontend-components.md`.
 - A list table, form dialog, filter row, inline row edit, or any layout that must fit 360px → `docs/conventions/frontend-responsive.md`.
+- The order of a table or dropdown → `docs/conventions/list-order.md`.
 - A chart or donut → `docs/conventions/frontend-charts.md`.
 - A user-visible string, translation namespace, seeded-name or enum label, formatted number/date/money → `docs/conventions/frontend-i18n.md`.
 - A Vitest test, MSW handler (every new endpoint needs one) or seed fixture → `docs/conventions/frontend-testing.md`.

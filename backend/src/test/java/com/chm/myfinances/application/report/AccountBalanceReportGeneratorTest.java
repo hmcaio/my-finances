@@ -146,4 +146,17 @@ class AccountBalanceReportGeneratorTest {
     List<Map<String, String>> rows = CsvTestSupport.parseSingleSection(files.get(0).content());
     assertThat(rows.get(0).get("balance")).isEqualTo("5.00");
   }
+
+  @Test
+  void ordersAccountsByNameIgnoringCaseAndAccents() {
+    for (String name : List.of("Zeta", "nubank", "Ágora")) {
+      accountRepository.save(AccountMother.checking().withName(name).build());
+    }
+
+    List<GeneratedFile> files = generator.generate(ReportFilter.none());
+
+    assertThat(CsvTestSupport.parseSingleSection(files.get(0).content()))
+        .extracting(r -> r.get("account_name"))
+        .containsExactly("Ágora", "nubank", "Zeta");
+  }
 }

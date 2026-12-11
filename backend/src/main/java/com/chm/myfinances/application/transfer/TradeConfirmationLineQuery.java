@@ -1,9 +1,11 @@
 package com.chm.myfinances.application.transfer;
 
 import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoundException;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
 import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import com.chm.myfinances.domain.transfer.TransferTradeLineRepository;
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +21,23 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class TradeConfirmationLineQuery {
+
+  /** By date, the parent transfer's creation time, then its id. */
+  public static final Comparator<TransferTradeLine> BY_TRANSFER =
+      ListOrder.oldestFirst(
+          TransferTradeLine::date, TransferTradeLine::createdAt, TransferTradeLine::transferId);
+
+  /**
+   * Orders one confirmation's lines for one product by their own figures, not by line id: every
+   * edit replaces the ids.
+   */
+  public static final Comparator<TransferTradeLine> BY_FIGURES =
+      Comparator.comparing(TransferTradeLine::side)
+          .thenComparing(TransferTradeLine::quantity)
+          .thenComparing(TransferTradeLine::unitPrice)
+          .thenComparing(
+              TransferTradeLine::resultingBalance,
+              Comparator.nullsLast(Comparator.<BigDecimal>naturalOrder()));
 
   private final TransferTradeLineRepository tradeLineRepository;
   private final InvestmentProductRepository productRepository;
@@ -36,7 +55,7 @@ public class TradeConfirmationLineQuery {
       throw new InvestmentProductNotFoundException(productId);
     }
     return tradeLineRepository.findByProductId(productId).stream()
-        .sorted(Comparator.comparing(TransferTradeLine::date).reversed())
+        .sorted(BY_TRANSFER.reversed().thenComparing(BY_FIGURES))
         .toList();
   }
 }

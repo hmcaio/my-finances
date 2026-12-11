@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.investmentsnapshot;
 
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 /**
  * The rows of the snapshot sheet (F040, PRD S6.6): every open holding with the product and account
  * names the sheet shows and its most recent snapshot (or none), ordered by account name then
- * product name, ignoring case, flagged when it needs a snapshot (F046). Read-only and computed: the
+ * product name (accent-aware), flagged when it needs a snapshot (F046). Read-only and computed: the
  * latest snapshots come from {@link LatestInvestmentSnapshotQuery#latestByHolding()} and the names
  * from one read of products and one of accounts, so the cost does not grow per row. Closed holdings
  * are left out - the close guard keeps their latest snapshot at zero (PRD S5.8).
@@ -30,8 +31,9 @@ import org.springframework.stereotype.Service;
 public class OpenHoldingSnapshotSheetQuery {
 
   private static final Comparator<OpenHoldingSnapshotRow> BY_ACCOUNT_THEN_PRODUCT =
-      Comparator.comparing(OpenHoldingSnapshotRow::accountName, String.CASE_INSENSITIVE_ORDER)
-          .thenComparing(OpenHoldingSnapshotRow::productName, String.CASE_INSENSITIVE_ORDER);
+      Comparator.comparing(OpenHoldingSnapshotRow::accountName, ListOrder.byName())
+          .thenComparing(OpenHoldingSnapshotRow::productName, ListOrder.byName())
+          .thenComparing(OpenHoldingSnapshotRow::holdingId);
 
   private final InvestmentHoldingRepository holdingRepository;
   private final InvestmentProductRepository productRepository;

@@ -4,6 +4,7 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
 import com.chm.myfinances.domain.transfer.TradeSide;
 import com.chm.myfinances.domain.transfer.TransferTradeLine;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -22,6 +23,7 @@ public final class TransferTradeLineMother {
   private BigDecimal quantity = BigDecimal.ONE;
   private BigDecimal unitPrice = BigDecimal.ONE;
   private BigDecimal resultingBalance;
+  private Instant createdAt;
 
   private TransferTradeLineMother() {}
 
@@ -76,6 +78,17 @@ public final class TransferTradeLineMother {
     return this;
   }
 
+  public TransferTradeLineMother withTransferId(UUID transferId) {
+    this.transferId = transferId;
+    return this;
+  }
+
+  /** The parent transfer's creation time; {@code null} (the default) is a line not stored yet. */
+  public TransferTradeLineMother withCreatedAt(Instant createdAt) {
+    this.createdAt = createdAt;
+    return this;
+  }
+
   public TransferTradeLine build() {
     return new TransferTradeLine(
         transferId,
@@ -86,6 +99,7 @@ public final class TransferTradeLineMother {
         side,
         quantity,
         unitPrice,
-        resultingBalance);
+        resultingBalance,
+        createdAt);
   }
 }

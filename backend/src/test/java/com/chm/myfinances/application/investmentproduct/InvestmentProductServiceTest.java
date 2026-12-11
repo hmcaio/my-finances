@@ -775,4 +775,19 @@ class InvestmentProductServiceTest {
         .isEqualTo(com.chm.myfinances.application.auditlog.AuditAction.DELETE);
     assertThat(entry.entityLabel()).isEqualTo("Bitcoin Test");
   }
+
+  @Test
+  void aPageIsOrderedByNameWithAnAccentedInitialInPlace() {
+    for (String name : List.of("Zeta Test", "Índice Test", "Bitcoin Test")) {
+      service.create(xpAccountId, cryptoId, null, name, null);
+    }
+
+    Page<InvestmentProduct> page =
+        service.findAll(
+            new InvestmentProductFilter(null, null, null, null, null), PageRequest.of(0, 10));
+
+    assertThat(page)
+        .extracting(InvestmentProduct::getName)
+        .containsExactly("Bitcoin Test", "Índice Test", "Zeta Test");
+  }
 }

@@ -35,6 +35,8 @@ import { useTradeDialog } from './hooks/useTradeDialog'
 import { ValueOverTimePanel } from './components/ValueOverTimePanel'
 import { PageContainer } from '../../../components/layout/PageContainer'
 import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
+import { sortByName } from '../../../utils/sortByName'
+import { useLocale } from '../../../providers/locale/useLocale'
 
 /**
  * Per-product detail view (F008 spec, made holding-aware by F022/ADR 0020): the product's taxonomy
@@ -66,11 +68,19 @@ export function InvestmentProductDetailPage() {
   const segments = segmentsQuery.data
   const accountsQuery = useAccounts(true)
   const accounts = accountsQuery.data
-  useQueryState(accountsQuery, setError)
+  const accountsState = useQueryState(accountsQuery, setError)
   const accountName = useMemo(() => nameLookup(accounts ?? [], (a) => a.name), [accounts])
 
   const holdingsQuery = useInvestmentHoldingsByProduct(id)
-  const holdings = holdingsQuery.data
+  const { locale } = useLocale()
+  // By account name. Held back while that loads, so the default selection cannot jump.
+  const holdings = useMemo(
+    () =>
+      holdingsQuery.data && !accountsQuery.isPending
+        ? sortByName(holdingsQuery.data, (h) => accountName(h.accountId), locale)
+        : undefined,
+    [holdingsQuery.data, accountsQuery.isPending, accountName, locale],
+  )
   const holdingsState = useQueryState(holdingsQuery, setError)
   const [selectedHoldingId, setSelectedHoldingId] = useState<string>('')
   const selectedHolding =
@@ -91,7 +101,7 @@ export function InvestmentProductDetailPage() {
   const holdingActions = useHoldingActions({
     productId: product?.id,
     accounts,
-    holdings,
+    holdings: holdingsQuery.data,
     selectedHoldingId,
     setSelectedHoldingId,
     setError,
@@ -157,7 +167,7 @@ export function InvestmentProductDetailPage() {
             >
               <EditIcon fontSize="small" />
             </IconButton>
-            {(holdings?.length ?? 0) === 0 && (
+            {(holdingsQuery.data?.length ?? 0) === 0 && (
               <IconButton
                 size="small"
                 aria-label={t('investmentProducts:detail.deleteProductAria')}
@@ -179,7 +189,7 @@ export function InvestmentProductDetailPage() {
 
           <HoldingsPanel
             holdings={holdings}
-            state={holdingsState}
+            state={combineLoadState(accountsState, holdingsState)}
             accountName={accountName}
             selectedId={selectedHolding?.id}
             addDisabled={holdingActions.add.availableAccounts.length === 0}

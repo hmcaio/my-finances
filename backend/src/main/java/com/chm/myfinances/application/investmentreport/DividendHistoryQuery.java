@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.investmentreport;
 
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.category.Category;
 import com.chm.myfinances.domain.category.CategoryRepository;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
@@ -31,6 +32,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class DividendHistoryQuery {
 
+  private static final Comparator<Transaction> NEWEST_FIRST =
+      ListOrder.oldestFirst(Transaction::getDate, Transaction::getCreatedAt, Transaction::getId)
+          .reversed();
+
   private final TransactionRepository transactionRepository;
   private final CategoryRepository categoryRepository;
   private final InvestmentHoldingRepository holdingRepository;
@@ -48,9 +53,9 @@ public class DividendHistoryQuery {
   }
 
   /**
-   * Every dividend transaction within {@code from}/{@code to} (either may be {@code null}), ordered
-   * by date descending; a non-empty {@code productIds} restricts it to those products' holdings.
-   * Empty - not an error - while no dividend category exists yet.
+   * Every dividend transaction within {@code from}/{@code to} (either may be {@code null}), newest
+   * first; a non-empty {@code productIds} restricts it to those products' holdings. Empty - not an
+   * error - while no dividend category exists yet.
    */
   public List<DividendRow> dividends(Set<UUID> productIds, LocalDate from, LocalDate to) {
     Optional<UUID> dividendCategoryId = dividendCategoryId();
@@ -60,9 +65,9 @@ public class DividendHistoryQuery {
     List<Transaction> transactions =
         transactionRepository.findByCategoryIdAndDateRange(dividendCategoryId.get(), from, to);
     return transactions.stream()
+        .sorted(NEWEST_FIRST)
         .map(this::toRow)
         .filter(row -> matchesProducts(row, productIds))
-        .sorted(Comparator.comparing(DividendRow::date).reversed())
         .toList();
   }
 

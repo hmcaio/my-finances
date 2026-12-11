@@ -23,6 +23,8 @@ import { today } from '../../../utils/localDate'
 import { nameLookup } from '../../../utils/nameLookup'
 import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
 import { DateField } from '../../../components/inputs/DateField'
+import { sortByName } from '../../../utils/sortByName'
+import { useLocale } from '../../../providers/locale/useLocale'
 
 interface RegisterDividendDialogProps {
   open: boolean
@@ -65,7 +67,12 @@ export function RegisterDividendDialog({
 
   const [productId, setProductId] = useState('')
   const holdingsQuery = useInvestmentHoldingsByProduct(productId || undefined)
-  const holdings = holdingsQuery.data?.filter((h) => !h.closed) ?? []
+  const { locale } = useLocale()
+  const holdings = sortByName(
+    holdingsQuery.data?.filter((h) => !h.closed) ?? [],
+    (h) => holdingAccountName(h.accountId),
+    locale,
+  )
   const [holdingId, setHoldingId] = useState('')
   const [accountId, setAccountId] = useState('')
   const [paymentMethodId, setPaymentMethodId] = useState('')

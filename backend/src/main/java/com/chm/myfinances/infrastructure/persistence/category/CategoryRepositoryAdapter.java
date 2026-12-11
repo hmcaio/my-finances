@@ -5,6 +5,7 @@ import com.chm.myfinances.domain.category.CategoryRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -45,7 +46,9 @@ public class CategoryRepositoryAdapter implements CategoryRepository {
 
   @Override
   public List<Category> findAll() {
-    return jpaRepository.findAll().stream().map(CategoryRepositoryAdapter::toDomain).toList();
+    return jpaRepository.findAll(Sort.by("id")).stream()
+        .map(CategoryRepositoryAdapter::toDomain)
+        .toList();
   }
 
   @Override

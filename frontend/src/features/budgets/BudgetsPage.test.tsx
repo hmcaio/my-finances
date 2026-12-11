@@ -373,6 +373,39 @@ describe('BudgetsPage', () => {
     expect(screen.queryByRole('option', { name: groceries })).not.toBeInTheDocument()
   })
 
+  it('lists stopped budgets by category name', async () => {
+    const names = ['Zoo', 'bills', 'Água']
+    server.use(
+      http.get('/api/categories', () =>
+        HttpResponse.json(names.map((name) => ({ id: name, name, type: 'EXPENSE' }))),
+      ),
+      http.get('/api/budgets', () =>
+        HttpResponse.json(
+          names.map((name) => ({
+            ...seedGroceriesBudget,
+            id: name,
+            categoryId: name,
+            stopped: true,
+          })),
+        ),
+      ),
+      http.get('/api/budgets/report', () => HttpResponse.json(emptyReport)),
+    )
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<BudgetsPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'Stopped budgets (3)' }))
+
+    const items = within(await screen.findByRole('list', { name: 'Stopped budgets' })).getAllByRole(
+      'listitem',
+    )
+    expect(items.map((item) => item.textContent?.match(/^(Zoo|bills|Água)/)?.[0])).toEqual([
+      'Água',
+      'bills',
+      'Zoo',
+    ])
+  })
+
   it('does nothing when the stop confirmation is cancelled', async () => {
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<BudgetsPage />)

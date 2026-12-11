@@ -1,6 +1,7 @@
 package com.chm.myfinances.application.goal;
 
 import com.chm.myfinances.application.investmentproduct.InvestmentProductNotFoundException;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.goal.Goal;
 import com.chm.myfinances.domain.goal.GoalAllocation;
 import com.chm.myfinances.domain.goal.GoalAllocationRepository;
@@ -57,8 +58,8 @@ public class GoalAllocationForProductQuery {
         .sorted(
             Comparator.comparing(GoalAllocation::getPercentage)
                 .reversed()
-                .thenComparing(
-                    a -> goals.get(a.getGoalId()).getName(), String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(a -> goals.get(a.getGoalId()).getName(), ListOrder.byName())
+                .thenComparing(GoalAllocation::getGoalId))
         .map(
             a ->
                 new ProductGoalAllocation(

@@ -18,6 +18,7 @@ public interface AccountRepository {
 
   Optional<Account> findById(UUID id);
 
+  /** In id order. */
   List<Account> findAll();
 
   /** How many accounts exist, closed ones included - one cheap query, no balances. */

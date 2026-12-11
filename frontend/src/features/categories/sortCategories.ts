@@ -3,8 +3,8 @@ import type { Category } from '../../api/categories/categories'
 /**
  * Display order for categories: expenses before income, and within a type the built-in fallback
  * row first (it is the row to reach for when nothing else fits, so it stays findable whatever it
- * is renamed to), then the rest by name, ignoring case. The backend list has no defined order, and
- * a row renamed or added locally moves without a refetch, so the page sorts on every render.
+ * is renamed to), then the rest by name, ignoring case. A row renamed or added locally moves
+ * without a refetch, so the page sorts on every render.
  */
 export function sortCategories(categories: Category[]): Category[] {
   return [...categories].sort((a, b) => {

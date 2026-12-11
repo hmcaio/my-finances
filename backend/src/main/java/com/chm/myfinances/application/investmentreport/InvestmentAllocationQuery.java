@@ -2,6 +2,7 @@ package com.chm.myfinances.application.investmentreport;
 
 import com.chm.myfinances.application.investmentsnapshot.InvestmentSnapshotFreshnessQuery;
 import com.chm.myfinances.application.investmentsnapshot.LatestInvestmentSnapshotQuery;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.institution.Institution;
@@ -159,7 +160,9 @@ public class InvestmentAllocationQuery {
       accumulator.needsSnapshot |= isStale;
     }
 
-    Comparator<AllocationRow> order = Comparator.comparing(AllocationRow::institutionName);
+    Comparator<AllocationRow> order =
+        Comparator.comparing(AllocationRow::institutionName, ListOrder.byName())
+            .thenComparing(row -> row.institutionId().toString());
     return groups.entrySet().stream()
         .map(
             entry ->
@@ -201,7 +204,9 @@ public class InvestmentAllocationQuery {
       accumulator.needsSnapshot |= isStale;
     }
 
-    Comparator<AllocationRow> order = Comparator.comparing(AllocationRow::accountName);
+    Comparator<AllocationRow> order =
+        Comparator.comparing(AllocationRow::accountName, ListOrder.byName())
+            .thenComparing(row -> row.accountId().toString());
     return groups.entrySet().stream()
         .map(
             entry ->
@@ -266,9 +271,12 @@ public class InvestmentAllocationQuery {
     }
 
     Comparator<AllocationRow> order =
-        Comparator.comparing(AllocationRow::categoryName)
+        Comparator.comparing(AllocationRow::categoryName, ListOrder.byName())
+            .thenComparing(row -> row.categoryId().toString())
+            .thenComparing(AllocationRow::subcategoryName, Comparator.nullsLast(ListOrder.byName()))
             .thenComparing(
-                AllocationRow::subcategoryName, Comparator.nullsLast(Comparator.naturalOrder()));
+                row -> row.subcategoryId() == null ? null : row.subcategoryId().toString(),
+                Comparator.nullsLast(Comparator.<String>naturalOrder()));
     return groups.entrySet().stream()
         .map(
             entry ->
