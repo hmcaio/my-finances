@@ -158,4 +158,17 @@ class OpenHoldingSnapshotSheetQueryTest {
         .extracting(OpenHoldingSnapshotRow::productName, OpenHoldingSnapshotRow::needsSnapshot)
         .containsExactly(tuple("Alpha", true), tuple("Beta", false));
   }
+
+  @Test
+  void anAccentedInitialSortsWithItsLetterNotAfterZ() {
+    Account agora = account("Ágora");
+    Account zeta = account("Zeta");
+    holding(product("Tesouro", null), zeta);
+    holding(product("Vale", null), agora);
+    holding(product("Índice", null), agora);
+
+    assertThat(query.openHoldings())
+        .extracting(row -> row.accountName() + "/" + row.productName())
+        .containsExactly("Ágora/Índice", "Ágora/Vale", "Zeta/Tesouro");
+  }
 }

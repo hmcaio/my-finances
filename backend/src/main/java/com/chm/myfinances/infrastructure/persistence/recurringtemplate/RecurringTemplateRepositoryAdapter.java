@@ -7,6 +7,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -45,7 +46,7 @@ public class RecurringTemplateRepositoryAdapter implements RecurringTemplateRepo
 
   @Override
   public List<RecurringTemplate> findAll() {
-    return jpaRepository.findAll().stream()
+    return jpaRepository.findAll(Sort.by("id")).stream()
         .map(RecurringTemplateRepositoryAdapter::toDomain)
         .toList();
   }

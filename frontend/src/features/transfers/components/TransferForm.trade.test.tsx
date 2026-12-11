@@ -5,6 +5,8 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
 import { seedAccounts, seedInvestmentAccount } from '../../../mocks/handlers/accounts'
 import { seedBitcoinBuyTransfer } from '../../../mocks/handlers/transfers'
+import { seedInvestmentHoldings } from '../../../mocks/handlers/investmentHoldings'
+import { seedInvestmentProducts } from '../../../mocks/handlers/investmentProducts'
 import { resolveErrorMessage } from '../../../test/utils/errorMessages'
 import { selectOption } from '../../../test/utils/testUtils'
 import { formatMoney } from '../../../i18n/format'
@@ -30,6 +32,33 @@ describe('TransferForm trade confirmations', () => {
     expect(screen.getByRole('option', { name: 'Tesouro Selic 2029' })).toBeInTheDocument()
     // "Old CDB" is closed: a closed holding takes no new line.
     expect(screen.queryByRole('option', { name: 'Old CDB' })).not.toBeInTheDocument()
+  })
+
+  it('offers the holdings by product name', async () => {
+    const names = ['Zeta Fund', 'beta Fund', 'Índice Fund']
+    server.use(
+      http.get('/api/investment-products', () =>
+        HttpResponse.json({
+          content: names.map((name) => ({ ...seedInvestmentProducts[0], id: name, name })),
+          page: { size: 100, number: 0, totalElements: 3, totalPages: 1 },
+        }),
+      ),
+      http.get('/api/investment-holdings', () =>
+        HttpResponse.json(
+          names.map((name) => ({ ...seedInvestmentHoldings[0], id: name, productId: name })),
+        ),
+      ),
+    )
+    const user = userEvent.setup({ delay: null })
+    renderForm()
+    await openTradeMode(user)
+
+    await user.click(screen.getByRole('combobox', { name: 'Product' }))
+    await screen.findByRole('option', { name: 'Zeta Fund' })
+
+    expect(
+      screen.getAllByRole('option', { name: /Fund$/ }).map((option) => option.textContent),
+    ).toEqual(['beta Fund', 'Índice Fund', 'Zeta Fund'])
   })
 
   it('previews the net settlement of a single BUY line, cash into the investment account', async () => {

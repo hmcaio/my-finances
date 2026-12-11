@@ -5,6 +5,7 @@ import com.chm.myfinances.domain.account.AccountRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -58,7 +59,9 @@ public class AccountRepositoryAdapter implements AccountRepository {
 
   @Override
   public List<Account> findAll() {
-    return jpaRepository.findAll().stream().map(AccountRepositoryAdapter::toDomain).toList();
+    return jpaRepository.findAll(Sort.by("id")).stream()
+        .map(AccountRepositoryAdapter::toDomain)
+        .toList();
   }
 
   @Override

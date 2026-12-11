@@ -47,6 +47,7 @@ import { isBudgetCapValid } from './budgetEdit'
 import { BudgetOverviewCard } from './BudgetOverviewCard'
 import { BudgetVsActualReport } from './BudgetVsActualReport'
 import { StoppedBudgets } from './StoppedBudgets'
+import { sortByName } from '../../utils/sortByName'
 
 /**
  * Budgets screen (F006, redrawn by F045): the shown month's overview, one line per budgeted
@@ -185,7 +186,11 @@ export function BudgetsPage() {
           }}
         />
         <StoppedBudgets
-          budgets={budgets.filter((b) => b.stopped)}
+          budgets={sortByName(
+            budgets.filter((b) => b.stopped),
+            (b) => categoryName(b.categoryId),
+            locale,
+          )}
           categoryName={categoryName}
           onResume={startEdit}
         />

@@ -5,6 +5,7 @@ import com.chm.myfinances.domain.investmentsegment.InvestmentSegmentRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -28,7 +29,7 @@ public class InvestmentSegmentRepositoryAdapter implements InvestmentSegmentRepo
 
   @Override
   public List<InvestmentSegment> findAll() {
-    return jpaRepository.findAll().stream()
+    return jpaRepository.findAll(Sort.by("id")).stream()
         .map(InvestmentSegmentRepositoryAdapter::toDomain)
         .toList();
   }

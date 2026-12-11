@@ -65,14 +65,14 @@ public class InvestmentHoldingRepositoryAdapter implements InvestmentHoldingRepo
 
   @Override
   public List<InvestmentHolding> findByProductId(UUID productId) {
-    return jpaRepository.findByProductId(productId).stream()
+    return jpaRepository.findByProductIdOrderById(productId).stream()
         .map(InvestmentHoldingRepositoryAdapter::toDomain)
         .toList();
   }
 
   @Override
   public List<InvestmentHolding> findByAccountId(UUID accountId) {
-    return jpaRepository.findByAccountId(accountId).stream()
+    return jpaRepository.findByAccountIdOrderById(accountId).stream()
         .map(InvestmentHoldingRepositoryAdapter::toDomain)
         .toList();
   }

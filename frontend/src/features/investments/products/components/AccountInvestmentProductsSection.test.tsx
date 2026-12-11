@@ -5,7 +5,10 @@ import { delay, http, HttpResponse } from 'msw'
 import { server } from '../../../../mocks/server'
 import { seedInvestmentAccount } from '../../../../mocks/handlers/accounts'
 import { seedInvestmentHoldings } from '../../../../mocks/handlers/investmentHoldings'
-import { investmentProductCreateConflictHandler } from '../../../../mocks/handlers/investmentProducts'
+import {
+  investmentProductCreateConflictHandler,
+  seedInvestmentProducts,
+} from '../../../../mocks/handlers/investmentProducts'
 import { resolveErrorMessage } from '../../../../test/utils/errorMessages'
 import { findRow, renderWithRouter, selectOption } from '../../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../../test/utils/viewport'
@@ -55,6 +58,27 @@ describe('AccountInvestmentProductsSection', () => {
   // column (Sub-category included, hidden on tablet) is visible for the assertions below.
   beforeEach(() => setViewportWidth(VIEWPORT.desktop))
   afterEach(restoreViewport)
+
+  it('lists the holdings by product name, whatever order the API returns', async () => {
+    const names = ['Zeta Fund', 'beta Fund', 'Índice Fund']
+    server.use(
+      http.get('/api/investment-products', () =>
+        HttpResponse.json({
+          content: names.map((name) => ({ ...seedInvestmentProducts[0], id: name, name })),
+          page: { size: 100, number: 0, totalElements: 3, totalPages: 1 },
+        }),
+      ),
+      http.get('/api/investment-holdings', () =>
+        HttpResponse.json(
+          names.map((name) => ({ ...seedInvestmentHoldings[0], id: name, productId: name })),
+        ),
+      ),
+    )
+    renderSection()
+
+    const links = await screen.findAllByRole('link', { name: /Fund$/ })
+    expect(links.map((link) => link.textContent)).toEqual(['beta Fund', 'Índice Fund', 'Zeta Fund'])
+  })
 
   it('lists the holdings with their category and sub-category names and status', async () => {
     renderSection()

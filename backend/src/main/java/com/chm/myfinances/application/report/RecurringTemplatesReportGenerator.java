@@ -1,6 +1,7 @@
 package com.chm.myfinances.application.report;
 
 import com.chm.myfinances.application.recurringtemplate.RecurringTemplateService;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.category.Category;
@@ -78,7 +79,9 @@ public class RecurringTemplatesReportGenerator implements ReportGenerator {
     List<RecurringTemplate> templates =
         templateService.findAll().stream()
             .filter(RecurringTemplate::isActive)
-            .sorted(Comparator.comparing(RecurringTemplate::getDescription))
+            .sorted(
+                Comparator.comparing(RecurringTemplate::getDescription, ListOrder.byName())
+                    .thenComparing(RecurringTemplate::getId))
             .toList();
     for (RecurringTemplate template : templates) {
       List<RecurringTemplateVersion> versions =

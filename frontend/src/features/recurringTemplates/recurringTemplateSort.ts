@@ -6,7 +6,7 @@ const NO_DAY = Number.MAX_SAFE_INTEGER
 
 /**
  * The templates table's order: active before stopped (a stopped one keeps its day), then day of
- * month, then description. The API returns database order.
+ * month, then description. The API returns id order.
  */
 export function sortRecurringTemplates(
   templates: readonly RecurringTemplate[],

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT } from '../../core/queryClient'
+import { useNameOrder } from '../../core/useNameOrder'
 import {
   createInvestmentProduct,
   deleteInvestmentProduct,
@@ -7,6 +8,7 @@ import {
   getInvestmentProduct,
   getInvestmentProducts,
   getInvestmentProductsPage,
+  type InvestmentProduct,
   type InvestmentProductFilter,
   type UpdateInvestmentProductRequest,
 } from './investmentProducts'
@@ -19,8 +21,10 @@ export const investmentProductKeys = {
   detail: (id: string) => [...investmentProductKeys.all, 'detail', id] as const,
 }
 
+const productLabel = (product: InvestmentProduct) => product.name
+
 /**
- * Every product, regardless of status (pure taxonomy, F022 - no longer filterable by account).
+ * Every product by name, regardless of status (pure taxonomy, F022 - no longer filterable by account).
  * Used by name-lookup callers (`AccountInvestmentProductsSection`, the transfer form) - the global,
  * filtered Products list (F023) uses {@link useInvestmentProductsPage} instead.
  */
@@ -28,6 +32,7 @@ export function useInvestmentProducts() {
   return useQuery({
     queryKey: investmentProductKeys.list(),
     queryFn: () => getInvestmentProducts(),
+    select: useNameOrder(productLabel),
   })
 }
 

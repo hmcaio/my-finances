@@ -7,6 +7,7 @@ import com.chm.myfinances.application.investmentholding.InvestmentHoldingService
 import com.chm.myfinances.application.investmentopeningposition.InvestmentOpeningPositionService;
 import com.chm.myfinances.application.investmentsegment.InvestmentSegmentNotFoundException;
 import com.chm.myfinances.application.investmentsubcategory.InvestmentSubcategoryNotFoundException;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.goal.GoalAllocationRepository;
 import com.chm.myfinances.domain.investmentcategory.InvestmentCategoryRepository;
 import com.chm.myfinances.domain.investmentholding.InvestmentHolding;
@@ -199,8 +200,8 @@ public class InvestmentProductService {
    * products that this needs no DB-level query, the same "computed on read" style as {@link
    * com.chm.myfinances.application.investmentreport.InvestmentAllocationQuery} - and {@code
    * accountId}/{@code status} both read through {@link #holdingRepository}, since neither is a
-   * column on {@link InvestmentProduct} any more (F022/ADR 0020). Sorted by name
-   * (case-insensitive); the caller's {@link Pageable} only drives paging, not sorting.
+   * column on {@link InvestmentProduct} any more (F022/ADR 0020). Sorted by name (accent-aware),
+   * then id; the caller's {@link Pageable} only drives paging, not sorting.
    */
   public Page<InvestmentProduct> findAll(InvestmentProductFilter filter, Pageable pageable) {
     List<InvestmentProduct> filtered =
@@ -218,7 +219,9 @@ public class InvestmentProductService {
                     filter.name() == null
                         || p.getName().toLowerCase().contains(filter.name().toLowerCase()))
             .filter(p -> matchesAccountAndStatus(p, filter))
-            .sorted(Comparator.comparing(InvestmentProduct::getName, String.CASE_INSENSITIVE_ORDER))
+            .sorted(
+                Comparator.comparing(InvestmentProduct::getName, ListOrder.byName())
+                    .thenComparing(InvestmentProduct::getId))
             .toList();
     return paginate(filtered, pageable);
   }

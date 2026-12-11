@@ -27,6 +27,7 @@ import { nameLookup } from '../../utils/nameLookup'
 import { ConfirmOccurrenceDialog } from './components/ConfirmOccurrenceDialog'
 import { DismissOccurrenceDialog } from './components/DismissOccurrenceDialog'
 import { PendingOccurrenceRow } from './components/PendingOccurrenceRow'
+import { compareNames } from '../../utils/sortByName'
 
 interface PendingOccurrencesWidgetProps {
   /**
@@ -55,11 +56,16 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
   const accountsState = useQueryState(accountsQuery, setError)
   const paymentMethodsState = useQueryState(usePaymentMethods(), setError)
   const pendingQuery = usePendingRecurringOccurrences()
-  // Soonest due first; the API keeps database order.
-  const pending = useMemo(
-    () => pendingQuery.data?.toSorted((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    [pendingQuery.data],
-  )
+  // Soonest due first, then by the description on the row.
+  const pending = useMemo(() => {
+    const compare = compareNames(locale)
+    const description = nameLookup(templates ?? [], (template) => template.description ?? '')
+    return pendingQuery.data?.toSorted(
+      (a, b) =>
+        a.dueDate.localeCompare(b.dueDate) ||
+        compare(description(a.templateId), description(b.templateId)),
+    )
+  }, [pendingQuery.data, templates, locale])
   const pendingState = useQueryState(pendingQuery, setError)
 
   const [confirmTarget, setConfirmTarget] = useState<PendingRecurringOccurrence | null>(null)

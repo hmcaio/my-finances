@@ -5,6 +5,7 @@ import com.chm.myfinances.domain.paymentmethod.PaymentMethodRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,7 +28,9 @@ public class PaymentMethodRepositoryAdapter implements PaymentMethodRepository {
 
   @Override
   public List<PaymentMethod> findAll() {
-    return jpaRepository.findAll().stream().map(PaymentMethodRepositoryAdapter::toDomain).toList();
+    return jpaRepository.findAll(Sort.by("id")).stream()
+        .map(PaymentMethodRepositoryAdapter::toDomain)
+        .toList();
   }
 
   @Override

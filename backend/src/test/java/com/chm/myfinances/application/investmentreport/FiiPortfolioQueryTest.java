@@ -496,7 +496,7 @@ class FiiPortfolioQueryTest {
   }
 
   @Test
-  void productsSharingATickerKeepTheRepositorysOrder() {
+  void productsSharingATickerAreOrderedById() {
     for (int i = 0; i < 5; i++) {
       fiiProduct("Twin " + i, "TWIN11");
     }
@@ -504,6 +504,6 @@ class FiiPortfolioQueryTest {
     assertThat(query.portfolio(InvestmentProductStatus.ALL, TODAY))
         .extracting(FiiPortfolioRow::productId)
         .containsExactlyElementsOf(
-            productRepository.findAll().stream().map(InvestmentProduct::getId).toList());
+            productRepository.findAll().stream().map(InvestmentProduct::getId).sorted().toList());
   }
 }

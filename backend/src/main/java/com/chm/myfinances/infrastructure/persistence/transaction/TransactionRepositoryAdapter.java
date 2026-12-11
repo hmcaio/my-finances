@@ -39,6 +39,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class TransactionRepositoryAdapter implements TransactionRepository {
 
+  private static final Sort OLDEST_FIRST = Sort.by("date", "createdAt", "id");
+
   private final TransactionJpaRepository jpaRepository;
   private final EntityManager entityManager;
 
@@ -222,7 +224,7 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
           }
           return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
-    return jpaRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "date")).stream()
+    return jpaRepository.findAll(spec, OLDEST_FIRST).stream()
         .map(TransactionRepositoryAdapter::toDomain)
         .toList();
   }
@@ -241,7 +243,7 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
           }
           return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
-    return jpaRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "date")).stream()
+    return jpaRepository.findAll(spec, OLDEST_FIRST).stream()
         .map(TransactionRepositoryAdapter::toDomain)
         .toList();
   }

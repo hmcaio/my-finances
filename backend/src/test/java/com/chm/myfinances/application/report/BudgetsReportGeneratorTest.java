@@ -143,4 +143,18 @@ class BudgetsReportGeneratorTest {
     assertThat(files.get(0).format()).isEqualTo(ReportFormat.CSV);
     assertThat(files.get(1).format()).isEqualTo(ReportFormat.PDF);
   }
+
+  @Test
+  void ordersCategoriesByNameIgnoringCaseAndAccents() {
+    for (String name : List.of("Zoo", "bills", "Água")) {
+      budgetFor(expenseCategory(name).getId(), "10.00");
+    }
+
+    List<GeneratedFile> files =
+        generator.generate(new ReportFilter(null, null, null, null, null, null, MONTH, null));
+
+    assertThat(CsvTestSupport.parseSingleSection(files.get(0).content()))
+        .extracting(r -> r.get("category_name"))
+        .containsExactly("Água", "bills", "Zoo");
+  }
 }

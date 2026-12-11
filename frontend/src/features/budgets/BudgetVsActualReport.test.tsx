@@ -16,6 +16,35 @@ describe('BudgetVsActualReport', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('lists the lines by category name, whatever order the report returns', async () => {
+    const names = ['Zoo', 'bills', 'Água']
+    server.use(
+      http.get('/api/categories', () =>
+        HttpResponse.json(names.map((name) => ({ id: name, name, type: 'EXPENSE' }))),
+      ),
+      http.get('/api/budgets/report', () =>
+        HttpResponse.json({
+          lines: names.map((categoryId) => ({
+            categoryId,
+            cap: 10,
+            actual: 1,
+            remaining: 9,
+            overBudget: false,
+          })),
+          totals: { cap: 30, actual: 3, remaining: 27 },
+        }),
+      ),
+    )
+    renderWithQueryClient(<BudgetVsActualReport month="2026-01" />)
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items.map((item) => item.textContent?.match(/^(Zoo|bills|Água)/)?.[0])).toEqual([
+      'Água',
+      'bills',
+      'Zoo',
+    ])
+  })
+
   it('asks for the given month and refetches after a budget cap is saved', async () => {
     const months: (string | null)[] = []
     server.use(

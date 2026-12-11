@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT, STALE_TIME } from '../core/queryClient'
+import { useNameOrder } from '../core/useNameOrder'
 import {
   createVehicle,
   deleteVehicle,
@@ -9,6 +10,7 @@ import {
   renameVehicle,
   type FuelHistoryFilter,
   type UpdateVehicleRequest,
+  type Vehicle,
 } from './vehicles'
 
 export const vehicleKeys = {
@@ -19,11 +21,15 @@ export const vehicleKeys = {
   fuelStats: (vehicleId: string) => [...vehicleKeys.all, 'fuel-stats', vehicleId] as const,
 }
 
+const vehicleLabel = (vehicle: Vehicle) => vehicle.name
+
+/** Every vehicle, by name. */
 export function useVehicles() {
   return useQuery({
     queryKey: vehicleKeys.list(),
     queryFn: getVehicles,
     staleTime: STALE_TIME.reference,
+    select: useNameOrder(vehicleLabel),
   })
 }
 

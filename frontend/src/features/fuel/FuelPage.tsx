@@ -49,13 +49,8 @@ export function FuelPage() {
 
   const tableState = combineLoadState(vehiclesState, historyState)
 
-  const historyNewestFirst = useMemo(
-    () =>
-      history
-        ? [...history].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-        : history,
-    [history],
-  )
+  // The API answers oldest first; reversing keeps its order within a day.
+  const historyNewestFirst = useMemo(() => history?.toReversed(), [history])
 
   function addFuelTransaction() {
     navigate('/ledger', { state: { presetCategoryId: fuelCategory?.id } })

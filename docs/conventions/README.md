@@ -18,6 +18,7 @@ Add a file here when an area's mechanics would otherwise grow a `CLAUDE.md`, and
 | [versioned-history-and-recurring.md](versioned-history-and-recurring.md) | `Budget`/`RecurringTemplate`/`AllocationPlan` versions, recurring catch-up |
 | [transactions-and-audit.md](transactions-and-audit.md) | `@Transactional` overloads, cascades, `AuditRecorder`/`AuditOrigin` |
 | [csv-output.md](csv-output.md) | a `ReportGenerator`, CSV output, unpaged repository reads |
+| [list-order.md](list-order.md) | the order of a list: an endpoint or CSV section returning several rows, a table or dropdown listing names |
 | [backend-testing.md](backend-testing.md) | any backend test beyond a domain/fake unit test: `@SpringBootTest`, REST, transaction-boundary, migration, concurrency, seed-row collisions |
 | [frontend-structure.md](frontend-structure.md) | a route, feature folder, API area or shared module |
 | [frontend-data-loading.md](frontend-data-loading.md) | a read, write, paged list, self-fetching widget, loading skeleton, load-failure state |

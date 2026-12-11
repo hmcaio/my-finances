@@ -5,6 +5,7 @@ import com.chm.myfinances.application.transfer.TransferService;
 import com.chm.myfinances.domain.transfer.TradeConfirmationLine;
 import com.chm.myfinances.domain.transfer.Transfer;
 import com.chm.myfinances.domain.transfer.TransferFilter;
+import com.chm.myfinances.infrastructure.web.DatedPageables;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -69,8 +70,8 @@ public class TransferController {
    * investmentProductId=&page=&size=&sort=}. {@code accountId} matches either side of the transfer
    * (PRD S6.9); {@code investmentProductId} (F009, now a join to {@code transfer_trade_lines},
    * F027) is one product's buy/sell history, returning the owning confirmations. Defaults to 20 per
-   * page, most recent first ({@code date} descending) - same {@link PagedModel} envelope convention
-   * as F004's transaction list endpoint.
+   * page, most recent first ({@code date}, then creation time, then id, descending) - same {@link
+   * PagedModel} envelope convention as F004's transaction list endpoint.
    */
   @GetMapping
   public PagedModel<TransferResponse> list(
@@ -83,7 +84,7 @@ public class TransferController {
       @PageableDefault(size = 20, sort = "date", direction = Sort.Direction.DESC)
           Pageable pageable) {
     TransferFilter filter = new TransferFilter(dateFrom, dateTo, accountId, investmentProductId);
-    Page<Transfer> page = transferService.findAll(filter, pageable);
+    Page<Transfer> page = transferService.findAll(filter, DatedPageables.withTieBreak(pageable));
     return new PagedModel<>(page.map(TransferResponse::from));
   }
 

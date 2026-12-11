@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.report;
 
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.application.transaction.FuelRatios;
 import com.chm.myfinances.application.transaction.FuelRatiosQuery;
 import com.chm.myfinances.domain.transaction.FuelDetails;
@@ -12,7 +13,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +79,9 @@ public class FuelReportGenerator implements ReportGenerator {
                 t ->
                     filter.vehicleId() == null
                         || filter.vehicleId().equals(t.getFuelDetails().vehicleId()))
-            .sorted(Comparator.comparing(Transaction::getDate))
+            .sorted(
+                ListOrder.oldestFirst(
+                    Transaction::getDate, Transaction::getCreatedAt, Transaction::getId))
             .toList();
 
     List<List<Object>> detailRows = new ArrayList<>();

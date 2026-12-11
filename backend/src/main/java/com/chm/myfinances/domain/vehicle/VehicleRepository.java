@@ -14,6 +14,7 @@ public interface VehicleRepository {
 
   Optional<Vehicle> findById(UUID id);
 
+  /** In id order. */
   List<Vehicle> findAll();
 
   void deleteById(UUID id);

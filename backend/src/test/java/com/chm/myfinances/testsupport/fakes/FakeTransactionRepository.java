@@ -1,5 +1,6 @@
 package com.chm.myfinances.testsupport.fakes;
 
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.transaction.FuelDetails;
 import com.chm.myfinances.domain.transaction.Transaction;
@@ -149,7 +150,9 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
         .filter(t -> t.getCategoryId().equals(categoryId))
         .filter(t -> from == null || !t.getDate().isBefore(from))
         .filter(t -> to == null || !t.getDate().isAfter(to))
-        .sorted(Comparator.comparing(Transaction::getDate))
+        .sorted(
+            ListOrder.oldestFirst(
+                Transaction::getDate, Transaction::getCreatedAt, Transaction::getId))
         .toList();
   }
 
@@ -159,7 +162,9 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
         .filter(t -> t.getFuelDetails() != null && t.getFuelDetails().vehicleId().equals(vehicleId))
         .filter(t -> from == null || !t.getDate().isBefore(from))
         .filter(t -> to == null || !t.getDate().isAfter(to))
-        .sorted(Comparator.comparing(Transaction::getDate))
+        .sorted(
+            ListOrder.oldestFirst(
+                Transaction::getDate, Transaction::getCreatedAt, Transaction::getId))
         .toList();
   }
 

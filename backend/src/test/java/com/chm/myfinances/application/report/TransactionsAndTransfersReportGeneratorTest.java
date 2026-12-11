@@ -14,6 +14,7 @@ import com.chm.myfinances.testsupport.mothers.AccountMother;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
 import com.chm.myfinances.testsupport.mothers.TransferMother;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -124,5 +125,34 @@ class TransactionsAndTransfersReportGeneratorTest {
               assertThat(r.get("type")).isEqualTo("TRANSACTION");
               assertThat(r.get("category_name")).isEqualTo("Groceries R Test 2");
             });
+  }
+
+  @Test
+  void rowsOfOneDayAreListedInTheOrderTheyWereEnteredAcrossBothKinds() {
+    LocalDate day = LocalDate.of(2026, 3, 5);
+    transactionRepository.save(
+        TransactionMother.expense()
+            .withDate(day)
+            .withDescription("third")
+            .withCreatedAt(Instant.parse("2026-03-05T10:03:00Z"))
+            .build());
+    transferRepository.save(
+        TransferMother.transfer()
+            .withDate(day)
+            .withDescription("second")
+            .withCreatedAt(Instant.parse("2026-03-05T10:02:00Z"))
+            .build());
+    transactionRepository.save(
+        TransactionMother.expense()
+            .withDate(day)
+            .withDescription("first")
+            .withCreatedAt(Instant.parse("2026-03-05T10:01:00Z"))
+            .build());
+
+    List<GeneratedFile> files = generator.generate(ReportFilter.none());
+
+    assertThat(CsvTestSupport.parseSingleSection(files.get(0).content()))
+        .extracting(r -> r.get("description"))
+        .containsExactly("first", "second", "third");
   }
 }

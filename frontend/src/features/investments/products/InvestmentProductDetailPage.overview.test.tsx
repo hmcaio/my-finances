@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
 import { seedAccounts, seedInvestmentAccount } from '../../../mocks/handlers/accounts'
+import { seedInvestmentHoldings } from '../../../mocks/handlers/investmentHoldings'
 import { seedInvestmentProducts } from '../../../mocks/handlers/investmentProducts'
 import {
   investmentOpeningPositionsStore,
@@ -34,6 +35,34 @@ describe('InvestmentProductDetailPage', () => {
     expect(screen.getByRole('link', { name: /Back to account/ })).toHaveAttribute(
       'href',
       `/accounts/${seedInvestmentAccount.id}`,
+    )
+  })
+
+  it('lists the holdings by account name and selects the first of them', async () => {
+    const accounts = [
+      { ...seedInvestmentAccount, id: 'zeta', name: 'Zeta Broker' },
+      { ...seedInvestmentAccount, id: 'beta', name: 'beta Broker' },
+      { ...seedInvestmentAccount, id: 'agora', name: 'Ágora Broker' },
+    ]
+    server.use(
+      http.get('/api/investment-holdings', () =>
+        HttpResponse.json(
+          accounts.map((a) => ({ ...seedInvestmentHoldings[0], id: a.id, accountId: a.id })),
+        ),
+      ),
+    )
+    renderDetail('iprod-selic', accounts)
+
+    const table = await screen.findByRole('table', { name: 'Holdings' })
+    await within(table).findByText('Zeta Broker')
+    expect(
+      within(table)
+        .getAllByText(/ Broker$/)
+        .map((cell) => cell.textContent),
+    ).toEqual(['Ágora Broker', 'beta Broker', 'Zeta Broker'])
+    expect(screen.getByRole('link', { name: /Back to account/ })).toHaveAttribute(
+      'href',
+      '/accounts/agora',
     )
   })
 

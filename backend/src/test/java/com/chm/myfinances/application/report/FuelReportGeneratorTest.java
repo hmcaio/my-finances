@@ -11,6 +11,7 @@ import com.chm.myfinances.testsupport.fakes.FakeVehicleRepository;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -111,5 +112,27 @@ class FuelReportGeneratorTest {
 
     assertThat(sections.get(0)).hasSize(1);
     assertThat(sections.get(0).get(0).get("date")).isEqualTo("2026-05-01");
+  }
+
+  @Test
+  void fillUpsOfOneDayAreListedInTheOrderTheyWereEntered() {
+    UUID civic = vehicle("Civic R Test 4");
+    for (int minute : new int[] {2, 3, 1}) {
+      transactionRepository.save(
+          TransactionMother.expense()
+              .withDate(LocalDate.of(2026, 3, 1))
+              .withAmount(new BigDecimal(minute + "00.00"))
+              .withCreatedAt(Instant.parse("2026-03-01T10:0" + minute + ":00Z"))
+              .withFuelDetails(
+                  new FuelDetails(
+                      civic, FuelType.GASOLINA, BigDecimal.TEN, BigDecimal.ONE, null, null))
+              .build());
+    }
+
+    List<GeneratedFile> files = generator.generate(ReportFilter.none());
+
+    assertThat(CsvTestSupport.parseSections(files.get(0).content(), 2).get(0))
+        .extracting(r -> r.get("amount"))
+        .containsExactly("100.00", "200.00", "300.00");
   }
 }

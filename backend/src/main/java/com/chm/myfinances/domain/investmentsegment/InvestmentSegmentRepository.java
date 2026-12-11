@@ -12,6 +12,7 @@ public interface InvestmentSegmentRepository {
 
   Optional<InvestmentSegment> findById(UUID id);
 
+  /** In id order. */
   List<InvestmentSegment> findAll();
 
   boolean existsById(UUID id);

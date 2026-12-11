@@ -50,6 +50,6 @@ describe('payment methods hooks', () => {
   it('loads the list', async () => {
     const { result } = renderHookWithQueryClient(() => usePaymentMethods())
 
-    await waitFor(() => expect(result.current.data).toEqual(seedPaymentMethods))
+    await waitFor(() => expect(result.current.data).toEqual(seedPaymentMethods.toReversed()))
   })
 })

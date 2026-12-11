@@ -19,6 +19,7 @@ public interface BudgetRepository {
 
   Optional<Budget> findById(UUID id);
 
+  /** In id order. */
   List<Budget> findAll();
 
   /**

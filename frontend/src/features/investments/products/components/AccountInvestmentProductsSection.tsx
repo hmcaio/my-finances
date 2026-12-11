@@ -32,6 +32,7 @@ import { translateSeedName } from '../../../../i18n/seedNames'
 import { nameLookup } from '../../../../utils/nameLookup'
 import { InvestmentProductForm, type InvestmentProductFormValues } from './InvestmentProductForm'
 import { WRAP_ANYWHERE } from '../../../../components/layout/layoutSx'
+import { sortByName } from '../../../../utils/sortByName'
 
 interface AccountInvestmentProductsSectionProps {
   /** The INVESTMENT account whose holdings are listed. */
@@ -58,7 +59,6 @@ export function AccountInvestmentProductsSection({
   const { locale } = useLocale()
   const [error, setError] = useState<string | null>(null)
   const holdingsQuery = useInvestmentHoldingsByAccount(accountId)
-  const holdings = holdingsQuery.data
   const holdingsState = useQueryState(holdingsQuery, setError)
   const productsQuery = useInvestmentProducts()
   const products = productsQuery.data
@@ -71,6 +71,11 @@ export function AccountInvestmentProductsSection({
   const createMutation = useCreateInvestmentProduct()
 
   const productName = useMemo(() => nameLookup(products ?? [], (p) => p.name), [products])
+  const holdings = useMemo(
+    () =>
+      holdingsQuery.data && sortByName(holdingsQuery.data, (h) => productName(h.productId), locale),
+    [holdingsQuery.data, productName, locale],
+  )
   const productOf = useMemo(() => {
     const map = new Map((products ?? []).map((p) => [p.id, p]))
     return (productId: string) => map.get(productId)

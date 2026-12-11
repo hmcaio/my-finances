@@ -10,9 +10,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
  */
 interface InvestmentHoldingJpaRepository extends JpaRepository<InvestmentHoldingJpaEntity, UUID> {
 
-  List<InvestmentHoldingJpaEntity> findByProductId(UUID productId);
+  List<InvestmentHoldingJpaEntity> findByProductIdOrderById(UUID productId);
 
-  List<InvestmentHoldingJpaEntity> findByAccountId(UUID accountId);
+  List<InvestmentHoldingJpaEntity> findByAccountIdOrderById(UUID accountId);
 
   Optional<InvestmentHoldingJpaEntity> findByProductIdAndAccountId(UUID productId, UUID accountId);
 

@@ -1,6 +1,7 @@
 package com.chm.myfinances.application.report;
 
 import com.chm.myfinances.application.account.AccountBalanceQuery;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
 import java.math.BigDecimal;
@@ -53,7 +54,9 @@ public class AccountBalanceReportGenerator implements ReportGenerator {
     List<Account> accounts =
         accountRepository.findAll().stream()
             .filter(a -> filter.accountId() == null || filter.accountId().equals(a.getId()))
-            .sorted(Comparator.comparing(Account::getName))
+            .sorted(
+                Comparator.comparing(Account::getName, ListOrder.byName())
+                    .thenComparing(Account::getId))
             .toList();
 
     Map<UUID, BigDecimal> balances = balanceQuery.balancesAsOf(accounts, asOf);

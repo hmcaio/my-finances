@@ -10,6 +10,7 @@ import { MonthNavigator } from '../../../components/inputs/MonthNavigator'
 import { ResponsiveTable, type ResponsiveColumn } from '../../../components/table/ResponsiveTable'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatMoney, formatNumber } from '../../../i18n/format'
+import { sortByName } from '../../../utils/sortByName'
 import { currentMonth, monthRange } from '../../../utils/localDate'
 import { AllocationPlanEditor } from './AllocationPlanEditor'
 import { DividendHistorySection } from './DividendHistorySection'
@@ -53,9 +54,15 @@ export function FiiPage() {
         .find((s) => s.name === FII_SUBCATEGORY_NAME)?.id,
     [categories],
   )
+  // The pickers label these by ticker, so that is the order they list them in.
   const fiiProducts = useMemo(
-    () => (products ?? []).filter((p) => p.investmentSubcategoryId === fiiSubcategoryId),
-    [products, fiiSubcategoryId],
+    () =>
+      sortByName(
+        (products ?? []).filter((p) => p.investmentSubcategoryId === fiiSubcategoryId),
+        (p) => p.ticker ?? p.name,
+        locale,
+      ),
+    [products, fiiSubcategoryId, locale],
   )
 
   const [status, setStatus] = useState<InvestmentProductStatus>('OPEN')

@@ -2,6 +2,7 @@ package com.chm.myfinances.application.report;
 
 import com.chm.myfinances.application.budget.BudgetReportLine;
 import com.chm.myfinances.application.budget.BudgetReportQuery;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.category.Category;
 import com.chm.myfinances.domain.category.CategoryRepository;
 import com.chm.myfinances.domain.category.CategoryType;
@@ -16,6 +17,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
@@ -59,12 +61,13 @@ public class BudgetsReportGenerator implements ReportGenerator {
     LocalDate monthEnd = month.atEndOfMonth();
 
     List<Line> lines = new ArrayList<>();
-    Set<java.util.UUID> budgetedCategoryIds = new HashSet<>();
+    Set<UUID> budgetedCategoryIds = new HashSet<>();
     for (BudgetReportLine line : budgetReportQuery.forMonth(month)) {
       budgetedCategoryIds.add(line.categoryId());
       Category category = categoryRepository.findById(line.categoryId()).orElse(null);
       lines.add(
           new Line(
+              line.categoryId(),
               category == null ? "" : category.getName(),
               line.cap(),
               line.actual(),
@@ -79,10 +82,12 @@ public class BudgetsReportGenerator implements ReportGenerator {
           transactionRepository.sumAmountByCategoryAndDateRange(
               category.getId(), monthStart, monthEnd);
       if (actual.signum() > 0) {
-        lines.add(new Line(category.getName(), null, actual, null));
+        lines.add(new Line(category.getId(), category.getName(), null, actual, null));
       }
     }
-    lines.sort(Comparator.comparing(Line::categoryName));
+    lines.sort(
+        Comparator.comparing(Line::categoryName, ListOrder.byName())
+            .thenComparing(Line::categoryId));
 
     List<List<Object>> csvRows = new ArrayList<>();
     List<List<String>> pdfRows = new ArrayList<>();
@@ -108,5 +113,9 @@ public class BudgetsReportGenerator implements ReportGenerator {
   }
 
   private record Line(
-      String categoryName, BigDecimal cap, BigDecimal actual, BigDecimal variance) {}
+      UUID categoryId,
+      String categoryName,
+      BigDecimal cap,
+      BigDecimal actual,
+      BigDecimal variance) {}
 }

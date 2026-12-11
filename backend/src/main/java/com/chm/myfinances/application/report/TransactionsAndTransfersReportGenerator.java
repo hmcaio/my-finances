@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.report;
 
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.account.Account;
 import com.chm.myfinances.domain.account.AccountRepository;
 import com.chm.myfinances.domain.category.Category;
@@ -11,9 +12,9 @@ import com.chm.myfinances.domain.transfer.Transfer;
 import com.chm.myfinances.domain.transfer.TransferFilter;
 import com.chm.myfinances.domain.transfer.TransferRepository;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,7 +86,9 @@ public class TransactionsAndTransfersReportGenerator implements ReportGenerator 
             .getContent()) {
       rows.add(
           new Row(
+              t.getId(),
               t.getDate(),
+              t.getCreatedAt(),
               "TRANSACTION",
               t.getDescription(),
               t.getAdditionalNotes(),
@@ -103,7 +106,9 @@ public class TransactionsAndTransfersReportGenerator implements ReportGenerator 
             .getContent()) {
       rows.add(
           new Row(
+              t.getId(),
               t.getDate(),
+              t.getCreatedAt(),
               "TRANSFER",
               t.getDescription(),
               t.getAdditionalNotes(),
@@ -113,7 +118,7 @@ public class TransactionsAndTransfersReportGenerator implements ReportGenerator 
               accountNames.get(t.getFromAccountId()),
               accountNames.get(t.getToAccountId())));
     }
-    rows.sort(Comparator.comparing(Row::date).thenComparing(Row::type));
+    rows.sort(ListOrder.oldestFirst(Row::date, Row::createdAt, Row::id));
 
     List<List<Object>> dataRows = new ArrayList<>();
     for (Row row : rows) {
@@ -146,7 +151,9 @@ public class TransactionsAndTransfersReportGenerator implements ReportGenerator 
   }
 
   private record Row(
+      UUID id,
       LocalDate date,
+      Instant createdAt,
       String type,
       String description,
       String additionalNotes,

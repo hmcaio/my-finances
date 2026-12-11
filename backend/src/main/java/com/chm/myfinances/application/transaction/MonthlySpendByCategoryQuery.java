@@ -42,7 +42,10 @@ public class MonthlySpendByCategoryQuery {
             month.atDay(1), month.atEndOfMonth());
     return totals.entrySet().stream()
         .map(e -> new CategorySpend(e.getKey(), e.getValue()))
-        .sorted(Comparator.comparing(CategorySpend::total).reversed())
+        .sorted(
+            Comparator.comparing(CategorySpend::total)
+                .reversed()
+                .thenComparing(CategorySpend::categoryId))
         .toList();
   }
 }

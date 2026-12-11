@@ -72,7 +72,8 @@ public class TransferTradeLineRepositoryAdapter implements TransferTradeLineRepo
                   l.getSide(),
                   l.getQuantity(),
                   l.getUnitPrice(),
-                  l.getResultingBalance());
+                  l.getResultingBalance(),
+                  transfer.getCreatedAt());
             })
         .toList();
   }

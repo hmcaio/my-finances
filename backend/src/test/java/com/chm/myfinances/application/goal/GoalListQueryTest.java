@@ -172,4 +172,15 @@ class GoalListQueryTest {
     assertThatThrownBy(() -> query.get(UUID.randomUUID()))
         .isInstanceOf(GoalNotFoundException.class);
   }
+
+  @Test
+  void aDatelessGoalWithAnAccentedInitialSortsWithItsLetter() {
+    save(GoalMother.goal().withName("Zeta").dateless());
+    save(GoalMother.goal().withName("Índia").dateless());
+    save(GoalMother.goal().withName("Alpha").dateless());
+
+    assertThat(query.list(false))
+        .extracting(o -> o.goal().getName())
+        .containsExactly("Alpha", "Índia", "Zeta");
+  }
 }

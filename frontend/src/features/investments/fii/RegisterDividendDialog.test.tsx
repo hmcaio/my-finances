@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
 import { seedAccounts, seedInvestmentAccount } from '../../../mocks/handlers/accounts'
 import { seedCategories, seedDividendCategory } from '../../../mocks/handlers/categories'
+import { seedInvestmentHoldings } from '../../../mocks/handlers/investmentHoldings'
 import { seedInvestmentProducts } from '../../../mocks/handlers/investmentProducts'
 import { renderWithQueryClient } from '../../../test/utils/renderWithQueryClient'
 import { selectOption } from '../../../test/utils/testUtils'
@@ -46,6 +47,32 @@ async function fillForm(
 }
 
 describe('RegisterDividendDialog', () => {
+  it('offers the holdings by account name', async () => {
+    const names = ['Zeta Broker', 'beta Broker', 'Ágora Broker']
+    const user = userEvent.setup({ delay: null })
+    renderDialog()
+    server.use(
+      http.get('/api/accounts', () =>
+        HttpResponse.json(names.map((name) => ({ ...seedInvestmentAccount, id: name, name }))),
+      ),
+      http.get('/api/investment-holdings', () =>
+        HttpResponse.json(
+          names.map((name) => ({ ...seedInvestmentHoldings[0], id: name, accountId: name })),
+        ),
+      ),
+    )
+    const dialog = within(await screen.findByRole('dialog', { name: 'Register dividend' }))
+    await selectOption(user, 'Ticker', 'TSEL11', dialog)
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+
+    await user.click(dialog.getByRole('combobox', { name: 'Holding' }))
+    await screen.findByRole('option', { name: 'Zeta Broker' })
+
+    expect(
+      screen.getAllByRole('option', { name: /Broker$/ }).map((option) => option.textContent),
+    ).toEqual(['Ágora Broker', 'beta Broker', 'Zeta Broker'])
+  })
+
   it('keeps Register disabled until every required field is filled', async () => {
     const user = userEvent.setup({ delay: null })
     renderDialog()

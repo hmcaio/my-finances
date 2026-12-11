@@ -6,6 +6,7 @@ import com.chm.myfinances.application.transaction.TransactionService;
 import com.chm.myfinances.domain.transaction.FuelDetails;
 import com.chm.myfinances.domain.transaction.Transaction;
 import com.chm.myfinances.domain.transaction.TransactionFilter;
+import com.chm.myfinances.infrastructure.web.DatedPageables;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -75,9 +76,9 @@ public class TransactionController {
   /**
    * Filtered, paginated list - {@code GET /api/transactions?dateFrom=&dateTo=&categoryId=&
    * accountId=&paymentMethodId=&page=&size=&sort=}. Defaults to 20 per page, most recent first
-   * ({@code date} descending). Returns {@link PagedModel} rather than a raw {@link Page} - Spring
-   * Data's recommended shape for a stable JSON envelope ({@code content}/{@code page}) instead of
-   * leaking {@code PageImpl}'s internal serialization.
+   * ({@code date}, then creation time, then id, descending). Returns {@link PagedModel} rather than
+   * a raw {@link Page} - Spring Data's recommended shape for a stable JSON envelope ({@code
+   * content}/{@code page}) instead of leaking {@code PageImpl}'s internal serialization.
    */
   @GetMapping
   public PagedModel<TransactionResponse> list(
@@ -92,7 +93,8 @@ public class TransactionController {
           Pageable pageable) {
     TransactionFilter filter =
         new TransactionFilter(dateFrom, dateTo, categoryId, accountId, paymentMethodId);
-    Page<Transaction> page = transactionService.findAll(filter, pageable);
+    Page<Transaction> page =
+        transactionService.findAll(filter, DatedPageables.withTieBreak(pageable));
     return new PagedModel<>(page.map(TransactionResponse::from));
   }
 

@@ -12,6 +12,7 @@ public interface PaymentMethodRepository {
 
   Optional<PaymentMethod> findById(UUID id);
 
+  /** In id order. */
   List<PaymentMethod> findAll();
 
   boolean existsById(UUID id);

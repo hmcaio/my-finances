@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
@@ -49,7 +50,7 @@ public class PendingRecurringOccurrenceRepositoryAdapter
 
   @Override
   public List<PendingRecurringOccurrence> findAll() {
-    return jpaRepository.findAll().stream()
+    return jpaRepository.findAll(Sort.by("dueDate", "id")).stream()
         .map(PendingRecurringOccurrenceRepositoryAdapter::toDomain)
         .toList();
   }
