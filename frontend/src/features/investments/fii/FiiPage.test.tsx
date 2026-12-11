@@ -172,8 +172,8 @@ describe('FiiPage', () => {
     it('says "Needs snapshot" in words beside the snapshot date', async () => {
       renderWithQueryClient(<FiiPage />)
 
-      expect(await portfolioTable().findByText('Jan 1, 2026 · Needs snapshot')).toBeInTheDocument()
-      expect(portfolioTable().getByText('Jan 1, 2026')).toBeInTheDocument()
+      expect(await portfolioTable().findByText('Jan 01, 2026 · Needs snapshot')).toBeInTheDocument()
+      expect(portfolioTable().getByText('Jan 01, 2026')).toBeInTheDocument()
     })
   })
 
@@ -361,14 +361,14 @@ describe('FiiPage', () => {
       }),
     )
     renderWithQueryClient(<FiiPage />)
-    const flagged = 'Jan 1, 2026 · Needs snapshot'
+    const flagged = 'Jan 01, 2026 · Needs snapshot'
     expect(await portfolioTable().findByText(flagged)).toBeInTheDocument()
 
     setPicker('Month', '2026-01')
 
     // The table goes through a loading skeleton while the new month is fetched.
     await waitFor(() => {
-      expect(portfolioTable().getAllByText('Jan 1, 2026')).toHaveLength(2)
+      expect(portfolioTable().getAllByText('Jan 01, 2026')).toHaveLength(2)
     })
     expect(portfolioTable().queryByText(flagged)).not.toBeInTheDocument()
 

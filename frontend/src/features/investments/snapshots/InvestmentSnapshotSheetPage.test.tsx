@@ -100,7 +100,7 @@ describe('InvestmentSnapshotSheetPage', () => {
     const bitcoin = within(rows[2])
     expect(bitcoin.getAllByRole('cell')[1].textContent).toBe('XP Investimentos')
     expect(bitcoin.getAllByRole('cell')[2].textContent).toContain('900.00')
-    expect(bitcoin.getAllByRole('cell')[2].textContent).toContain('Aug 5, 2026')
+    expect(bitcoin.getAllByRole('cell')[2].textContent).toContain('Aug 05, 2026')
     expect(bitcoin.getByRole('spinbutton')).toHaveAttribute('placeholder', '900.00')
     expect(within(rows[0]).getAllByRole('cell')[2].textContent).toBe('None yet')
   })

@@ -5,7 +5,7 @@ import { createYScale } from '../../../../components/charts/chartMath'
 import type { ValueSeriesPoint } from '../../../../api/investments/products/investmentValueSeries'
 import { useIsMobile } from '../../../../hooks/useBreakpointBand'
 import { useLocale } from '../../../../providers/locale/useLocale'
-import { formatMoney, formatNumber } from '../../../../i18n/format'
+import { formatAxisDate, formatMoney, formatMonthYear, formatNumber } from '../../../../i18n/format'
 
 const MARGIN = { top: 16, right: 16, bottom: 44, left: 64 }
 
@@ -92,7 +92,7 @@ export function ValueSeriesChart({ points, label }: ValueSeriesChartProps) {
                 >
                   <title>
                     {t('chart.contributedTooltip', {
-                      month: p.month,
+                      month: formatMonthYear(p.month, locale),
                       amount: formatMoney(p.contributed, locale),
                     })}
                   </title>
@@ -109,7 +109,7 @@ export function ValueSeriesChart({ points, label }: ValueSeriesChartProps) {
                   fontSize="11"
                   fill={axisColor}
                 >
-                  {p.month}
+                  {formatAxisDate(p.month, locale, 'month')}
                 </text>
               )}
             </g>
@@ -124,7 +124,7 @@ export function ValueSeriesChart({ points, label }: ValueSeriesChartProps) {
               <circle key={p.month} cx={x(index)} cy={y(p.value)} r={3.5} fill={lineColor}>
                 <title>
                   {t('chart.valueTooltip', {
-                    month: p.month,
+                    month: formatMonthYear(p.month, locale),
                     amount: formatMoney(p.value, locale),
                   })}
                 </title>

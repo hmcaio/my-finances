@@ -37,7 +37,7 @@ import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useAction } from '../../hooks/useAction'
 import { useAddDialog } from '../../hooks/useAddDialog'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { formatMonth } from '../../i18n/format'
+import { formatMonthYear } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
 import { useLocale } from '../../providers/locale/useLocale'
 import { currentMonth } from '../../utils/localDate'
@@ -302,7 +302,7 @@ export function BudgetsPage() {
         </FormGrid>
         {since && (
           <Typography variant="caption" sx={{ display: 'block', mt: 1, color: 'text.secondary' }}>
-            {t('budgets:currentCapSince', { month: formatMonth(since, locale) })}
+            {t('budgets:currentCapSince', { month: formatMonthYear(since, locale) })}
           </Typography>
         )}
       </FormDialog>

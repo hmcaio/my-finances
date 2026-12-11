@@ -5,7 +5,7 @@ import type { FuelType } from '../../../api/transactions/transactions'
 import {
   formatDate,
   formatMoney,
-  formatMonth,
+  formatMonthYear,
   formatNumber,
   formatQuantity,
   formatUnitPrice,
@@ -97,12 +97,9 @@ function formatStringAs(
 ): string | undefined {
   switch (format) {
     case 'date':
-      // A plain calendar date: formatted in UTC so no local time zone shifts it a day.
-      return /^\d{4}-\d{2}-\d{2}$/.test(value)
-        ? formatDate(value, locale, { dateStyle: 'long', timeZone: 'UTC' })
-        : undefined
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value, locale) : undefined
     case 'month':
-      return /^\d{4}-\d{2}$/.test(value) ? formatMonth(value, locale) : undefined
+      return /^\d{4}-\d{2}$/.test(value) ? formatMonthYear(value, locale) : undefined
     case 'accountType':
       return ACCOUNT_TYPES.includes(value as AccountType)
         ? accountTypeLabel(value as AccountType, t)

@@ -30,7 +30,7 @@ describe('GoalsWidget', () => {
       '37.5',
     )
     expect(car.getByText('37.5%')).toBeInTheDocument()
-    expect(car.getByText('Short by 5,000.00 by November 15, 2028')).toBeInTheDocument()
+    expect(car.getByText('Short by 5,000.00 by Nov 15, 2028')).toBeInTheDocument()
 
     const fund = within(
       within(region).getByRole('link', { name: 'Emergency fund' }).closest('li') as HTMLElement,

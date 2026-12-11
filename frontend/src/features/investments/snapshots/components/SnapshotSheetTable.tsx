@@ -12,7 +12,6 @@ import { useLocale } from '../../../../providers/locale/useLocale'
 import { checkBalance, differenceOf, type SheetInputs } from '../lib/snapshotSheet'
 
 /** A plain `YYYY-MM-DD` date: formatted in UTC so no local time zone shifts it a day. */
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeZone: 'UTC' }
 
 interface SnapshotSheetTableProps {
   rows: SnapshotSheetRow[] | undefined
@@ -89,7 +88,7 @@ export function SnapshotSheetTable({
           <>
             {formatMoney(row.latestSnapshot.balance, locale)}
             <Typography variant="caption" sx={{ color: 'text.secondary' }} component="div">
-              {formatDate(row.latestSnapshot.date, locale, DATE_OPTIONS)}
+              {formatDate(row.latestSnapshot.date, locale)}
             </Typography>
           </>
         ) : (

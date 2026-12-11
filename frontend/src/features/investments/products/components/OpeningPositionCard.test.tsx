@@ -31,7 +31,7 @@ describe('OpeningPositionCard', () => {
     investmentOpeningPositionsStore.add(seedOpeningPosition)
     renderCard()
 
-    expect(await screen.findByText('July 1, 2026')).toBeInTheDocument()
+    expect(await screen.findByText('Jul 01, 2026')).toBeInTheDocument()
     expect(screen.getByText('40')).toBeInTheDocument()
     expect(screen.getByText('150.00')).toBeInTheDocument()
     expect(screen.getByText('6,000.00')).toBeInTheDocument()

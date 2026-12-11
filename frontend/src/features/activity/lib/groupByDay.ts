@@ -1,6 +1,6 @@
 import type { AuditLogEntry } from '../../../api/auditLog/auditLog'
 import type { Locale } from '../../../providers/locale/useLocale'
-import { formatDay } from '../../../i18n/format'
+import { formatDayHeader } from '../../../i18n/format'
 import { toLocalDate } from '../../../utils/localDate'
 
 export interface AuditLogDayGroup {
@@ -35,11 +35,7 @@ export function groupEntriesByLocalDay(
     } else {
       groups.push({
         dateKey,
-        label: formatDay(dateKey, today, locale, {
-          weekday: 'long',
-          month: 'long',
-          day: 'numeric',
-        }),
+        label: formatDayHeader(dateKey, today, locale),
         entries: [entry],
       })
     }

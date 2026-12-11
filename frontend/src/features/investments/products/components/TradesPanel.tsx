@@ -8,7 +8,7 @@ import {
 } from '../../../../components/table/ResponsiveTable'
 import type { LoadState } from '../../../../hooks/queryState'
 import { useLocale } from '../../../../providers/locale/useLocale'
-import { formatMoney } from '../../../../i18n/format'
+import { formatDate, formatMoney } from '../../../../i18n/format'
 import { PageSection } from '../../../../components/layout/PageSection'
 
 interface TradesPanelProps {
@@ -36,7 +36,7 @@ export function TradesPanel({ lines, state }: TradesPanelProps) {
       key: 'date',
       header: t('detail.tradeColumns.date'),
       role: 'secondary',
-      render: (trade) => trade.date,
+      render: (trade) => formatDate(trade.date, locale),
     },
     {
       key: 'side',
@@ -81,7 +81,7 @@ export function TradesPanel({ lines, state }: TradesPanelProps) {
       <Paper variant="outlined" sx={{ p: 1.5 }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
           <Typography variant="subtitle1" component="div">
-            {trade.date}
+            {formatDate(trade.date, locale)}
           </Typography>
           <Chip label={sideLabel(trade.side)} size="small" />
         </Stack>

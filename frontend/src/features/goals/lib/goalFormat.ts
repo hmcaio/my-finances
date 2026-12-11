@@ -1,19 +1,6 @@
 import type { TFunction } from 'i18next'
-import { formatDate, formatNumber } from '../../../i18n/format'
+import { formatNumber } from '../../../i18n/format'
 import type { Locale } from '../../../providers/locale/useLocale'
-
-/** A plain `YYYY-MM-DD` date: formatted in UTC so no local time zone shifts it a day. */
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'long', timeZone: 'UTC' }
-
-/** A goal's target date (`YYYY-MM-DD`) as a long calendar date in the active locale. */
-export function formatGoalDate(date: string, locale: Locale): string {
-  return formatDate(date, locale, DATE_OPTIONS)
-}
-
-/** A `YYYY-MM` month as a short month and year ("Nov 2026") in the active locale. */
-export function formatGoalMonth(month: string, locale: Locale): string {
-  return formatDate(`${month}-01`, locale, { month: 'short', year: 'numeric', timeZone: 'UTC' })
-}
 
 /** A span of whole months in words: "11 months", "2 years", "2 years 3 months". */
 export function formatMonthsDuration(months: number, t: TFunction<'goals'>): string {

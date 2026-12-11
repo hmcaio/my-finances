@@ -38,7 +38,9 @@ describe('PendingOccurrencesWidget', () => {
 
     const row = await findPending('Rent')
     expect(
-      row.getByText(`Due Mar 5 · ${seedGroceriesCategory.name} · ${seedCheckingAccount.name}`),
+      row.getByText(
+        `Due Mar 05, 2026 · ${seedGroceriesCategory.name} · ${seedCheckingAccount.name}`,
+      ),
     ).toBeInTheDocument()
     expect(row.getByText('− 1,500.00')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Waiting to confirm' })).toBeInTheDocument()
@@ -95,22 +97,22 @@ describe('PendingOccurrencesWidget', () => {
       within(list)
         .getAllByText(/^Due /)
         .map((line) => line.textContent?.split(' · ')[0]),
-    ).toEqual(['Due Feb 5', 'Due Mar 5'])
+    ).toEqual(['Due Feb 05, 2026', 'Due Mar 05, 2026'])
   })
 
-  it('adds the year to a due date of another year', async () => {
+  it('writes the due date in full whatever today is', async () => {
     vi.setSystemTime(new Date(2027, 0, 10, 12))
     renderWidget()
 
     const row = await findPending('Rent')
-    expect(row.getByText(/^Due Mar 5, 2026 ·/)).toBeInTheDocument()
+    expect(row.getByText(/^Due Mar 05, 2026 ·/)).toBeInTheDocument()
   })
 
   it('shows the count and the date block as the Recurring page block, with no link', async () => {
     renderWidget('block')
 
     const row = await findPending('Rent')
-    expect(row.getByText('Mar 5')).toBeInTheDocument()
+    expect(row.getByText('Mar 05, 2026')).toBeInTheDocument()
     expect(
       row.getByText(`${seedGroceriesCategory.name} · ${seedCheckingAccount.name}`),
     ).toBeInTheDocument()

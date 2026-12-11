@@ -203,7 +203,7 @@ describe('GoalTimelineChart', () => {
     renderChart(seedGoalCar)
 
     expect(
-      await screen.findByText("Values in today's money. Latest snapshot: November 1, 2026."),
+      await screen.findByText("Values in today's money. Latest snapshot: Nov 01, 2026."),
     ).toBeInTheDocument()
     expect(
       screen.getByText(

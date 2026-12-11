@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Dates read the same everywhere, in both languages ("Dec 08, 2026" / "08 de dez. de 2026", months as "Dec 2026", day headers as "Tue, Dec 8"), and no page shows a raw `2026-12-08` any more. (closes [#381](https://github.com/hmcaio/my-finances/issues/381))
 - The account, goal, investment product and record snapshots pages share one up link above the title, named for its menu parent, and a product's goes to Investments (not to an account); deleting a product lands on the Investments Products tab. (closes [#391](https://github.com/hmcaio/my-finances/issues/391))
 - Lists keep their order after an edit: names read A to Z with accented initials in place, and same-day entries stay in the order they were entered, also in CSV reports. (closes [#385](https://github.com/hmcaio/my-finances/issues/385))
 - A page opened from a link or the navigation starts at the top instead of at the previous page's scroll position, and Back returns to where you were. (closes [#390](https://github.com/hmcaio/my-finances/issues/390))

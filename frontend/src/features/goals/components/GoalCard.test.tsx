@@ -40,7 +40,7 @@ describe('GoalCard', () => {
 
     expect(card.getByRole('heading', { name: 'Car', level: 2 })).toBeInTheDocument()
     expect(card.getByRole('link', { name: 'Car' })).toHaveAttribute('href', '/goals/goal-car')
-    expect(card.getByText('By November 2028')).toBeInTheDocument()
+    expect(card.getByText('By Nov 2028')).toBeInTheDocument()
     expect(card.getByText('Short')).toBeInTheDocument()
     expect(card.getByRole('progressbar', { name: 'Progress of Car' })).toHaveAttribute(
       'aria-valuenow',
@@ -50,7 +50,7 @@ describe('GoalCard', () => {
     expect(valueOf(card, 'Have')).toBe('30,000.00')
     expect(valueOf(card, 'Target amount')).toBe('80,000.00')
     expect(valueOf(card, 'Monthly')).toBe('2,000.00')
-    expect(card.getByText('Short by 5,000.00 by November 15, 2028')).toBeInTheDocument()
+    expect(card.getByText('Short by 5,000.00 by Nov 15, 2028')).toBeInTheDocument()
   })
 
   it('says when a goal without a target date is reached', () => {
@@ -162,7 +162,7 @@ describe('GoalCard', () => {
     const card = renderCard(seedGoalCar)
 
     expect(await card.findByRole('button', { name: 'Retry' })).toBeInTheDocument()
-    expect(card.getByText('Short by 5,000.00 by November 15, 2028')).toBeInTheDocument()
+    expect(card.getByText('Short by 5,000.00 by Nov 15, 2028')).toBeInTheDocument()
   })
 
   it('gives an archived goal no estimate and a disabled dashboard switch', () => {

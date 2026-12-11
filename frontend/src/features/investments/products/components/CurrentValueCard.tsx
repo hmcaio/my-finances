@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Chip, Stack, Tooltip, Typography } from '@mui/material'
 import type { InvestmentHolding } from '../../../../api/investments/products/investmentHoldings'
 import { useLocale } from '../../../../providers/locale/useLocale'
-import { formatMoney } from '../../../../i18n/format'
+import { formatDate, formatMoney } from '../../../../i18n/format'
 import { PageSection } from '../../../../components/layout/PageSection'
 
 interface CurrentValueCardProps {
@@ -44,7 +44,9 @@ export function CurrentValueCard({
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
         {holding.latestSnapshot
-          ? t('detail.latestSnapshotLine', { date: holding.latestSnapshot.date })
+          ? t('detail.latestSnapshotLine', {
+              date: formatDate(holding.latestSnapshot.date, locale),
+            })
           : t('detail.noSnapshotYet')}
       </Typography>
       <Stack direction="row" sx={{ gap: 2 }}>

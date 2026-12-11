@@ -7,7 +7,7 @@ import { usePendingRecurringOccurrences } from '../../../api/recurringTemplates/
 import { StatTile } from '../../../components/display/StatTile'
 import { LoadFailedNotice } from '../../../components/feedback/LoadFailedNotice'
 import { combineLoadState, useQueryState } from '../../../hooks/queryState'
-import { formatMoney, formatMonth, formatNumber, formatSignedMoney } from '../../../i18n/format'
+import { formatMoney, formatMonthName, formatNumber, formatSignedMoney } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { currentMonth, monthRange } from '../../../utils/localDate'
 
@@ -32,7 +32,7 @@ export function KeyFigureTiles() {
     useQueryState(summaryQuery),
     useQueryState(pendingQuery),
   )
-  const monthName = formatMonth(month, locale, { month: 'long' })
+  const monthName = formatMonthName(month, locale)
   const money = (value: number | undefined) =>
     value === undefined ? '—' : formatSignedMoney(value, locale)
 
@@ -105,7 +105,7 @@ function Change({ change }: { change: NetWorthChange }) {
       )}
       {formatMoney(Math.abs(amount), locale)}
       {percent !== null && ` (${sign}${formatNumber(Math.abs(percent), locale, 1)}%)`}{' '}
-      {t('tiles.versus', { month: formatMonth(comparedTo.slice(0, 7), locale, { month: 'long' }) })}
+      {t('tiles.versus', { month: formatMonthName(comparedTo, locale) })}
     </>
   )
 }

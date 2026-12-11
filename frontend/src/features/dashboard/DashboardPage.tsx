@@ -3,7 +3,7 @@ import { Box, Stack, Typography } from '@mui/material'
 import { TitledCard } from '../../components/display/TitledCard'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
-import { formatMonth } from '../../i18n/format'
+import { formatMonthYear } from '../../i18n/format'
 import { useLocale } from '../../providers/locale/useLocale'
 import { currentMonth } from '../../utils/localDate'
 import { InvestmentAllocationChart } from '../investments/overview/components/InvestmentAllocationChart'
@@ -29,7 +29,7 @@ export function DashboardPage() {
     <PageContainer>
       <PageHeader title={t('title')} sx={{ mb: 0.5 }} />
       <Typography variant="body2" sx={{ mb: gap, color: 'text.secondary' }}>
-        {formatMonth(currentMonth(), locale)}
+        {formatMonthYear(currentMonth(), locale)}
       </Typography>
 
       <Stack sx={{ gap }}>

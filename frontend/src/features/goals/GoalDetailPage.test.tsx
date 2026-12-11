@@ -23,7 +23,7 @@ describe('GoalDetailPage', () => {
     renderDetail('goal-car')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Car' })).toBeInTheDocument()
-    expect(screen.getByText('Target date: November 15, 2028')).toBeInTheDocument()
+    expect(screen.getByText('Target date: Nov 15, 2028')).toBeInTheDocument()
     expect(screen.getByText('30,000.00 of 80,000.00 (37.5%)')).toBeInTheDocument()
     expect(screen.getByText('Planned monthly contribution: 2,000.00')).toBeInTheDocument()
     expect(screen.getByText('Real returns: 2% / 4% / 6%')).toBeInTheDocument()

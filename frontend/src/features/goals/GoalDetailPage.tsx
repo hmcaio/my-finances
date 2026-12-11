@@ -14,14 +14,14 @@ import { UpLink } from '../../components/layout/UpLink'
 import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { formatMoney, formatNumber } from '../../i18n/format'
+import { formatDate, formatMoney, formatNumber } from '../../i18n/format'
 import { useLocale } from '../../providers/locale/useLocale'
 import { GoalAllocationEditor } from './components/GoalAllocationEditor'
 import { GoalForm } from './components/GoalForm'
 import { GoalScenarioTable } from './components/GoalScenarioTable'
 import { GoalStatusLine } from './components/GoalStatusLine'
 import { GoalTimelineChart } from './components/GoalTimelineChart'
-import { barValue, formatGoalDate, formatProgress } from './lib/goalFormat'
+import { barValue, formatProgress } from './lib/goalFormat'
 
 /**
  * One goal (PRD S6.17, F039): its summary and progress, one timeline chart of the progress history
@@ -114,7 +114,7 @@ function GoalSummary({ goal }: { goal: Goal }) {
       )}
       <Typography sx={{ color: 'text.secondary' }}>
         {goal.targetDate
-          ? t('targetDate', { date: formatGoalDate(goal.targetDate, locale) })
+          ? t('targetDate', { date: formatDate(goal.targetDate, locale) })
           : t('noDate')}
       </Typography>
       <LinearProgress

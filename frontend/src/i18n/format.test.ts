@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest'
-import { formatDate, formatMoney, formatNumber, formatDay } from './format'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  formatAxisDate,
+  formatDate,
+  formatDateTime,
+  formatDayHeader,
+  formatMoney,
+  formatMonthName,
+  formatMonthYear,
+  formatNumber,
+  formatTime,
+} from './format'
 
 describe('formatMoney', () => {
   it('formats with a thousands separator and 2 decimals in en', () => {
@@ -33,37 +43,92 @@ describe('formatNumber', () => {
   })
 })
 
-describe('formatDate', () => {
-  // Built from local date components (not an ISO string) so the assertion doesn't depend on the
-  // runtime's time zone (tests run with TZ=America/Sao_Paulo, build.gradle/vite.config.ts) -
-  // parsing '2026-03-16' as UTC midnight would render as the 15th there.
-  const date = new Date(2026, 2, 16)
+describe('date formats', () => {
+  // The suite pins America/Sao_Paulo (vite.config.ts); each case also runs in zones east and west
+  // of Greenwich, since a calendar date must never shift a day in either direction.
+  const zones = ['America/Sao_Paulo', 'UTC', 'Pacific/Kiritimati', 'Pacific/Pago_Pago']
 
-  it('formats a long calendar date in en', () => {
-    expect(formatDate(date, 'en')).toBe('March 16, 2026')
+  afterEach(() => vi.unstubAllEnvs())
+
+  describe.each(zones)('in %s', (zone) => {
+    beforeEach(() => vi.stubEnv('TZ', zone))
+
+    it.each([
+      ['en', 'Dec 08, 2026'],
+      ['pt-BR', '08 de dez. de 2026'],
+    ] as const)('formats a full date in %s', (locale, expected) => {
+      expect(formatDate('2026-12-08', locale)).toBe(expected)
+    })
+
+    it('keeps the first and last day of a year on their day', () => {
+      expect(formatDate('2026-01-01', 'en')).toBe('Jan 01, 2026')
+      expect(formatDate('2026-12-31', 'pt-BR')).toBe('31 de dez. de 2026')
+    })
+
+    it.each([
+      ['en', 'Dec 2026'],
+      ['pt-BR', 'dez. de 2026'],
+    ] as const)('formats a month with its year in %s', (locale, expected) => {
+      expect(formatMonthYear('2026-12', locale)).toBe(expected)
+      expect(formatMonthYear('2026-12-31', locale)).toBe(expected)
+    })
+
+    it.each([
+      ['en', 'December'],
+      ['pt-BR', 'dezembro'],
+    ] as const)('formats a bare month in %s', (locale, expected) => {
+      expect(formatMonthName('2026-12', locale)).toBe(expected)
+      expect(formatMonthName('2026-12-01', locale)).toBe(expected)
+    })
+
+    it.each([
+      ['en', 'Tue, Dec 8'],
+      ['pt-BR', 'ter., 8 de dez.'],
+    ] as const)('formats a day header in %s without the current year', (locale, expected) => {
+      expect(formatDayHeader('2026-12-08', '2026-12-11', locale)).toBe(expected)
+    })
+
+    it.each([
+      ['en', 'Mon, Dec 8, 2025'],
+      ['pt-BR', 'seg., 8 de dez. de 2025'],
+    ] as const)('adds the year to a day header of another year in %s', (locale, expected) => {
+      expect(formatDayHeader('2025-12-08', '2026-01-02', locale)).toBe(expected)
+    })
+
+    it('formats a plain date in a custom shape for a chart axis', () => {
+      expect(formatAxisDate('2026-12-08', 'en', 'monthDay')).toBe('Dec 8')
+      expect(formatAxisDate('2026-12-08', 'pt-BR', 'month')).toBe('dez.')
+      expect(formatAxisDate('2026-12', 'en', 'month')).toBe('Dec')
+      expect(formatAxisDate('2026-12-08', 'en', 'numeric')).toBe('12/8/26')
+      expect(formatAxisDate('2026-12-08', 'pt-BR', 'numeric')).toBe('08/12/2026')
+    })
   })
 
-  it('formats a long calendar date in pt-BR', () => {
-    expect(formatDate(date, 'pt-BR')).toBe('16 de março de 2026')
+  // An instant shows in the viewer's zone: 19:28 UTC is 16:28 in Sao Paulo.
+  const instant = '2026-12-08T19:28:00Z'
+
+  it.each([
+    ['en', '04:28 PM'],
+    ['pt-BR', '16:28'],
+  ] as const)('formats the time of an instant in %s', (locale, expected) => {
+    expect(formatTime(instant, locale)).toBe(expected)
+    expect(formatTime(new Date(instant), locale)).toBe(expected)
   })
 
-  it('accepts an ISO date string', () => {
-    expect(formatDate('2026-03-16T12:00:00', 'en')).toBe('March 16, 2026')
+  it.each([
+    ['en', 'Dec 08, 2026, 4:28 PM'],
+    ['pt-BR', '08 de dez. de 2026, 16:28'],
+  ] as const)('formats the date and time of an instant in %s', (locale, expected) => {
+    expect(formatDateTime(instant, locale)).toBe(expected)
   })
 
-  it('accepts custom options, e.g. a time-of-day label', () => {
-    const date = new Date('2026-03-16T14:05:00Z')
-    expect(formatDate(date, 'en', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })).toBe(
-      '02:05 PM',
-    )
+  it('pads the hour of a morning time in pt-BR only', () => {
+    expect(formatDateTime('2026-12-08T12:05:00Z', 'pt-BR')).toBe('08 de dez. de 2026, 09:05')
+    expect(formatDateTime('2026-12-08T12:05:00Z', 'en')).toBe('Dec 08, 2026, 9:05 AM')
   })
-})
 
-describe('formatDay', () => {
-  const options = { month: 'short', day: 'numeric' } as const
-
-  it('leaves out the year of a day in the year of today, and adds any other', () => {
-    expect(formatDay('2026-03-05', '2026-12-07', 'en', options)).toBe('Mar 5')
-    expect(formatDay('2025-12-31', '2026-01-01', 'en', options)).toBe('Dec 31, 2025')
+  it('moves an instant to the viewer zone, so it can be another day', () => {
+    vi.stubEnv('TZ', 'Asia/Tokyo')
+    expect(formatDateTime('2026-12-08T19:28:00Z', 'en')).toBe('Dec 09, 2026, 4:28 AM')
   })
 })

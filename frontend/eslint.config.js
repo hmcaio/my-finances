@@ -23,6 +23,43 @@ const rawQueryImport = {
     'Use the area hooks from src/api/<area>/<area>Queries instead of a raw query hook (F019).',
 }
 
+const layoutRestrictions = [
+  {
+    selector:
+      "JSXAttribute[name.name='sx'] :matches(Property[key.name='display'], Property[key.value='display'])[value.value='flex']",
+    message:
+      'Use <Stack> (direction="row" for a row, gap in sx) instead of display: \'flex\' in sx.',
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='Typography'] > JSXAttribute[name.name='color'] Literal[value=/\\./]",
+    message:
+      "Typography's color prop ignores a dotted palette path: use sx={{ color: 'text.secondary' }}.",
+  },
+]
+
+const dateFormatMessage =
+  'Write a date with a named helper from src/i18n/format.ts (formatDate, formatMonthYear, formatDateTime, ...), not your own Intl options (issue #381).'
+
+const dateRestrictions = [
+  {
+    selector: "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']",
+    message: dateFormatMessage,
+  },
+  {
+    selector: "TSQualifiedName[left.name='Intl'][right.name='DateTimeFormatOptions']",
+    message: dateFormatMessage,
+  },
+  {
+    selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
+    message: dateFormatMessage,
+  },
+  {
+    selector: 'Property[key.name=/^(dateStyle|timeStyle)$/]',
+    message: dateFormatMessage,
+  },
+]
+
 export default tseslint.config(
   {
     ignores: [
@@ -115,23 +152,15 @@ export default tseslint.config(
     // Colour (issue #353): `Typography`'s `color` prop silently ignores a dotted palette path.
     files: ['src/**/*.tsx'],
     ignores: ['**/*.test.tsx'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            "JSXAttribute[name.name='sx'] :matches(Property[key.name='display'], Property[key.value='display'])[value.value='flex']",
-          message:
-            'Use <Stack> (direction="row" for a row, gap in sx) instead of display: \'flex\' in sx.',
-        },
-        {
-          selector:
-            "JSXOpeningElement[name.name='Typography'] > JSXAttribute[name.name='color'] Literal[value=/\\./]",
-          message:
-            "Typography's color prop ignores a dotted palette path: use sx={{ color: 'text.secondary' }}.",
-        },
-      ],
-    },
+    rules: { 'no-restricted-syntax': ['error', ...layoutRestrictions] },
+  },
+  {
+    // Dates (issue #381): a feature or shared component writes a date through a named helper of
+    // `i18n/format.ts`, never its own `Intl` options. This block repeats the layout selectors,
+    // because a later `no-restricted-syntax` entry replaces an earlier one for its files.
+    files: ['src/features/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...layoutRestrictions, ...dateRestrictions] },
   },
   {
     // A split test file's shared helpers mix probe components with functions; never hot-reloaded.

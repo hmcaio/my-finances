@@ -5,7 +5,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { AuditAction, AuditLogEntry } from '../../../api/auditLog/auditLog'
 import { toneSx } from '../../../components/display/toneSx'
 import { VISUALLY_HIDDEN_SX, WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
-import { formatDate } from '../../../i18n/format'
+import { formatTime } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import type { Tone } from '../../../theme'
 import { formatDiffValue, listedFields } from '../lib/activityDiff'
@@ -137,10 +137,7 @@ interface ActivityEntryRowProps {
 export function ActivityEntryRow({ entry, expanded, onToggle }: ActivityEntryRowProps) {
   const { t } = useTranslation('activity')
   const { locale } = useLocale()
-  const time = formatDate(new Date(entry.occurredAt), locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const time = formatTime(entry.occurredAt, locale)
 
   return (
     <Box

@@ -15,6 +15,7 @@ import { seedBitcoinBuyTransfer, seedBitcoinSellTransfer } from '../../../mocks/
 import { expectUpLink } from '../../../test/contracts/upLink'
 import { selectOption } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
+import { formatDate } from '../../../i18n/format'
 import { renderDetail } from './InvestmentProductDetailPage.testSupport'
 
 const bitcoin = seedInvestmentProducts.find((p) => p.id === 'iprod-btc')!
@@ -30,7 +31,7 @@ describe('InvestmentProductDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bitcoin' })).toBeInTheDocument()
     expect(screen.getByText('Needs snapshot')).toBeInTheDocument()
-    expect(screen.getByText('Latest snapshot 2026-08-05')).toBeInTheDocument()
+    expect(screen.getByText('Latest snapshot Aug 05, 2026')).toBeInTheDocument()
     // The big figure is the latest snapshot (also a row of the history table below).
     expect(screen.getAllByText('900.00').length).toBeGreaterThan(0)
     expectUpLink('Investments', '/investments?tab=products')
@@ -103,21 +104,23 @@ describe('InvestmentProductDetailPage', () => {
     const history = await screen.findByRole('table', { name: 'Snapshot history' })
     // The snapshot query only starts once the holdings list resolves (one round trip after the
     // table itself appears), so wait for real data before reading the rows.
-    await within(history).findByText(seedBitcoinSnapshots[0].date)
+    await within(history).findByText(formatDate(seedBitcoinSnapshots[0].date, 'en'))
 
     const dates = within(history)
       .getAllByRole('row')
       .slice(1)
       .map((row) => within(row).getAllByRole('cell')[0].textContent)
-    expect(dates).toEqual(seedBitcoinSnapshots.map((s) => s.date))
+    expect(dates).toEqual(seedBitcoinSnapshots.map((s) => formatDate(s.date, 'en')))
   })
 
   it('lists one row per line with its derived side, quantity/unit price and a link to the confirmation', async () => {
     renderDetail()
     const trades = await screen.findByRole('table', { name: 'Trades' })
-    await within(trades).findByText(seedBitcoinBuyTransfer.date)
+    await within(trades).findByText(formatDate(seedBitcoinBuyTransfer.date, 'en'))
 
-    const buy = within(trades).getByText(seedBitcoinBuyTransfer.date).closest('tr')!
+    const buy = within(trades)
+      .getByText(formatDate(seedBitcoinBuyTransfer.date, 'en'))
+      .closest('tr')!
     expect(within(buy).getByText('Buy')).toBeInTheDocument()
     expect(within(buy).getByText('0.01')).toBeInTheDocument()
     expect(within(buy).getByText('100000')).toBeInTheDocument()
@@ -125,7 +128,9 @@ describe('InvestmentProductDetailPage', () => {
       'href',
       `/ledger?focus=${seedBitcoinBuyTransfer.id}`,
     )
-    const sell = within(trades).getByText(seedBitcoinSellTransfer.date).closest('tr')!
+    const sell = within(trades)
+      .getByText(formatDate(seedBitcoinSellTransfer.date, 'en'))
+      .closest('tr')!
     expect(within(sell).getByText('Sell')).toBeInTheDocument()
     // No Taxes column at all - a confirmation's taxes cover its whole settlement, not one line.
     expect(within(trades).queryByRole('columnheader', { name: 'Taxes' })).not.toBeInTheDocument()
@@ -134,15 +139,21 @@ describe('InvestmentProductDetailPage', () => {
   it('draws the value/contribution chart and lists the raw monthly numbers with units', async () => {
     renderDetail()
 
-    expect(await screen.findByRole('img', { name: /Value and contributions/ })).toBeInTheDocument()
+    const chart = await screen.findByRole('img', { name: /Value and contributions/ })
+    // Tooltips and axis name the month, never its raw `YYYY-MM`.
+    expect(within(chart).getByText('Aug 2026: value 900.00')).toBeInTheDocument()
+    expect(within(chart).getByText('Aug 2026: contributed 500.00')).toBeInTheDocument()
+    expect(within(chart).queryByText(/2026-0\d/)).not.toBeInTheDocument()
     const monthly = await screen.findByRole('table', { name: 'Monthly values' })
-    expect(within(monthly).getByText('2026-06')).toBeInTheDocument()
-    const august = within(monthly).getByText('2026-08').closest('tr')!
+    expect(within(monthly).getByText('Jun 2026')).toBeInTheDocument()
+    const august = within(monthly).getByText('Aug 2026').closest('tr')!
     expect(within(august).getByText('900.00')).toBeInTheDocument()
     expect(within(august).getByText('500.00')).toBeInTheDocument()
     expect(within(august).getByText('0.01')).toBeInTheDocument()
     // No snapshot yet in June: a dash, not a zero.
-    expect(within(within(monthly).getByText('2026-06').closest('tr')!).getByText('-')).toBeVisible()
+    expect(
+      within(within(monthly).getByText('Jun 2026').closest('tr')!).getByText('-'),
+    ).toBeVisible()
   })
 
   it('opens the transfer form as a Buy for this product and closes it after saving', async () => {
@@ -234,11 +245,13 @@ describe('InvestmentProductDetailPage responsive layout (F021)', () => {
 
       expect(screen.queryByRole('table', { name: 'Monthly values' })).not.toBeInTheDocument()
       const monthly = await screen.findByRole('list', { name: 'Monthly values' })
-      expect(within(monthly).getByText('2026-08', { exact: false })).toBeInTheDocument()
+      expect(within(monthly).getByText('Aug 2026', { exact: false })).toBeInTheDocument()
 
       expect(screen.queryByRole('table', { name: 'Trades' })).not.toBeInTheDocument()
       const trades = await screen.findByRole('list', { name: 'Trades' })
-      expect(within(trades).getByText(seedBitcoinBuyTransfer.date)).toBeInTheDocument()
+      expect(
+        within(trades).getByText(formatDate(seedBitcoinBuyTransfer.date, 'en')),
+      ).toBeInTheDocument()
 
       // Only two data columns (Date, Balance): stays a table even on mobile (F021's 1-2-column rule).
       expect(await screen.findByRole('table', { name: 'Snapshot history' })).toBeInTheDocument()
@@ -261,7 +274,9 @@ describe('InvestmentProductDetailPage responsive layout (F021)', () => {
         within(trades).queryByRole('columnheader', { name: 'Resulting balance' }),
       ).not.toBeInTheDocument()
 
-      const row = (await within(trades).findByText(seedBitcoinBuyTransfer.date)).closest('tr')!
+      const row = (
+        await within(trades).findByText(formatDate(seedBitcoinBuyTransfer.date, 'en'))
+      ).closest('tr')!
       await user.click(within(row).getByRole('button', { name: 'Show details' }))
       // The unit price (100000) only appears in the expanded trade details, unlike the quantity
       // (0.01), which also shows up in the monthly-values table's Units column.

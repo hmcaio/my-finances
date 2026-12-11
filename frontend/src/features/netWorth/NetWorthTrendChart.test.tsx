@@ -35,7 +35,7 @@ describe('NetWorthTrendChart', () => {
     expect(chart.querySelectorAll('circle')).toHaveLength(seedNetWorthTrend.length)
     expect(chart.querySelectorAll('path[data-line]')).toHaveLength(1)
     expect(chart.querySelectorAll('path[data-area]')).toHaveLength(1)
-    expect(screen.getByText('2026-07-31: net worth 900.00', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Jul 31, 2026: net worth 900.00', { exact: false })).toBeInTheDocument()
   })
 
   it("gives the latest point's assets, investments and liabilities under the chart", async () => {

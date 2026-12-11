@@ -108,6 +108,7 @@ describe('AccountInvestmentProductsSection', () => {
     const bitcoin = await findRow('Bitcoin')
     // Seeded: latest snapshot 900 on 2026-08-05, and a buy newer than it.
     expect(bitcoin.getByText('900.00')).toBeInTheDocument()
+    expect(bitcoin.getByLabelText('Snapshot of Aug 05, 2026')).toBeInTheDocument()
     expect(bitcoin.getByText('Needs snapshot')).toBeInTheDocument()
     const selic = await findRow('Tesouro Selic 2029')
     expect(selic.queryByText('Needs snapshot')).not.toBeInTheDocument()

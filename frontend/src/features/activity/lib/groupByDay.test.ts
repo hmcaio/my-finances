@@ -41,22 +41,20 @@ describe('groupEntriesByLocalDay', () => {
   it('labels each group with a human-readable date', () => {
     const groups = groupEntriesByLocalDay([entry('a1', '2026-03-16T14:30:00Z')], 'en', TODAY)
 
-    expect(groups[0].label).toContain('2026')
-    expect(groups[0].label).toContain('March')
+    expect(groups[0].label).toBe('Mon, Mar 16, 2026')
   })
 
   it('names the weekday, and drops the year for a day of this year', () => {
     const at = [entry('a1', '2026-03-16T14:30:00Z')]
 
-    expect(groupEntriesByLocalDay(at, 'en', '2026-12-06')[0].label).toBe('Monday, March 16')
-    expect(groupEntriesByLocalDay(at, 'en', TODAY)[0].label).toBe('Monday, March 16, 2026')
+    expect(groupEntriesByLocalDay(at, 'en', '2026-12-06')[0].label).toBe('Mon, Mar 16')
+    expect(groupEntriesByLocalDay(at, 'en', TODAY)[0].label).toBe('Mon, Mar 16, 2026')
   })
 
   it('labels each group in the active locale', () => {
     const groups = groupEntriesByLocalDay([entry('a1', '2026-03-16T14:30:00Z')], 'pt-BR', TODAY)
 
-    expect(groups[0].label).toContain('2026')
-    expect(groups[0].label).toContain('março')
+    expect(groups[0].label).toBe('seg., 16 de mar. de 2026')
   })
 
   it('groups an entry near UTC midnight onto the viewer local day, not the UTC day', () => {

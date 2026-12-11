@@ -34,7 +34,7 @@ test.describe('activity', () => {
     await page.goto('/activity')
 
     await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
-    await expect(page.getByRole('region', { name: /March 16/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: /Mar 16/ })).toBeVisible()
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)

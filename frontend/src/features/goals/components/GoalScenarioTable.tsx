@@ -4,9 +4,9 @@ import type { Goal, GoalProjection } from '../../../api/goals/goals'
 import { useGoalProjection } from '../../../api/goals/goalsQueries'
 import { ResponsiveTable, type ResponsiveColumn } from '../../../components/table/ResponsiveTable'
 import { useQueryState } from '../../../hooks/queryState'
-import { formatMoney, formatNumber } from '../../../i18n/format'
+import { formatDate, formatMoney, formatNumber } from '../../../i18n/format'
 import { useLocale, type Locale } from '../../../providers/locale/useLocale'
-import { formatGoalDate, formatMonthsDuration } from '../lib/goalFormat'
+import { formatMonthsDuration } from '../lib/goalFormat'
 
 /**
  * One line of the table: a scenario, or (F041) the current pace, which has no real return and no
@@ -106,7 +106,7 @@ function datedColumns(
     ...scenarioColumns(t, locale),
     {
       key: 'valueAtDate',
-      header: t('projection.table.valueAtDate', { date: formatGoalDate(targetDate, locale) }),
+      header: t('projection.table.valueAtDate', { date: formatDate(targetDate, locale) }),
       align: 'right',
       render: (row) =>
         row.projectedValueAtTargetDate === null

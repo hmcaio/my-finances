@@ -91,7 +91,7 @@ describe('formatDiffValue with a known field', () => {
     ['RECURRING_TEMPLATE', 'lastDate'],
   ] as const)('shows %s %s as a date, on its own day', (entityType, field) => {
     // The suite's zone is west of UTC, where a date read as UTC midnight shows the day before.
-    expect(show(entityType, field, '2026-03-01')).toEqual(['March 1, 2026', '1 de março de 2026'])
+    expect(show(entityType, field, '2026-03-01')).toEqual(['Mar 01, 2026', '01 de mar. de 2026'])
   })
 
   it.each([
@@ -100,7 +100,7 @@ describe('formatDiffValue with a known field', () => {
     ['RECURRING_TEMPLATE', 'lastGeneratedFor'],
     ['ALLOCATION_PLAN', 'effectiveFrom'],
   ] as const)('shows %s %s as a month', (entityType, field) => {
-    expect(show(entityType, field, '2026-03')).toEqual(['March 2026', 'março de 2026'])
+    expect(show(entityType, field, '2026-03')).toEqual(['Mar 2026', 'mar. de 2026'])
   })
 
   it.each([

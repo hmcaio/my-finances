@@ -3,8 +3,7 @@ import type { Locale } from '../providers/locale/useLocale'
 /**
  * Locale-aware formatters backing every number/date shown in the UI (F033/ADR 0027), replacing
  * every ad hoc `.toFixed()` call and the two hardcoded `'en-US'` date formats that predated real
- * i18n. `pt-BR` renders `1.234,56` / `16 de março de 2026`; `en` renders `1,234.56` /
- * `March 16, 2026` - same precision as before per call site, just locale-driven now. Amounts stay
+ * i18n. `pt-BR` renders `1.234,56`; `en` renders `1,234.56`. Amounts stay
  * symbol-less in both locales (PRD S3/S6.14): introducing `R$`/`$` is a separate, unrelated
  * decision this feature doesn't make.
  */
@@ -59,41 +58,78 @@ export function formatUnitPrice(value: number, locale: Locale): string {
 }
 
 /**
- * A date (or date+time, via `options`) in the active locale. Defaults to a long calendar date
- * (`dateStyle: 'long'`: "March 16, 2026" / "16 de março de 2026"); pass `options` for a different
- * shape, e.g. a time-of-day label (`{ hour: '2-digit', minute: '2-digit' }`).
+ * The date formats (docs/conventions/frontend-i18n.md, "Dates"): one helper per use, so a caller
+ * never picks its own `Intl` options. A calendar date arrives as `YYYY-MM-DD` and a month as
+ * `YYYY-MM`; both are built as local dates, because parsing the string gives UTC midnight, the day
+ * before west of Greenwich. An instant (`Date` or an ISO timestamp) shows in the viewer's zone.
  */
-export function formatDate(
-  date: Date | string,
-  locale: Locale,
-  options: Intl.DateTimeFormatOptions = { dateStyle: 'long' },
-): string {
-  const d = typeof date === 'string' ? new Date(date) : date
-  return new Intl.DateTimeFormat(locale, options).format(d)
+
+/** A `YYYY-MM-DD` day (or a `YYYY-MM` month, as its first day) as a local `Date`. */
+function localDate(date: string): Date {
+  const [year, month, day = 1] = date.split('-').map(Number)
+  return new Date(year, month - 1, day)
 }
 
-/** A `YYYY-MM` month in the active locale, "March 2026" unless `options` says otherwise. */
-export function formatMonth(
-  month: string,
-  locale: Locale,
-  options: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric' },
-): string {
-  const [year, number] = month.split('-').map(Number)
-  // A local date: parsing the string would give UTC midnight, the month before west of Greenwich.
-  return formatDate(new Date(year, number - 1, 1), locale, options)
+function format(date: Date, locale: Locale, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(locale, options).format(date)
 }
 
-/** A `YYYY-MM-DD` day in the active locale, with the year only when it is not `today`'s. */
-export function formatDay(
-  date: string,
-  today: string,
-  locale: Locale,
-  options: Intl.DateTimeFormatOptions,
-): string {
-  const [year, month, day] = date.split('-').map(Number)
-  // A local Date: `new Date(date)` is UTC midnight, the previous day west of Greenwich.
-  return formatDate(new Date(year, month - 1, day), locale, {
-    ...options,
+const FULL_DATE: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' }
+const MONTH_YEAR: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' }
+
+/** A `YYYY-MM-DD` date: "Dec 08, 2026" / "08 de dez. de 2026". */
+export function formatDate(date: string, locale: Locale): string {
+  return format(localDate(date), locale, FULL_DATE)
+}
+
+/** A `YYYY-MM` month with its year (a longer date is cut to its month): "Dec 2026" / "dez. de 2026". */
+export function formatMonthYear(month: string, locale: Locale): string {
+  return format(localDate(month.slice(0, 7)), locale, MONTH_YEAR)
+}
+
+/** A `YYYY-MM` month on its own (a longer date is cut to its month): "December" / "dezembro". */
+export function formatMonthName(month: string, locale: Locale): string {
+  return format(localDate(month.slice(0, 7)), locale, { month: 'long' })
+}
+
+/** A `YYYY-MM-DD` day as a header, with the year only when it is not `today`'s: "Tue, Dec 8" / "ter., 8 de dez.". */
+export function formatDayHeader(date: string, today: string, locale: Locale): string {
+  return format(localDate(date), locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
     ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
   })
+}
+
+/** The time of day of an instant: "04:28 PM" / "16:28". */
+export function formatTime(instant: Date | string, locale: Locale): string {
+  return format(new Date(instant), locale, { hour: '2-digit', minute: '2-digit' })
+}
+
+/** An instant's date and time: "Dec 08, 2026, 4:28 PM" / "08 de dez. de 2026, 16:28". */
+export function formatDateTime(instant: Date | string, locale: Locale): string {
+  return format(new Date(instant), locale, {
+    ...FULL_DATE,
+    // pt-BR's 24-hour clock pads the hour ("09:05"), as the time-only format does; en does not.
+    hour: locale === 'en' ? 'numeric' : '2-digit',
+    minute: '2-digit',
+  })
+}
+
+const AXIS_SHAPES = {
+  month: { month: 'short' },
+  monthDay: { month: 'short', day: 'numeric' },
+  numeric: { dateStyle: 'short' },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>
+
+/** The shapes a chart axis (and the pending-occurrence date badge) writes a date in. */
+export type AxisDateShape = keyof typeof AXIS_SHAPES
+
+/**
+ * A `YYYY-MM-DD` date (or `YYYY-MM` month) in a compact shape for a chart axis or the date badge:
+ * "Dec" / "Dec 8" / "12/8/26". Every other use has a named helper above.
+ */
+export function formatAxisDate(date: string, locale: Locale, shape: AxisDateShape): string {
+  return format(localDate(date), locale, AXIS_SHAPES[shape])
 }

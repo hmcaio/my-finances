@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Paper, Stack, Typography } from '@mui/material'
 import { CARD_TITLE_SX } from '../../../components/display/cardSx'
-import { formatMonth } from '../../../i18n/format'
+import { formatMonthName } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 
 export interface MonthStripTemplate {
@@ -37,7 +37,7 @@ export function MonthStrip({ month, today, templates }: MonthStripProps) {
   const headingId = useId()
   const [year, number] = month.split('-').map(Number)
   const length = new Date(year, number, 0).getDate()
-  const monthName = formatMonth(month, locale, { month: 'long' })
+  const monthName = formatMonthName(month, locale)
   const marked = templates
     .map((template) => ({ ...template, day: Math.min(template.dayOfMonth, length) }))
     .sort((a, b) => a.day - b.day || a.description.localeCompare(b.description, locale))
