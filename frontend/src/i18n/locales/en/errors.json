@@ -76,6 +76,7 @@
   "requestFailed": "Request failed with status {{status}}",
   "withRequestId": "{{message}} - request ID {{requestId}}",
   "networkError": "Network error",
+  "timeout": "The server took too long to answer. Check whether the change was saved before trying again.",
   "unknownError": "Unknown error",
   "defaultErrorMessage": "Something went wrong."
 }

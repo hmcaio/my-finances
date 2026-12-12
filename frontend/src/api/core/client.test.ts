@@ -1,4 +1,4 @@
-import { isAxiosError } from 'axios'
+import { AxiosError, isAxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../../mocks/server'
@@ -146,6 +146,16 @@ describe('apiClient request/response logging', () => {
     expect(message).toMatch(/^GET \/things failed with no response \(\d+ ms\)$/)
     expect(context).toEqual({ requestId: expect.any(String) })
     expect(warnSpy).not.toHaveBeenCalled()
+  })
+
+  it('logs a request that gets no answer in time as a timeout, not as a network failure', async () => {
+    const adapter = (config: InternalAxiosRequestConfig) =>
+      Promise.reject(new AxiosError('timeout of 50ms exceeded', AxiosError.ETIMEDOUT, config))
+
+    await unwrap(apiClient.get('/things', { adapter })).catch(() => undefined)
+
+    expect(errorSpy).toHaveBeenCalledOnce()
+    expect(errorSpy.mock.calls[0][0]).toMatch(/^GET \/things timed out \(\d+ ms\)$/)
   })
 
   it('never logs request/response bodies, params or the query string', async () => {

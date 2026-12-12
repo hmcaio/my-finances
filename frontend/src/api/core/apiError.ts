@@ -280,6 +280,10 @@ export function defaultErrorMessage(
 function toApiError(error: unknown): ApiError {
   if (isAxiosError(error)) {
     const status = error.response?.status
+    if (error.code === 'ETIMEDOUT') {
+      // No answer in time: a write may still have gone through, so the text says to check first.
+      return new ApiError(0, i18n.t('errors:timeout'))
+    }
     if (status === undefined) {
       // Request never reached the server (network error, CORS, backend down, ...).
       return new ApiError(0, i18n.t('errors:networkError'))
