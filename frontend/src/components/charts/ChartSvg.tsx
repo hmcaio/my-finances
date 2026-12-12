@@ -68,7 +68,9 @@ export function ChartSvg({
  */
 export function EmptyChartFrame({ children }: { children: ReactNode }) {
   return (
-    <Stack sx={{ ...FIT_FRAME_SX, alignItems: 'center', justifyContent: 'center' }}>
+    // An explicit width: with `width: auto`, the min-height would stretch the box to 260 / 0.35 px
+    // across (the ratio), past a phone's edge.
+    <Stack sx={{ ...FIT_FRAME_SX, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
       <Typography sx={{ color: 'text.secondary', textAlign: 'center' }}>{children}</Typography>
     </Stack>
   )

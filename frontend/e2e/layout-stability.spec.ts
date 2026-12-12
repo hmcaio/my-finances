@@ -128,6 +128,18 @@ test.describe('Fuel trends', () => {
     // The minimum is the default frame's 260.
     expect(height).toBeGreaterThanOrEqual(260)
     expect(Math.abs(height - drawn)).toBeLessThanOrEqual(1)
+
+    // The frame is as wide as the card's content (a min-height must not stretch it, via the aspect
+    // ratio, past a phone's edge) and the message sits in the middle of it.
+    const panel = (await page.getByRole('tabpanel').boundingBox())!
+    const frame = (await message.locator('..').boundingBox())!
+    const text = (await message.boundingBox())!
+    expect(frame.width).toBeCloseTo(panel.width, 0)
+    expect(text.x + text.width / 2).toBeCloseTo(panel.x + panel.width / 2, 0)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBe(0)
   })
 })
 
