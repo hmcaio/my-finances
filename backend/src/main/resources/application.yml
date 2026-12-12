@@ -13,6 +13,14 @@ spring:
       hibernate:
         format_sql: true
 
+  datasource:
+    hikari:
+      data-source-properties:
+        # pgJDBC copies Postgres's `Detail:` line ("Key (name)=(<value>) already exists.") into the
+        # exception message, which Hibernate and GlobalExceptionHandler then log. Off for every
+        # profile and for the Testcontainers datasource (ADR 0011, issue #407).
+        logServerErrorDetail: false
+
   flyway:
     enabled: true
     locations: classpath:db/migration
