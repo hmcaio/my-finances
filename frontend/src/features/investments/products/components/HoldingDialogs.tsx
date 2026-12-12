@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, DialogActions, DialogTitle, MenuItem, Select, TextField } from '@mui/material'
 import { ConfirmDialog } from '../../../../components/feedback/ConfirmDialog'
+import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
 import { FormGrid, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
 import type { HoldingActions } from '../hooks/useHoldingActions'
 import { offeredOrEmpty } from '../../../../utils/selectValue'
@@ -10,14 +10,21 @@ import { FormDialogContent } from '../../../../components/feedback/FormDialogCon
 interface HoldingDialogsProps {
   actions: HoldingActions
   accountName: (id: string) => string
-  /** The page's error banner, shown inside the dialogs (the page one is behind them). */
-  banner: ReactNode
+  /** The page's error, shown inside the dialogs (the page banner is behind them). */
+  error: string | null
+  onDismissError: () => void
 }
 
 /** The add-holding and edit-notes dialogs and the close / delete holding confirmations. */
-export function HoldingDialogs({ actions, accountName, banner }: HoldingDialogsProps) {
+export function HoldingDialogs({
+  actions,
+  accountName,
+  error,
+  onDismissError,
+}: HoldingDialogsProps) {
   const { t } = useTranslation(['investmentProducts', 'common'])
   const { add, notes, closing, removing } = actions
+  const banner = <ErrorAlert message={error} onDismiss={onDismissError} />
   return (
     <>
       <ResponsiveDialog
@@ -109,8 +116,10 @@ export function HoldingDialogs({ actions, accountName, banner }: HoldingDialogsP
         body={t('investmentProducts:detail.closeHoldingBody')}
         confirmLabel={t('investmentProducts:detail.closeHoldingConfirm')}
         loading={actions.confirmPending}
+        error={error}
+        onDismissError={onDismissError}
         onConfirm={() => void closing.confirm()}
-        onCancel={() => closing.setTarget(null)}
+        onCancel={() => closing.ask(null)}
       />
 
       <ConfirmDialog
@@ -121,8 +130,10 @@ export function HoldingDialogs({ actions, accountName, banner }: HoldingDialogsP
         body={t('investmentProducts:detail.deleteHoldingBody')}
         confirmLabel={t('investmentProducts:detail.deleteHoldingConfirm')}
         loading={actions.confirmPending}
+        error={error}
+        onDismissError={onDismissError}
         onConfirm={() => void removing.confirm()}
-        onCancel={() => removing.setTarget(null)}
+        onCancel={() => removing.ask(null)}
       />
     </>
   )

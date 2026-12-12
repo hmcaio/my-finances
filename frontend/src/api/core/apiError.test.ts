@@ -78,6 +78,15 @@ describe('unwrap - F033 locale-aware messages', () => {
 
     expect((error as ApiError).message).toBe('Este campo é obrigatório.')
   })
+
+  it('words a network failure from errors:networkError once pt-BR is the active language', async () => {
+    void i18n.changeLanguage('pt-BR')
+    server.use(http.get('/api/things', () => HttpResponse.error()))
+
+    const error: unknown = await unwrap(apiClient.get('/things')).catch((err: unknown) => err)
+
+    expect((error as ApiError).message).toBe('Erro de rede')
+  })
 })
 
 describe('unwrap', () => {
@@ -176,6 +185,8 @@ describe('unwrap', () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).status).toBe(0)
+    // Axios's own message ("Network Error") is English whatever the language: the app words it.
+    expect((error as ApiError).message).toBe('Network error')
   })
 
   it('leaves fieldErrors undefined when the response carries no errors array', async () => {

@@ -10,7 +10,7 @@ import { DateField } from '../../../../components/inputs/DateField'
 
 interface SnapshotDialogsProps {
   actions: SnapshotActions
-  /** The page's save error, shown inside the "Record snapshot" dialog (the page banner is behind it). */
+  /** The page's error, shown inside the dialogs (the page banner is behind them). */
   error: string | null
   onDismissError: () => void
 }
@@ -30,8 +30,10 @@ export function SnapshotDialogs({ actions, error, onDismissError }: SnapshotDial
         })}
         confirmLabel={t('detail.deleteSnapshotConfirm')}
         loading={remove.pending}
+        error={error}
+        onDismissError={onDismissError}
         onConfirm={() => void remove.confirm()}
-        onCancel={() => remove.setTarget(null)}
+        onCancel={() => remove.ask(null)}
       />
 
       <FormDialog

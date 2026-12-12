@@ -233,6 +233,41 @@ describe('GoalsPage', () => {
     expect(goalsStore.find('goal-fund')).toBeUndefined()
   })
 
+  describe('a failed delete', () => {
+    async function failDelete() {
+      server.use(http.delete('/api/goals/:id', () => HttpResponse.error()))
+      const user = renderPage()
+      const fund = await cardOf('Emergency fund')
+      await user.click(fund.getByRole('button', { name: 'Delete Emergency fund' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Delete goal' })
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      return { user, fund, dialog }
+    }
+
+    it('shows the error inside the confirmation, which stays open', async () => {
+      const { dialog } = await failDelete()
+
+      expect(await within(dialog).findByText('Network error')).toBeInTheDocument()
+      expect(dialog).toBeInTheDocument()
+      // The page banner is hidden behind the dialog, so the message exists once.
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      expect(goalsStore.find('goal-fund')).toBeDefined()
+    })
+
+    it('leaves no old error after Cancel, on the page or in the next dialog', async () => {
+      const { user, dialog } = await failDelete()
+      await within(dialog).findByText('Network error')
+
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.queryByText('Network error')).not.toBeInTheDocument()
+      const car = await cardOf('Car')
+      await user.click(car.getByRole('button', { name: 'Delete Car' }))
+
+      expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
+
   it('cancelling the confirmation deletes nothing', async () => {
     const user = renderPage()
     const fund = await cardOf('Emergency fund')

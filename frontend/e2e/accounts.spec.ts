@@ -1,5 +1,11 @@
 import { accountsWithInvestmentHandler } from '../src/mocks/handlers/accounts'
-import { expect, expectNoHorizontalOverflow, mockApi, test } from './support'
+import {
+  expect,
+  expectErrorInsideDialog,
+  expectNoHorizontalOverflow,
+  mockApi,
+  test,
+} from './support'
 
 // F021 (accounts batch): the accounts list and the account detail route at each viewport project
 // (mobile 390, tablet 768, desktop 1280).
@@ -95,6 +101,19 @@ test.describe('accounts', () => {
       expect(box?.width).toBeLessThan(viewport.width)
     }
     await expectNoHorizontalOverflow(page)
+  })
+
+  // Issue #393: the long `409` text of a refused delete stays inside the confirmation.
+  test('shows a refused delete inside the confirmation, within the viewport', async ({ page }) => {
+    await page.goto('/accounts')
+    await page.getByRole('button', { name: 'Actions for Itau Checking' }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Delete account' }).click()
+
+    await expect(dialog.getByRole('alert')).toContainText('has history')
+    await expect(dialog).toBeVisible()
+    await expectErrorInsideDialog(page, dialog)
   })
 })
 

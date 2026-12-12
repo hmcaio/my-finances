@@ -130,6 +130,12 @@ export function LedgerPage() {
     if (deleted) setDeleteTarget(null)
   }
 
+  // `ask(entry)` opens the delete confirmation and `ask(null)` cancels it, both with a clean error.
+  function askDelete(entry: LedgerEntry | null) {
+    setError(null)
+    setDeleteTarget(entry)
+  }
+
   function retry() {
     setError(null)
     tableState.reload()
@@ -142,7 +148,7 @@ export function LedgerPage() {
     !tableState.loading &&
     !tableState.loadError &&
     ledger?.entries.length === 0
-  const bannerError = dialogOpen ? null : (error ?? editLoadError)
+  const bannerError = dialogOpen || deleteTarget !== null ? null : (error ?? editLoadError)
 
   return (
     <PageContainer>
@@ -200,7 +206,7 @@ export function LedgerPage() {
               id: entry.id,
             })
           }
-          onDelete={setDeleteTarget}
+          onDelete={askDelete}
           emptyMessage={searching ? t('ledger:empty.noMatches') : t('ledger:empty.noEntries')}
         />
         {showSearchAllTime && (
@@ -257,8 +263,10 @@ export function LedgerPage() {
             : t('transactions:deleteConfirm.confirmLabel')
         }
         loading={deleteAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
         onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => askDelete(null)}
       />
     </PageContainer>
   )

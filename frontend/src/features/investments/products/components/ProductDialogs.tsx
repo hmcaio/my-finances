@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DialogTitle } from '@mui/material'
 import type { InvestmentCategory } from '../../../../api/investments/taxonomy/investmentCategories'
 import type { InvestmentProduct } from '../../../../api/investments/products/investmentProducts'
 import type { InvestmentSegment } from '../../../../api/investments/taxonomy/investmentSegments'
 import { ConfirmDialog } from '../../../../components/feedback/ConfirmDialog'
+import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
 import { ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
 import { InvestmentProductForm } from './InvestmentProductForm'
 import type { ProductActions } from '../hooks/useProductActions'
@@ -14,8 +14,9 @@ interface ProductDialogsProps {
   product: InvestmentProduct | undefined
   categories: InvestmentCategory[] | undefined
   segments: InvestmentSegment[] | undefined
-  /** The page's error banner, shown inside the edit dialog (the page one is behind it). */
-  banner: ReactNode
+  /** The page's error, shown inside the dialogs (the page banner is behind them). */
+  error: string | null
+  onDismissError: () => void
 }
 
 /** The edit-product dialog and the delete-product confirmation. */
@@ -24,7 +25,8 @@ export function ProductDialogs({
   product,
   categories,
   segments,
-  banner,
+  error,
+  onDismissError,
 }: ProductDialogsProps) {
   const { t } = useTranslation(['investmentProducts', 'common'])
   const { edit, remove } = actions
@@ -40,7 +42,7 @@ export function ProductDialogs({
         {product && categories && (
           <InvestmentProductForm
             dialog
-            banner={banner}
+            banner={<ErrorAlert message={error} onDismiss={onDismissError} />}
             categories={categories}
             segments={segments ?? []}
             initial={{
@@ -65,6 +67,8 @@ export function ProductDialogs({
         body={t('investmentProducts:detail.deleteProductBody')}
         confirmLabel={t('investmentProducts:detail.deleteProductConfirm')}
         loading={remove.pending}
+        error={error}
+        onDismissError={onDismissError}
         onConfirm={() => void remove.confirm()}
         onCancel={() => remove.setOpen(false)}
       />

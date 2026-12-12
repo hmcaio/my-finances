@@ -116,8 +116,20 @@ export function AccountsPage() {
 
   async function confirmDelete() {
     if (!deleteTarget) return
-    await deleteAction.run(() => deleteMutation.mutateAsync(deleteTarget.id))
-    setDeleteTarget(null)
+    if (await deleteAction.run(() => deleteMutation.mutateAsync(deleteTarget.id))) {
+      setDeleteTarget(null)
+    }
+  }
+
+  // A confirmation opens and cancels with a clean error, so a failure never follows into the next one.
+  function askClose(account: Account | null) {
+    setError(null)
+    setCloseTarget(account)
+  }
+
+  function askDelete(account: Account | null) {
+    setError(null)
+    setDeleteTarget(account)
   }
 
   // One load state for the cards and the institutions they name: cards show only once every name
@@ -159,7 +171,11 @@ export function AccountsPage() {
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert
-        message={addDialogOpen || editDialogOpen ? null : error}
+        message={
+          addDialogOpen || editDialogOpen || closeTarget !== null || deleteTarget !== null
+            ? null
+            : error
+        }
         onDismiss={() => setError(null)}
       />
 
@@ -179,8 +195,8 @@ export function AccountsPage() {
               <AccountRowActions
                 account={account}
                 onEdit={startEdit}
-                onClose={setCloseTarget}
-                onDelete={setDeleteTarget}
+                onClose={askClose}
+                onDelete={askDelete}
               />
             }
           />
@@ -234,8 +250,10 @@ export function AccountsPage() {
         body={t('accounts:close.body')}
         confirmLabel={t('accounts:close.confirmLabel')}
         loading={closeAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
         onConfirm={() => void confirmClose()}
-        onCancel={() => setCloseTarget(null)}
+        onCancel={() => askClose(null)}
       />
 
       <ConfirmDialog
@@ -244,8 +262,10 @@ export function AccountsPage() {
         body={t('accounts:delete.body')}
         confirmLabel={t('accounts:delete.confirmLabel')}
         loading={deleteAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
         onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => askDelete(null)}
       />
     </PageContainer>
   )

@@ -83,8 +83,26 @@ export function useHoldingActions({
   async function confirmDelete() {
     if (!deleteTarget) return
     const deleted = await confirmAction.run(() => deleteHolding.mutateAsync(deleteTarget.id))
-    if (deleted && selectedHoldingId === deleteTarget.id) setSelectedHoldingId('')
+    if (!deleted) return
+    if (selectedHoldingId === deleteTarget.id) setSelectedHoldingId('')
     setDeleteTarget(null)
+  }
+
+  // `ask(holding)` opens a confirmation and `ask(null)` cancels it, both with a clean error, so a
+  // failure never follows into the next dialog.
+  function askClose(holding: InvestmentHolding | null) {
+    setError(null)
+    setCloseTarget(holding)
+  }
+
+  function askDelete(holding: InvestmentHolding | null) {
+    setError(null)
+    setDeleteTarget(holding)
+  }
+
+  function startNotes(holding: InvestmentHolding) {
+    setError(null)
+    setNotesEdit({ id: holding.id, value: holding.additionalNotes ?? '' })
   }
 
   async function saveNotes() {
@@ -115,11 +133,11 @@ export function useHoldingActions({
       edit: notesEdit,
       setEdit: setNotesEdit,
       pending: notesAction.pending,
-      start: (h: InvestmentHolding) => setNotesEdit({ id: h.id, value: h.additionalNotes ?? '' }),
+      start: startNotes,
       save: saveNotes,
     },
-    closing: { target: closeTarget, setTarget: setCloseTarget, confirm: confirmClose },
-    removing: { target: deleteTarget, setTarget: setDeleteTarget, confirm: confirmDelete },
+    closing: { target: closeTarget, ask: askClose, confirm: confirmClose },
+    removing: { target: deleteTarget, ask: askDelete, confirm: confirmDelete },
     confirmPending: confirmAction.pending,
   }
 }

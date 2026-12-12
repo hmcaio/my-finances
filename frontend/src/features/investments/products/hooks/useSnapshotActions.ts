@@ -83,11 +83,18 @@ export function useSnapshotActions({
 
   async function confirmDelete() {
     if (!holdingId || !deleteTarget) return
-    await deleteAction.run(
+    const deleted = await deleteAction.run(
       () => deleteSnapshot.mutateAsync({ holdingId, snapshotId: deleteTarget.id }),
       notFound,
     )
-    setDeleteTarget(null)
+    if (deleted) setDeleteTarget(null)
+  }
+
+  // `ask(snapshot)` opens the delete confirmation and `ask(null)` cancels it, both with a clean
+  // error, so a failure never follows into the next dialog.
+  function askDelete(snapshot: InvestmentSnapshot | null) {
+    setError(null)
+    setDeleteTarget(snapshot)
   }
 
   return {
@@ -103,7 +110,7 @@ export function useSnapshotActions({
     edit: { editing, setEditing, pending: saveEditAction.pending, save: saveEdit },
     remove: {
       target: deleteTarget,
-      setTarget: setDeleteTarget,
+      ask: askDelete,
       pending: deleteAction.pending,
       confirm: confirmDelete,
     },

@@ -48,9 +48,13 @@ export function useProductActions({
     if (!product) return
     if (await deleteAction.run(() => deleteProduct.mutateAsync(product.id))) {
       navigate('/investments?tab=products')
-    } else {
-      setDeleteOpen(false)
     }
+  }
+
+  // Opens and cancels the delete confirmation with a clean error.
+  function setDeleteDialog(open: boolean) {
+    setError(null)
+    setDeleteOpen(open)
   }
 
   return {
@@ -62,7 +66,7 @@ export function useProductActions({
     },
     remove: {
       open: deleteOpen,
-      setOpen: setDeleteOpen,
+      setOpen: setDeleteDialog,
       pending: deleteAction.pending,
       confirm: confirmDelete,
     },

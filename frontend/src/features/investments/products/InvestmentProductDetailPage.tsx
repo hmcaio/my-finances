@@ -124,14 +124,20 @@ export function InvestmentProductDetailPage() {
   const back = { to: '/investments?tab=products', label: t('common:nav.investments') }
 
   // The same dismissible banner, rendered inside a dialog.
-  const errorBanner = <ErrorAlert message={error} onDismiss={() => setError(null)} />
+  const dismissError = () => setError(null)
+  const errorBanner = <ErrorAlert message={error} onDismiss={dismissError} />
 
   // While any dialog is open, a save error shows inside it: the page banner sits behind it.
   const anyDialogOpen =
     tradeDialog.preset !== null ||
     snapshotActions.record.open ||
     productActions.edit.open ||
-    holdingActions.add.open
+    holdingActions.add.open ||
+    holdingActions.notes.edit !== null ||
+    snapshotActions.remove.target !== null ||
+    productActions.remove.open ||
+    holdingActions.closing.target !== null ||
+    holdingActions.removing.target !== null
 
   return (
     <PageContainer>
@@ -186,8 +192,8 @@ export function InvestmentProductDetailPage() {
             onAdd={holdingActions.add.openDialog}
             onSelect={setSelectedHoldingId}
             onEditNotes={holdingActions.notes.start}
-            onClose={holdingActions.closing.setTarget}
-            onDelete={holdingActions.removing.setTarget}
+            onClose={holdingActions.closing.ask}
+            onDelete={holdingActions.removing.ask}
           />
 
           {selectedHolding && (
@@ -220,7 +226,7 @@ export function InvestmentProductDetailPage() {
                 onEditingChange={snapshotActions.edit.setEditing}
                 onSaveEdit={() => void snapshotActions.edit.save()}
                 savingEdit={snapshotActions.edit.pending}
-                onDelete={snapshotActions.remove.setTarget}
+                onDelete={snapshotActions.remove.ask}
               />
             </>
           )}
@@ -231,11 +237,7 @@ export function InvestmentProductDetailPage() {
         </Box>
       )}
 
-      <SnapshotDialogs
-        actions={snapshotActions}
-        error={error}
-        onDismissError={() => setError(null)}
-      />
+      <SnapshotDialogs actions={snapshotActions} error={error} onDismissError={dismissError} />
 
       <TradeDialog
         trade={tradeDialog}
@@ -250,10 +252,16 @@ export function InvestmentProductDetailPage() {
         product={product}
         categories={categories}
         segments={segments}
-        banner={errorBanner}
+        error={error}
+        onDismissError={dismissError}
       />
 
-      <HoldingDialogs actions={holdingActions} accountName={accountName} banner={errorBanner} />
+      <HoldingDialogs
+        actions={holdingActions}
+        accountName={accountName}
+        error={error}
+        onDismissError={dismissError}
+      />
     </PageContainer>
   )
 }
