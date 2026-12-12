@@ -37,6 +37,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The desktop sidebar shows every destination without scrolling in windows 800px high. (closes [#357](https://github.com/hmcaio/my-finances/issues/357))
 - Activity shows changed values as the rest of the app does (grouped amounts, translated types and statuses, dates in your language, no rounded prices per liter), and trade lines and allocations as readable lines instead of raw code. (closes [#358](https://github.com/hmcaio/my-finances/issues/358))
 
+### Security
+
+- The setup steps now restrict `.env` and `rclone.conf` to their owner (`chmod 600`), so other users on the machine cannot read the database password, the login hash or the cloud storage token. (closes [#406](https://github.com/hmcaio/my-finances/issues/406))
+  - Upgrade: on an existing install run `chmod 600 .env` and, if you use rclone, `chmod 600 rclone.conf` in the folder that holds them; `rclone.conf` must stay owned by `BACKUP_UID` (default 1000), or the backup push fails.
+
 ## [0.4.0] - 2026-12-08
 
 Redesigns the whole app, with a new brand and navigation (F044) and rebuilt everyday, investing and tracking pages (F045, F046), and adds description suggestions (F042), multi-value filters and the app's own date pickers. **Three `/api` responses change shape** (see the Changed entries), and a synced `BACKUP_DIR` now has to be declared (see the `Upgrade:` note under Fixed).

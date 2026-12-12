@@ -16,6 +16,7 @@ TAG=vX.Y.Z   # placeholder, not a real tag (the downloads fail until you replace
 mkdir my-finances && cd my-finances
 curl -fsSLO https://raw.githubusercontent.com/hmcaio/my-finances/$TAG/docker-compose.prod.yml
 curl -fsSL  https://raw.githubusercontent.com/hmcaio/my-finances/$TAG/.env.example -o .env
+chmod 600 .env   # database password and login hash: owner only
 ```
 
 1. Edit `.env`: `IMAGE_TAG` (to the same stable `$TAG`; `latest` always means the newest stable release, fine for a throwaway try-out but not for a reproducible deploy), `TZ` (your own IANA zone), `POSTGRES_PASSWORD`, `AUTH_USERNAME` and `AUTH_PASSWORD_HASH` (generate the hash from the backend image: [Login](#login); keep the single quotes). Leave `BACKUP_AGE_RECIPIENT` empty for now.
@@ -95,7 +96,7 @@ The production stack (`docker-compose.prod.yml`) runs a `backup` sidecar that ta
 
 1. Choose where backups go, now: either create the backups volume once, `docker volume create my-finances-backups-prod`, or set `BACKUP_DIR` in `.env` to a host folder (see `.env.example`) and skip the volume. A folder already synced by Dropbox/OneDrive/Syncthing/etc. gives an off-machine copy with no cloud credentials in this repo; for such a folder also set `BACKUP_DIR_IS_OFFSITE=1`, because the app cannot detect syncing and otherwise warns that backups exist only on this machine. Set later, it takes effect at the next backup ("Take a backup now" below).
 2. Generate an age keypair: `docker compose -f docker-compose.prod.yml run --rm --no-deps backup backup-keygen`. Put the printed recipient in `.env` as `BACKUP_AGE_RECIPIENT`. **Store the printed private key somewhere off this machine right now** — a password manager, or printed and locked away. It is never written to disk by this command and must never go in `.env` or anywhere on this host. Losing it makes every existing backup permanently unrecoverable; there is no recovery path.
-3. Optional: create an `rclone.conf` (gitignored, next to `.env`) and set `BACKUP_RCLONE_REMOTE` to push the encrypted file to a remote — useful on a VPS with no synced folder of its own. A push failure counts as a backup failure in the status below. To add it after the stack has already run, see [Turning rclone on later](#turning-rclone-on-later).
+3. Optional: create an `rclone.conf` (gitignored, next to `.env`), run `chmod 600 rclone.conf` (it holds the remote's token; the sidecar reads it as `BACKUP_UID`, so that user must own the file or the push fails) and set `BACKUP_RCLONE_REMOTE` to push the encrypted file to a remote — useful on a VPS with no synced folder of its own. A push failure counts as a backup failure in the status below. To add it after the stack has already run, see [Turning rclone on later](#turning-rclone-on-later).
 4. `docker compose -f docker-compose.prod.yml up -d` as usual. A `myfinances-<timestamp>.dump.age` file and a `status.json` appear in the backups folder/volume after the first catch-up check. The backend reads that file read-only (`GET /api/backup-status`) and the frontend shows a banner only when something needs attention — stale, failing, no `status.json` to read, or backups existing on only this one machine; nothing when everything is fine.
 
 **Take a backup now** (for example before a risky change): the sidecar backs up only when the last success is older than `BACKUP_MAX_AGE_HOURS` (20 by default) or the last attempt failed, checked at container start and then hourly, so restarting it after a success does not force one (a new image does: the `pre-upgrade` backup above). To take one on demand:
@@ -123,7 +124,7 @@ docker compose -f docker-compose.prod.yml start backend frontend
 
 The private key is supplied at run time — mounted for this one-off container only — never stored in `.env`. If the `-v` mount hits path-conversion errors in Git Bash on Windows, prefix the `docker compose run` command with `MSYS_NO_PATHCONV=1` and write the host path in `C:/...` form (a `BACKUP_DIR` in that form worked too). The same prefix is needed for any `docker compose exec` (or `docker run`) command that takes an absolute container path, such as `exec backup cat /etc/backup-build-id`, which Git Bash would otherwise rewrite to `C:/Program Files/Git/etc/...`. A wrong key or a corrupt file fails before anything in the database is touched. This keeps the release you are on, whose backend migrates an older backup forward; to go back a release, follow [Rolling back](#rolling-back) instead.
 
-**Restoring onto a new machine**: restore before the stack first starts. A sidecar that runs earlier backs up the empty database, and retention then deletes the good backup of the same UTC day, also on the `rclone` remote. Copy `docker-compose.prod.yml`, `.env` (and `rclone.conf` if you use one) into a folder there, then create the backups volume with `docker volume create my-finances-backups-prod`, or point `BACKUP_DIR` at wherever the synced folder landed. From that folder:
+**Restoring onto a new machine**: restore before the stack first starts. A sidecar that runs earlier backs up the empty database, and retention then deletes the good backup of the same UTC day, also on the `rclone` remote. Copy `docker-compose.prod.yml`, `.env` (and `rclone.conf` if you use one) into a folder there, `chmod 600` the copies (a copy can drop the mode), then create the backups volume with `docker volume create my-finances-backups-prod`, or point `BACKUP_DIR` at wherever the synced folder landed. From that folder:
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --wait postgres   # postgres only
@@ -169,7 +170,7 @@ If the stack has run without an `rclone.conf`, Docker made an empty **directory*
 ```bash
 docker compose -f docker-compose.prod.yml stop backup
 rmdir rclone.conf
-# now create the rclone.conf file and set BACKUP_RCLONE_REMOTE in .env
+# now create the rclone.conf file, `chmod 600 rclone.conf`, and set BACKUP_RCLONE_REMOTE in .env
 docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml exec -u 1000:1000 backup backup.sh   # ends in "backup finished ok" and pushes the file
 ```

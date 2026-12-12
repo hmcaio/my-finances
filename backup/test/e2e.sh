@@ -458,6 +458,41 @@ start_sidecar "$PUSH_DIR" "$IMAGE" entrypoint.sh
   pass "push failed: retried as post-upgrade, the pre-upgrade file is kept" ||
   fail "push failed: $(ls "$PUSH_DIR"): $SIDE_OUT"
 
+# Issue #406: operations.md tells the operator to chmod 600 rclone.conf. The sidecar reads it as
+# BACKUP_UID through a read-only bind mount, so 600 works only when that uid owns the file. A
+# `local` remote exercises the real rclone push without credentials.
+echo "== rclone.conf at mode 600: readable by BACKUP_UID, not by another owner =="
+# rclone_conf_run <owner uid>: one sidecar start with a 600 rclone.conf owned by that uid. Sets
+# RCLONE_SEEN (mode and owner as the container sees the file) and RCLONE_PUSHED (files on the remote).
+rclone_conf_run() {
+  local dir="$WORKDIR/rclone-600-$1"
+  mkdir -p "$dir/remote" "$dir/backups"
+  printf '[loc]\ntype = local\n' >"$dir/rclone.conf"
+  chmod 600 "$dir/rclone.conf"
+  [ "$1" = "$(id -u)" ] || docker run --rm -v "$dir:/d" "$IMAGE" chown "$1" /d/rclone.conf
+  previous_release_folder "$dir/backups"
+  RCLONE_SEEN=$(docker run --rm -v "$dir/rclone.conf:/c:ro" "$IMAGE" stat -c '%a %u' /c)
+  start_sidecar "$dir/backups" -v "$dir/rclone.conf:/etc/rclone/rclone.conf:ro" -v "$dir/remote:/remote" \
+    -e RCLONE_CONFIG=/etc/rclone/rclone.conf -e BACKUP_RCLONE_REMOTE=loc:/remote "$IMAGE" entrypoint.sh
+  RCLONE_PUSHED=$(find "$dir/remote" -maxdepth 1 -name 'myfinances-*.dump.age' | wc -l | tr -d '[:space:]')
+}
+rclone_conf_run "$(id -u)"
+if [ "$RCLONE_SEEN" = "600 $(id -u)" ]; then
+  { [ "$RCLONE_PUSHED" = 1 ] && ! grep -q 'remote_push_failed' <<<"$SIDE_OUT"; } &&
+    pass "rclone.conf 600, owned by BACKUP_UID: the push to the remote succeeds" ||
+    fail "rclone.conf 600, owned by BACKUP_UID: push failed ($RCLONE_PUSHED on the remote): $SIDE_OUT"
+  rclone_conf_run 4242
+  if [ "$RCLONE_SEEN" = "600 4242" ]; then
+    { [ "$RCLONE_PUSHED" = 0 ] && grep -q 'remote_push_failed' <<<"$SIDE_OUT"; } &&
+      pass "rclone.conf 600, owned by another uid: the push fails (the owner must be BACKUP_UID)" ||
+      fail "rclone.conf 600, other owner: expected a failed push ($RCLONE_PUSHED on the remote): $SIDE_OUT"
+  else
+    echo "E2E skip: this Docker host does not keep a file's owner through a bind mount ($RCLONE_SEEN)"
+  fi
+else
+  echo "E2E skip: this Docker host does not keep mode 600 through a bind mount ($RCLONE_SEEN)"
+fi
+
 # Once the container has been healthy the backend has been let through, so an upgrade backup that
 # status.json never recorded (a full disk) can no longer be retried as pre-upgrade.
 echo "== a still-forced backup after the container was ready is not pre-upgrade =="

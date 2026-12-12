@@ -33,7 +33,7 @@ Every non-obvious decision behind that shape is written down as an [ADR](docs/ad
 
 Local dev needs only Docker. The default is to run everything in containers with hot reload, so the toolchain versions are the pinned ones CI and production use.
 
-1. `cp .env.example .env`, then set `TZ` to your own time zone (so the API's "today" matches your browser's) and the login credential: `AUTH_USERNAME` plus `AUTH_PASSWORD_HASH`, generated as described in [Login](docs/operations.md#login). Keep the hash **single-quoted**.
+1. `cp .env.example .env && chmod 600 .env` (it holds the database password and the login hash), then set `TZ` to your own time zone (so the API's "today" matches your browser's) and the login credential: `AUTH_USERNAME` plus `AUTH_PASSWORD_HASH`, generated as described in [Login](docs/operations.md#login). Keep the hash **single-quoted**.
 2. Start the stack:
 
    ```bash
