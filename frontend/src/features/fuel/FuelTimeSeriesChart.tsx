@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Box, Stack, Typography } from '@mui/material'
-import { ChartSvg, YGrid } from '../../components/charts/ChartSvg'
+import { ChartSvg, EmptyChartFrame, YGrid } from '../../components/charts/ChartSvg'
 import { createDayScale, createYScale, fitChartSize } from '../../components/charts/chartMath'
 
 const MARGIN = { top: 16, right: 16, bottom: 32, left: 64 }
@@ -72,7 +72,7 @@ export function FuelTimeSeriesChart({
   const allPoints = nonEmptySeries.flatMap((s) => s.points)
 
   if (allPoints.length === 0) {
-    return <Typography sx={{ color: 'text.secondary' }}>{resolvedEmptyMessage}</Typography>
+    return <EmptyChartFrame>{resolvedEmptyMessage}</EmptyChartFrame>
   }
 
   const { width, height } = fitChartSize(availableWidth)

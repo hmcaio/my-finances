@@ -175,9 +175,7 @@ export function BudgetsPage() {
     }
     return (
       <Stack sx={{ gap: { xs: 2, sm: 3 }, ...fadeInSx }}>
-        {report?.lines.some((line) => line.cap !== null) && (
-          <BudgetOverviewCard totals={report.totals} />
-        )}
+        <BudgetOverviewCard totals={report?.totals} />
         <BudgetVsActualReport
           month={month}
           onEdit={(line) => {

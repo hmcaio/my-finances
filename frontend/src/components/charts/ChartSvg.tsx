@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Box } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 
 /** The fixed viewBox shared by the line charts; the svg itself scales fluidly. */
 export const CHART_WIDTH = 640
@@ -7,6 +7,13 @@ export const CHART_HEIGHT = 260
 /** A container-fitted chart is about this tall per unit of width, from `CHART_HEIGHT` up to the max. */
 export const HEIGHT_RATIO = 0.35
 export const MAX_CHART_HEIGHT = 400
+
+/** The CSS twin of `fitChartSize`'s height: a box this size holds a fitted chart's space. */
+const FIT_FRAME_SX = {
+  aspectRatio: `1 / ${HEIGHT_RATIO}`,
+  minHeight: CHART_HEIGHT,
+  maxHeight: MAX_CHART_HEIGHT,
+} as const
 
 interface ChartSvgProps {
   /** Accessible name of the chart. */
@@ -43,11 +50,8 @@ export function ChartSvg({
         maxWidth: fillWidth ? 'none' : CHART_WIDTH,
         height: 'auto',
         display: 'block',
-        // The CSS twin of `fitChartSize`'s height.
         ...(fillWidth && {
-          aspectRatio: `1 / ${HEIGHT_RATIO}`,
-          minHeight: CHART_HEIGHT,
-          maxHeight: MAX_CHART_HEIGHT,
+          ...FIT_FRAME_SX,
           // The drawing shifts inside that box once measured: scrolling must not follow it.
           overflowAnchor: 'none',
         }),
@@ -55,6 +59,20 @@ export function ChartSvg({
     >
       {children}
     </Box>
+  )
+}
+
+/**
+ * A message in the space a `fillWidth` chart takes, for a chart with nothing to draw: the content
+ * below stays where it is when the data comes and goes.
+ */
+export function EmptyChartFrame({ children }: { children: ReactNode }) {
+  return (
+    // An explicit width: with `width: auto`, the min-height would stretch the box to 260 / 0.35 px
+    // across (the ratio), past a phone's edge.
+    <Stack sx={{ ...FIT_FRAME_SX, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
+      <Typography sx={{ color: 'text.secondary', textAlign: 'center' }}>{children}</Typography>
+    </Stack>
   )
 }
 

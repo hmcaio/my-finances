@@ -7,11 +7,20 @@ import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { formatMoney } from '../../i18n/format'
 import { useLocale } from '../../providers/locale/useLocale'
 
-/** The month's budgeted spend against its caps and what is left, as the report totals them. */
-export function BudgetOverviewCard({ totals }: { totals: BudgetReport['totals'] }) {
+const DASH = '—'
+
+/**
+ * The month's budgeted spend against its caps and what is left, as the report totals them. It
+ * keeps its place before the report arrives and in a month with no caps (dashes where there is
+ * nothing to show), so the lines below do not move.
+ */
+export function BudgetOverviewCard({ totals }: { totals: BudgetReport['totals'] | undefined }) {
   const { t } = useTranslation('budgets')
   const { locale } = useLocale()
-  const over = totals.remaining < 0
+  const money = (value: number) => formatMoney(value, locale)
+  // A cap is always positive, so a zero total is a month with none.
+  const capped = totals !== undefined && totals.cap > 0
+  const over = capped && totals.remaining < 0
   const figureSx = { ...FIGURE_SX, fontSize: 26, ...WRAP_ANYWHERE }
 
   return (
@@ -27,21 +36,21 @@ export function BudgetOverviewCard({ totals }: { totals: BudgetReport['totals'] 
         <div>
           <Typography sx={OVERLINE_SX}>{t('overview.spent')}</Typography>
           <Typography sx={figureSx}>
-            {formatMoney(totals.actual, locale)}{' '}
+            {totals ? money(totals.actual) : DASH}{' '}
             <Box component="span" sx={{ fontSize: 18, color: 'text.secondary' }}>
-              / {formatMoney(totals.cap, locale)}
+              / {capped ? money(totals.cap) : DASH}
             </Box>
           </Typography>
         </div>
         <div>
           <Typography sx={OVERLINE_SX}>{t('overview.left')}</Typography>
           <Typography sx={{ ...figureSx, color: over ? 'error.main' : 'primary.main' }}>
-            {formatMoney(totals.remaining, locale)}
+            {capped ? money(totals.remaining) : DASH}
           </Typography>
         </div>
       </Box>
       <UsageBar
-        ratio={totals.cap > 0 ? totals.actual / totals.cap : 0}
+        ratio={capped ? totals.actual / totals.cap : 0}
         color={over ? 'error' : 'primary'}
         height={12}
         aria-label={t('overview.usageAria')}

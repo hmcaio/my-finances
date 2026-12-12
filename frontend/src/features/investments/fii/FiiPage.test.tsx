@@ -133,6 +133,47 @@ describe('FiiPage', () => {
       expect(asked).toEqual({ groupBy: 'MONTH', from: '2026-08-01', to: '2026-08-31' })
     })
 
+    it('never shows the previous month totals under the month being loaded (issue #394)', async () => {
+      const user = userEvent.setup({ delay: null })
+      let release = () => {}
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const thisMonth = currentMonth()
+      server.use(
+        http.get('/api/fii/portfolio', async ({ request }) => {
+          if (new URL(request.url).searchParams.get('month') === thisMonth) {
+            return HttpResponse.json({
+              rows: seedFiiPortfolio,
+              totals: { currentValue: 2365.9, contributed: 2240, cotasHeld: 21 },
+            })
+          }
+          await gate
+          return HttpResponse.json({
+            rows: [],
+            totals: { currentValue: 100, contributed: 90, cotasHeld: 3 },
+          })
+        }),
+      )
+      renderWithQueryClient(<FiiPage />)
+      expect(await tile('Current value').findByText('2,365.90')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Previous portfolio month' }))
+
+      // The rows stay (the previous data is kept while loading); the totals do not stand in.
+      await waitFor(() => expect(tile('Current value').getByText('—')).toBeInTheDocument())
+      expect(portfolioTable().getByText('KNRI11')).toBeInTheDocument()
+      for (const name of ['Current value', 'Contributed', 'Cotas held']) {
+        expect(tile(name).getByText('—')).toBeInTheDocument()
+      }
+      expect(screen.queryByText('2,365.90')).not.toBeInTheDocument()
+      expect(screen.queryByText('2,240.00')).not.toBeInTheDocument()
+
+      release()
+      expect(await tile('Current value').findByText('100.00')).toBeInTheDocument()
+      expect(tile('Cotas held').getByText('3')).toBeInTheDocument()
+    })
+
     it('shows zero dividends for a month with none', async () => {
       server.use(http.get('/api/fii/dividends/totals', () => HttpResponse.json([])))
       renderWithQueryClient(<FiiPage />)

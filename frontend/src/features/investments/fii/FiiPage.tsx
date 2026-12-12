@@ -69,10 +69,10 @@ export function FiiPage() {
   const [month, setMonth] = useState(currentMonth())
   const portfolioQuery = useFiiPortfolio(status, month)
   const portfolio = portfolioQuery.data?.rows
-  const totals = portfolioQuery.data?.totals
+  // While another month loads, the previous one's figures must not stand in for it.
+  const totals = portfolioQuery.isPlaceholderData ? undefined : portfolioQuery.data?.totals
   const portfolioState = useQueryState(portfolioQuery)
   const dividendsQuery = useDividendTotalsByMonth(monthRange(month))
-  // While another month loads, the previous one's total must not stand in for it.
   const dividends = dividendsQuery.isPlaceholderData ? undefined : dividendsQuery.data
 
   const [registerOpen, setRegisterOpen] = useState(false)

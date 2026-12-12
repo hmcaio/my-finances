@@ -124,6 +124,38 @@ describe('FiiAllocationComparison', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('holds a minimum height, message centred, when there is nothing to compare (issue #394)', async () => {
+    server.use(http.get('/api/fii/allocation/comparison', () => HttpResponse.json([])))
+    renderWithQueryClient(<FiiAllocationComparison month={MONTH} />)
+
+    expect((await screen.findByText('Nothing to compare yet.')).parentElement).toHaveStyle({
+      minHeight: '160px',
+    })
+  })
+
+  it('keeps the previous bars on screen, with no skeleton, while another month loads (issue #394)', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    server.use(
+      http.get('/api/fii/allocation/comparison', async ({ request }) => {
+        if (new URL(request.url).searchParams.get('month') === '2026-03') await gate
+        return HttpResponse.json(seedFiiComparison.SEGMENT)
+      }),
+    )
+    const { rerender } = renderWithQueryClient(<FiiAllocationComparison month={MONTH} />)
+    await rows()
+
+    rerender(<FiiAllocationComparison month="2026-03" />)
+    // Past the 150 ms that holds a skeleton back.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    expect(screen.getByRole('list', { name: 'Actual versus planned allocation' })).toBeVisible()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+    release()
+  })
+
   describe('load states', () => {
     expectLoadStates({
       render: () => renderWithQueryClient(<FiiAllocationComparison month={MONTH} />),
