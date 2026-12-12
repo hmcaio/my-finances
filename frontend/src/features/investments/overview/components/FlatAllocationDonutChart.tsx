@@ -111,7 +111,8 @@ export function FlatAllocationDonutChart({
       </Box>
     )
   }
-  if (!rows) return null
+  // Before the delayed skeleton shows, the chart's space is already held.
+  if (!rows) return <Box sx={{ minHeight: SIZE }} />
 
   if (rows.length === 0) {
     return <Typography sx={{ color: 'text.secondary', ...fadeInSx }}>{emptyMessage}</Typography>

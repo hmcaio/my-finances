@@ -23,6 +23,14 @@ describe('InvestmentAccountAllocationChart', () => {
     )
   })
 
+  it('holds the donut height before anything has loaded (issue #394)', () => {
+    const { container } = renderWithQueryClient(<InvestmentAccountAllocationChart />)
+
+    // Nothing arrived and the 150 ms that hold a skeleton back have not passed.
+    expect(container.firstElementChild).toHaveStyle({ minHeight: '200px' })
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it('has no clickable slices (flat, no drill-down)', async () => {
     renderWithQueryClient(<InvestmentAccountAllocationChart />)
     await screen.findByRole('img', { name: 'Allocation by account' })

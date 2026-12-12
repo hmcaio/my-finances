@@ -90,6 +90,25 @@ describe('FuelTimeSeriesChart', () => {
     expect(screen.getByText('No fills yet.')).toBeInTheDocument()
   })
 
+  it('holds the space of a chart when empty, so the content below stays put (issue #394)', () => {
+    render(
+      <FuelTimeSeriesChart
+        series={[{ label: 'Gasoline', color: '#f00', points: [] }]}
+        label="Km per liter"
+        axisColor={axisColor}
+        gridColor={gridColor}
+        emptyMessage="No fills yet."
+        formatValue={(v) => v.toFixed(2)}
+      />,
+    )
+
+    // The frame the drawn chart takes (ChartSvg's fillWidth): between 260 and 400 tall (jsdom does not read its aspect ratio: e2e does).
+    expect(screen.getByText('No fills yet.').parentElement).toHaveStyle({
+      minHeight: '260px',
+      maxHeight: '400px',
+    })
+  })
+
   it('formats the date labels and drops those that would overlap in a narrow chart', () => {
     // Two fills a day apart in the middle of the range, in a phone-width chart.
     const series: FuelSeries[] = [

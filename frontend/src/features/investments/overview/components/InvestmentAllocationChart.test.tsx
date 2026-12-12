@@ -30,6 +30,20 @@ describe('InvestmentAllocationChart', () => {
     expect(screen.getByText(formatMoney(3900, 'en'))).toBeInTheDocument()
   })
 
+  it.each([
+    { compact: false, minHeight: '200px' },
+    { compact: true, minHeight: '132px' },
+  ])(
+    'holds the ring height before anything has loaded, compact $compact (issue #394)',
+    ({ compact, minHeight }) => {
+      const { container } = renderWithQueryClient(<InvestmentAllocationChart compact={compact} />)
+
+      // Nothing arrived and the 150 ms that hold a skeleton back have not passed.
+      expect(container.firstElementChild).toHaveStyle({ minHeight })
+      expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    },
+  )
+
   it('shows percentages alone and the total beside the ring when compact', async () => {
     renderWithQueryClient(<InvestmentAllocationChart compact />)
 

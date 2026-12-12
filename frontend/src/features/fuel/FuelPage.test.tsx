@@ -227,6 +227,31 @@ describe('FuelPage', () => {
     expect(await within(table).findByText('Gasoline')).toBeInTheDocument()
   })
 
+  it('keeps the chart on screen, with no skeleton, while another vehicle loads (issue #394)', async () => {
+    useCategoriesWithFuel()
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    server.use(
+      http.get('/api/vehicles/:id/fuel-history', async ({ params }) => {
+        if (params.id === seedCorollaVehicle.id) await gate
+        return HttpResponse.json([fuelTransaction({ kmPerLiter: 10 })])
+      }),
+    )
+    const user = userEvent.setup({ delay: null })
+    renderWithRouter(<FuelPage />)
+    expect(await screen.findByRole('img', { name: 'Km per liter over time' })).toBeInTheDocument()
+
+    await user.click(await vehicleChip(seedCorollaVehicle.name))
+    // Past the 150 ms that holds a skeleton back.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    expect(screen.getByRole('img', { name: 'Km per liter over time' })).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+    release()
+  })
+
   it('switches the one chart between km per liter, spend per km and price per liter', async () => {
     useCategoriesWithFuel()
     server.use(

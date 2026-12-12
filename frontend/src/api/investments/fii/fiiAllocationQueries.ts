@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT } from '../../core/queryClient'
 import { getFiiAllocationComparison, type FiiAllocationGroupBy } from './fiiAllocation'
 
@@ -13,5 +13,6 @@ export function useFiiAllocationComparison(groupBy: FiiAllocationGroupBy, month:
   return useQuery({
     queryKey: fiiAllocationKeys.comparison(groupBy, month),
     queryFn: () => getFiiAllocationComparison(groupBy, month),
+    placeholderData: keepPreviousData,
   })
 }

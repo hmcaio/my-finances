@@ -182,7 +182,7 @@ describe('BudgetsPage', () => {
     expect(screen.queryByText(/per day|a day|days left|pace/i)).not.toBeInTheDocument()
   })
 
-  it('leaves the overview out when no line has a cap', async () => {
+  it('keeps the overview, with dashes for the cap and what is left, when no line has a cap (issue #394)', async () => {
     server.use(
       http.get('/api/budgets/report', () =>
         HttpResponse.json({
@@ -196,7 +196,10 @@ describe('BudgetsPage', () => {
     renderWithQueryClient(<BudgetsPage />)
     await findLine()
 
-    expect(screen.queryByRole('group', { name: 'Budget overview' })).not.toBeInTheDocument()
+    const overview = screen.getByRole('group', { name: 'Budget overview' })
+    expect(overview).toHaveTextContent('Spent of budgeted0.00 / —')
+    expect(overview).toHaveTextContent('Left—')
+    expect(overview).toHaveTextContent('Budgeted categories only.')
   })
 
   it('says there are no budgets, with no overview, when none exists', async () => {

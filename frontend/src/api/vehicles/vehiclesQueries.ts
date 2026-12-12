@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { API_KEY_ROOT, STALE_TIME } from '../core/queryClient'
 import { useNameOrder } from '../core/useNameOrder'
 import {
@@ -39,6 +39,7 @@ export function useVehicleFuelHistory(vehicleId: string | null, filter: FuelHist
     queryKey: vehicleKeys.fuelHistory(vehicleId ?? '', filter),
     queryFn: () => getVehicleFuelHistory(vehicleId!, filter),
     enabled: vehicleId !== null,
+    placeholderData: keepPreviousData,
   })
 }
 

@@ -19,6 +19,9 @@ import { translateSeedName } from '../../../i18n/seedNames'
 import { useLocale, type Locale } from '../../../providers/locale/useLocale'
 import { compareNames } from '../../../utils/sortByName'
 
+/** What the body holds while loading and when empty, so the content below stays put. */
+const BODY_MIN_HEIGHT = 160
+
 /** `+13.5`, `−15.0`, `0.0`: the sign of the backend's figure, which this only formats. */
 function signed(value: number, locale: Locale): string {
   const sign = value > 0 ? '+' : value < 0 ? '−' : ''
@@ -91,14 +94,26 @@ function ComparisonBody({ groupBy, month }: { groupBy: FiiAllocationGroupBy; mon
         <Box component="span" sx={VISUALLY_HIDDEN_SX}>
           {t('comparison.loading')}
         </Box>
-        <Skeleton variant="rounded" height={160} />
+        <Skeleton variant="rounded" height={BODY_MIN_HEIGHT} />
       </Box>
     )
   }
-  if (!rows) return null
+  // Before the delayed skeleton shows, the space is already held.
+  if (!rows) return <Box sx={{ minHeight: BODY_MIN_HEIGHT }} />
   if (rows.length === 0) {
     return (
-      <Typography sx={{ ...fadeInSx, color: 'text.secondary' }}>{t('comparison.empty')}</Typography>
+      <Stack
+        sx={{
+          ...fadeInSx,
+          minHeight: BODY_MIN_HEIGHT,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Typography sx={{ color: 'text.secondary', textAlign: 'center' }}>
+          {t('comparison.empty')}
+        </Typography>
+      </Stack>
     )
   }
 

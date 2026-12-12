@@ -90,6 +90,7 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
   const [drilledCategoryId, setDrilledCategoryId] = useState<string | null>(null)
 
   const state = combineLoadState(categoryState, subcategoryState)
+  const size = compact ? COMPACT_SIZE : SIZE
   const showSkeleton = useDelayedFlag(state.loading)
 
   const drilledCategory =
@@ -149,11 +150,12 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
         <Box component="span" sx={VISUALLY_HIDDEN}>
           {t('allocation.loading')}
         </Box>
-        <Skeleton variant="rounded" height={SIZE} />
+        <Skeleton variant="rounded" height={size} />
       </Box>
     )
   }
-  if (!byCategory || !bySubcategory) return null
+  // Before the delayed skeleton shows, the chart's space is already held.
+  if (!byCategory || !bySubcategory) return <Box sx={{ minHeight: size }} />
 
   if (byCategory.rows.length === 0) {
     return (
@@ -167,7 +169,6 @@ export function InvestmentAllocationChart({ compact = false }: { compact?: boole
     ? translateSeedName('investmentCategories', drilledCategory.categoryName, t)
     : ''
 
-  const size = compact ? COMPACT_SIZE : SIZE
   const innerRadius = compact ? COMPACT_INNER_RADIUS : INNER_RADIUS
   const legendText = compact ? { fontSize: 14 } : undefined
 
