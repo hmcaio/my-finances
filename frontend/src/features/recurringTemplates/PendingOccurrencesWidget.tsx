@@ -140,7 +140,10 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
         amount={`${income ? '+' : '−'} ${formatMoney(occurrence.amount, locale)}`}
         amountColor={income ? 'primary.main' : 'error.main'}
         onConfirm={() => setConfirmTarget(occurrence)}
-        onDismiss={() => setDismissTarget(occurrence)}
+        onDismiss={() => {
+          setError(null)
+          setDismissTarget(occurrence)
+        }}
       />
     )
   }
@@ -173,7 +176,8 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
         </Typography>
       )}
 
-      <ErrorAlert message={error} onDismiss={() => setError(null)} />
+      {/* While the dismiss confirmation is open its error shows inside it: this one sits behind it. */}
+      <ErrorAlert message={dismissTarget ? null : error} onDismiss={() => setError(null)} />
 
       {state.loading && showSkeleton && (
         <Box aria-busy="true">
@@ -211,8 +215,13 @@ export function PendingOccurrencesWidget({ variant = 'card' }: PendingOccurrence
           />
           <DismissOccurrenceDialog
             occurrence={dismissTarget}
-            onClose={() => setDismissTarget(null)}
+            onClose={() => {
+              setDismissTarget(null)
+              setError(null)
+            }}
             onError={setError}
+            error={error}
+            onDismissError={() => setError(null)}
           />
         </>
       )}

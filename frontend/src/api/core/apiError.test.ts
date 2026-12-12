@@ -1,8 +1,9 @@
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import i18n from '../../i18n/i18n'
-import { apiClient } from './client'
+import { API_TIMEOUT_MS, apiClient } from './client'
 import { ApiError, defaultErrorMessage, unwrap, validationCodeMessage } from './apiError'
 
 describe('unwrap - F040 a 404 that carries errors[]', () => {
@@ -77,6 +78,50 @@ describe('unwrap - F033 locale-aware messages', () => {
     const error: unknown = await unwrap(apiClient.post('/things')).catch((err: unknown) => err)
 
     expect((error as ApiError).message).toBe('Este campo é obrigatório.')
+  })
+
+  it('words a network failure from errors:networkError once pt-BR is the active language', async () => {
+    void i18n.changeLanguage('pt-BR')
+    server.use(http.get('/api/things', () => HttpResponse.error()))
+
+    const error: unknown = await unwrap(apiClient.get('/things')).catch((err: unknown) => err)
+
+    expect((error as ApiError).message).toBe('Erro de rede')
+  })
+})
+
+describe('a request that gets no answer in time', () => {
+  // MSW's XHR mock never fires `timeout`, so the adapter fails the way axios's own does.
+  async function timedOut(): Promise<ApiError> {
+    const adapter = (config: InternalAxiosRequestConfig) =>
+      Promise.reject(new AxiosError('timeout of 50ms exceeded', AxiosError.ETIMEDOUT, config))
+    const error: unknown = await unwrap(apiClient.get('/things', { adapter })).catch(
+      (err: unknown) => err,
+    )
+    return error as ApiError
+  }
+
+  it('is worded as a timeout, not as a network failure', async () => {
+    const error = await timedOut()
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(0)
+    expect(error.message).toBe(
+      'The server took too long to answer. Check whether the change was saved before trying again.',
+    )
+  })
+
+  it('is worded in pt-BR once that is the active language', async () => {
+    void i18n.changeLanguage('pt-BR')
+
+    expect((await timedOut()).message).toBe(
+      'O servidor demorou demais para responder. Confira se a alteração foi salva antes de tentar de novo.',
+    )
+  })
+
+  it('is what the shared client reports a timeout as, with a limit on every call', () => {
+    expect(apiClient.defaults.timeout).toBe(API_TIMEOUT_MS)
+    expect(apiClient.defaults.transitional?.clarifyTimeoutError).toBe(true)
   })
 })
 
@@ -176,6 +221,8 @@ describe('unwrap', () => {
 
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).status).toBe(0)
+    // Axios's own message ("Network Error") is English whatever the language: the app words it.
+    expect((error as ApiError).message).toBe('Network error')
   })
 
   it('leaves fieldErrors undefined when the response carries no errors array', async () => {

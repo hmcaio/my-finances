@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { MutationMeta } from '@tanstack/react-query'
+import { onlineManager, type MutationMeta } from '@tanstack/react-query'
 import { getSnapshot } from '../../providers/notifications/notificationStore'
 import { ApiError } from './apiError'
 import { createQueryClient, SESSION_QUERY_KEY } from './queryClient'
@@ -14,7 +14,21 @@ describe('createQueryClient', () => {
       staleTime: 30_000,
       refetchOnWindowFocus: true,
     })
-    expect(options.mutations).toMatchObject({ retry: false })
+    expect(options.mutations).toMatchObject({ retry: false, networkMode: 'always' })
+  })
+
+  it('sends a mutation while the browser reports offline, so it can fail', async () => {
+    const client = createQueryClient()
+    const mutationFn = vi.fn().mockRejectedValue(new Error('Network Error'))
+    onlineManager.setOnline(false)
+    try {
+      await expect(
+        client.getMutationCache().build(client, { mutationFn }).execute(undefined),
+      ).rejects.toThrow('Network Error')
+    } finally {
+      onlineManager.setOnline(true)
+    }
+    expect(mutationFn).toHaveBeenCalledTimes(1)
   })
 
   it('lets a test override query defaults', () => {

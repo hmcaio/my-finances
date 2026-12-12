@@ -6,6 +6,9 @@ import { today } from '../../utils/localDate'
 import i18n from '../../i18n/i18n'
 import type { QualifiedKey } from '../../i18n/translate'
 
+/** Generating every report at once takes longer than the shared client's timeout. */
+const REPORT_TIMEOUT_MS = 120_000
+
 /** The eleven curated report types (F030 spec, PRD S6.9), replacing F013's all-entity export. */
 export type ReportType =
   | 'TRANSACTIONS_TRANSFERS'
@@ -163,7 +166,11 @@ export async function downloadReports(
 ): Promise<void> {
   const response = await unwrap<AxiosResponse<ArrayBuffer>>(
     apiClient
-      .post<ArrayBuffer>('/reports', { types, filter }, { responseType: 'arraybuffer' })
+      .post<ArrayBuffer>(
+        '/reports',
+        { types, filter },
+        { responseType: 'arraybuffer', timeout: REPORT_TIMEOUT_MS },
+      )
       .then((res) => ({ data: res })),
   )
   const type = String(response.headers['content-type'] ?? '')

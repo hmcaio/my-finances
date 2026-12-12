@@ -8,8 +8,10 @@ interface DismissOccurrenceDialogProps {
   /** The occurrence to dismiss; `null` keeps the dialog closed. */
   occurrence: PendingRecurringOccurrence | null
   onClose: () => void
-  /** Receives a failed dismissal's message; the dialog stays open. */
+  /** Receives a failed dismissal's message; the dialog stays open and shows `error`. */
   onError: (message: string | null) => void
+  error: string | null
+  onDismissError: () => void
 }
 
 /** Asks before skipping a pending recurring occurrence. */
@@ -17,6 +19,8 @@ export function DismissOccurrenceDialog({
   occurrence,
   onClose,
   onError,
+  error,
+  onDismissError,
 }: DismissOccurrenceDialogProps) {
   const { t } = useTranslation('recurringTemplates')
   const mutation = useDismissPendingOccurrence()
@@ -33,6 +37,8 @@ export function DismissOccurrenceDialog({
       body={t('pending.dismissConfirm.body')}
       confirmLabel={t('pending.dismissConfirm.confirmLabel')}
       loading={action.pending}
+      error={error}
+      onDismissError={onDismissError}
       onConfirm={() => void handleDismiss()}
       onCancel={onClose}
     />

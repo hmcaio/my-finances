@@ -422,15 +422,35 @@ describe('BudgetsPage', () => {
     expect(screen.queryByRole('button', { name: /Stopped budgets/ })).not.toBeInTheDocument()
   })
 
-  it('shows an error banner when stopping fails', async () => {
-    server.use(http.post('/api/budgets/:id/stop', () => new HttpResponse(null, { status: 404 })))
+  it('shows the error inside the stop confirmation, which stays open, when stopping fails', async () => {
+    server.use(http.post('/api/budgets/:id/stop', () => HttpResponse.error()))
     const user = userEvent.setup({ delay: null })
     renderWithQueryClient(<BudgetsPage />)
 
     await stopGroceries(user)
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    const confirm = screen.getByRole('dialog', { name: `Stop budgeting ${groceries}?` })
+    expect(await within(confirm).findByText('Network error')).toBeInTheDocument()
+    expect(confirm).toBeInTheDocument()
+    // The page banner is hidden behind the dialog, so the message exists once.
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /Stopped budgets/ })).not.toBeInTheDocument()
+  })
+
+  it('leaves no old error after Cancel, on the page or in the next dialog', async () => {
+    server.use(http.post('/api/budgets/:id/stop', () => HttpResponse.error()))
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<BudgetsPage />)
+    await stopGroceries(user)
+    const confirm = screen.getByRole('dialog', { name: `Stop budgeting ${groceries}?` })
+    await within(confirm).findByText('Network error')
+
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    await dialogClosed()
+    expect(screen.queryByText('Network error')).not.toBeInTheDocument()
+    const edit = await openEditDialog(user)
+
+    expect(within(edit).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('resumes a stopped budget through the cap dialog', async () => {

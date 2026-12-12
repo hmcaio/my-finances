@@ -100,7 +100,7 @@ describe('InvestmentProductDetailPage', () => {
     expect(pickerField('Edit snapshot date', within(row))).toBeInTheDocument()
   })
 
-  it('shows "Snapshot not found." and closes the confirmation when a delete hits a missing snapshot (404)', async () => {
+  it('shows "Snapshot not found." inside the confirmation, which stays open, when a delete hits a missing snapshot (404)', async () => {
     const user = userEvent.setup({ delay: null })
     server.use(
       http.delete('/api/investment-holdings/:id/snapshots/:snapshotId', () =>
@@ -116,8 +116,34 @@ describe('InvestmentProductDetailPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Delete snapshot?' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    expect(await screen.findByText('Snapshot not found.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Snapshot not found.')).toBeInTheDocument()
+    expect(dialog).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  it('Cancel after a refused snapshot delete leaves no old error in the next dialog', async () => {
+    const user = userEvent.setup({ delay: null })
+    server.use(
+      http.delete('/api/investment-holdings/:id/snapshots/:snapshotId', () =>
+        HttpResponse.json({ type: 'urn:my-finances:error:not-found' }, { status: 404 }),
+      ),
+    )
+    renderDetail()
+    await screen.findByRole('heading', { name: 'Bitcoin' })
+    const history = screen.getByRole('table', { name: 'Snapshot history' })
+    const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
+    await user.click(within(row).getByRole('button', { name: 'Delete snapshot' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete snapshot?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await within(dialog).findByText('Snapshot not found.')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+    const record = await screen.findByRole('dialog')
+
+    expect(within(record).queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Snapshot not found.')).not.toBeInTheDocument()
   })
 
   it('deletes a snapshot after confirming and moves the current value back', async () => {
@@ -171,7 +197,9 @@ describe('InvestmentProductDetailPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Delete snapshot?' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    expect(await screen.findByText(/latest snapshot would no longer be zero/)).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText(/latest snapshot would no longer be zero/),
+    ).toBeInTheDocument()
     expect(within(history).getByText('Aug 05, 2026')).toBeInTheDocument()
   })
 })

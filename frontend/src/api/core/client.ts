@@ -23,6 +23,9 @@ function resolveBaseUrl(configured: string | undefined): string | undefined {
   return configured
 }
 
+/** How long any API call may wait for its answer. */
+export const API_TIMEOUT_MS = 30_000
+
 /**
  * Single Axios instance shared by every typed client under `src/api` — the one place that owns
  * the backend's base URL (including the `/api` prefix, so call sites use bare relative paths like
@@ -32,6 +35,11 @@ function resolveBaseUrl(configured: string | undefined): string | undefined {
  */
 export const apiClient = axios.create({
   baseURL: resolveBaseUrl(import.meta.env.VITE_API_BASE_URL),
+  // Without one, a request the server never answers waits for the browser's own limit (minutes),
+  // and a confirmation stays locked meanwhile. A call that needs longer sets its own `timeout`.
+  timeout: API_TIMEOUT_MS,
+  // Reports a timeout as `ETIMEDOUT`, so it is told apart from other aborts (`ECONNABORTED`).
+  transitional: { clarifyTimeoutError: true },
   headers: { 'Content-Type': 'application/json' },
   // An array param repeats its key (`id=a&id=b`), which Spring binds; axios's default `id[]=a`
   // is silently ignored by it, i.e. unfiltered.
@@ -112,7 +120,9 @@ apiClient.interceptors.response.use(
       const request = describeRequest(error.config)
       const duration = `(${elapsedMs(tracked?.startedAt)} ms)`
       const status = error.response?.status
-      if (status === undefined) {
+      if (error.code === 'ETIMEDOUT') {
+        logger.error(`${request} timed out ${duration}`, context)
+      } else if (status === undefined) {
         // Never reached the server (network down, CORS, backend not running) — status 0 in ApiError.
         logger.error(`${request} failed with no response ${duration}`, context)
       } else if (status >= 500) {

@@ -66,8 +66,12 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
   }
 
   async function handleDelete() {
-    await deleteAction.run(() => remove.mutateAsync(holding.id))
+    if (await deleteAction.run(() => remove.mutateAsync(holding.id))) setConfirmDelete(false)
+  }
+
+  function cancelDelete() {
     setConfirmDelete(false)
+    setError(null)
   }
 
   const editable = !holding.closed
@@ -101,7 +105,10 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
         )}
       </Stack>
 
-      <ErrorAlert message={dialogOpen ? null : error} onDismiss={() => setError(null)} />
+      <ErrorAlert
+        message={dialogOpen || confirmDelete ? null : error}
+        onDismiss={() => setError(null)}
+      />
 
       {state.loadError ? (
         <LoadFailedNotice message={state.loadError} onRetry={state.reload} />
@@ -167,8 +174,10 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
         })}
         confirmLabel={t('investmentProducts:openingPosition.deleteConfirm')}
         loading={deleteAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
         onConfirm={() => void handleDelete()}
-        onCancel={() => setConfirmDelete(false)}
+        onCancel={cancelDelete}
       />
     </PageSection>
   )

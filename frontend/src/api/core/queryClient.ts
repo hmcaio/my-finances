@@ -102,7 +102,9 @@ export function createQueryClient(
         retry: false,
         ...overrides.queries,
       },
-      mutations: { retry: false, ...overrides.mutations },
+      // `always`: offline, a write is sent and fails ("Network error") instead of waiting, unseen,
+      // for the connection (and `navigator.onLine` is false on a LAN with no internet too).
+      mutations: { retry: false, networkMode: 'always', ...overrides.mutations },
     },
   })
   return client

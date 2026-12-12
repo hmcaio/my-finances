@@ -1,6 +1,12 @@
 import { accountsWithInvestmentHandler } from '../src/mocks/handlers/accounts'
 import { ledgerTradeChipMonthsHandler } from '../src/mocks/handlers/ledger'
-import { expect, expectNoHorizontalOverflow, mockApi, test } from './support'
+import {
+  expect,
+  expectErrorInsideDialog,
+  expectNoHorizontalOverflow,
+  mockApi,
+  test,
+} from './support'
 
 // F037: the Ledger page at each viewport project (mobile 390, tablet 768, desktop 1280), replacing
 // the former transactions.spec.ts and transfers.spec.ts. The seeded rows are all in January 2026,
@@ -266,6 +272,46 @@ test.describe('ledger', () => {
     expect(new URL(page.url()).searchParams.get('type')).toBe('transfer')
     await expect(page.getByText('Credit card payment')).toBeVisible()
     await expect(page.getByText('Weekly groceries')).toHaveCount(0)
+  })
+
+  // Issue #393: a failed confirmation used to leave its error behind the dialog or off screen.
+  test('shows a failed delete inside the confirmation, within the viewport', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.startsWith('/api/transactions/'),
+      (route) => (route.request().method() === 'DELETE' ? route.abort() : route.fallback()),
+    )
+    await page.goto(JANUARY)
+    await page.getByRole('button', { name: 'Actions for Weekly groceries' }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Delete transaction' }).click()
+
+    await expect(dialog.getByRole('alert')).toHaveText(/Network error/)
+    await expect(dialog).toBeVisible()
+    await expectErrorInsideDialog(page, dialog)
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByText('Network error')).toHaveCount(0)
+  })
+
+  // A browser that goes offline (devtools "Offline" fires `offline`) must still send the delete, so
+  // it fails inside the confirmation instead of waiting unseen for the connection. The API is mocked,
+  // so the request is aborted as the network would.
+  test('shows a delete made while offline inside the confirmation', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.startsWith('/api/transactions/'),
+      (route) => (route.request().method() === 'DELETE' ? route.abort() : route.fallback()),
+    )
+    await page.goto(JANUARY)
+    await page.getByRole('button', { name: 'Actions for Weekly groceries' }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    const dialog = page.getByRole('dialog')
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')))
+    await dialog.getByRole('button', { name: 'Delete transaction' }).click()
+
+    await expect(dialog.getByRole('alert')).toHaveText(/Network error/)
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeEnabled()
   })
 
   test('fits a 360px screen', async ({ page }, testInfo) => {

@@ -158,27 +158,45 @@ describe('OpeningPositionCard', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it("shows the server's 409 for a closed holding on delete", async () => {
-    investmentOpeningPositionsStore.add(seedOpeningPosition)
-    server.use(
-      http.delete('/api/investment-holdings/:holdingId/opening-position', () =>
-        HttpResponse.json(
-          { type: 'urn:my-finances:error:investment-holding-closed' },
-          { status: 409 },
-        ),
-      ),
-    )
-    const user = renderCard()
-    await user.click(await screen.findByRole('button', { name: 'Delete opening position' }))
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }),
-    )
+  describe('a refused delete', () => {
+    const message = () => resolveErrorMessage('urn:my-finances:error:investment-holding-closed')
 
-    expect(
-      await screen.findByText(
-        resolveErrorMessage('urn:my-finances:error:investment-holding-closed'),
-      ),
-    ).toBeInTheDocument()
+    async function refuseDelete() {
+      investmentOpeningPositionsStore.add(seedOpeningPosition)
+      server.use(
+        http.delete('/api/investment-holdings/:holdingId/opening-position', () =>
+          HttpResponse.json(
+            { type: 'urn:my-finances:error:investment-holding-closed' },
+            { status: 409 },
+          ),
+        ),
+      )
+      const user = renderCard()
+      await user.click(await screen.findByRole('button', { name: 'Delete opening position' }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      return { user, dialog }
+    }
+
+    it("shows the server's 409 inside the confirmation, which stays open", async () => {
+      const { dialog } = await refuseDelete()
+
+      expect(await within(dialog).findByText(message())).toBeInTheDocument()
+      expect(dialog).toBeInTheDocument()
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+    })
+
+    it('leaves no old error when the confirmation is cancelled and opened again', async () => {
+      const { user, dialog } = await refuseDelete()
+      await within(dialog).findByText(message())
+
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.queryByText(message())).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Delete opening position' }))
+
+      expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument()
+    })
   })
 
   it('shows a load failure with a retry instead of the empty state', async () => {

@@ -93,24 +93,23 @@ describe('InvestmentProductDetailPage actions', () => {
       expect(await screen.findByText('Investments page?tab=products')).toBeInTheDocument()
     })
 
-    it('shows the error on the page and stays put when the product delete is rejected', async () => {
+    it('shows the error inside the confirmation, which stays open, when the product delete is rejected', async () => {
       const user = userEvent.setup({ delay: null })
       server.use(investmentProductDeleteConflictHandler)
       renderDetail('iprod-selic')
       await deleteSelicHolding(user)
 
       await user.click(await screen.findByRole('button', { name: 'Delete product' }))
-      const confirm = within(await screen.findByRole('dialog'))
-      await user.click(confirm.getByRole('button', { name: 'Delete product' }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Delete product' }))
 
       expect(
-        await screen.findByText(
+        await within(dialog).findByText(
           resolveErrorMessage('urn:my-finances:error:investment-product-has-holdings'),
         ),
       ).toBeInTheDocument()
-      // The confirm dialog closes on failure, restoring the page to the accessibility tree.
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      expect(screen.getByRole('heading', { name: 'Tesouro Selic 2029' })).toBeInTheDocument()
+      expect(dialog).toBeInTheDocument()
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
       expect(screen.queryByText(/^Investments page/)).not.toBeInTheDocument()
     })
   })
@@ -197,7 +196,7 @@ describe('InvestmentProductDetailPage actions', () => {
       expect(within(holdings).getByRole('button', { name: 'Close holding' })).toBeDisabled()
     })
 
-    it('shows the error on the page and leaves the holding open when the close is rejected', async () => {
+    it('shows the error inside the confirmation, which stays open, when the close is rejected', async () => {
       const user = userEvent.setup({ delay: null })
       server.use(investmentHoldingCloseConflictHandler)
       renderDetail()
@@ -205,15 +204,40 @@ describe('InvestmentProductDetailPage actions', () => {
       await within(holdings).findByText('Open')
 
       await user.click(within(holdings).getByRole('button', { name: 'Close holding' }))
-      const confirm = within(await screen.findByRole('dialog'))
-      await user.click(confirm.getByRole('button', { name: 'Close holding' }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Close holding' }))
 
       expect(
-        await screen.findByText(
+        await within(dialog).findByText(
           resolveErrorMessage('urn:my-finances:error:investment-holding-already-closed'),
         ),
       ).toBeInTheDocument()
+      expect(dialog).toBeInTheDocument()
+      // The page banner is hidden behind the dialog, so the message exists once.
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
       expect(within(holdings).getByText('Open')).toBeInTheDocument()
+    })
+
+    it('Cancel after a rejected close leaves no old error in the next dialog or on the page', async () => {
+      const user = userEvent.setup({ delay: null })
+      server.use(investmentHoldingCloseConflictHandler)
+      renderDetail()
+      const holdings = await screen.findByRole('table', { name: 'Holdings' })
+      await within(holdings).findByText('Open')
+      const message = resolveErrorMessage('urn:my-finances:error:investment-holding-already-closed')
+      await user.click(within(holdings).getByRole('button', { name: 'Close holding' }))
+      const closeDialog = await screen.findByRole('dialog')
+      await user.click(within(closeDialog).getByRole('button', { name: 'Close holding' }))
+      await within(closeDialog).findByText(message)
+
+      await user.click(within(closeDialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.queryByText(message)).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Edit notes' }))
+      const notes = await screen.findByRole('dialog', { name: 'Edit holding notes' })
+
+      expect(within(notes).queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByText(message)).not.toBeInTheDocument()
     })
 
     it('hides Delete holding for a holding with history', async () => {
@@ -233,7 +257,7 @@ describe('InvestmentProductDetailPage actions', () => {
       expect(await within(holdings).findByText('No holdings yet.')).toBeInTheDocument()
     })
 
-    it('shows the error on the page and keeps the holding when the delete is rejected', async () => {
+    it('shows the error inside the confirmation, which stays open, when the delete is rejected', async () => {
       const user = userEvent.setup({ delay: null })
       server.use(investmentHoldingDeleteConflictHandler)
       renderDetail('iprod-selic')
@@ -241,11 +265,13 @@ describe('InvestmentProductDetailPage actions', () => {
 
       await deleteSelicHolding(user)
 
+      const dialog = await screen.findByRole('dialog')
       expect(
-        await screen.findByText(
+        await within(dialog).findByText(
           resolveErrorMessage('urn:my-finances:error:investment-holding-has-history'),
         ),
       ).toBeInTheDocument()
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
       expect(within(holdings).getByText('Open')).toBeInTheDocument()
     })
 

@@ -67,8 +67,15 @@ export function GoalsPage() {
 
   async function confirmDelete() {
     if (!deleteTarget) return
-    await deleteAction.run(() => deleteMutation.mutateAsync(deleteTarget.id))
-    setDeleteTarget(null)
+    if (await deleteAction.run(() => deleteMutation.mutateAsync(deleteTarget.id))) {
+      setDeleteTarget(null)
+    }
+  }
+
+  // `ask(goal)` opens the delete confirmation and `ask(null)` cancels it, both with a clean error.
+  function askDelete(goal: Goal | null) {
+    setError(null)
+    setDeleteTarget(goal)
   }
 
   // Clears the stale banner before retrying, so it doesn't outlive a successful retry.
@@ -104,7 +111,10 @@ export function GoalsPage() {
       </PageHeader>
 
       {/* While the form is open a save error shows inside it: this one sits behind it. */}
-      <ErrorAlert message={formTarget ? null : error} onDismiss={() => setError(null)} />
+      <ErrorAlert
+        message={formTarget || deleteTarget ? null : error}
+        onDismiss={() => setError(null)}
+      />
 
       {loadError && <LoadFailedNotice message={loadError} onRetry={retry} />}
       {loading && showSkeleton && (
@@ -136,7 +146,7 @@ export function GoalsPage() {
                 toggling={togglingId === goal.id}
                 onToggle={(show) => void toggleDashboard(goal, show)}
                 onEdit={() => setFormTarget({ goal })}
-                onDelete={() => setDeleteTarget(goal)}
+                onDelete={() => askDelete(goal)}
               />
             ))}
           </Box>
@@ -154,8 +164,10 @@ export function GoalsPage() {
         body={t('goals:delete.body', { name: deleteTarget?.name ?? '' })}
         confirmLabel={t('goals:delete.confirm')}
         loading={deleteAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
         onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleteTarget(null)}
+        onCancel={() => askDelete(null)}
       />
     </PageContainer>
   )

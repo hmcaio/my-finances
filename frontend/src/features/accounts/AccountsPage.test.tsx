@@ -343,7 +343,7 @@ describe('AccountsPage', () => {
     expect(screen.getByText(openAccount.name)).toBeInTheDocument()
   })
 
-  it('surfaces an error message when closing fails', async () => {
+  it('shows the error inside the close confirmation, which stays open, when closing fails', async () => {
     server.use(accountAlreadyClosedConflictHandler)
     const user = userEvent.setup({ delay: null })
     renderPage()
@@ -351,13 +351,40 @@ describe('AccountsPage', () => {
     await screen.findByText(openAccount.name)
 
     await menuAction(user, openAccount.name, 'Close')
-    await user.click(screen.getByRole('button', { name: 'Close account' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Close account' }))
 
     // The backend sends no message text, so the client supplies one covering the 409 cases.
     expect(
-      await screen.findByText(resolveErrorMessage('urn:my-finances:error:account-already-closed')),
+      await within(dialog).findByText(
+        resolveErrorMessage('urn:my-finances:error:account-already-closed'),
+      ),
     ).toBeInTheDocument()
+    expect(dialog).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.getByText(openAccount.name)).toBeInTheDocument()
+  })
+
+  it('Cancel after a refused close leaves no old error in the next confirmation', async () => {
+    server.use(accountAlreadyClosedConflictHandler)
+    const user = userEvent.setup({ delay: null })
+    renderPage()
+    const openAccount = seedAccounts.find((a) => !a.closed)!
+    await screen.findByText(openAccount.name)
+    const message = resolveErrorMessage('urn:my-finances:error:account-already-closed')
+    await menuAction(user, openAccount.name, 'Close')
+    const closeDialog = await screen.findByRole('dialog')
+    await user.click(within(closeDialog).getByRole('button', { name: 'Close account' }))
+    await within(closeDialog).findByText(message)
+
+    await user.click(within(closeDialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
+    await menuAction(user, openAccount.name, 'Delete')
+
+    const deleteDialog = await screen.findByRole('dialog')
+    expect(within(deleteDialog).queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
   })
 
   it('deletes an account without history after confirming, warning about net worth', async () => {
@@ -396,11 +423,16 @@ describe('AccountsPage', () => {
     await screen.findByText(openAccount.name)
 
     await menuAction(user, openAccount.name, 'Delete')
-    await user.click(screen.getByRole('button', { name: 'Delete account' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete account' }))
 
     expect(
-      await screen.findByText(resolveErrorMessage('urn:my-finances:error:account-has-history')),
+      await within(dialog).findByText(
+        resolveErrorMessage('urn:my-finances:error:account-has-history'),
+      ),
     ).toBeInTheDocument()
+    expect(dialog).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.getByText(openAccount.name)).toBeInTheDocument()
   })
 

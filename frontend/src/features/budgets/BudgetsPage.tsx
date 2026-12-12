@@ -132,10 +132,15 @@ export function BudgetsPage() {
 
   async function handleStop() {
     if (stopTarget === null) return
-    await stopAction.run(() =>
+    const stopped = await stopAction.run(() =>
       stopMutation.mutateAsync({ id: stopTarget.id, effectiveFrom: currentMonth() }),
     )
+    if (stopped) setStopTarget(null)
+  }
+
+  function cancelStop() {
     setStopTarget(null)
+    setError(null)
   }
 
   // Lines and stopped budgets name categories, so both lists load before either shows.
@@ -211,7 +216,7 @@ export function BudgetsPage() {
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert
-        message={addDialog.isOpen || editTarget !== null ? null : error}
+        message={addDialog.isOpen || editTarget !== null || stopTarget !== null ? null : error}
         onDismiss={() => setError(null)}
       />
 
@@ -313,8 +318,10 @@ export function BudgetsPage() {
         body={t('budgets:stop.body')}
         confirmLabel={t('budgets:stop.confirmLabel')}
         loading={stopAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
         onConfirm={() => void handleStop()}
-        onCancel={() => setStopTarget(null)}
+        onCancel={cancelStop}
       />
     </PageContainer>
   )

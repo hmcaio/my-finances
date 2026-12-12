@@ -167,6 +167,40 @@ describe('PendingOccurrencesWidget', () => {
     expect(await screen.findByText('Nothing pending right now.')).toBeInTheDocument()
   })
 
+  describe('a failed dismissal', () => {
+    async function failDismissal() {
+      server.use(http.delete('/api/recurring-templates/pending/:id', () => HttpResponse.error()))
+      const user = userEvent.setup({ delay: null })
+      renderWidget()
+      const row = await findPending('Rent')
+      await user.click(row.getByRole('button', { name: 'Dismiss occurrence' }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Dismiss' }))
+      return { user, row, dialog }
+    }
+
+    it('shows the error inside the confirmation, which stays open', async () => {
+      const { dialog } = await failDismissal()
+
+      expect(await within(dialog).findByText('Network error')).toBeInTheDocument()
+      expect(dialog).toBeInTheDocument()
+      // The widget's own banner is hidden behind the dialog, so the message exists once.
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+    })
+
+    it('leaves no old error after Cancel, in the widget or the next dialog', async () => {
+      const { user, row, dialog } = await failDismissal()
+      await within(dialog).findByText('Network error')
+
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.queryByText('Network error')).not.toBeInTheDocument()
+      await user.click(row.getByRole('button', { name: 'Dismiss occurrence' }))
+
+      expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
+
   // Payment methods are a source the widget's own state composes but nothing else in this component
   // depends on, so delaying/failing that endpoint alone exercises this widget's load states.
   expectLoadStates({
