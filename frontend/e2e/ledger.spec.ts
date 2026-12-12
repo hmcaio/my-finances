@@ -295,6 +295,25 @@ test.describe('ledger', () => {
     await expect(page.getByText('Network error')).toHaveCount(0)
   })
 
+  // A browser that goes offline (devtools "Offline" fires `offline`) must still send the delete, so
+  // it fails inside the confirmation instead of waiting unseen for the connection. The API is mocked,
+  // so the request is aborted as the network would.
+  test('shows a delete made while offline inside the confirmation', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.startsWith('/api/transactions/'),
+      (route) => (route.request().method() === 'DELETE' ? route.abort() : route.fallback()),
+    )
+    await page.goto(JANUARY)
+    await page.getByRole('button', { name: 'Actions for Weekly groceries' }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    const dialog = page.getByRole('dialog')
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')))
+    await dialog.getByRole('button', { name: 'Delete transaction' }).click()
+
+    await expect(dialog.getByRole('alert')).toHaveText(/Network error/)
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+  })
+
   test('fits a 360px screen', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'sets its own 360px viewport')
     await page.setViewportSize({ width: 360, height: 740 })
