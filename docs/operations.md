@@ -155,7 +155,7 @@ docker compose -f docker-compose.prod.yml exec backend grep <request-id> /var/lo
 docker compose -f docker-compose.prod.yml exec backend sh -c 'zcat /var/log/my-finances/*.gz | grep <request-id>'   # earlier days
 ```
 
-A 502 or 504 means nginx got no answer from the backend, so the ID is only in the `frontend` log. A backend stack trace can quote database values: redact it before posting it anywhere.
+A 502 or 504 means nginx got no answer from the backend, so the ID is only in the `frontend` log. A backend stack trace no longer quotes the row a constraint violation rejected, but a value in an error's first line (invalid input) can still appear, and log files from before that change (kept up to 90 days) can hold whole rows: redact a trace before posting it anywhere.
 
 **"No backup status found".** The backend cannot read `status.json` in the backups folder. Check that the `backup` service is up and read its log: `Permission denied` means `BACKUP_UID:BACKUP_GID` cannot write the folder. Fix that, then `docker compose -f docker-compose.prod.yml restart backup`, which checks again at once. For a folder that comes up in memory, see `storage is volatile` under [Backups](#backups).
 

@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- Backend error logs no longer quote the stored row of a rejected database write (amounts, descriptions, names in a constraint violation's `Detail:` line); lines written by earlier versions keep theirs until the 90-day rotation, and a value inside an invalid-input message is still logged. (closes [#407](https://github.com/hmcaio/my-finances/issues/407))
 - The setup steps now restrict `.env` and `rclone.conf` to their owner (`chmod 600`), so other users on the machine cannot read the database password, the login hash or the cloud storage token. (closes [#406](https://github.com/hmcaio/my-finances/issues/406))
   - Upgrade: on an existing install run `chmod 600 .env` and, if you use rclone, `chmod 600 rclone.conf` in the folder that holds them; `rclone.conf` must stay owned by `BACKUP_UID` (default 1000), or the backup push fails.
 

@@ -78,7 +78,7 @@ INFO business events in application services — ids and counts only:
 
 Never log: amounts, `description`/`additionalNotes`, account/category/payment-method **names**, opening balances. Never log inside `domain/`. Never log in a loop over a whole table.
 
-**Caveat, documented rather than solved:** the full stack trace at ERROR includes the exception message, and Postgres constraint-violation messages can echo the failing row (`Failing row contains (...)`). That is accepted — the logs live on the same machine as the database and the trace is what makes the bug fixable — but the file now keeps those traces for up to 90 days, so redact before pasting a log into a public issue. This is a note in backend `CLAUDE.md`, not code.
+**Caveat (partly closed by issue #407):** the full stack trace at ERROR includes the exception message, and Postgres constraint-violation messages echoed the failing row. The pgJDBC property `logServerErrorDetail=false` now drops the `Detail:` line; a value in an error's first line (invalid input) still reaches the log, so redact before pasting a log into a public issue ([logging.md](../../conventions/logging.md#backend)).
 
 ### Testing
 - New test helper `testsupport/LogCapture`: attaches a Logback `ListAppender` to a given logger for the test's duration (Logback is already present via `spring-boot-starter-logging`), so unit tests assert on level + formatted message without a Spring context and independent of the configured level (`of` forces TRACE; `ofConfiguredLevel` keeps the configured level, for proving a `logging.level.*` setting in a `@SpringBootTest`). (Boot's `OutputCaptureExtension` is only for the `@SpringBootTest` case and can't see DEBUG under default config.)

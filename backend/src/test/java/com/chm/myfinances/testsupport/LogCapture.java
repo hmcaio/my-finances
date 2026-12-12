@@ -53,6 +53,14 @@ public final class LogCapture implements AutoCloseable {
     return new LogCapture((Logger) LoggerFactory.getLogger(loggerClass), false);
   }
 
+  /**
+   * Every logger's output at the levels the application configured (the root logger), for a test
+   * that must prove nothing in the process logged a value, whichever library logged it.
+   */
+  public static LogCapture ofEveryLoggerAtConfiguredLevel() {
+    return new LogCapture((Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME), false);
+  }
+
   /** Every captured event, in order. */
   public List<ILoggingEvent> events() {
     return List.copyOf(appender.list);
