@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goal form dialog (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+<style>
+.with-act { display: flex; gap: 8px; align-items: flex-end; }
+.with-act .field { flex: 1; }
+.fields-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 599px) { .fields-3 { grid-template-columns: minmax(0, 1fr); } .with-act { flex-direction: column; align-items: stretch; } }
+.switch { width: 34px; height: 20px; border-radius: 99px; background: var(--brand); position: relative; display: inline-block; flex: none; }
+.switch::after { content: ''; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+</style>
+</head>
+<body data-active="Goals">
+<main>
+  <div class="page-head"><h1>Car</h1></div>
+  <section class="card" style="height:760px"></section>
+</main>
+<div class="sheet-backdrop">
+  <form class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+    <div class="dlg-head"><h2 id="dlg-t">Edit goal</h2><button class="icon-btn" type="button" aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <section class="group" aria-labelledby="g1"><span class="section-label" id="g1">Target</span>
+        <div class="field"><label>Name *</label><div class="input">Car</div></div>
+        <div class="with-act"><div class="field"><label>Target amount *</label><div class="input">14,555.29</div></div><a class="btn" href="#" style="height:44px">Suggest a target</a></div>
+        <div class="field"><label>Target date (optional)</label><div class="input">Nov 2028</div></div>
+      </section>
+      <section class="group" aria-labelledby="g2"><span class="section-label" id="g2">Contribution</span>
+        <div class="with-act"><div class="field"><label>Planned monthly contribution *</label><div class="input focus">0.00</div></div><a class="btn" href="#" style="height:44px">Suggest from history</a></div>
+        <span class="small muted">Average of the last 12 months' contributions to the allocated products: 38.40</span>
+      </section>
+      <section class="group" aria-labelledby="g3"><span class="section-label" id="g3">Expected real returns (% a year)</span>
+        <div class="fields-3">
+          <div class="field"><label>Pessimistic *</label><div class="input">1.0</div></div>
+          <div class="field"><label>Base *</label><div class="input">3.0</div></div>
+          <div class="field"><label>Optimistic *</label><div class="input">5.0</div></div>
+        </div>
+        <span class="small muted">Above inflation: 6 means "inflation + 6%". From -50 to 100, running from pessimistic to optimistic.</span>
+      </section>
+      <section class="group" aria-labelledby="g4"><span class="section-label" id="g4">More</span>
+        <div class="field"><label>Status *</label><div class="input">Active ▾</div></div>
+        <label class="chips"><span class="switch" aria-hidden="true"></span>Show on dashboard</label>
+        <div class="field"><label>Notes</label><div class="input">Saving for a used car in two years.</div></div>
+      </section>
+      <span class="small faint hint-sm">* required</span>
+    </div>
+    <div class="dlg-foot"><span class="small faint grow">* required</span><a class="btn" href="#">Cancel</a><a class="btn primary" href="#">Save</a></div>
+  </form>
+</div>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

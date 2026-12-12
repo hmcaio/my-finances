@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone filter sheet (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+<style>
+.filters-btn, .sheet-wrap { display: none; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90vh; background: var(--paper); border-radius: 20px 20px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; }
+.grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: 8px auto 0; }
+.sheet-head { display: flex; align-items: center; padding: 8px 16px 4px; }
+.sheet-head h2 { margin-right: auto; }
+.sheet-body { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.sheet-foot { display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.sheet-foot .btn { flex: 1; justify-content: center; }
+@media (max-width: 599px) {
+  .inline-filters { display: none; }
+  .filters-btn { display: inline-flex; }
+  .sheet-wrap { display: block; position: fixed; inset: 0; z-index: 5; background: rgba(2, 6, 23, .6); }
+}
+</style>
+</head>
+<body data-active="Activity">
+<main>
+  <div class="page-head"><h1>Activity</h1><span class="filter-chip filters-btn on">Filters · 2</span></div>
+  <div class="chips inline-filters" aria-label="Filters"><span class="filter-chip on">Last 30 days ▾</span><span class="filter-chip on">Transaction ▾</span><span class="filter-chip">All actions ▾</span><span class="filter-chip">You and the app ▾</span></div>
+  <section class="card" style="height:520px"></section>
+</main>
+<div class="sheet-wrap">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+    <span class="grab" aria-hidden="true"></span>
+    <div class="sheet-head"><h2 id="sh-t">Filters</h2><button class="icon-btn" type="button" aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <div class="field"><label>Period</label><div class="input">Last 30 days ▾</div></div>
+      <div class="field"><label>Entity type</label><div class="input">Transaction ▾</div></div>
+      <div class="field"><label>Action</label><div class="input">All actions ▾</div></div>
+      <div class="field"><label>Origin</label><div class="input">You and the app ▾</div></div>
+    </div>
+    <div class="sheet-foot"><a class="btn" href="#">Clear</a><a class="btn primary" href="#">Done</a></div>
+  </div>
+</div>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

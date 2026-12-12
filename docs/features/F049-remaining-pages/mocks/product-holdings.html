@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment product page, Holdings tab (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+<style>
+.hold-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+@media (max-width: 599px) { .hold-grid { grid-template-columns: minmax(0, 1fr); } }
+.bal { font: 800 26px 'Manrope Variable', sans-serif; letter-spacing: -.01em; }
+.open-pos { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.open-pos summary { list-style: none; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.open-pos .acts { display: flex; gap: 8px; }
+</style>
+</head>
+<body data-active="Investments">
+<main>
+  <a class="up" href="#">‹ Investments</a>
+  <div class="detail-head">
+    <div class="grow"><h1>HGLG11</h1><div class="chips"><span class="chip plain">Variable income · REITs</span><span class="chip plain">Logistics</span></div></div>
+    <button class="kebab" aria-label="Actions for HGLG11">⋮</button>
+  </div>
+  <div class="chips small"><span class="muted">Allocated to</span><a class="chip info" href="#">Retirement · 50%</a></div>
+
+  <section class="tiles" aria-label="Product totals">
+    <div class="tile hero"><span class="k">Current value</span><span class="v">1,265.90</span><span class="n">Latest snapshot Oct 2</span></div>
+    <div class="tile"><span class="k">Contributed to date</span><span class="v">1,265.00</span><span class="n">Opening position and buys, less sells</span></div>
+    <div class="tile"><span class="k">Units</span><span class="v">8</span><span class="n">In 1 holding</span></div>
+  </section>
+
+  <nav class="tabs" aria-label="Product sections"><span>Overview</span><span class="on" aria-current="page">Holdings</span><span>Snapshots</span><span>Trades</span></nav>
+
+  <div class="card-head"><span class="muted" style="margin-right:auto">Accounts this product is held in</span><a class="btn" href="#">+ Add holding</a></div>
+  <div class="hold-grid">
+    <section class="card">
+      <div class="card-head"><span class="avatar av-violet">BR</span><div style="margin-right:auto"><h2>Brokerage</h2><div class="small muted">XP · Investment</div></div><span class="chip ok">Open</span><button class="icon-btn" aria-label="Actions for the Brokerage holding">⋮</button></div>
+      <div><span class="bal">1,265.90</span></div>
+      <div class="chips"><span class="chip warn">Oct 2 · Needs snapshot</span></div>
+      <div class="chips"><a class="btn primary" href="#">Buy</a><a class="btn" href="#">Sell</a></div>
+      <details class="open-pos" open>
+        <summary>▾ Opening position <span class="small muted" style="font-weight:500">· Jan 15, 2026</span></summary>
+        <div class="kv"><div><div class="k">Units</div><div class="v">5</div></div><div><div class="k">Unit price</div><div class="v">160.00</div></div><div><div class="k">Contributed</div><div class="v">800.00</div></div></div>
+        <div class="acts"><a class="btn" href="#">Edit</a><a class="btn ghost" href="#" style="color:var(--bad)">Delete</a></div>
+      </details>
+      <p class="small muted">Notes: Long-term income position.</p>
+    </section>
+  </div>
+  <p class="small faint">The holding's ⋮ menu holds Edit notes, Close and Delete (Delete only while the holding has no history). With more than one holding, the Snapshots tab switches between them with account chips.</p>
+</main>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

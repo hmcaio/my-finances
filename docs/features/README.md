@@ -11,6 +11,7 @@ Every feature below is built except those listed here (documented, not built; de
 - F043 — recurring section on the Ledger
 - F047 — in-app help
 - F048 — active and passive income
+- F049 — remaining pages redesign
 
 ## Features
 
@@ -64,6 +65,7 @@ Every feature below is built except those listed here (documented, not built; de
 | [F046 — Investing and Tracking Pages Redesign](F046-investing-and-tracking-pages/spec.md) | Investments value-over-time, FII totals and actual-vs-planned bars, goal cards with projection bands, Fuel statistics tiles, Reports as selectable cards, Activity as a day timeline; new total, comparison and fuel-stats endpoints (ADR 0038). |
 | [F047 — In-App Help](F047-in-app-help/spec.md) | A "?" button on every page opens a panel with that page's article (docked, floating, overlaid or full screen by width), replacing the (i) button; Markdown articles in both languages |
 | [F048 — Active and Passive Income](F048-income-kind/spec.md) | Income categories get an income kind (active / passive / other, dividends fixed as passive); a Dashboard card shows passive income coverage of expenses over the last 12 full months and 12 monthly bars stacked by kind. One migration, `GET /api/transactions/income-by-kind` (PRD §5.1, §6.8). |
+| [F049 — Remaining Pages Redesign](F049-remaining-pages/spec.md) | Account, investment product and goal pages with a shared header, ⋮ menu and tiles; product tabs and holding cards; snapshot sheet grouped by account with a fixed save bar; account type tiles in onboarding; one form dialog shell (full screen with fixed bars on phones), confirmations with a consequence line, phone filter bottom sheet; per-product contributed to date and `GET /api/goals/{id}/allocation-capacity` (ADR 0038). |
 
 ## Cross-cutting conventions (defined in F001, applied everywhere)
 
