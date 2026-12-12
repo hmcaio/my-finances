@@ -1,6 +1,8 @@
 # Production image for the backend (F014). Built by CI on `vX.Y.Z` tags (and `vX.Y.Z-rc.N`,
-# ADR 0032) only; can also be built locally for the docker-compose.prod.yml smoke test:
+# ADR 0032) and, once per pull request, by the `build-backend-image` job (#411); can also be built
+# locally for the docker-compose.prod.yml smoke test:
 #   docker build -t my-finances-backend:local backend
+# The Gradle step in `build` retries (a 429 from Maven Central is not a broken build), see there.
 # Native dev (F001) runs `./gradlew bootRun`; the dev compose `backend` service (ADR 0018,
 # `--profile full`) builds only the `jdk` stage below, so the JDK tag is pinned once, here.
 #
@@ -24,7 +26,19 @@ RUN ./gradlew --version
 COPY src ./src
 # Tests already ran in CI's test job before the image build runs; skip them here to keep the
 # image build fast and avoid running them twice.
-RUN ./gradlew bootJar -x test --no-daemon
+# Four attempts, waiting 30, 60 and 90 s between them: Maven Central answers 429 to the runners that
+# share GitHub's IPs, and Gradle's own retry (3 attempts within ~3 s) is shorter than the rate-limit
+# window (#411). Gradle keeps what it already downloaded, so a retry fetches only what is missing.
+# Exits non-zero when every attempt fails.
+RUN for attempt in 1 2 3 4; do \
+      ./gradlew bootJar -x test --no-daemon && exit 0; \
+      if [ "$attempt" -lt 4 ]; then \
+        delay=$((attempt * 30)); \
+        echo "gradle attempt $attempt of 4 failed, retrying in $delay s"; \
+        sleep "$delay"; \
+      fi; \
+    done; \
+    exit 1
 
 # Runtime stage: slim JRE only, no JDK/Gradle in the final image.
 FROM eclipse-temurin:25.0.5.1_2-jre-alpine AS runtime
