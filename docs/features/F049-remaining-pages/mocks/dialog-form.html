@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form dialog shell: Add account (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+</head>
+<body data-active="Accounts">
+<main>
+  <div class="page-head"><h1>Accounts</h1><a class="btn primary" href="#">+ Add account</a></div>
+  <section class="card" style="height:520px"></section>
+</main>
+<div class="sheet-backdrop">
+  <form class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+    <div class="dlg-head"><h2 id="dlg-t">Add account</h2><button class="icon-btn" type="button" aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <div class="field"><label>Type *</label><div class="tile-pick" role="radiogroup" aria-label="Account type" id="types"></div></div>
+      <div class="fields-2">
+        <div class="field"><label>Name *</label><div class="input focus">Credit Card</div></div>
+        <div class="field"><label>Institution *</label><div class="input">Nubank ▾</div></div>
+        <div class="field"><label>Opening balance *</label><div class="input">0.00</div></div>
+        <div class="field"><label>Opening balance date *</label><div class="input">Dec 6, 2026</div></div>
+      </div>
+      <span class="small faint hint-sm">* required</span>
+    </div>
+    <div class="dlg-foot"><span class="small faint grow">* required</span><a class="btn" href="#">Cancel</a><a class="btn primary" href="#">Add</a></div>
+  </form>
+</div>
+<script src="../../_mocks/shell.js"></script>
+<script src="types.js"></script>
+<script>document.getElementById('types').innerHTML = window.accountTypes('Credit card');</script>
+</body>
+</html>

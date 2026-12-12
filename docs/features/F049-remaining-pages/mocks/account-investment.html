@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment account page (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+</head>
+<body data-active="Accounts">
+<main>
+  <a class="up" href="#">‹ Accounts</a>
+  <div class="detail-head">
+    <span class="avatar av-violet">BR</span>
+    <div class="grow"><h1>Brokerage</h1><span class="muted">XP · Investment</span></div>
+    <span class="chip ok">Open</span>
+    <span style="position:relative">
+      <button class="kebab" aria-label="Actions for Brokerage" aria-expanded="true">⋮</button>
+      <span class="menu" role="menu"><span role="menuitem" class="on">Edit</span><span role="menuitem">Close</span><span role="menuitem" class="danger">Delete</span></span>
+    </span>
+  </div>
+
+  <section class="tiles" aria-label="Balances">
+    <div class="tile hero"><span class="k">Invested</span><span class="v">13,057.90</span><span class="n">4 open holdings · latest snapshot Nov 12</span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Products</h2><a class="btn" href="#">+ Add product</a></div>
+    <div class="rows">
+      <div class="row"><div class="grow"><div class="title">Tesouro Selic 2029</div><div class="meta">Fixed income · Treasury</div></div><span class="chip ok hide-sm">Nov 12</span><span class="amt">6,420.00</span></div>
+      <div class="row"><div class="grow"><div class="title">CDB Banco X 110%</div><div class="meta">Fixed income · CDB</div></div><span class="chip ok hide-sm">Nov 12</span><span class="amt">4,272.00</span></div>
+      <div class="row"><div class="grow"><div class="title">HGLG11</div><div class="meta">Variable income · REITs<span class="hide-sm"></span></div></div><span class="chip warn">Oct 2 · Needs snapshot</span><span class="amt">1,265.90</span></div>
+      <div class="row"><div class="grow"><div class="title">XPML11</div><div class="meta">Variable income · REITs</div></div><span class="chip ok hide-sm">Nov 12</span><span class="amt">1,100.00</span></div>
+    </div>
+  </section>
+
+  <div class="chips" style="justify-content:space-between">
+    <span class="month-nav"><button class="icon-btn" aria-label="Previous month">‹</button>December 2026<button class="icon-btn" aria-label="Next month">›</button></span>
+    <a class="btn ghost" href="#">View in Ledger →</a>
+  </div>
+  <div class="days">
+  <section class="day">
+    <div class="day-head"><span>Thu, Dec 3</span><span></span></div>
+    <div class="card"><div class="rows">
+      <div class="row"><span class="avatar av-grey">⇄</span><div class="grow"><div class="title">Buy XPML11</div><div class="meta">Main Checking → Brokerage · 1 line</div></div><span class="chip plain hide-sm">Trade</span><span class="amt">110.03</span></div>
+    </div></div>
+  </section>
+  </div>
+  <p class="small faint">An investment account has no income or expenses, so its month summary is hidden; trades are listed as transfers.</p>
+</main>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

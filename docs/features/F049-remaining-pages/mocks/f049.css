@@ -1,0 +1,70 @@
+/* F049-only additions to ../../_mocks/mocks.css: detail-page header, dialog shell, bottom bars.
+   Kept out of the shared file so F044-F046 renders cannot change. */
+
+/* Detail pages: up link above the title; on phones the top bar names the parent, so the h1 stays. */
+.up { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-weight: 600; font-size: 13px; }
+.detail-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.detail-head .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.detail-head .avatar { width: 48px; height: 48px; border-radius: 14px; font-size: 16px; }
+.detail-head h1 { overflow-wrap: anywhere; }
+@media (max-width: 599px) { .detail-head h1 { display: block; } .tiles.pair .tile.hero { grid-column: auto; } }
+.kebab { min-width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.menu { position: absolute; right: 0; top: 46px; z-index: 3; min-width: 168px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(2, 6, 23, .45); }
+.menu span { padding: 9px 12px; border-radius: 8px; font-weight: 500; }
+.menu span.on { background: var(--paper); }
+.menu span.danger { color: var(--bad); }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px 16px; }
+.kv .k { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.kv .v { font-weight: 700; }
+.section-label { font: 600 12px 'Inter Variable', sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.days { display: flex; flex-direction: column; gap: 20px; }
+.day { display: flex; flex-direction: column; gap: 10px; }
+.day .day-head { padding: 0 4px; }
+.day .card { padding: 4px 20px; gap: 0; }
+
+/* Bottom action bar fixed to the content area (snapshot sheet), as on Reports. */
+.savebar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line); }
+.savebar .grow { flex: 1; min-width: 180px; }
+@media (max-width: 599px) { .savebar { bottom: 64px; } }
+
+/* Dialog shell (FormDialog): title row with close, scrolling body, action row. */
+.dlg { width: 100%; max-width: 600px; max-height: calc(100vh - 48px); background: var(--paper); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; }
+.dlg.wide { max-width: 760px; }
+.dlg-head { display: flex; align-items: center; gap: 8px; padding: 20px 16px 8px 24px; }
+.dlg-head h2 { font-size: 20px; margin-right: auto; }
+.dlg-body { padding: 8px 24px 20px; display: flex; flex-direction: column; gap: 16px; overflow: auto; }
+.dlg-foot { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); }
+.dlg-foot .grow { flex: 1; }
+.dlg .group { display: flex; flex-direction: column; gap: 12px; }
+.dlg .group + .group { border-top: 1px solid var(--line); padding-top: 16px; }
+.hint-sm { display: none; }
+/* Confirm: a small floating card at every width. */
+.dlg.confirm { max-width: 440px; }
+.dlg.confirm .dlg-body { padding-top: 4px; gap: 10px; }
+.dlg.confirm .dlg-foot { border-top: 0; justify-content: flex-end; padding-top: 4px; padding-bottom: 20px; }
+.consequence { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--gold-ink); font-size: 13px; font-weight: 500; }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: #2A0D06; }
+[data-theme=light] .btn.danger { color: #fff; }
+.tile-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.tile-pick > span { border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; color: var(--muted); text-align: center; }
+.tile-pick > span.on { border: 2px solid var(--brand); padding: 11px 7px; background: var(--brand-soft); color: var(--brand); }
+.tile-pick svg { width: 22px; height: 22px; }
+@media (max-width: 599px) { .tile-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+@media (max-width: 599px) {
+  .sheet-backdrop { padding: 0; align-items: stretch; }
+  .dlg, .dlg.wide { max-width: none; max-height: none; min-height: 100vh; border: 0; border-radius: 0; }
+  .dlg-head { position: sticky; top: 0; z-index: 1; height: 56px; padding: 0 8px; background: var(--paper); border-bottom: 1px solid var(--line); flex-direction: row-reverse; justify-content: flex-end; }
+  .dlg-head h2 { font-size: 17px; margin-right: 0; }
+  .dlg-body { flex: 1; padding: 16px; }
+  .dlg-foot { position: sticky; bottom: 0; background: var(--paper); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .dlg-foot .grow { display: none; }
+  .dlg-foot .btn { flex: 1; justify-content: center; }
+  .hint-sm { display: block; }
+  .sheet-backdrop.floating { padding: 16px; align-items: center; }
+  .dlg.confirm { min-height: 0; border: 1px solid var(--line); border-radius: 16px; }
+  .dlg.confirm .dlg-head { position: static; height: auto; padding: 20px 16px 8px 20px; border-bottom: 0; flex-direction: row; justify-content: flex-start; }
+  .dlg.confirm .dlg-head .icon-btn { display: none; }
+  .dlg.confirm .dlg-body { padding: 4px 20px 12px; }
+  .dlg.confirm .dlg-foot { position: static; padding: 4px 20px 20px; }
+}

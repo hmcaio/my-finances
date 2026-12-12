@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding, account step (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+<style>
+body { min-height: 100vh; display: flex; justify-content: center; padding: 40px 16px; }
+.wrap { width: 100%; max-width: 760px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+.wrap > .card { width: 100%; }
+.lock { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.steps li[aria-current] { color: var(--text); }
+.steps .n { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; border: 2px solid var(--line); }
+.steps .cur { border-color: var(--brand); color: var(--brand); }
+.steps .line { width: 48px; height: 2px; background: var(--line); }
+.foot { display: flex; gap: 10px; justify-content: flex-end; }
+@media (max-width: 599px) { .foot .btn { flex: 1; justify-content: center; } }
+</style>
+</head>
+<body data-bare>
+<div class="wrap">
+  <div class="lock" id="lock"><span class="brand-word">My Finances</span></div>
+  <ol class="steps" aria-label="Setup steps"><li aria-current="step"><span class="n cur">1</span>Account</li><li class="line" aria-hidden="true"></li><li><span class="n">2</span>Categories</li></ol>
+  <section class="card" style="padding:32px;gap:24px;border-radius:20px">
+    <div><h1>Add your first account</h1><p class="muted" style="margin-top:6px">Start with the account you use most. You can add the rest from Accounts later.</p></div>
+    <div class="field"><label>Type *</label>
+      <div class="tile-pick" role="radiogroup" aria-label="Account type" id="types"></div>
+    </div>
+    <div class="fields-2">
+      <div class="field"><label>Name *</label><div class="input focus">Main Checking</div></div>
+      <div class="field"><label>Institution *</label><div class="input">Itaú ▾</div></div>
+      <div class="field"><label>Opening balance *</label><div class="input">1,500.00</div></div>
+      <div class="field"><label>Opening balance date *</label><div class="input">Jan 1, 2026</div></div>
+    </div>
+    <div class="foot"><span class="small faint" style="margin-right:auto;align-self:center">* required</span><a class="btn primary" href="#">Next · Categories</a></div>
+  </section>
+</div>
+<script src="../../_mocks/shell.js"></script>
+<script src="types.js"></script>
+<script>
+  document.getElementById('lock').insertAdjacentHTML('afterbegin', window.mockLogo(36));
+  document.getElementById('types').innerHTML = window.accountTypes('Checking');
+</script>
+</body>
+</html>

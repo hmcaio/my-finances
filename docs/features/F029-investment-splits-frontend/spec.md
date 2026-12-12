@@ -5,6 +5,8 @@
 ## Summary
 Adds a "Splits" panel to `InvestmentProductDetailPage` so a stock/FII split or reverse split ([F028](../F028-investment-splits-backend/spec.md), [ADR 0025](../../adr/0025-investment-split-as-read-side-adjustment.md)) can be recorded and reviewed. Frontend only — no new backend behavior; this consumes F028's endpoint and renders its already-corrected `cotasHeld`/monthly `units` numbers, which need no frontend change themselves.
 
+**Amended by [F049](../F049-remaining-pages/spec.md)**: the product page now has tabs (Overview, Holdings, Snapshots, Trades). The Splits panel below becomes a Splits tab after Trades (`?tab=splits`), with "Record split" in the tab's header.
+
 ## Scope
 - `src/api/investments/investmentSplits.ts` (HTTP functions, following every other `src/api/<area>.ts` module's shape) + `investmentSplitsQueries.ts` (key factory, `useInvestmentSplits`, `useCreateInvestmentSplit`, `useDeleteInvestmentSplit` — ADR 0016/F019 pattern: global invalidation on a successful mutation, no optimistic updates).
 - `src/mocks/handlers/investmentSplits.ts` (MSW fixtures for both pages and tests).

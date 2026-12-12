@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register dividend dialog (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+</head>
+<body data-active="FII portfolio">
+<main>
+  <div class="page-head"><h1>FII portfolio</h1><a class="btn primary" href="#">Register dividend</a></div>
+  <section class="card" style="height:560px"></section>
+</main>
+<div class="sheet-backdrop">
+  <form class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+    <div class="dlg-head"><h2 id="dlg-t">Register dividend</h2><button class="icon-btn" type="button" aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <div class="field"><label for="amt">Amount *</label><div class="input big focus" id="amt">9.60</div></div>
+      <div class="fields-2">
+        <div class="field"><label>Ticker *</label><div class="input">HGLG11 ▾</div></div>
+        <div class="field"><label>Holding *</label><div class="input">Brokerage ▾</div><span class="small muted">Its only holding</span></div>
+        <div class="field"><label>Date *</label><div class="input">Dec 6, 2026</div></div>
+        <div class="field"><label>Deposit into account *</label><div class="input">Main Checking ▾</div></div>
+        <div class="field"><label>Payment method *</label><div class="input">PIX ▾</div></div>
+        <div class="field"><label>Description (optional)</label><div class="input faint">Dividend - HGLG11</div></div>
+      </div>
+      <span class="small faint hint-sm">* required</span>
+    </div>
+    <div class="dlg-foot"><span class="small faint grow">* required</span><a class="btn" href="#">Cancel</a><a class="btn primary" href="#">Register</a></div>
+  </form>
+</div>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

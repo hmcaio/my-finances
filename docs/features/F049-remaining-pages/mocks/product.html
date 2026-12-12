@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment product page, Overview tab (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+<style>
+.chart { width: 100%; height: 200px; display: block; }
+</style>
+</head>
+<body data-active="Investments">
+<main>
+  <a class="up" href="#">‹ Investments</a>
+  <div class="detail-head">
+    <div class="grow"><h1>HGLG11</h1><div class="chips"><span class="chip plain">Variable income · REITs</span><span class="chip plain">Logistics</span></div></div>
+    <button class="kebab" aria-label="Actions for HGLG11">⋮</button>
+  </div>
+  <div class="chips small"><span class="muted">Allocated to</span><a class="chip info" href="#">Retirement · 50%</a></div>
+
+  <section class="tiles" aria-label="Product totals">
+    <div class="tile hero"><span class="k">Current value</span><span class="v">1,265.90</span><span class="n">Latest snapshot Oct 2</span></div>
+    <div class="tile"><span class="k">Contributed to date</span><span class="v">1,265.00</span><span class="n">Opening position and buys, less sells</span></div>
+    <div class="tile"><span class="k">Units</span><span class="v">8</span><span class="n">In 1 holding</span></div>
+  </section>
+
+  <nav class="tabs" aria-label="Product sections"><span class="on" aria-current="page">Overview</span><span>Holdings</span><span>Snapshots</span><span>Trades</span></nav>
+
+  <section class="card">
+    <div class="card-head"><h2>Value over time</h2><span class="small muted">Last 6 months</span></div>
+    <svg class="chart" viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Value from 1,248.00 in July to 1,265.90 in December; contributed 1,265.00 since June">
+      <g stroke="var(--line)"><line x1="0" y1="30" x2="600" y2="30"/><line x1="0" y1="100" x2="600" y2="100"/><line x1="0" y1="170" x2="600" y2="170"/></g>
+      <path d="M0 128 L120 112 L240 140 L360 92 L480 92 L600 92" fill="none" stroke="var(--brand)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      <path d="M0 94 L600 94" fill="none" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="legend"><span><i style="background:var(--brand)"></i>Value</span><span><i style="background:var(--gold)"></i>Contributed</span><span class="grow"></span><span>Jul</span><span>Sep</span><span>Nov</span><span>Dec</span></div>
+    <a class="btn ghost" href="#" style="align-self:flex-start;padding:0">Show table ▾</a>
+  </section>
+  <p class="small faint">The Holdings, Snapshots and Trades tabs keep today's content in this page's card and row style; a Splits tab joins them with F029.</p>
+</main>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snapshot sheet (F049 mock)</title>
+<link rel="stylesheet" href="../../_mocks/mocks.css">
+<link rel="stylesheet" href="f049.css">
+<style>
+.snap .card { padding: 4px 20px; gap: 0; }
+.snap .row { flex-wrap: wrap; }
+.snap .prev { width: 150px; text-align: right; }
+.snap .input { width: 160px; height: 40px; justify-content: flex-end; }
+.snap .diff { width: 80px; text-align: right; }
+@media (max-width: 599px) {
+  .snap .row .grow { flex-basis: 100%; }
+  .snap .prev { width: auto; flex-basis: 100%; display: flex; align-items: center; gap: 8px; text-align: left; margin-top: -6px; }
+  .snap .input { flex: 1; width: auto; }
+  .snap .diff { width: 72px; }
+  .detail-head .date-field { flex-basis: 100%; }
+}
+.date-field { display: flex; align-items: center; gap: 10px; }
+.date-field .input { height: 40px; }
+</style>
+</head>
+<body data-active="Investments">
+<main>
+  <a class="up" href="#">‹ Investments</a>
+  <div class="detail-head">
+    <div class="grow"><h1>Snapshot sheet</h1><span class="muted">Type each holding's balance as of one date. Blank rows are skipped.</span></div>
+    <div class="date-field"><label class="small muted" style="font-weight:600">Date *</label><div class="input">Dec 6, 2026</div></div>
+  </div>
+
+  <section class="day snap">
+    <div class="day-head"><span>Brokerage · XP</span><span class="small">1 of 4 needs a snapshot</span></div>
+    <div class="card"><div class="rows">
+      <div class="row"><div class="grow"><div class="title">HGLG11</div><div class="meta">FII · Logistics</div></div><div class="prev"><div class="amt">1,265.90</div><span class="chip warn">Oct 2 · Needs snapshot</span></div><div class="input focus" aria-label="Balance for HGLG11 in Brokerage">1,290.40</div><span class="diff amt pos">+ 24.50</span></div>
+      <div class="row"><div class="grow"><div class="title">Tesouro Selic 2029</div><div class="meta">Government bond</div></div><div class="prev"><div class="amt">6,420.00</div><span class="chip ok">Nov 12</span></div><div class="input" aria-label="Balance for Tesouro Selic 2029 in Brokerage">6,488.10</div><span class="diff amt pos">+ 68.10</span></div>
+      <div class="row"><div class="grow"><div class="title">CDB Banco X 110%</div><div class="meta">CDB</div></div><div class="prev"><div class="amt">4,272.00</div><span class="chip ok">Nov 12</span></div><div class="input faint" aria-label="Balance for CDB Banco X 110% in Brokerage">4,272.00</div><span class="diff"></span></div>
+      <div class="row"><div class="grow"><div class="title">XPML11</div><div class="meta">FII · Shopping malls</div></div><div class="prev"><div class="amt">1,100.00</div><span class="chip ok">Nov 12</span></div><div class="input faint" aria-label="Balance for XPML11 in Brokerage">1,100.00</div><span class="diff"></span></div>
+    </div></div>
+  </section>
+
+  <div class="savebar"><span class="grow"><b>2 of 4 filled</b> <span class="muted">· saved as of Dec 06, 2026</span></span><a class="btn primary" href="#">Save</a></div>
+</main>
+<script src="../../_mocks/shell.js"></script>
+</body>
+</html>
