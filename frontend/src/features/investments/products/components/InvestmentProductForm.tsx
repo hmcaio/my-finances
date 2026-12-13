@@ -136,6 +136,7 @@ export function InvestmentProductForm({
         value={name}
         onChange={(e) => setName(e.target.value)}
         required={dialog}
+        autoFocus={dialog}
         slotProps={{ htmlInput: { maxLength: INVESTMENT_NAME_MAX_LENGTH } }}
         sx={dialog ? FORM_GRID_FULL_ROW : undefined}
       />

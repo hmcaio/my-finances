@@ -68,7 +68,7 @@ interface TransferFormProps {
   dialog?: boolean
   /** Dialog mode: shown above the fields (the caller's error banner), so a save error is visible. */
   banner?: ReactNode
-  /** Focuses the first field (Amount; Description on a trade confirmation) when it mounts. */
+  /** Focuses the first field (Amount; Cash account on a trade confirmation) when it mounts. */
   autoFocusFirstField?: boolean
   /**
    * The same from an effect on mount (F040, after "Add and new" remounted the form). Explicit,
@@ -196,8 +196,6 @@ export function TransferForm({
       form={form}
       patch={patch}
       wide={wide}
-      inputRef={trade ? firstInputRef : undefined}
-      autoFocus={trade && autoFocusFirstField}
       // Trade confirmations are neither suggested nor offered suggestions.
       suggestions={trade ? undefined : suggestions}
       caption={caption}
@@ -253,6 +251,7 @@ export function TransferForm({
                 cashOptions={cashOptions}
                 investmentAccounts={investmentAccounts}
                 onInvestmentAccountChange={setInvestmentAccountId}
+                autoFocus={autoFocusFirstField}
               />
               <TransferDateField form={form} patch={patch} />
               <TradeTaxesField form={form} patch={patch} />

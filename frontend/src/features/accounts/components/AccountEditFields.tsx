@@ -43,7 +43,7 @@ export function AccountEditFields({
 }: AccountEditFieldsProps) {
   return (
     <>
-      <AccountNameField value={name} onChange={onNameChange} required />
+      <AccountNameField value={name} onChange={onNameChange} required autoFocus />
       <InstitutionSelect value={institutionId} onChange={onInstitutionChange} required fullWidth />
     </>
   )

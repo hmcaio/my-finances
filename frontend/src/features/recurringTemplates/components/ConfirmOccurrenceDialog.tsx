@@ -121,6 +121,8 @@ export function ConfirmOccurrenceDialog({
           value={paymentMethodId}
           onChange={(e) => setPaymentMethodId(e.target.value)}
           required
+          // The only field that does not arrive filled.
+          autoFocus
         >
           {paymentMethods?.map((p) => (
             <MenuItem key={p.id} value={p.id}>

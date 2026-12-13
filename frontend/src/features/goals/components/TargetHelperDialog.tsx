@@ -36,6 +36,9 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
   const [monthsText, setMonthsText] = useState('6')
   const [incomeText, setIncomeText] = useState('')
   const [rateText, setRateText] = useState('4')
+  // A tab switch remounts the fields and must leave focus on the tab: autofocus on opening only.
+  const [tabPicked, setTabPicked] = useState(false)
+  if (!open && tabPicked) setTabPicked(false)
 
   const months = Number(monthsText)
   const monthsValid =
@@ -77,7 +80,10 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
         value={mode}
         variant="fullWidth"
         aria-label={t('goals:targetHelper.mode')}
-        onChange={(_event, next: Mode) => setMode(next)}
+        onChange={(_event, next: Mode) => {
+          setMode(next)
+          setTabPicked(true)
+        }}
         sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
       >
         {MODES.map((value) => (
@@ -103,6 +109,7 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
               label={t('goals:targetHelper.months')}
               type="number"
               required
+              autoFocus={!tabPicked}
               value={monthsText}
               onChange={(e) => setMonthsText(e.target.value)}
               slotProps={{ htmlInput: { min: MIN_MONTHS, max: MAX_MONTHS, step: 1 } }}
@@ -131,6 +138,7 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
               label={t('goals:targetHelper.monthlyIncome')}
               type="number"
               required
+              autoFocus={!tabPicked}
               value={incomeText}
               onChange={(e) => setIncomeText(e.target.value)}
               slotProps={{ htmlInput: { min: 0, step: '0.01' } }}

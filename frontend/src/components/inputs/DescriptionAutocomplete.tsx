@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from 'react'
+import { useMemo } from 'react'
 import { Autocomplete, Box, TextField, Typography, type SxProps, type Theme } from '@mui/material'
 import {
   suggestDescriptions,
@@ -22,7 +22,6 @@ interface DescriptionAutocompleteProps<
   onPick: (suggestion: DescriptionSuggestion<R>) => void
   required?: boolean
   autoFocus?: boolean
-  inputRef?: Ref<HTMLInputElement>
   sx?: SxProps<Theme>
 }
 
@@ -43,7 +42,6 @@ export function DescriptionAutocomplete<R extends { description: string }>({
   onPick,
   required,
   autoFocus,
-  inputRef,
   sx,
 }: DescriptionAutocompleteProps<R>) {
   const suggestions = useMemo(
@@ -90,7 +88,6 @@ export function DescriptionAutocomplete<R extends { description: string }>({
           size="small"
           required={required}
           autoFocus={autoFocus}
-          inputRef={inputRef}
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, maxLength: 150 },

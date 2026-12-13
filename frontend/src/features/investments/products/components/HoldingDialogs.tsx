@@ -41,6 +41,7 @@ export function HoldingDialogs({
             size="small"
             displayEmpty
             required
+            autoFocus
             value={offeredOrEmpty(add.availableAccounts, add.accountId)}
             onChange={(e) => add.setAccountId(e.target.value)}
             aria-label={t('investmentProducts:detail.accountLabel')}
@@ -81,6 +82,7 @@ export function HoldingDialogs({
           size="small"
           fullWidth
           multiline
+          autoFocus
           value={notes.edit?.value ?? ''}
           onChange={(e) =>
             notes.setEdit((prev) => (prev ? { ...prev, value: e.target.value } : prev))

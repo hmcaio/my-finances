@@ -38,6 +38,7 @@ export function TradeDialog({ trade, productName, accounts, setError, banner }: 
           key={trade.formKey}
           dialog
           collapseNotes
+          autoFocusFirstField
           banner={banner}
           accounts={accounts}
           preset={preset}
