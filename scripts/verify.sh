@@ -27,6 +27,12 @@
 #   SMOKE_BACKEND_IMAGE=ref SMOKE_FRONTEND_IMAGE=ref SMOKE_BACKUP_IMAGE=ref scripts/verify.sh smoke
 #                                    smoke-tests those images instead, without building (CI's
 #                                    build-and-push job, before it pushes)
+#   PREBUILT_BACKEND_IMAGE=ref scripts/verify.sh scan|smoke
+#                                    uses that backend image (must be local; scan also pulls) and
+#                                    builds only the frontend and backup images: CI's build-backend-image
+#                                    job builds the backend once per PR for both image jobs (#411).
+#                                    Only when SCAN_IMAGES (scan) or any SMOKE_*_IMAGE (smoke) is unset:
+#                                    those name every image and win, and a note says this was ignored
 #
 # Every stage runs even if an earlier one fails (like Gradle's --continue), and the exit code is
 # non-zero if any failed. Backend integration tests need Docker running (Testcontainers, ADR 0010).
@@ -149,11 +155,17 @@ stage_scan() {
   read -ra images <<< "${SCAN_IMAGES:-}"
   if [ ${#images[@]} -eq 0 ]; then
     # No images given: build the three exactly as CI's build-and-push job does (the backup image
-    # without BUILD_ID, which only labels it).
+    # without BUILD_ID, which only labels it), except the backend when PREBUILT_BACKEND_IMAGE is set.
     for image in backend frontend backup; do
+      if [ "$image" = backend ] && [ -n "${PREBUILT_BACKEND_IMAGE:-}" ]; then
+        images+=("$PREBUILT_BACKEND_IMAGE")
+        continue
+      fi
       run "scan: build $image image" docker build -t "my-finances-$image:scan" "$image"
       images+=("my-finances-$image:scan")
     done
+  elif [ -n "${PREBUILT_BACKEND_IMAGE:-}" ]; then
+    echo "scan: PREBUILT_BACKEND_IMAGE ignored, SCAN_IMAGES names every image" >&2
   fi
   for image in "${images[@]}"; do
     run "scan: $image" scan_image "$image"
@@ -161,17 +173,25 @@ stage_scan() {
 }
 
 # Production smoke test (scripts/smoke-prod.sh): the prod compose stack against locally built images.
-# With no SMOKE_*_IMAGE given the three images are built as CI's build-and-push job builds them.
+# With no SMOKE_*_IMAGE given the three images are built as CI's build-and-push job builds them,
+# except the backend when PREBUILT_BACKEND_IMAGE is set (smoke-prod.sh then gets it as
+# SMOKE_BACKEND_IMAGE and reads the two built images from their default :smoke tags).
 stage_smoke() {
   local image
   if [ -z "${SMOKE_BACKEND_IMAGE:-}${SMOKE_FRONTEND_IMAGE:-}${SMOKE_BACKUP_IMAGE:-}" ]; then
     for image in backend frontend backup; do
+      if [ "$image" = backend ] && [ -n "${PREBUILT_BACKEND_IMAGE:-}" ]; then
+        export SMOKE_BACKEND_IMAGE=$PREBUILT_BACKEND_IMAGE
+        continue
+      fi
       run "smoke: build $image image" docker build -t "my-finances-$image:smoke" "$image"
     done
   elif [ -z "${SMOKE_BACKEND_IMAGE:-}" ] || [ -z "${SMOKE_FRONTEND_IMAGE:-}" ] || [ -z "${SMOKE_BACKUP_IMAGE:-}" ]; then
     echo "smoke: set all of SMOKE_BACKEND_IMAGE, SMOKE_FRONTEND_IMAGE and SMOKE_BACKUP_IMAGE, or none" >&2
     failed+=("smoke: incomplete SMOKE_*_IMAGE")
     return
+  elif [ -n "${PREBUILT_BACKEND_IMAGE:-}" ]; then
+    echo "smoke: PREBUILT_BACKEND_IMAGE ignored, SMOKE_*_IMAGE name every image" >&2
   fi
   run "smoke: production compose stack" bash scripts/smoke-prod.sh
 }
