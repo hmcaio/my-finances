@@ -1,5 +1,5 @@
 import type { LedgerEntryType, LedgerFilter } from '../../../api/ledger/ledger'
-import { currentMonth } from '../../../utils/localDate'
+import { currentMonth, parseMonth } from '../../../utils/localDate'
 import { periodBounds, type Period } from '../../../utils/period'
 
 /** Longest search text the backend accepts (`TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH`). */
@@ -27,16 +27,11 @@ export interface LedgerView extends Period {
   focus: string
 }
 
-const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 const TYPE_TO_API: Record<Exclude<LedgerTypeParam, ''>, LedgerEntryType> = {
   income: 'INCOME',
   expense: 'EXPENSE',
   transfer: 'TRANSFER',
-}
-
-function validMonth(value: string | null): string | null {
-  return value !== null && MONTH_PATTERN.test(value) ? value : null
 }
 
 /** An ISO calendar date that really exists (rejects `2026-02-30`), else `''`. */
@@ -72,7 +67,7 @@ export function parseLedgerView(params: URLSearchParams): LedgerView {
   const isTransfer = type === 'transfer'
   return {
     scope: range ? 'range' : 'month',
-    month: validMonth(params.get('month')) ?? currentMonth(),
+    month: parseMonth(params.get('month')) ?? currentMonth(),
     from: range ? validDate(params.get('from')) : '',
     to: range ? validDate(params.get('to')) : '',
     type,

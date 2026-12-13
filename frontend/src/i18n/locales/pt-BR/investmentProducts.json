@@ -91,21 +91,12 @@
     "deleteHoldingConfirm": "Excluir posição"
   },
   "section": {
+    "title": "Produtos",
     "aria": "Posições de investimento",
+    "addAction": "+ Adicionar produto",
     "addButton": "Adicionar produto",
     "addDialogTitle": "Adicionar produto",
-    "emptyList": "Nenhum produto ainda.",
-    "columns": {
-      "product": "Produto",
-      "category": "Categoria",
-      "subcategory": "Subcategoria",
-      "latestValue": "Último valor",
-      "status": "Status"
-    },
-    "needsSnapshotTooltip": "Uma compra ou venda é mais recente que o último registro: o valor pode estar desatualizado.",
-    "snapshotTooltip": "Registro de {{date}}",
-    "cardLatestValueLine": "Último valor {{value}}",
-    "cardNoSnapshot": "Nenhum registro ainda"
+    "emptyList": "Nenhum produto ainda."
   },
   "form": {
     "nameLabel": "Nome do produto",

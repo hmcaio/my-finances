@@ -39,11 +39,16 @@
   "detail": {
     "notFound": "Account not found.",
     "loading": "Loading account",
-    "runningBalance": "Running balance",
-    "openingBalanceLine": "Opening balance {{amount}} as of {{date}}",
-    "noOpeningBalance": "No opening balance: its value comes from snapshots of its products",
-    "closedSuffix": " · Closed {{date}}",
-    "products": "Products",
+    "balance": "Balance",
+    "owed": "Owed",
+    "invested": "Invested",
+    "today": "Today",
+    "openingBalance": "Opening balance",
+    "onDate": "On {{date}}",
+    "closedOn": "Closed on",
+    "openHoldings_one": "{{count}} open holding",
+    "openHoldings_other": "{{count}} open holdings",
+    "latestSnapshot": "{{holdings}} · latest snapshot {{date}}",
     "ledger": "Transactions & transfers"
   },
   "toast": {

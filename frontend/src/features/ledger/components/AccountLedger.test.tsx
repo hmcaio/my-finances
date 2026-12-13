@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -9,7 +10,21 @@ import { seedCreditCardPaymentTransfer } from '../../../mocks/handlers/transfers
 import { renderWithRouter } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { AccountLedger } from './AccountLedger'
+import { currentMonth } from '../../../utils/localDate'
 import { pickerInput, shownAs } from '../../../test/utils/pickers'
+
+/** The page holds the month (F049). */
+function Harness() {
+  const [month, setMonth] = useState(currentMonth)
+  return (
+    <AccountLedger
+      accountId={seedCheckingAccount.id}
+      month={month}
+      onMonthChange={setMonth}
+      showSummary
+    />
+  )
+}
 
 describe('AccountLedger', () => {
   beforeEach(() => {
@@ -34,7 +49,7 @@ describe('AccountLedger', () => {
         return undefined
       }),
     )
-    renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
+    renderWithRouter(<Harness />)
 
     expect(await screen.findByText(seedGroceriesTransaction.description)).toBeInTheDocument()
     expect(screen.getByText(seedCreditCardPaymentTransfer.description)).toBeInTheDocument()
@@ -45,7 +60,7 @@ describe('AccountLedger', () => {
   })
 
   it("groups the month's rows under day headers with the day's net", async () => {
-    renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
+    renderWithRouter(<Harness />)
     await screen.findByText(seedGroceriesTransaction.description)
 
     const days = screen.getAllByRole('region')
@@ -59,7 +74,7 @@ describe('AccountLedger', () => {
   })
 
   it('shows the income, expense and net of the month', async () => {
-    renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
+    renderWithRouter(<Harness />)
     await screen.findByText(seedGroceriesTransaction.description)
 
     const summary = screen.getByRole('group', { name: 'Summary of this period' })
@@ -68,7 +83,7 @@ describe('AccountLedger', () => {
     expect(within(summary).getByText('+ 2,957.50')).toBeInTheDocument()
   })
 
-  it('steps through months in local state, re-requesting for the new month', async () => {
+  it('re-requests when the month is stepped', async () => {
     const user = userEvent.setup({ delay: null })
     const requests: URL[] = []
     server.use(
@@ -77,7 +92,7 @@ describe('AccountLedger', () => {
         return undefined
       }),
     )
-    renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
+    renderWithRouter(<Harness />)
     await screen.findByText(seedGroceriesTransaction.description)
 
     await user.click(screen.getByRole('button', { name: 'Next month' }))
@@ -93,7 +108,7 @@ describe('AccountLedger', () => {
   })
 
   it('is read-only: no edit, delete or add controls', async () => {
-    renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
+    renderWithRouter(<Harness />)
     await screen.findByText(seedGroceriesTransaction.description)
 
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
@@ -105,7 +120,7 @@ describe('AccountLedger', () => {
 
   it('links to the full Ledger for this account and month', async () => {
     const user = userEvent.setup({ delay: null })
-    renderWithRouter(<AccountLedger accountId={seedCheckingAccount.id} />)
+    renderWithRouter(<Harness />)
     await screen.findByText(seedGroceriesTransaction.description)
 
     expect(screen.getByRole('link', { name: 'View in Ledger' })).toHaveAttribute(

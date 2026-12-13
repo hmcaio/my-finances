@@ -39,11 +39,16 @@
   "detail": {
     "notFound": "Conta não encontrada.",
     "loading": "Carregando conta",
-    "runningBalance": "Saldo atual",
-    "openingBalanceLine": "Saldo de abertura {{amount}} em {{date}}",
-    "noOpeningBalance": "Sem saldo de abertura: seu valor vem dos registros de seus produtos",
-    "closedSuffix": " · Encerrada em {{date}}",
-    "products": "Produtos",
+    "balance": "Saldo",
+    "owed": "Devido",
+    "invested": "Investido",
+    "today": "Hoje",
+    "openingBalance": "Saldo de abertura",
+    "onDate": "Em {{date}}",
+    "closedOn": "Encerrada em",
+    "openHoldings_one": "{{count}} posição aberta",
+    "openHoldings_other": "{{count}} posições abertas",
+    "latestSnapshot": "{{holdings}} · último registro em {{date}}",
     "ledger": "Transações e transferências"
   },
   "toast": {

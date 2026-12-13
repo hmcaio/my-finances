@@ -1,17 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../../../../mocks/server'
 import { seedInvestmentAccount } from '../../../../mocks/handlers/accounts'
-import { seedInvestmentHoldings } from '../../../../mocks/handlers/investmentHoldings'
-import {
-  investmentProductCreateConflictHandler,
-  seedInvestmentProducts,
-} from '../../../../mocks/handlers/investmentProducts'
+import { investmentProductCreateConflictHandler } from '../../../../mocks/handlers/investmentProducts'
 import { resolveErrorMessage } from '../../../../test/utils/errorMessages'
-import { findRow, renderWithRouter, selectOption } from '../../../../test/utils/testUtils'
-import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../../test/utils/viewport'
+import { renderWithRouter, selectOption } from '../../../../test/utils/testUtils'
 import { AccountInvestmentProductsSection } from './AccountInvestmentProductsSection'
 import { typePicker } from '../../../../test/utils/pickers'
 
@@ -44,33 +39,39 @@ function captureBody(method: 'post' | 'patch', path: string) {
 
 /** The add form only exists inside the header's dialog (F021: no panel below the table). */
 async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Add product' }))
+  await user.click(await screen.findByRole('button', { name: '+ Add product' }))
   return screen.findByRole('dialog', { name: 'Add product' })
 }
 
+/** The list item of the product named `name`. */
+async function findRow(name: string) {
+  const list = await screen.findByRole('list', { name: 'Investment holdings' })
+  await within(list).findByText(name)
+  const items = within(list).getAllByRole('listitem')
+  return within(items.find((item) => within(item).queryByText(name))!)
+}
+
 /**
- * The section lists holdings in this account (F022/ADR 0020) - read-only (product name, category,
- * sub-category, latest value, status), linking out to the product's own page for management. Only
- * product creation (which creates the first holding too) still happens here.
+ * The section lists what this account holds (F022/ADR 0020, F049): the open holdings of the
+ * snapshot sheet read, linking out to the product's own page for management. Only product creation
+ * (which creates the first holding too) still happens here.
  */
 describe('AccountInvestmentProductsSection', () => {
-  // jsdom has no viewport, which MUI treats as the tablet band: pin the desktop layout so every
-  // column (Sub-category included, hidden on tablet) is visible for the assertions below.
-  beforeEach(() => setViewportWidth(VIEWPORT.desktop))
-  afterEach(restoreViewport)
-
   it('lists the holdings by product name, whatever order the API returns', async () => {
     const names = ['Zeta Fund', 'beta Fund', 'Índice Fund']
     server.use(
-      http.get('/api/investment-products', () =>
-        HttpResponse.json({
-          content: names.map((name) => ({ ...seedInvestmentProducts[0], id: name, name })),
-          page: { size: 100, number: 0, totalElements: 3, totalPages: 1 },
-        }),
-      ),
-      http.get('/api/investment-holdings', () =>
+      http.get('/api/investment-snapshot-sheet', () =>
         HttpResponse.json(
-          names.map((name) => ({ ...seedInvestmentHoldings[0], id: name, productId: name })),
+          names.map((name) => ({
+            holdingId: name,
+            productId: name,
+            productName: name,
+            ticker: null,
+            accountId: seedInvestmentAccount.id,
+            accountName: seedInvestmentAccount.name,
+            latestSnapshot: null,
+            needsSnapshot: false,
+          })),
         ),
       ),
     )
@@ -80,38 +81,30 @@ describe('AccountInvestmentProductsSection', () => {
     expect(links.map((link) => link.textContent)).toEqual(['beta Fund', 'Índice Fund', 'Zeta Fund'])
   })
 
-  it('lists the holdings with their category and sub-category names and status', async () => {
+  it('lists each open holding with its category and sub-category, and no closed one', async () => {
     renderSection()
 
-    expect(await screen.findByText('Tesouro Selic 2029')).toBeInTheDocument()
-    expect(screen.getByText('Bitcoin')).toBeInTheDocument()
-    expect(screen.getByText('Old CDB')).toBeInTheDocument()
     const selic = await findRow('Tesouro Selic 2029')
-    expect(selic.getByText('Fixed Income')).toBeInTheDocument()
-    expect(selic.getByText('Tesouro Selic')).toBeInTheDocument()
-    expect(selic.getByText('Open')).toBeInTheDocument()
+    expect(await selic.findByText('Fixed Income · Tesouro Selic')).toBeInTheDocument()
     // A category-only product shows no sub-category.
-    const bitcoin = await findRow('Bitcoin')
-    expect(bitcoin.getByText('Crypto')).toBeInTheDocument()
-    expect(bitcoin.getByText('-')).toBeInTheDocument()
-    expect((await findRow('Old CDB')).getByText('Closed')).toBeInTheDocument()
+    expect((await findRow('Bitcoin')).getByText('Crypto')).toBeInTheDocument()
+    expect(screen.queryByText('Old CDB')).not.toBeInTheDocument()
   })
 
-  it('links each product to its detail page, shows the latest value and flags a stale holding', async () => {
+  it('links each product to its page, with its latest value and the date it is from', async () => {
     renderSection()
-    await screen.findByText('Bitcoin')
 
-    expect(screen.getByRole('link', { name: 'Bitcoin' })).toHaveAttribute(
+    const bitcoin = await findRow('Bitcoin')
+    expect(bitcoin.getByRole('link', { name: 'Bitcoin' })).toHaveAttribute(
       'href',
       '/investment-products/iprod-btc',
     )
-    const bitcoin = await findRow('Bitcoin')
     // Seeded: latest snapshot 900 on 2026-08-05, and a buy newer than it.
     expect(bitcoin.getByText('900.00')).toBeInTheDocument()
-    expect(bitcoin.getByLabelText('Snapshot of Aug 05, 2026')).toBeInTheDocument()
-    expect(bitcoin.getByText('Needs snapshot')).toBeInTheDocument()
+    expect(bitcoin.getByText('Aug 05, 2026 · Needs snapshot')).toBeInTheDocument()
     const selic = await findRow('Tesouro Selic 2029')
-    expect(selic.queryByText('Needs snapshot')).not.toBeInTheDocument()
+    expect(selic.getByText('No snapshot')).toBeInTheDocument()
+    expect(selic.getByText('-')).toBeInTheDocument()
   })
 
   it('follows the chosen category in the sub-category select and resets it on change', async () => {
@@ -300,11 +293,11 @@ describe('AccountInvestmentProductsSection', () => {
     renderSection(true)
     await screen.findByText('Bitcoin')
 
-    expect(screen.queryByRole('button', { name: 'Add product' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Add product' })).not.toBeInTheDocument()
   })
 
   it('shows an empty state for an account without holdings', async () => {
-    server.use(http.get('/api/investment-holdings', () => HttpResponse.json([])))
+    server.use(http.get('/api/investment-snapshot-sheet', () => HttpResponse.json([])))
     renderSection()
 
     expect(await screen.findByText('No products yet.')).toBeInTheDocument()
@@ -312,15 +305,15 @@ describe('AccountInvestmentProductsSection', () => {
 
   it('shows a loading skeleton only when the first fetch is slow, then the rows', async () => {
     server.use(
-      http.get('/api/investment-holdings', async () => {
+      http.get('/api/investment-snapshot-sheet', async () => {
         await delay(400)
-        return HttpResponse.json(seedInvestmentHoldings)
+        return HttpResponse.json([])
       }),
     )
     renderSection()
 
     expect(await screen.findByText('Loading…')).toBeInTheDocument()
-    expect(await screen.findByText('Bitcoin')).toBeInTheDocument()
+    expect(await screen.findByText('No products yet.')).toBeInTheDocument()
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
@@ -332,46 +325,5 @@ describe('AccountInvestmentProductsSection', () => {
 
     expect((await screen.findAllByText(/Could not load data/)).length).toBeGreaterThan(0)
     expect(screen.queryByText('Bitcoin')).not.toBeInTheDocument()
-  })
-})
-
-describe('AccountInvestmentProductsSection responsive layout (F021)', () => {
-  afterEach(restoreViewport)
-
-  async function findCard(name: string) {
-    const list = await screen.findByRole('list', { name: 'Investment holdings' })
-    await within(list).findByText(name)
-    const items = within(list).getAllByRole('listitem')
-    return within(items.find((item) => within(item).queryByText(name))!)
-  }
-
-  describe('mobile', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.mobile))
-
-    it('renders cards instead of a table, with category, sub-category and status', async () => {
-      renderSection()
-
-      const card = await findCard('Tesouro Selic 2029')
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      // "Tesouro Selic" alone would also match the product name (title), which starts with it.
-      expect(card.getByText('Fixed Income · Tesouro Selic')).toBeInTheDocument()
-      expect(card.getByText('Open')).toBeInTheDocument()
-    })
-  })
-
-  describe('tablet', () => {
-    beforeEach(() => setViewportWidth(VIEWPORT.tablet))
-
-    it('keeps the table without the Sub-category column, reachable through the row expander', async () => {
-      const user = userEvent.setup({ delay: null })
-      renderSection()
-
-      const row = await findRow('Tesouro Selic 2029')
-      expect(screen.getByRole('columnheader', { name: 'Category' })).toBeInTheDocument()
-      expect(screen.queryByRole('columnheader', { name: 'Sub-category' })).not.toBeInTheDocument()
-
-      await user.click(row.getByRole('button', { name: 'Show details' }))
-      expect(await screen.findByText('Tesouro Selic')).toBeInTheDocument()
-    })
   })
 })

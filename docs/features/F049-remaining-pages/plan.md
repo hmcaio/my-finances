@@ -39,8 +39,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 
 ## Phase 5 — Frontend: detail pages
 - [x] `DetailHeader` (title, subtitle, chips, ⋮ menu) with its test.
-- [ ] Test first, `AccountDetailPage`: Balance / Owed / Invested labels by type; opening balance tile absent on `INVESTMENT`; Closed on only when closed; products listed with "Needs snapshot" chips; month read from and written to `?month=`; no summary strip on `INVESTMENT`; delete navigates to `/accounts`.
-- [ ] Implement it.
+- [x] Test first, `AccountDetailPage`: Balance / Owed / Invested labels by type; opening balance tile absent on `INVESTMENT`; Closed on only when closed; products listed with "Needs snapshot" chips; month read from and written to `?month=`; no summary strip on `INVESTMENT`; delete navigates to `/accounts`.
+- [x] Implement it.
 - [ ] Test first, `InvestmentProductDetailPage`: tiles from the latest series point; "Allocated to" chips link to goals; tabs follow `?tab=`; Overview chart draws value and contributed to date, "Show table" reveals the table; Holdings cards with Buy / Sell on open holdings only and the opening position block; Snapshots account chips follow `?holding=`; delete navigates to `/investments?tab=products`.
 - [ ] Implement it, with `ValueOverTimeChart` split out of `InvestmentValueChart` (Investments page unchanged).
 - [ ] Test first, `GoalDetailPage`: hero values, chip and status line; returns as three labelled values; Delete confirms then navigates to `/goals`; `GoalAllocationEditor` shows "Available" from the capacity endpoint and the unassigned preview as the share is typed, and no longer reads `useGoals`.

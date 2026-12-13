@@ -1,31 +1,48 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { server } from '../../mocks/server'
 import {
   seedAccounts,
   seedCheckingAccount,
   seedInvestmentAccount,
 } from '../../mocks/handlers/accounts'
-import { seedInvestmentProducts } from '../../mocks/handlers/investmentProducts'
 import { BUILT_IN_INSTITUTION_ID, seedInstitutions } from '../../mocks/handlers/institutions'
 import { seedGroceriesTransaction } from '../../mocks/handlers/transactions'
 import { seedCreditCardPaymentTransfer } from '../../mocks/handlers/transfers'
 import { expectUpLink } from '../../test/contracts/upLink'
 import { renderWithRouter } from '../../test/utils/testUtils'
-import { formatMoney } from '../../i18n/format'
+import { formatDate, formatMoney } from '../../i18n/format'
 import { AccountDetailPage } from './AccountDetailPage'
 
-function renderDetail(id: string) {
+function LocationProbe() {
+  const { pathname, search } = useLocation()
+  return <p data-testid="location">{pathname + search}</p>
+}
+
+function renderDetail(id: string, query = '') {
   return renderWithRouter(
-    <Routes>
-      <Route path="/accounts/:id" element={<AccountDetailPage />} />
-    </Routes>,
+    <>
+      <Routes>
+        <Route path="/accounts/:id" element={<AccountDetailPage />} />
+        <Route path="/accounts" element={<h1>Accounts list</h1>} />
+      </Routes>
+      <LocationProbe />
+    </>,
     {
-      initialEntries: [`/accounts/${id}`],
+      initialEntries: [`/accounts/${id}${query}`],
     },
   )
+}
+
+/** The headline tile named `label`. */
+const tile = (label: string) => within(screen.getByRole('group', { name: label }))
+const queryTile = (label: string) => screen.queryByRole('group', { name: label })
+
+async function openMenu(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
 }
 
 function institutionName(id: string) {
@@ -45,18 +62,16 @@ describe('AccountDetailPage', () => {
     vi.unstubAllEnvs()
   })
 
-  it('renders the account name, balance, and metadata', async () => {
+  it('heads the page with the name, institution, type and status', async () => {
     const account = seedCheckingAccount
     renderDetail(account.id)
 
-    expect(await screen.findByRole('heading', { name: account.name })).toBeInTheDocument()
-    expect(screen.getByText(formatMoney(account.balance, 'en'))).toBeInTheDocument()
-    // The institution name (looked up from the institutions list) and type render as one line
-    // ("Itau · Checking") - the account name itself also
-    // contains "Itau", so match the full line rather than the institution substring alone.
+    expect(await screen.findByRole('heading', { level: 1, name: account.name })).toBeInTheDocument()
+    // The account name itself also contains "Itau", so match the full line.
     expect(
       screen.getByText(`${institutionName(account.institutionId)} · Checking`),
     ).toBeInTheDocument()
+    expect(screen.getByText('Open')).toBeInTheDocument()
   })
 
   it('links up to the accounts list above the title', async () => {
@@ -105,14 +120,37 @@ describe('AccountDetailPage', () => {
 
     await screen.findByRole('heading', { name: account.name })
 
-    // One section for both kinds (no separate Transactions / Transfers sections any more).
     expect(screen.getByRole('heading', { name: 'Transactions & transfers' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Transactions' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Transfers' })).not.toBeInTheDocument()
     expect(await screen.findByText(seedGroceriesTransaction.description)).toBeInTheDocument()
     expect(await screen.findByText(seedCreditCardPaymentTransfer.description)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View in Ledger' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View in Ledger' })).toHaveAttribute(
+      'href',
+      `/ledger?account=${account.id}&month=2026-01`,
+    )
+    // One menu holds every action; no button beside it.
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('reads the month from the address and writes it back', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderDetail(seedCheckingAccount.id, '?month=2025-11')
+
+    const view = await screen.findByRole('link', { name: 'View in Ledger' })
+    expect(view).toHaveAttribute('href', `/ledger?account=acct-1&month=2025-11`)
+
+    await user.click(screen.getByRole('button', { name: 'Next month' }))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/accounts/acct-1?month=2025-12')
+    expect(view).toHaveAttribute('href', `/ledger?account=acct-1&month=2025-12`)
+  })
+
+  it('shows the current month when the address holds no valid one', async () => {
+    renderDetail(seedCheckingAccount.id, '?month=2025-13')
+
+    expect(await screen.findByRole('link', { name: 'View in Ledger' })).toHaveAttribute(
+      'href',
+      `/ledger?account=acct-1&month=2026-01`,
+    )
   })
 
   it('shows an error message for an unknown account', async () => {
@@ -136,58 +174,131 @@ describe('AccountDetailPage', () => {
     expect(screen.queryByRole('status', { name: 'Loading account' })).not.toBeInTheDocument()
   })
 
-  it('lists the products of an INVESTMENT account above its ledger section', async () => {
-    renderDetail(seedInvestmentAccount.id)
+  it.each([
+    [seedCheckingAccount, 'Balance'],
+    [seedAccounts.find((a) => a.type === 'CREDIT_CARD')!, 'Owed'],
+  ])('labels the figure of $name "$1" and shows its opening balance', async (account, label) => {
+    renderDetail(account.id)
 
+    await screen.findByRole('heading', { level: 1, name: account.name })
+    expect(tile(label).getByText(formatMoney(account.balance, 'en'))).toBeInTheDocument()
     expect(
-      await screen.findByRole('heading', { name: seedInvestmentAccount.name }),
+      tile('Opening balance').getByText(formatMoney(account.openingBalance!, 'en')),
     ).toBeInTheDocument()
-    // h2 under the page's h1, like the ledger section's.
-    expect(screen.getByRole('heading', { level: 2, name: 'Products' })).toBeInTheDocument()
-    for (const product of seedInvestmentProducts) {
-      expect(await screen.findByText(product.name)).toBeInTheDocument()
-    }
-    // The same single ledger section follows (it takes no transactions, so it lists transfers).
-    expect(screen.getByRole('heading', { name: 'Transactions & transfers' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View in Ledger' })).toBeInTheDocument()
+    expect(
+      tile('Opening balance').getByText(`On ${formatDate(account.openingBalanceDate!, 'en')}`),
+    ).toBeInTheDocument()
+    expect(queryTile('Closed on')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Products' })).not.toBeInTheDocument()
   })
 
   it.each([
-    {
-      locale: 'en',
-      line: 'Opening balance 500.00 as of Jan 01, 2025 · Closed Jan 01, 2026',
-    },
-    {
-      locale: 'pt-BR',
-      line: 'Saldo de abertura 500,00 em 01 de jan. de 2025 · Encerrada em 01 de jan. de 2026',
-    },
-  ])(
-    'writes the opening and closing dates of a closed account in $locale',
-    async ({ locale, line }) => {
-      localStorage.setItem('my-finances:locale', locale)
-      renderDetail(seedAccounts.find((a) => a.closed)!.id)
+    ['en', 'Closed on', 'Jan 01, 2026', 'Closed'],
+    ['pt-BR', 'Encerrada em', '01 de jan. de 2026', 'Encerrada'],
+  ])('dates the closing of a closed account in %s', async (locale, label, date, chip) => {
+    localStorage.setItem('my-finances:locale', locale)
+    renderDetail(seedAccounts.find((a) => a.closed)!.id)
 
-      expect(await screen.findByText(line)).toBeInTheDocument()
-    },
-  )
+    expect(await screen.findByRole('group', { name: label })).toHaveTextContent(date)
+    expect(screen.getByText(chip)).toBeInTheDocument()
+  })
 
-  it('handles the missing opening balance of an INVESTMENT account', async () => {
+  it('shows what an INVESTMENT account holds, with no opening balance and no month strip', async () => {
     renderDetail(seedInvestmentAccount.id)
 
-    expect(await screen.findByText(/No opening balance/)).toBeInTheDocument()
-    expect(screen.getByText('0.00')).toBeInTheDocument()
-    expect(screen.queryByText(/Opening balance/)).not.toBeInTheDocument()
     expect(
-      screen.getByText(`${institutionName(seedInvestmentAccount.institutionId)} · Investment`),
+      await screen.findByRole('heading', { level: 1, name: seedInvestmentAccount.name }),
+    ).toBeInTheDocument()
+    expect(tile('Invested').getByText('0.00')).toBeInTheDocument()
+    // A count and a maximum of the open holdings the snapshot sheet lists.
+    expect(
+      await tile('Invested').findByText('2 open holdings · latest snapshot Aug 05, 2026'),
+    ).toBeInTheDocument()
+    expect(queryTile('Opening balance')).not.toBeInTheDocument()
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Products' })).toBeInTheDocument()
+    const rows = await screen.findAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    for (const row of rows) {
+      expect(within(row).getByRole('link')).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^\/investment-products\/iprod-/),
+      )
+    }
+    expect(screen.getByRole('button', { name: '+ Add product' })).toBeInTheDocument()
+
+    expect(screen.getByRole('link', { name: 'View in Ledger' })).toBeInTheDocument()
+    expect(screen.queryByText('Income')).not.toBeInTheDocument()
+    expect(screen.queryByText('Net')).not.toBeInTheDocument()
+  })
+
+  it('flags the product rows that need a snapshot', async () => {
+    server.use(
+      http.get('/api/investment-snapshot-sheet', () =>
+        HttpResponse.json([
+          {
+            holdingId: 'h-1',
+            productId: 'iprod-selic',
+            productName: 'Tesouro Selic 2029',
+            ticker: null,
+            accountId: seedInvestmentAccount.id,
+            accountName: seedInvestmentAccount.name,
+            latestSnapshot: { date: '2025-10-02', balance: 1265.9 },
+            needsSnapshot: true,
+          },
+          {
+            holdingId: 'h-2',
+            productId: 'iprod-btc',
+            productName: 'Bitcoin',
+            ticker: null,
+            accountId: 'another-account',
+            accountName: 'Another broker',
+            latestSnapshot: null,
+            needsSnapshot: false,
+          },
+        ]),
+      ),
+    )
+    renderDetail(seedInvestmentAccount.id)
+
+    const rows = await screen.findAllByRole('listitem')
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getByText('1,265.90')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('Oct 02, 2025 · Needs snapshot')).toBeInTheDocument()
+    expect(
+      await tile('Invested').findByText('1 open holding · latest snapshot Oct 02, 2025'),
     ).toBeInTheDocument()
   })
 
-  it('shows the ledger section but no products for a non-investment account', async () => {
+  it('edits the account from the menu', async () => {
+    const user = userEvent.setup({ delay: null })
     renderDetail(seedCheckingAccount.id)
+    await openMenu(user, seedCheckingAccount.name)
 
-    expect(
-      await screen.findByRole('heading', { name: 'Transactions & transfers' }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Products' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit account' }))
+    const name = dialog.getByLabelText(/^Name( \*)?$/)
+    await user.clear(name)
+    await user.type(name, 'Renamed')
+    await user.click(dialog.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Renamed' })).toBeInTheDocument()
+  })
+
+  it('deletes from the menu after a confirmation and goes to the accounts list', async () => {
+    const user = userEvent.setup({ delay: null })
+    // The one seeded account with no history (ADR 0017).
+    const account = seedAccounts.find((a) => a.closed)!
+    renderDetail(account.id)
+    await openMenu(user, account.name)
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByText('Past net worth will change.')).toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: 'Delete account' }))
+
+    expect(await screen.findByRole('heading', { name: 'Accounts list' })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/accounts')
   })
 })

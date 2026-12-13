@@ -91,21 +91,12 @@
     "deleteHoldingConfirm": "Delete holding"
   },
   "section": {
+    "title": "Products",
     "aria": "Investment holdings",
+    "addAction": "+ Add product",
     "addButton": "Add product",
     "addDialogTitle": "Add product",
-    "emptyList": "No products yet.",
-    "columns": {
-      "product": "Product",
-      "category": "Category",
-      "subcategory": "Sub-category",
-      "latestValue": "Latest value",
-      "status": "Status"
-    },
-    "needsSnapshotTooltip": "A buy or sell is newer than the latest snapshot: the value may be out of date.",
-    "snapshotTooltip": "Snapshot of {{date}}",
-    "cardLatestValueLine": "Latest value {{value}}",
-    "cardNoSnapshot": "No snapshot yet"
+    "emptyList": "No products yet."
   },
   "form": {
     "nameLabel": "Product name",

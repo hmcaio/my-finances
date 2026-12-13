@@ -1,36 +1,28 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
-import {
-  Box,
-  Button,
-  Chip,
-  Link as MuiLink,
-  Paper,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { Box, Button, Link as MuiLink, Skeleton, Stack, Typography } from '@mui/material'
 import { useInvestmentCategories } from '../../../../api/investments/taxonomy/investmentCategoriesQueries'
-import { useInvestmentHoldingsByAccount } from '../../../../api/investments/products/investmentHoldingsQueries'
-import type { InvestmentHolding } from '../../../../api/investments/products/investmentHoldings'
+import type { SnapshotSheetRow } from '../../../../api/investments/products/investmentSnapshotSheet'
+import { useSnapshotSheet } from '../../../../api/investments/products/investmentSnapshotSheetQueries'
 import { useCreateInvestmentProduct } from '../../../../api/investments/products/investmentProductsQueries'
 import { useInvestmentProducts } from '../../../../api/investments/products/investmentProductsQueries'
 import { useInvestmentSegments } from '../../../../api/investments/taxonomy/investmentSegmentsQueries'
+import { NEUTRAL_BUTTON } from '../../../../components/display/cardSx'
+import { SnapshotChip } from '../../../../components/display/SnapshotChip'
+import { TitledCard } from '../../../../components/display/TitledCard'
 import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
 import { DialogHeader, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
-import {
-  ResponsiveTable,
-  type ResponsiveColumn,
-} from '../../../../components/table/ResponsiveTable'
+import { LoadFailedNotice } from '../../../../components/feedback/LoadFailedNotice'
 import { combineLoadState, useQueryState } from '../../../../hooks/queryState'
+import { useDelayedFlag } from '../../../../hooks/useDelayedFlag'
 import { useLocale } from '../../../../providers/locale/useLocale'
 import { useAction } from '../../../../hooks/useAction'
-import { formatDate, formatMoney } from '../../../../i18n/format'
+import { formatMoney } from '../../../../i18n/format'
 import { translateSeedName } from '../../../../i18n/seedNames'
 import { nameLookup } from '../../../../utils/nameLookup'
 import { InvestmentProductForm, type InvestmentProductFormValues } from './InvestmentProductForm'
-import { WRAP_ANYWHERE } from '../../../../components/layout/layoutSx'
+import { VISUALLY_HIDDEN_SX, WRAP_ANYWHERE } from '../../../../components/layout/layoutSx'
 import { sortByName } from '../../../../utils/sortByName'
 
 interface AccountInvestmentProductsSectionProps {
@@ -41,14 +33,10 @@ interface AccountInvestmentProductsSectionProps {
 }
 
 /**
- * The holdings in one INVESTMENT account (F022 spec, ADR 0020): a read-only table of product name
- * (joined client-side from the products list), category/sub-category, latest value and status,
- * linking out to the product's own page for management. Product creation still happens here (it
- * still asks for one account, creating the product and its first holding together) - closing,
- * deleting and adding further holdings all moved to `InvestmentProductDetailPage`.
- *
- * Responsive (F021): `ResponsiveTable` embedded in the account detail page's own outlined
- * "Products" section (cards below `sm`, Sub-category hidden on tablet behind the row expander).
+ * What one INVESTMENT account holds (F022/ADR 0020, F049): its open holdings from the snapshot
+ * sheet read, each with its latest value and date, linking to the product's page for management.
+ * Product creation still happens here (it asks for one account, creating the product and its first
+ * holding together).
  */
 export function AccountInvestmentProductsSection({
   accountId,
@@ -57,8 +45,8 @@ export function AccountInvestmentProductsSection({
   const { t } = useTranslation(['investmentProducts', 'common'])
   const { locale } = useLocale()
   const [error, setError] = useState<string | null>(null)
-  const holdingsQuery = useInvestmentHoldingsByAccount(accountId)
-  const holdingsState = useQueryState(holdingsQuery, setError)
+  const sheetQuery = useSnapshotSheet()
+  const sheetState = useQueryState(sheetQuery, setError)
   const productsQuery = useInvestmentProducts()
   const products = productsQuery.data
   const productsState = useQueryState(productsQuery, setError)
@@ -69,11 +57,15 @@ export function AccountInvestmentProductsSection({
   const segments = segmentsQuery.data
   const createMutation = useCreateInvestmentProduct()
 
-  const productName = useMemo(() => nameLookup(products ?? [], (p) => p.name), [products])
-  const holdings = useMemo(
+  const rows = useMemo(
     () =>
-      holdingsQuery.data && sortByName(holdingsQuery.data, (h) => productName(h.productId), locale),
-    [holdingsQuery.data, productName, locale],
+      sheetQuery.data &&
+      sortByName(
+        sheetQuery.data.filter((row) => row.accountId === accountId),
+        (row) => row.productName,
+        locale,
+      ),
+    [sheetQuery.data, accountId, locale],
   )
   const productOf = useMemo(() => {
     const map = new Map((products ?? []).map((p) => [p.id, p]))
@@ -97,12 +89,13 @@ export function AccountInvestmentProductsSection({
   // Bumped on each open so the dialog's form mounts with fresh state.
   const [formKey, setFormKey] = useState(0)
 
-  // One load state for the table plus the names behind it: rows show only once every name can be
-  // resolved. Retry clears the stale banner and reloads what failed.
-  const tableState = combineLoadState(categoriesState, productsState, holdingsState)
+  // Rows show only once every name can be resolved. Retry clears the stale banner and reloads what
+  // failed.
+  const listState = combineLoadState(categoriesState, productsState, sheetState)
+  const showSkeleton = useDelayedFlag(listState.loading)
   function retry() {
     setError(null)
-    tableState.reload()
+    listState.reload()
   }
 
   function openAddDialog() {
@@ -132,142 +125,108 @@ export function AccountInvestmentProductsSection({
     if (added) setAddDialogOpen(false)
   }
 
-  function productLink(holding: InvestmentHolding) {
+  function renderRow(row: SnapshotSheetRow) {
+    const product = productOf(row.productId)
+    const kind = product
+      ? [
+          categoryName(product.investmentCategoryId),
+          product.investmentSubcategoryId && subcategoryName(product.investmentSubcategoryId),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : ''
     return (
-      <MuiLink
-        component={RouterLink}
-        to={`/investment-products/${holding.productId}`}
-        underline="hover"
+      <Stack
+        component="li"
+        key={row.holdingId}
+        direction="row"
+        sx={{
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: 1.5,
+          rowGap: 0.5,
+          py: 1.5,
+          '& + &': { borderTop: 1, borderColor: 'divider' },
+        }}
       >
-        {productName(holding.productId)}
-      </MuiLink>
-    )
-  }
-
-  function statusChips(holding: InvestmentHolding) {
-    return (
-      <>
-        {holding.closed ? (
-          <Chip label={t('investmentProducts:detail.statusClosed')} size="small" />
-        ) : (
-          <Chip label={t('investmentProducts:detail.statusOpen')} size="small" color="success" />
-        )}
-        {holding.needsSnapshot && (
-          <Tooltip title={t('investmentProducts:section.needsSnapshotTooltip')}>
-            <Chip
-              label={t('investmentProducts:detail.needsSnapshotChip')}
-              size="small"
-              color="warning"
-              sx={{ ml: 1 }}
-            />
-          </Tooltip>
-        )}
-      </>
-    )
-  }
-
-  const columns: ResponsiveColumn<InvestmentHolding>[] = [
-    {
-      key: 'product',
-      header: t('investmentProducts:section.columns.product'),
-      render: productLink,
-    },
-    {
-      key: 'category',
-      header: t('investmentProducts:section.columns.category'),
-      render: (h) => {
-        const product = productOf(h.productId)
-        return product ? categoryName(product.investmentCategoryId) : ''
-      },
-    },
-    {
-      key: 'subcategory',
-      header: t('investmentProducts:section.columns.subcategory'),
-      tabletPriority: 'low',
-      render: (h) => {
-        const product = productOf(h.productId)
-        return product?.investmentSubcategoryId
-          ? subcategoryName(product.investmentSubcategoryId)
-          : '-'
-      },
-    },
-    {
-      key: 'latestValue',
-      header: t('investmentProducts:section.columns.latestValue'),
-      align: 'right',
-      render: (h) =>
-        h.latestSnapshot ? (
-          <Tooltip
-            title={t('investmentProducts:section.snapshotTooltip', {
-              date: formatDate(h.latestSnapshot.date, locale),
-            })}
+        <Box sx={{ flex: '1 1 140px', minWidth: 0 }}>
+          <MuiLink
+            component={RouterLink}
+            to={`/investment-products/${row.productId}`}
+            color="inherit"
+            underline="hover"
+            sx={{ display: 'block', fontSize: 14, fontWeight: 600, ...WRAP_ANYWHERE }}
           >
-            <span>{formatMoney(h.latestSnapshot.balance, locale)}</span>
-          </Tooltip>
-        ) : (
-          '-'
-        ),
-    },
-    { key: 'status', header: t('investmentProducts:section.columns.status'), render: statusChips },
-  ]
-
-  // The card leads with the product name (linked) and its status, then category/sub-category, then
-  // the latest value.
-  function renderCard(holding: InvestmentHolding, actions: ReactNode) {
-    const product = productOf(holding.productId)
-    return (
-      <Paper variant="outlined" sx={{ p: 1.5 }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-          <Typography variant="subtitle1" component="div" sx={WRAP_ANYWHERE}>
-            {productLink(holding)}
+            {row.productName}
+          </MuiLink>
+          <Typography
+            variant="caption"
+            component="div"
+            sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}
+          >
+            {kind}
           </Typography>
-          {statusChips(holding)}
-        </Stack>
-        <Typography variant="body2" sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}>
-          {product ? categoryName(product.investmentCategoryId) : ''}
-          {product?.investmentSubcategoryId
-            ? ` · ${subcategoryName(product.investmentSubcategoryId)}`
-            : ''}
+        </Box>
+        {/* A phone keeps only the chip that asks for something. */}
+        <Box sx={{ display: row.needsSnapshot ? 'block' : { xs: 'none', sm: 'block' } }}>
+          <SnapshotChip date={row.latestSnapshot?.date ?? null} needsSnapshot={row.needsSnapshot} />
+        </Box>
+        <Typography sx={{ fontSize: 14, fontWeight: 600 }}>
+          {row.latestSnapshot ? formatMoney(row.latestSnapshot.balance, locale) : '-'}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {holding.latestSnapshot
-            ? t('investmentProducts:section.cardLatestValueLine', {
-                value: formatMoney(holding.latestSnapshot.balance, locale),
-              })
-            : t('investmentProducts:section.cardNoSnapshot')}
+      </Stack>
+    )
+  }
+
+  function content() {
+    if (listState.loadError) {
+      return <LoadFailedNotice message={listState.loadError} onRetry={retry} />
+    }
+    if (listState.loading || !rows) {
+      return (
+        showSkeleton && (
+          <Box role="status">
+            <Box component="span" sx={VISUALLY_HIDDEN_SX}>
+              {t('common:loading')}
+            </Box>
+            <Skeleton variant="text" sx={{ typography: 'h5' }} />
+            <Skeleton variant="text" sx={{ typography: 'h5' }} />
+          </Box>
+        )
+      )
+    }
+    if (rows.length === 0) {
+      return (
+        <Typography sx={{ color: 'text.secondary' }}>
+          {t('investmentProducts:section.emptyList')}
         </Typography>
-        {actions && (
-          <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 1 }}>
-            {actions}
-          </Stack>
-        )}
-      </Paper>
+      )
+    }
+    return (
+      <Box
+        component="ul"
+        aria-label={t('investmentProducts:section.aria')}
+        sx={{ listStyle: 'none', m: 0, p: 0 }}
+      >
+        {rows.map(renderRow)}
+      </Box>
     )
   }
 
   return (
-    <Box>
-      <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 2 }}>
-        {!accountClosed && (
-          <Button variant="contained" onClick={openAddDialog}>
-            {t('investmentProducts:section.addButton')}
+    <TitledCard
+      title={t('investmentProducts:section.title')}
+      action={
+        !accountClosed && (
+          <Button {...NEUTRAL_BUTTON} onClick={openAddDialog}>
+            {t('investmentProducts:section.addAction')}
           </Button>
-        )}
-      </Stack>
-
+        )
+      }
+    >
       <ErrorAlert message={addDialogOpen ? null : error} onDismiss={() => setError(null)} />
 
-      <ResponsiveTable
-        aria-label={t('investmentProducts:section.aria')}
-        embedded
-        columns={columns}
-        rows={holdings}
-        getRowKey={(h) => h.id}
-        state={tableState}
-        onRetry={retry}
-        renderCard={renderCard}
-        emptyMessage={t('investmentProducts:section.emptyList')}
-      />
+      {content()}
 
       <ResponsiveDialog open={addDialogOpen} onClose={closeAddDialog} maxWidth="sm" fullWidth>
         <DialogHeader
@@ -289,6 +248,6 @@ export function AccountInvestmentProductsSection({
           />
         )}
       </ResponsiveDialog>
-    </Box>
+    </TitledCard>
   )
 }
