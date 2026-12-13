@@ -21,16 +21,16 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 
 ## Phase 3 — Frontend
 - [x] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F045 already did; its existing tests pass unchanged. (F045 did: nothing to extract.)
-- [ ] API: `recurring` param, `recurringTemplateId` and the block in `src/api/ledger/ledger.ts` / `ledgerQueries.ts`; MSW handler and fixtures (a month with all three kinds; one with none).
+- [x] API: `recurring` param, `recurringTemplateId` and the block in `src/api/ledger/ledger.ts` / `ledgerQueries.ts`; MSW handler and fixtures (a month with all three kinds; one with none).
 - [x] Test first, `RecurringSection`: rows in date order with status chips; header counts and net totals; confirmed rows edit / delete, pending rows confirm / dismiss, upcoming rows no action; collapse toggle with `aria-expanded`; hidden when empty.
 - [x] Implement `src/features/ledger/components/RecurringSection.tsx`.
-- [ ] Test first, `LedgerPage`: month mode sends `recurring=true`, renders the section from `recurring` and the main list from `entries`, and keeps the summary unchanged; range / all-time mode sends no flag, keeps the rows in the list with the recurring icon; the account page shows the icon and no section.
-- [ ] Implement the `LedgerPage`, `LedgerTable` and `AccountLedger` changes; i18n keys in `en` and `pt-BR`; the new error type in `PROBLEM_TYPE_MESSAGES`.
+- [x] Test first, `LedgerPage`: month mode sends `recurring=true`, renders the section from `recurring` and the main list from `entries`, and keeps the summary unchanged; range / all-time mode sends no flag, keeps the rows in the list with the recurring icon; the account page shows the icon and no section.
+- [x] Implement the `LedgerPage`, `LedgerTable` and `AccountLedger` changes; i18n keys in `en` and `pt-BR`; the new error type in `PROBLEM_TYPE_MESSAGES`.
 - [ ] `scripts/verify.sh frontend`.
 
 ## Phase 4 — Docs
-- [ ] `docs/features/README.md` row verified against what was built, and F043 removed from its "Status" list.
-- [ ] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
+- [x] `docs/features/README.md` row verified against what was built, and F043 removed from its "Status" list.
+- [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
 - [ ] On the dev seed (`scripts/seed-dev.sh`: four templates, confirmed through last month), open last month in the Ledger: the Recurring section lists the four confirmed rows, none of them is in the main list, and income / expense / net match the values before the change.

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { API_KEY_ROOT, STALE_TIME } from '../core/queryClient'
+import { ledgerKeys } from '../ledger/ledgerQueries'
 import {
   confirmPendingRecurringOccurrence,
   createRecurringTemplate,
@@ -74,13 +75,19 @@ export function useConfirmPendingOccurrence() {
 
 /**
  * Dismissing creates nothing, so it opts out of the global invalidate-everything rule and only
- * refetches the pending list (the other dashboard widgets don't move).
+ * refetches what lists pending occurrences: the pending list and the Ledger's Recurring section
+ * (F043). The other dashboard widgets don't move.
  */
 export function useDismissPendingOccurrence() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: dismissPendingRecurringOccurrence,
     meta: { skipInvalidate: true, successMessage: 'recurringTemplates:toast.dismissed' },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: recurringTemplateKeys.pending() }),
+    onSuccess: () =>
+      Promise.all(
+        [recurringTemplateKeys.pending(), ledgerKeys.all].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   })
 }

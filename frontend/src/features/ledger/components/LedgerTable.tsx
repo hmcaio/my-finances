@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Box, Chip, Paper, Skeleton, Stack, Typography } from '@mui/material'
+import RepeatIcon from '@mui/icons-material/Repeat'
 import type { LedgerDayTotal, LedgerEntry } from '../../../api/ledger/ledger'
 import { InitialsAvatar } from '../../../components/display/InitialsAvatar'
 import { fadeInSx } from '../../../components/feedback/fadeIn'
@@ -243,11 +244,30 @@ function EntryRow({ entry, lookups, onMenu }: EntryRowProps) {
         '&:first-of-type': { borderTop: 0 },
       }}
     >
-      <InitialsAvatar
-        text={isTransfer ? '⇄' : initials(category)}
-        tone={tone}
-        aria-label={t(`ledger:${labelKey}`)}
-      />
+      <Box sx={{ position: 'relative', flexShrink: 0 }}>
+        <InitialsAvatar
+          text={isTransfer ? '⇄' : initials(category)}
+          tone={tone}
+          aria-label={t(`ledger:${labelKey}`)}
+        />
+        {entry.recurringTemplateId && (
+          <RepeatIcon
+            titleAccess={t('ledger:recurringIcon')}
+            sx={{
+              position: 'absolute',
+              right: -6,
+              bottom: -6,
+              fontSize: 16,
+              p: '1px',
+              borderRadius: '50%',
+              border: 1,
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              color: 'text.secondary',
+            }}
+          />
+        )}
+      </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography component="div" sx={{ fontWeight: 600, ...WRAP_ANYWHERE }}>
           {entry.description}
