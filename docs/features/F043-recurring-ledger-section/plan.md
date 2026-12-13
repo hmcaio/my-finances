@@ -17,7 +17,7 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 - [x] Implement `LedgerRecurringSection`, `RecurringTemplateFilter`, `LedgerRecurringSectionQuery`.
 - [x] REST: `recurring` param on `GET /api/ledger`, `LedgerRecurringScopeException` (`400` when the dates are not one whole month), the `recurring` response block (`confirmed`, `pending`, `upcoming`), `entries` without the confirmed recurring rows when the flag is set; controller tests for `200` with and without the flag and for each `400` cause. Regenerate `frontend/src/api/generated/schema.ts`.
 - [x] Statement-count test: `LedgerQuery.find` + `LedgerRecurringSectionQuery.section` (catch-up done) at the same count for 1 and 20 templates.
-- [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
+- [x] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 3 — Frontend
 - [ ] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F045 already did; its existing tests pass unchanged.
