@@ -1,15 +1,14 @@
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
-  DialogActions,
-  DialogTitle,
   FormControlLabel,
   FormHelperText,
   MenuItem,
   Stack,
   Switch,
   TextField,
+  Typography,
 } from '@mui/material'
 import type { Goal, GoalStatus } from '../../../api/goals/goals'
 import type { ContributionSuggestion } from '../../../api/goals/goals'
@@ -18,10 +17,10 @@ import {
   useEditGoal,
   useGoalContributionSuggestion,
 } from '../../../api/goals/goalsQueries'
-import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
-import { FormDialogContent } from '../../../components/feedback/FormDialogContent'
-import { FormGrid, ResponsiveDialog } from '../../../components/feedback/ResponsiveDialog'
-import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
+import { FormDialog } from '../../../components/feedback/FormDialog'
+import { FormGrid } from '../../../components/feedback/ResponsiveDialog'
+import { NEUTRAL_BUTTON } from '../../../components/display/cardSx'
+import { OVERLINE_SX } from '../../../components/display/figureSx'
 import { useAction } from '../../../hooks/useAction'
 import { formatMoney } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
@@ -58,10 +57,30 @@ export interface GoalFormProps {
  * disabled, and restoring does not turn it back on.
  */
 export function GoalForm({ open, goal, onClose }: GoalFormProps) {
+  return <GoalFormBody open={open} goal={goal} onClose={onClose} />
+}
+
+/** A field with its "Suggest" button beside it (under it on a phone). */
+const SUGGEST_ROW_SX = { gap: 1, alignItems: { xs: 'stretch', sm: 'flex-start' } } as const
+const SUGGEST_BUTTON_SX = { flexShrink: 0, minHeight: { sm: 56 } } as const
+
+/** One headed group of the form's fields, ruled off from the one above it. */
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  const headingId = useId()
   return (
-    <ResponsiveDialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <GoalFormBody goal={goal} onClose={onClose} />
-    </ResponsiveDialog>
+    <Stack
+      role="group"
+      aria-labelledby={headingId}
+      sx={{
+        gap: 2,
+        '& + &': { mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' },
+      }}
+    >
+      <Typography id={headingId} component="h3" sx={OVERLINE_SX}>
+        {title}
+      </Typography>
+      {children}
+    </Stack>
   )
 }
 
@@ -70,7 +89,7 @@ function parse(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text)
 }
 
-function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
+function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
   const { t } = useTranslation(['goals', 'common'])
   const { locale } = useLocale()
   const editing = goal !== undefined
@@ -166,32 +185,32 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
 
   return (
     <>
-      <DialogTitle>{editing ? t('goals:form.editTitle') : t('goals:form.createTitle')}</DialogTitle>
-      <FormDialogContent>
-        <ErrorAlert message={error} onDismiss={() => setError(null)} />
-        <FormGrid>
+      <FormDialog
+        open={open}
+        title={editing ? t('goals:form.editTitle') : t('goals:form.createTitle')}
+        onClose={onClose}
+        onSubmit={() => void save()}
+        canSubmit={valid}
+        busy={saveAction.pending}
+        submitLabel={editing ? t('goals:form.save') : t('goals:form.create')}
+        error={error}
+        onDismissError={() => setError(null)}
+      >
+        <FormSection title={t('goals:form.sections.target')}>
           <TextField
             label={t('goals:form.name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
-            sx={FORM_GRID_FULL_ROW}
             autoFocus
+            required
           />
-          <TextField
-            label={t('goals:form.notes')}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            slotProps={{ htmlInput: { maxLength: NOTES_MAX_LENGTH } }}
-            multiline
-            minRows={2}
-            sx={FORM_GRID_FULL_ROW}
-          />
-          <Stack direction="row" sx={{ ...FORM_GRID_FULL_ROW, gap: 1, alignItems: 'flex-start' }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={SUGGEST_ROW_SX}>
             <TextField
               label={t('goals:form.targetAmount')}
               type="number"
               value={targetAmount}
+              required
               onChange={(e) => setTargetAmount(e.target.value)}
               slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
               error={targetAmount !== '' && !hasAtMostTwoDecimals(targetAmount)}
@@ -202,7 +221,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
               }
               sx={{ flex: 1 }}
             />
-            <Button sx={{ mt: 1, whiteSpace: 'normal' }} onClick={() => setHelperOpen(true)}>
+            <Button {...NEUTRAL_BUTTON} sx={SUGGEST_BUTTON_SX} onClick={() => setHelperOpen(true)}>
               {t('goals:form.suggestTarget')}
             </Button>
           </Stack>
@@ -214,11 +233,15 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             error={!dateValid}
             helperText={dateValid ? undefined : t('goals:form.dateMustBeFuture')}
           />
-          <Stack direction="row" sx={{ ...FORM_GRID_FULL_ROW, gap: 1, alignItems: 'flex-start' }}>
+        </FormSection>
+
+        <FormSection title={t('goals:form.sections.contribution')}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={SUGGEST_ROW_SX}>
             <TextField
               label={t('goals:form.plannedMonthlyContribution')}
               type="number"
               value={contribution}
+              required
               onChange={(e) => {
                 setContribution(e.target.value)
                 setSuggestion(null)
@@ -241,7 +264,8 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             />
             {canSuggest && (
               <Button
-                sx={{ mt: 1, whiteSpace: 'normal' }}
+                {...NEUTRAL_BUTTON}
+                sx={SUGGEST_BUTTON_SX}
                 disabled={suggestAction.pending}
                 onClick={() => void suggestFromHistory()}
               >
@@ -249,38 +273,49 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
               </Button>
             )}
           </Stack>
-          <TextField
-            label={t('goals:form.returnPessimistic')}
-            type="number"
-            value={pessimistic}
-            onChange={(e) => setPessimistic(e.target.value)}
-            slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
-            error={returnsError !== null}
-          />
-          <TextField
-            label={t('goals:form.returnBase')}
-            type="number"
-            value={base}
-            onChange={(e) => setBase(e.target.value)}
-            slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
-            error={returnsError !== null}
-          />
-          <TextField
-            label={t('goals:form.returnOptimistic')}
-            type="number"
-            value={optimistic}
-            onChange={(e) => setOptimistic(e.target.value)}
-            slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
-            error={returnsError !== null}
-          />
-          <FormHelperText error={returnsError !== null} sx={FORM_GRID_FULL_ROW}>
+        </FormSection>
+
+        <FormSection title={t('goals:form.sections.returns')}>
+          <FormGrid columns={3}>
+            {(
+              [
+                ['returnPessimistic', pessimistic, setPessimistic],
+                ['returnBase', base, setBase],
+                ['returnOptimistic', optimistic, setOptimistic],
+              ] as const
+            ).map(([key, value, setValue]) => (
+              <TextField
+                key={key}
+                label={t(`goals:form.${key}`)}
+                type="number"
+                value={value}
+                required
+                onChange={(e) => setValue(e.target.value)}
+                slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
+                error={returnsError !== null}
+              />
+            ))}
+          </FormGrid>
+          <FormHelperText error={returnsError !== null} sx={{ mt: -1 }}>
             {returnsError ?? t('goals:form.returnsHint')}
           </FormHelperText>
+        </FormSection>
+
+        <FormSection title={t('goals:form.sections.more')}>
+          <TextField
+            label={t('goals:form.notes')}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            slotProps={{ htmlInput: { maxLength: NOTES_MAX_LENGTH } }}
+            multiline
+            minRows={2}
+          />
           {editing && (
             <TextField
               select
               label={t('goals:form.status')}
               value={status}
+              required
               onChange={(e) => changeStatus(e.target.value as GoalStatus)}
             >
               {STATUSES.map((value) => (
@@ -300,20 +335,8 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             }
             label={t('goals:form.showOnDashboard')}
           />
-        </FormGrid>
-      </FormDialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={saveAction.pending}>
-          {t('common:actions.cancel')}
-        </Button>
-        <Button
-          variant="contained"
-          disabled={saveAction.pending || !valid}
-          onClick={() => void save()}
-        >
-          {editing ? t('goals:form.save') : t('goals:form.create')}
-        </Button>
-      </DialogActions>
+        </FormSection>
+      </FormDialog>
       <TargetHelperDialog
         open={helperOpen}
         onClose={() => setHelperOpen(false)}

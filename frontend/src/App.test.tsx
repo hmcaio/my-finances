@@ -164,8 +164,8 @@ describe('App', () => {
 
       await screen.findByRole('heading', { name: /welcome/i })
       await screen.findByRole('combobox', { name: 'Institution' })
-      await user.type(screen.getByLabelText('Name'), 'Main checking')
-      await user.click(screen.getByRole('button', { name: 'Create account' }))
+      await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Main checking')
+      await user.click(screen.getByRole('button', { name: 'Next · Categories' }))
 
       expect(await screen.findByRole('button', { name: /^Finish/ })).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
@@ -198,8 +198,8 @@ describe('App', () => {
 
       await screen.findByRole('heading', { name: /welcome/i })
       await screen.findByRole('combobox', { name: 'Institution' })
-      await user.type(screen.getByLabelText('Name'), 'Main checking')
-      await user.click(screen.getByRole('button', { name: 'Create account' }))
+      await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Main checking')
+      await user.click(screen.getByRole('button', { name: 'Next · Categories' }))
 
       // Step 2 is up, hasAccounts has already flipped true in the background - onboarding must
       // not have been swapped out for the dashboard.

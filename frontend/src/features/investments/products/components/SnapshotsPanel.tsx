@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import {
   Button,
+  Chip,
   IconButton,
   Stack,
   Table,
@@ -28,6 +29,10 @@ export interface SnapshotEdit {
 }
 
 interface SnapshotsPanelProps {
+  /** The product's holdings, named by their account: the chips that pick whose snapshots show. */
+  holdings: { id: string; name: string }[]
+  holdingId: string | undefined
+  onHoldingChange: (id: string) => void
   snapshots: InvestmentSnapshot[] | undefined
   state: LoadState
   onRecord: () => void
@@ -39,11 +44,14 @@ interface SnapshotsPanelProps {
 }
 
 /**
- * The selected holding's snapshots, most recent first, each editable (date and balance) or
+ * The product page's Snapshots tab: one holding's snapshots, most recent first, each editable (date and balance) or
  * deletable. Two data columns (Date, Balance), so it stays a plain table at every size (F021's
  * 1-2-column rule) - only the "Record snapshot" add form became a dialog.
  */
 export function SnapshotsPanel({
+  holdings,
+  holdingId,
+  onHoldingChange,
   snapshots,
   state,
   onRecord,
@@ -59,14 +67,37 @@ export function SnapshotsPanel({
     <PageSection sx={{ mb: 3 }}>
       <Stack
         direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}
+        sx={{
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+          mb: 2,
+        }}
       >
         <Typography variant="h6" component="h2">
           {t('detail.snapshotsTitle')}
         </Typography>
-        <Button variant="contained" onClick={onRecord}>
-          {t('detail.recordSnapshotButton')}
+        <Button variant="contained" disabled={holdingId === undefined} onClick={onRecord}>
+          {t('detail.addSnapshotButton')}
         </Button>
+      </Stack>
+      <Stack
+        direction="row"
+        role="group"
+        aria-label={t('detail.snapshotHoldingAria')}
+        sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}
+      >
+        {holdings.map((holding) => (
+          <Chip
+            key={holding.id}
+            label={holding.name}
+            aria-pressed={holding.id === holdingId}
+            color={holding.id === holdingId ? 'primary' : 'default'}
+            variant={holding.id === holdingId ? 'filled' : 'outlined'}
+            onClick={() => onHoldingChange(holding.id)}
+          />
+        ))}
       </Stack>
       <TableContainer>
         <Table size="small" aria-label={t('detail.snapshotHistoryAria')}>

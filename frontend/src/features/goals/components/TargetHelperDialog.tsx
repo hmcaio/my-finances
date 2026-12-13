@@ -1,25 +1,16 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  Button,
-  DialogActions,
-  DialogTitle,
-  Skeleton,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
+import { Box, Skeleton, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { useEmergencyFundSuggestion } from '../../../api/goals/goalsQueries'
-import { FormDialogContent } from '../../../components/feedback/FormDialogContent'
-import { ResponsiveDialog } from '../../../components/feedback/ResponsiveDialog'
+import { FIGURE_SX, OVERLINE_SX } from '../../../components/display/figureSx'
+import { FormDialog } from '../../../components/feedback/FormDialog'
 import { useDelayedFlag } from '../../../hooks/useDelayedFlag'
 import { formatMoney } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { retirementTarget } from '../lib/retirementTarget'
 
-type Mode = 'emergencyFund' | 'retirement'
+const MODES = ['emergencyFund', 'retirement'] as const
+type Mode = (typeof MODES)[number]
 
 const MIN_MONTHS = 1
 const MAX_MONTHS = 120
@@ -40,6 +31,7 @@ export interface TargetHelperDialogProps {
 export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialogProps) {
   const { t } = useTranslation(['goals', 'common'])
   const { locale } = useLocale()
+  const id = useId()
   const [mode, setMode] = useState<Mode>('emergencyFund')
   const [monthsText, setMonthsText] = useState('6')
   const [incomeText, setIncomeText] = useState('')
@@ -63,31 +55,54 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
   const emergencyTarget =
     suggestion && suggestion.monthsAveraged > 0 ? suggestion.suggestedTarget : null
   const target = mode === 'emergencyFund' ? emergencyTarget : retirement
+  const hint = (
+    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+      {t('goals:targetHelper.hint')}
+    </Typography>
+  )
 
   return (
-    <ResponsiveDialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{t('goals:targetHelper.title')}</DialogTitle>
-      <FormDialogContent>
-        <ToggleButtonGroup
-          exclusive
-          fullWidth
-          size="small"
-          value={mode}
-          aria-label={t('goals:targetHelper.mode')}
-          onChange={(_event, next: Mode | null) => {
-            if (next) setMode(next)
-          }}
-          sx={{ mb: 2 }}
-        >
-          <ToggleButton value="emergencyFund">{t('goals:targetHelper.emergencyFund')}</ToggleButton>
-          <ToggleButton value="retirement">{t('goals:targetHelper.retirement')}</ToggleButton>
-        </ToggleButtonGroup>
+    <FormDialog
+      open={open}
+      title={t('goals:targetHelper.title')}
+      onClose={onClose}
+      onSubmit={() => target !== null && onApply(target)}
+      canSubmit={target !== null}
+      busy={false}
+      submitLabel={t('goals:targetHelper.apply')}
+      error={null}
+      onDismissError={() => {}}
+    >
+      <Tabs
+        value={mode}
+        variant="fullWidth"
+        aria-label={t('goals:targetHelper.mode')}
+        onChange={(_event, next: Mode) => setMode(next)}
+        sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
+      >
+        {MODES.map((value) => (
+          <Tab
+            key={value}
+            value={value}
+            id={`${id}-tab-${value}`}
+            aria-controls={`${id}-panel`}
+            label={t(`goals:targetHelper.${value}`)}
+          />
+        ))}
+      </Tabs>
 
+      <Box
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-tab-${mode}`}
+        sx={{ display: 'grid', gap: 2 }}
+      >
         {mode === 'emergencyFund' ? (
-          <Box sx={{ display: 'grid', gap: 2 }}>
+          <>
             <TextField
               label={t('goals:targetHelper.months')}
               type="number"
+              required
               value={monthsText}
               onChange={(e) => setMonthsText(e.target.value)}
               slotProps={{ htmlInput: { min: MIN_MONTHS, max: MAX_MONTHS, step: 1 } }}
@@ -102,26 +117,20 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
               </Typography>
             )}
             {suggestion && suggestion.monthsAveraged > 0 && (
-              <>
-                <Typography sx={{ color: 'text.secondary' }}>
-                  {t('goals:targetHelper.averageExpense', {
-                    months: suggestion.monthsAveraged,
-                    amount: formatMoney(suggestion.averageMonthlyExpense, locale),
-                  })}
-                </Typography>
-                <Typography variant="h6">
-                  {t('goals:targetHelper.result', {
-                    amount: formatMoney(suggestion.suggestedTarget, locale),
-                  })}
-                </Typography>
-              </>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {t('goals:targetHelper.averageExpense', {
+                  months: suggestion.monthsAveraged,
+                  amount: formatMoney(suggestion.averageMonthlyExpense, locale),
+                })}
+              </Typography>
             )}
-          </Box>
+          </>
         ) : (
-          <Box sx={{ display: 'grid', gap: 2 }}>
+          <>
             <TextField
               label={t('goals:targetHelper.monthlyIncome')}
               type="number"
+              required
               value={incomeText}
               onChange={(e) => setIncomeText(e.target.value)}
               slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
@@ -129,31 +138,30 @@ export function TargetHelperDialog({ open, onApply, onClose }: TargetHelperDialo
             <TextField
               label={t('goals:targetHelper.withdrawalRate')}
               type="number"
+              required
               value={rateText}
               onChange={(e) => setRateText(e.target.value)}
               slotProps={{ htmlInput: { min: 0, step: '0.1' } }}
             />
-            {retirement !== null && (
-              <Typography variant="h6">
-                {t('goals:targetHelper.result', { amount: formatMoney(retirement, locale) })}
-              </Typography>
-            )}
+          </>
+        )}
+        {target !== null && (
+          <Box
+            role="status"
+            aria-label={t('goals:targetHelper.result')}
+            sx={{ p: 2, borderRadius: '12px', bgcolor: 'brandSoft' }}
+          >
+            <Typography sx={{ ...OVERLINE_SX, color: 'primary.main' }}>
+              {t('goals:targetHelper.result')}
+            </Typography>
+            <Typography sx={{ ...FIGURE_SX, fontSize: 28, color: 'primary.main' }}>
+              {formatMoney(target, locale)}
+            </Typography>
+            {hint}
           </Box>
         )}
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
-          {t('goals:targetHelper.hint')}
-        </Typography>
-      </FormDialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('common:actions.cancel')}</Button>
-        <Button
-          variant="contained"
-          disabled={target === null}
-          onClick={() => target !== null && onApply(target)}
-        >
-          {t('goals:targetHelper.apply')}
-        </Button>
-      </DialogActions>
-    </ResponsiveDialog>
+        {target === null && hint}
+      </Box>
+    </FormDialog>
   )
 }

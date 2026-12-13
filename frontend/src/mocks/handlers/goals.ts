@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import type {
+  AllocationCapacity,
   ContributionSuggestion,
   EmergencyFundSuggestion,
   Goal,
@@ -194,6 +195,25 @@ function standardOrder(a: Goal, b: Goal): number {
   return a.name.toLowerCase().localeCompare(b.name.toLowerCase())
 }
 
+/** What the other non-archived goals leave of each product, by name (archived ones do not count). */
+function allocationCapacity(goalId: string): AllocationCapacity[] {
+  const taken = goalsStore
+    .list()
+    .filter((g) => g.id !== goalId && g.status !== 'ARCHIVED')
+    .flatMap((g) => g.allocations)
+  return investmentProductsStore
+    .list()
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((product) => ({
+      productId: product.id,
+      availablePercent: Math.max(
+        0,
+        100 -
+          taken.filter((a) => a.productId === product.id).reduce((sum, a) => sum + a.percentage, 0),
+      ),
+    }))
+}
+
 /** Whether `percentages` fit under 100 for every product, counting only non-archived other goals. */
 function exceedsAProduct(goalId: string, request: ReplaceAllocationsRequest): boolean {
   return request.allocations.some((share) => {
@@ -273,6 +293,11 @@ export const goalsHandlers = [
   http.get(`${GOALS_URL}/:id/contribution-suggestion`, ({ params }) => {
     const goal = goalsStore.find(params.id as string)
     return goal ? HttpResponse.json(seedContributionSuggestion) : problem('goal-not-found', 404)
+  }),
+
+  http.get(`${GOALS_URL}/:id/allocation-capacity`, ({ params }) => {
+    const goal = goalsStore.find(params.id as string)
+    return goal ? HttpResponse.json(allocationCapacity(goal.id)) : problem('goal-not-found', 404)
   }),
 
   http.get(`${GOALS_URL}/:id/history`, ({ params }) => {

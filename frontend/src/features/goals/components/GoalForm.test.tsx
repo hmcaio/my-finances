@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../mocks/server'
@@ -17,8 +17,8 @@ function renderForm(goal?: Goal, onClose = vi.fn()) {
 }
 
 async function fillValidCreate(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Name'), 'Trip')
-  await user.type(screen.getByLabelText('Target amount'), '5000')
+  await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Trip')
+  await user.type(screen.getByLabelText(/^Target amount( \*)?$/), '5000')
 }
 
 describe('GoalForm - create', () => {
@@ -26,18 +26,38 @@ describe('GoalForm - create', () => {
     renderForm()
 
     expect(screen.getByRole('dialog', { name: 'New goal' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Planned monthly contribution')).toHaveValue(0)
-    expect(screen.getByLabelText('Pessimistic return (% a year)')).toHaveValue(2)
-    expect(screen.getByLabelText('Base return (% a year)')).toHaveValue(4)
-    expect(screen.getByLabelText('Optimistic return (% a year)')).toHaveValue(6)
+    expect(screen.getByLabelText(/^Planned monthly contribution( \*)?$/)).toHaveValue(0)
+    expect(screen.getByLabelText(/^Pessimistic( \*)?$/)).toHaveValue(2)
+    expect(screen.getByLabelText(/^Base( \*)?$/)).toHaveValue(4)
+    expect(screen.getByLabelText(/^Optimistic( \*)?$/)).toHaveValue(6)
     expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Show on dashboard' })).toBeChecked()
+  })
+
+  it('groups the fields under four headings, in order', () => {
+    renderForm(seedGoalCar)
+
+    const names = ['Target', 'Contribution', 'Expected real returns (% a year)', 'More']
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(names)
+    const [target, contribution, returns, more] = names.map((name) =>
+      within(screen.getByRole('group', { name })),
+    )
+    for (const label of [/^Name( \*)?$/, /^Target amount( \*)?$/]) {
+      expect(target.getByLabelText(label)).toBeInTheDocument()
+    }
+    expect(target.getByRole('group', { name: 'Target date (optional)' })).toBeInTheDocument()
+    expect(target.getByRole('button', { name: 'Suggest a target' })).toBeInTheDocument()
+    expect(contribution.getByRole('button', { name: 'Suggest from history' })).toBeInTheDocument()
+    expect(returns.getAllByRole('spinbutton')).toHaveLength(3)
+    expect(more.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument()
+    expect(more.getByRole('combobox', { name: 'Status' })).toBeInTheDocument()
+    expect(more.getByRole('switch', { name: 'Show on dashboard' })).toBeInTheDocument()
   })
 
   it('bounds the name and notes inputs', () => {
     renderForm()
 
-    expect(screen.getByLabelText('Name')).toHaveAttribute('maxlength', '100')
+    expect(screen.getByLabelText(/^Name( \*)?$/)).toHaveAttribute('maxlength', '100')
     expect(screen.getByLabelText('Notes')).toHaveAttribute('maxlength', '500')
   })
 
@@ -46,16 +66,16 @@ describe('GoalForm - create', () => {
     const create = screen.getByRole('button', { name: 'Create' })
     expect(create).toBeDisabled()
 
-    await user.type(screen.getByLabelText('Name'), '   ')
-    await user.type(screen.getByLabelText('Target amount'), '5000')
+    await user.type(screen.getByLabelText(/^Name( \*)?$/), '   ')
+    await user.type(screen.getByLabelText(/^Target amount( \*)?$/), '5000')
     expect(create).toBeDisabled()
 
-    await user.clear(screen.getByLabelText('Name'))
-    await user.type(screen.getByLabelText('Name'), 'Trip')
+    await user.clear(screen.getByLabelText(/^Name( \*)?$/))
+    await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Trip')
     expect(create).toBeEnabled()
 
-    await user.clear(screen.getByLabelText('Target amount'))
-    await user.type(screen.getByLabelText('Target amount'), '0')
+    await user.clear(screen.getByLabelText(/^Target amount( \*)?$/))
+    await user.type(screen.getByLabelText(/^Target amount( \*)?$/), '0')
     expect(create).toBeDisabled()
   })
 
@@ -63,8 +83,8 @@ describe('GoalForm - create', () => {
     const { user } = renderForm()
     await fillValidCreate(user)
 
-    await user.clear(screen.getByLabelText('Planned monthly contribution'))
-    await user.type(screen.getByLabelText('Planned monthly contribution'), '-5')
+    await user.clear(screen.getByLabelText(/^Planned monthly contribution( \*)?$/))
+    await user.type(screen.getByLabelText(/^Planned monthly contribution( \*)?$/), '-5')
 
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled()
   })
@@ -73,8 +93,8 @@ describe('GoalForm - create', () => {
     const { user } = renderForm()
     await fillValidCreate(user)
 
-    await user.clear(screen.getByLabelText('Pessimistic return (% a year)'))
-    await user.type(screen.getByLabelText('Pessimistic return (% a year)'), '9')
+    await user.clear(screen.getByLabelText(/^Pessimistic( \*)?$/))
+    await user.type(screen.getByLabelText(/^Pessimistic( \*)?$/), '9')
 
     expect(
       screen.getByText('Returns must run from pessimistic to base to optimistic.'),
@@ -86,8 +106,8 @@ describe('GoalForm - create', () => {
     const { user } = renderForm()
     await fillValidCreate(user)
 
-    await user.clear(screen.getByLabelText('Optimistic return (% a year)'))
-    await user.type(screen.getByLabelText('Optimistic return (% a year)'), '101')
+    await user.clear(screen.getByLabelText(/^Optimistic( \*)?$/))
+    await user.type(screen.getByLabelText(/^Optimistic( \*)?$/), '101')
 
     expect(screen.getByText('Returns must be between -50 and 100.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled()
@@ -115,8 +135,8 @@ describe('GoalForm - create', () => {
     await fillValidCreate(user)
     await user.type(screen.getByLabelText('Notes'), 'Summer')
     await typePicker(user, 'Target date (optional)', '2099-06-15')
-    await user.clear(screen.getByLabelText('Planned monthly contribution'))
-    await user.type(screen.getByLabelText('Planned monthly contribution'), '250.5')
+    await user.clear(screen.getByLabelText(/^Planned monthly contribution( \*)?$/))
+    await user.type(screen.getByLabelText(/^Planned monthly contribution( \*)?$/), '250.5')
 
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
@@ -172,11 +192,15 @@ describe('GoalForm - create', () => {
   it('fills the target from the helper and stores nothing', async () => {
     const { user } = renderForm()
     await user.click(screen.getByRole('button', { name: 'Suggest a target' }))
-    await screen.findByText('Suggested target: 24,000.00')
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Suggested target' })).toHaveTextContent(
+        '24,000.00',
+      ),
+    )
 
     await user.click(screen.getByRole('button', { name: 'Use this target' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Target amount')).toHaveValue(24000))
+    await waitFor(() => expect(screen.getByLabelText(/^Target amount( \*)?$/)).toHaveValue(24000))
     expect(goalsStore.list()).toHaveLength(3)
   })
 })
@@ -186,8 +210,8 @@ describe('GoalForm - edit', () => {
     renderForm(seedGoalCar)
 
     expect(screen.getByRole('dialog', { name: 'Edit goal' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Name')).toHaveValue('Car')
-    expect(screen.getByLabelText('Target amount')).toHaveValue(80000)
+    expect(screen.getByLabelText(/^Name( \*)?$/)).toHaveValue('Car')
+    expect(screen.getByLabelText(/^Target amount( \*)?$/)).toHaveValue(80000)
     expect(pickerInput('Target date (optional)')).toHaveValue(shownAs('2028-11-15'))
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Active')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
@@ -242,12 +266,12 @@ describe('GoalForm - edit', () => {
         }),
       )
       const { user } = renderForm(seedGoalCar)
-      expect(screen.getByLabelText('Planned monthly contribution')).toHaveValue(2000)
+      expect(screen.getByLabelText(/^Planned monthly contribution( \*)?$/)).toHaveValue(2000)
 
       await user.click(screen.getByRole('button', { name: 'Suggest from history' }))
 
       await waitFor(() =>
-        expect(screen.getByLabelText('Planned monthly contribution')).toHaveValue(1500),
+        expect(screen.getByLabelText(/^Planned monthly contribution( \*)?$/)).toHaveValue(1500),
       )
       expect(screen.getByText('Average of the last 12 months: 1,500.00')).toBeInTheDocument()
       expect(patched).toBe(false)
@@ -265,7 +289,7 @@ describe('GoalForm - edit', () => {
       const { onClose, user } = renderForm(seedGoalCar)
       await user.click(screen.getByRole('button', { name: 'Suggest from history' }))
       await waitFor(() =>
-        expect(screen.getByLabelText('Planned monthly contribution')).toHaveValue(1500),
+        expect(screen.getByLabelText(/^Planned monthly contribution( \*)?$/)).toHaveValue(1500),
       )
 
       await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -285,7 +309,7 @@ describe('GoalForm - edit', () => {
       await user.click(screen.getByRole('button', { name: 'Suggest from history' }))
 
       await waitFor(() =>
-        expect(screen.getByLabelText('Planned monthly contribution')).toHaveValue(0),
+        expect(screen.getByLabelText(/^Planned monthly contribution( \*)?$/)).toHaveValue(0),
       )
       expect(
         screen.getByText(/No contributions to this goal's products in the last 12 months/),
@@ -306,7 +330,7 @@ describe('GoalForm - edit', () => {
       expect(
         await screen.findByText(resolveErrorMessage('urn:my-finances:error:invalid-goal')),
       ).toBeInTheDocument()
-      expect(screen.getByLabelText('Planned monthly contribution')).toHaveValue(2000)
+      expect(screen.getByLabelText(/^Planned monthly contribution( \*)?$/)).toHaveValue(2000)
     })
 
     it('drops the stale note once the field is edited by hand', async () => {
@@ -314,7 +338,7 @@ describe('GoalForm - edit', () => {
       await user.click(screen.getByRole('button', { name: 'Suggest from history' }))
       await screen.findByText('Average of the last 12 months: 1,500.00')
 
-      await user.type(screen.getByLabelText('Planned monthly contribution'), '5')
+      await user.type(screen.getByLabelText(/^Planned monthly contribution( \*)?$/), '5')
 
       expect(screen.queryByText(/^Average of the last/)).not.toBeInTheDocument()
     })

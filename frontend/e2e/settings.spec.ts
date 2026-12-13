@@ -225,6 +225,21 @@ test.describe('settings - institutions', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  // F049: deleting an institution asks first.
+  test('asks before deleting an institution', async ({ page }) => {
+    await page.goto('/settings/institutions')
+    const row = page.getByRole('row', { name: /Nubank/ })
+
+    await row.getByRole('button', { name: 'Delete' }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('button', { name: 'Delete institution' })).toBeInViewport()
+    await expectNoHorizontalOverflow(page)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(row).toBeVisible()
+  })
+
   // F034/ADR 0028: closes the same rename gap already closed for Category - the built-in row now
   // hides Rename alongside Delete (rendered-hidden, not omitted, for row-height parity).
   test('the built-in row offers neither rename nor delete, at every size', async ({ page }) => {

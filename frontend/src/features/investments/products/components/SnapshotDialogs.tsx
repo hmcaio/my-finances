@@ -29,6 +29,7 @@ export function SnapshotDialogs({ actions, error, onDismissError }: SnapshotDial
           date: remove.target ? formatDate(remove.target.date, locale) : '',
         })}
         confirmLabel={t('detail.deleteSnapshotConfirm')}
+        danger
         loading={remove.pending}
         error={error}
         onDismissError={onDismissError}

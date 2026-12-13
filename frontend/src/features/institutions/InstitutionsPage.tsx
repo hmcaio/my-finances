@@ -24,6 +24,7 @@ import {
 } from '../../api/institutions/institutionsQueries'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
 import { AddFormDialog } from '../../components/feedback/AddFormDialog'
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { InlineEditActions } from '../../components/table/InlineEditActions'
 import { DataTableBody } from '../../components/table/DataTableBody'
 import { useAction } from '../../hooks/useAction'
@@ -35,7 +36,7 @@ import { sortInstitutions } from './sortInstitutions'
 
 /**
  * The Settings tab for institutions (F017 spec): table with name, inline rename,
- * add-new dialog, delete. The built-in "No institution" row is listed first and has both Rename
+ * add-new dialog, delete after a confirm (F049). The built-in "No institution" row is listed first and has both Rename
  * and Delete hidden (F034/ADR 0028: the backend now rejects both with 409, mirroring Category's
  * built-in-row guard) - every other row stays fully editable.
  *
@@ -65,7 +66,7 @@ export function InstitutionsPage() {
   const addDialog = useAddDialog('')
 
   const deleteAction = useAction(setError)
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Institution | null>(null)
 
   function closeAddDialog() {
     addDialog.close()
@@ -90,10 +91,17 @@ export function InstitutionsPage() {
       cancelEdit()
   }
 
-  async function handleDelete(id: string) {
-    setPendingDeleteId(id)
-    await deleteAction.run(() => deleteMutation.mutateAsync(id))
-    setPendingDeleteId(null)
+  /** Opens the confirm (`null` closes it) with no error left over from before. */
+  function askDelete(institution: Institution | null) {
+    setError(null)
+    setDeleteTarget(institution)
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    if (await deleteAction.run(() => deleteMutation.mutateAsync(deleteTarget.id))) {
+      setDeleteTarget(null)
+    }
   }
 
   // Clears the stale banner before retrying, so it doesn't outlive a successful retry.
@@ -110,8 +118,11 @@ export function InstitutionsPage() {
         </Button>
       </Stack>
 
-      {/* While the add dialog is open a save error shows inside it: this one sits behind it. */}
-      <ErrorAlert message={addDialog.isOpen ? null : error} onDismiss={() => setError(null)} />
+      {/* While a dialog is open its error shows inside it: this one sits behind it. */}
+      <ErrorAlert
+        message={addDialog.isOpen || deleteTarget ? null : error}
+        onDismiss={() => setError(null)}
+      />
 
       <Paper variant="outlined">
         <TableContainer>
@@ -172,8 +183,7 @@ export function InstitutionsPage() {
                         <IconButton
                           size="small"
                           aria-label={t('common:actions.delete')}
-                          disabled={pendingDeleteId === institution.id}
-                          onClick={() => void handleDelete(institution.id)}
+                          onClick={() => askDelete(institution)}
                         >
                           <DeleteIcon fontSize="small" />
                         </IconButton>
@@ -190,6 +200,21 @@ export function InstitutionsPage() {
       <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
         {t('institutions:description')}
       </Typography>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title={t('institutions:delete.title', {
+          name: translateSeedName('institutions', deleteTarget?.name ?? '', t),
+        })}
+        body={t('institutions:delete.body')}
+        confirmLabel={t('institutions:delete.confirmLabel')}
+        danger
+        loading={deleteAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => askDelete(null)}
+      />
 
       <AddFormDialog
         open={addDialog.isOpen}

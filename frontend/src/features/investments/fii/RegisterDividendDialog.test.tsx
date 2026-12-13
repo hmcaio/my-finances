@@ -33,6 +33,24 @@ function renderDialog() {
   return { onClose }
 }
 
+/** Every product is held in two accounts. */
+function twoHoldings() {
+  const names = ['Alpha Broker', 'Beta Broker']
+  server.use(
+    http.get('/api/accounts', () =>
+      HttpResponse.json([
+        ...seedAccounts,
+        ...names.map((name) => ({ ...seedInvestmentAccount, id: name, name })),
+      ]),
+    ),
+    http.get('/api/investment-holdings', () =>
+      HttpResponse.json(
+        names.map((name) => ({ ...seedInvestmentHoldings[0], id: name, accountId: name })),
+      ),
+    ),
+  )
+}
+
 async function fillForm(
   user: ReturnType<typeof userEvent.setup>,
   dialog: ReturnType<typeof within>,
@@ -40,7 +58,7 @@ async function fillForm(
   await selectOption(user, 'Ticker', 'TSEL11', dialog)
   await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
   await selectOption(user, 'Holding', seedInvestmentAccount.name, dialog)
-  await user.type(dialog.getByLabelText('Amount'), '50')
+  await user.type(dialog.getByLabelText(/^Amount( \*)?$/), '50')
   setPicker('Date', '2026-03-15', dialog)
   await selectOption(user, 'Deposit into account', 'Itau Checking', dialog)
   await selectOption(user, 'Payment method', 'Debit Card', dialog)
@@ -147,26 +165,64 @@ describe('RegisterDividendDialog', () => {
     expect(await dialog.findByText(/Request failed with status 500/)).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
     // The form keeps what was typed so the user can retry.
-    expect(dialog.getByLabelText('Amount')).toHaveValue(50)
+    expect(dialog.getByLabelText(/^Amount( \*)?$/)).toHaveValue(50)
   })
 
-  it('clears the holding when the ticker changes', async () => {
+  it('puts the amount first', async () => {
+    renderDialog()
+    const dialog = within(await screen.findByRole('dialog', { name: 'Register dividend' }))
+
+    expect(
+      dialog
+        .getByLabelText(/^Amount( \*)?$/)
+        .compareDocumentPosition(dialog.getByRole('combobox', { name: 'Ticker' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('picks the only open holding of a ticker and says why', async () => {
     const user = userEvent.setup({ delay: null })
     renderDialog()
     const dialog = within(await screen.findByRole('dialog', { name: 'Register dividend' }))
+    expect(dialog.queryByText('Its only holding')).not.toBeInTheDocument()
+
+    await selectOption(user, 'Ticker', 'TSEL11', dialog)
+
+    await waitFor(() =>
+      expect(dialog.getByRole('combobox', { name: 'Holding' })).toHaveTextContent(
+        seedInvestmentAccount.name,
+      ),
+    )
+    expect(dialog.getByText('Its only holding')).toBeInTheDocument()
+  })
+
+  it('leaves the choice to the user when a ticker has two open holdings', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderDialog()
+    twoHoldings()
+    const dialog = within(await screen.findByRole('dialog', { name: 'Register dividend' }))
+    await selectOption(user, 'Ticker', 'TSEL11', dialog)
+    const holding = () => dialog.getByRole('combobox', { name: 'Holding' })
+    await waitFor(() => expect(holding()).not.toHaveAttribute('aria-disabled', 'true'))
+
+    expect(holding()).not.toHaveTextContent('Broker')
+    expect(dialog.queryByText('Its only holding')).not.toBeInTheDocument()
+    await selectOption(user, 'Holding', 'Beta Broker', dialog)
+    expect(holding()).toHaveTextContent('Beta Broker')
+  })
+
+  it('drops the picked holding when the ticker changes', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderDialog()
+    twoHoldings()
+    const dialog = within(await screen.findByRole('dialog', { name: 'Register dividend' }))
     await selectOption(user, 'Ticker', 'TSEL11', dialog)
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
-    await selectOption(user, 'Holding', seedInvestmentAccount.name, dialog)
-    expect(dialog.getByRole('combobox', { name: 'Holding' })).toHaveTextContent(
-      seedInvestmentAccount.name,
-    )
+    await selectOption(user, 'Holding', 'Beta Broker', dialog)
 
     await selectOption(user, 'Ticker', 'BTCX11', dialog)
 
     await waitFor(() =>
-      expect(dialog.getByRole('combobox', { name: 'Holding' })).not.toHaveTextContent(
-        seedInvestmentAccount.name,
-      ),
+      expect(dialog.getByRole('combobox', { name: 'Holding' })).not.toHaveTextContent('Broker'),
     )
   })
 
@@ -174,11 +230,11 @@ describe('RegisterDividendDialog', () => {
     const user = userEvent.setup({ delay: null })
     const { onClose } = renderDialog()
     const dialog = within(await screen.findByRole('dialog', { name: 'Register dividend' }))
-    await user.type(dialog.getByLabelText('Amount'), '12')
+    await user.type(dialog.getByLabelText(/^Amount( \*)?$/), '12')
 
     await user.click(dialog.getByRole('button', { name: 'Cancel' }))
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(dialog.getByLabelText('Amount')).toHaveValue(null)
+    expect(dialog.getByLabelText(/^Amount( \*)?$/)).toHaveValue(null)
   })
 })

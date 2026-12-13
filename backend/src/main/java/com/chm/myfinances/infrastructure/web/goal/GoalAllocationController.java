@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.goal;
 
 import com.chm.myfinances.application.goal.AllocationInput;
+import com.chm.myfinances.application.goal.GoalAllocationCapacityQuery;
 import com.chm.myfinances.application.goal.GoalAllocationForProductQuery;
 import com.chm.myfinances.application.goal.GoalService;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -21,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * REST API for a goal's allocations (F039 spec, ADR 0034). The whole set is replaced in one call:
  * the editor shows the full split, and a per-row endpoint would need cross-request sum checks. The
- * class maps {@code /api} because the product-side read ({@code GET
+ * editor's limits come from {@code GET /api/goals/{id}/allocation-capacity} (F049). The class maps
+ * {@code /api} because the product-side read ({@code GET
  * /api/investment-products/{id}/goal-allocations}) lives beside it.
  */
 @RestController
@@ -30,11 +32,36 @@ public class GoalAllocationController {
 
   private final GoalService goalService;
   private final GoalAllocationForProductQuery forProductQuery;
+  private final GoalAllocationCapacityQuery capacityQuery;
 
   public GoalAllocationController(
-      GoalService goalService, GoalAllocationForProductQuery forProductQuery) {
+      GoalService goalService,
+      GoalAllocationForProductQuery forProductQuery,
+      GoalAllocationCapacityQuery capacityQuery) {
     this.goalService = goalService;
     this.forProductQuery = forProductQuery;
+    this.capacityQuery = capacityQuery;
+  }
+
+  @GetMapping("/goals/{id}/allocation-capacity")
+  @ApiResponse(
+      responseCode = "200",
+      description =
+          "Per product, by name, the share the other non-archived goals leave available to this"
+              + " one.",
+      content =
+          @Content(
+              array =
+                  @ArraySchema(
+                      schema = @Schema(implementation = GoalAllocationCapacityResponse.class))))
+  @ApiResponse(
+      responseCode = "404",
+      description = "type: urn:my-finances:error:goal-not-found",
+      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+  public List<GoalAllocationCapacityResponse> capacity(@PathVariable UUID id) {
+    return capacityQuery.capacityFor(id).stream()
+        .map(GoalAllocationCapacityResponse::from)
+        .toList();
   }
 
   @GetMapping("/investment-products/{id}/goal-allocations")

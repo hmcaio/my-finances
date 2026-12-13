@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   institutionCreateConflictHandler,
@@ -35,6 +35,7 @@ describe('InstitutionsPage', () => {
     seedRows: seedInstitutions,
     renameTarget: regular[0],
     deleteTarget: regular[1],
+    deleteConfirmLabel: 'Delete institution',
     newName: 'Inter',
     addButtonLabel: 'Add institution',
     conflict: {
@@ -64,6 +65,21 @@ describe('InstitutionsPage', () => {
     expect(within(rows[1]).getByText(builtIn.name)).toBeInTheDocument()
     expect(within(rows[2]).getByText(regular[0].name)).toBeInTheDocument()
     expect(within(rows[3]).getByText(regular[1].name)).toBeInTheDocument()
+  })
+
+  it('asks before deleting, and Cancel keeps the institution (F049)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(<InstitutionsPage />)
+    await screen.findByText(regular[0].name)
+
+    const row = await findRow(regular[0].name)
+    await user.click(row.getByRole('button', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog', { name: `Delete ${regular[0].name}?` })
+    expect(within(dialog).getByText(/no account uses it/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText(regular[0].name)).toBeInTheDocument()
   })
 
   it('offers neither rename nor delete on the built-in row (F034/ADR 0028)', async () => {

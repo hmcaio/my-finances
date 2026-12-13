@@ -17,11 +17,19 @@ public record ProductSeriesResponse(UUID productId, List<SeriesPointResponse> po
 
   /** One month of the series. */
   public record SeriesPointResponse(
-      YearMonth month, BigDecimal value, BigDecimal contributed, BigDecimal units) {
+      YearMonth month,
+      BigDecimal value,
+      BigDecimal contributed,
+      BigDecimal contributedToDate,
+      BigDecimal units) {
 
     static SeriesPointResponse from(SeriesPoint point) {
       return new SeriesPointResponse(
-          point.month(), point.value(), point.contributed(), point.units());
+          point.month(),
+          point.value(),
+          point.contributed(),
+          point.contributedToDate(),
+          point.units());
     }
   }
 

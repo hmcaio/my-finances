@@ -13,8 +13,8 @@ test.describe('onboarding', () => {
     await page.goto('/')
 
     await expect(page.getByRole('heading', { name: /welcome/i })).toBeVisible()
-    await expect(page.getByLabel('Name', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Next · Categories' })).toBeVisible()
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)
@@ -27,7 +27,7 @@ test.describe('onboarding', () => {
     await page.goto('/')
     await expect(page.getByRole('heading', { name: /welcome/i })).toBeVisible()
 
-    const balance = page.getByLabel('Opening Balance', { exact: true })
+    const balance = page.getByRole('spinbutton', { name: 'Opening Balance', exact: true })
     const date = page.getByRole('group', { name: 'Opening Balance Date' })
     await expect(balance).toBeVisible()
     await expect(date).toBeVisible()
@@ -41,11 +41,35 @@ test.describe('onboarding', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  // F049: the type comes first, as tiles; three across on a phone.
+  test('picks the account type from tiles, and Investment has no opening balance', async ({
+    page,
+  }, testInfo) => {
+    await mockApi(page, [http.get('/api/accounts/count', () => HttpResponse.json({ count: 0 }))])
+    await page.goto('/')
+    const types = page.getByRole('radiogroup', { name: 'Type' })
+    await expect(types.getByRole('radio')).toHaveCount(5)
+
+    const tops = await Promise.all(
+      ['Checking', 'Savings', 'Cash', 'Credit card', 'Investment'].map(
+        async (name) => (await types.getByText(name, { exact: true }).boundingBox())!.y,
+      ),
+    )
+    const firstRow = tops.filter((top) => Math.abs(top - tops[0]) < 5).length
+    expect(firstRow).toBe(testInfo.project.name === 'mobile' ? 3 : 5)
+
+    await types.getByRole('radio', { name: 'Investment' }).check()
+    await expect(
+      page.getByRole('spinbutton', { name: 'Opening Balance', exact: true }),
+    ).toHaveCount(0)
+    await expectNoHorizontalOverflow(page)
+  })
+
   test('offers the suggested categories as chips and counts them on Finish', async ({ page }) => {
     await mockApi(page, [http.get('/api/accounts/count', () => HttpResponse.json({ count: 0 }))])
     await page.goto('/')
-    await page.getByLabel('Name', { exact: true }).fill('Main checking')
-    await page.getByRole('button', { name: 'Create account' }).click()
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Main checking')
+    await page.getByRole('button', { name: 'Next · Categories' }).click()
 
     await expect(page.getByRole('heading', { name: 'Suggested categories' })).toBeVisible()
     const finish = page.getByRole('button', { name: /^Finish/ })

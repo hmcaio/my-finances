@@ -22,6 +22,11 @@ export function currentMonth(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
 }
 
+/** `value` as a `YYYY-MM` month (e.g. from the address bar), or `null` when it is not one. */
+export function parseMonth(value: string | null): string | null {
+  return value !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : null
+}
+
 /**
  * The month `delta` months after `month` (`YYYY-MM`, negative for before), rolling the year over
  * in either direction. Pure integer arithmetic: no `Date`, so no time zone can shift the result.

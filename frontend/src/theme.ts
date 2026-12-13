@@ -41,7 +41,7 @@ export const HEADING_FONT = "'Manrope Variable', system-ui, sans-serif"
 const PALETTES: Record<PaletteMode, PaletteOptions> = {
   light: {
     primary: { main: '#0F766E', contrastText: '#FFFFFF' },
-    error: { main: '#B93815' },
+    error: { main: '#B93815', contrastText: '#FFFFFF' },
     warning: { main: '#92400E' },
     background: { default: '#F6F7F9', paper: '#FFFFFF' },
     divider: '#E4E7EC',
@@ -61,7 +61,8 @@ const PALETTES: Record<PaletteMode, PaletteOptions> = {
   },
   dark: {
     primary: { main: '#2DD4BF', contrastText: '#042F2E' },
-    error: { main: '#FDA29B' },
+    // Dark text on the rust colour, as on a filled destructive button (F049).
+    error: { main: '#FDA29B', contrastText: '#2A0D06' },
     background: { default: '#0B1220', paper: '#121A2B' },
     divider: '#1F2A3F',
     text: { primary: '#F2F4F7', secondary: '#98A2B3' },
@@ -146,10 +147,16 @@ export function getTheme(mode: PaletteMode, locale: Locale = 'en'): Theme {
             paper: {
               // Dark mode's elevation overlay would lift a dialog off the card colour (F045 mocks).
               backgroundImage: 'none',
+              borderRadius: 16,
+              border: `1px solid ${String(palette.divider)}`,
               variants: [
                 {
                   props: { fullScreen: true },
-                  style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
+                  style: {
+                    border: 0,
+                    borderRadius: 0,
+                    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                  },
                 },
               ],
             },

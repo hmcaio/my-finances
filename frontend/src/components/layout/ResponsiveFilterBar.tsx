@@ -1,19 +1,20 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Badge,
   Box,
   Button,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
+  Drawer,
+  IconButton,
   Stack,
+  Typography,
   type SxProps,
   type Theme,
 } from '@mui/material'
-import FilterListIcon from '@mui/icons-material/FilterList'
+import CloseIcon from '@mui/icons-material/Close'
 import { useIsMobile } from '../../hooks/useBreakpointBand'
-import { ResponsiveDialog } from '../feedback/ResponsiveDialog'
+import { HEADING_FONT } from '../../theme'
+import { NEUTRAL_BUTTON } from '../display/cardSx'
+import { DIALOG_ACTIONS_SX } from '../feedback/dialogSx'
 
 interface ResponsiveFilterBarProps {
   /** The filter controls (controlled by the page, as before). They render once: inline from `sm`
@@ -29,8 +30,8 @@ interface ResponsiveFilterBarProps {
 
 /**
  * Filter row for list pages (F021). From `sm` up: the controls in an inline wrapping bar, exactly
- * like the old row. Below `sm`: a "Filters" button with an active-count badge that opens a
- * full-screen sheet holding the same controls. Filters apply as they change (the page owns their
+ * like the old row. Below `sm`: a "Filters · n" button (n active) that opens a bottom sheet
+ * (F049) holding the same controls. Filters apply as they change (the page owns their
  * state), so the sheet has no Apply step: "Done" just closes it, "Clear" calls `onClear`.
  */
 export function ResponsiveFilterBar({
@@ -42,6 +43,7 @@ export function ResponsiveFilterBar({
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
+  const titleId = useId()
 
   if (!isMobile) {
     return (
@@ -60,40 +62,80 @@ export function ResponsiveFilterBar({
     )
   }
 
+  const close = () => setOpen(false)
   return (
     <Box sx={[{ mb: 2 }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Button
         variant="outlined"
-        startIcon={
-          <Badge badgeContent={activeCount} color="primary">
-            <FilterListIcon />
-          </Badge>
-        }
         aria-label={
           activeCount > 0
             ? t('filterBar.filtersActive', { count: activeCount })
             : t('filterBar.filters')
         }
         onClick={() => setOpen(true)}
+        sx={{ borderRadius: '999px' }}
       >
-        {t('filterBar.filters')}
+        {activeCount > 0 ? `${t('filterBar.filters')} · ${activeCount}` : t('filterBar.filters')}
       </Button>
-      <ResponsiveDialog open={open} onClose={() => setOpen(false)}>
-        <DialogTitle>{t('filterBar.filters')}</DialogTitle>
-        <DialogContent>
-          <Stack sx={{ gap: 2, pt: 1 }}>{children}</Stack>
-        </DialogContent>
-        <DialogActions>
+      <Drawer
+        anchor="bottom"
+        open={open}
+        onClose={close}
+        slotProps={{
+          paper: {
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-labelledby': titleId,
+            sx: {
+              maxHeight: '90%',
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+              backgroundImage: 'none',
+              borderTop: 1,
+              borderColor: 'divider',
+              pb: 'env(safe-area-inset-bottom, 0px)',
+            },
+          },
+        }}
+      >
+        <Box
+          aria-hidden="true"
+          sx={{
+            alignSelf: 'center',
+            flexShrink: 0,
+            width: 36,
+            height: 4,
+            mt: 1,
+            borderRadius: 2,
+            bgcolor: 'divider',
+          }}
+        />
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1, pl: 2, pr: 1, py: 0.5 }}>
+          <Typography
+            id={titleId}
+            component="h2"
+            sx={{ flex: 1, fontFamily: HEADING_FONT, fontWeight: 700, fontSize: 17 }}
+          >
+            {t('filterBar.filters')}
+          </Typography>
+          <IconButton aria-label={t('dialog.close')} onClick={close}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </Stack>
+        <Box sx={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0, px: 2, pt: 1, pb: 2 }}>
+          <Stack sx={{ gap: 2 }}>{children}</Stack>
+        </Box>
+        <Stack direction="row" sx={DIALOG_ACTIONS_SX}>
           {onClear && (
-            <Button onClick={onClear} disabled={activeCount === 0}>
+            <Button {...NEUTRAL_BUTTON} onClick={onClear} disabled={activeCount === 0}>
               {t('filterBar.clearFilters')}
             </Button>
           )}
-          <Button onClick={() => setOpen(false)} variant="contained">
+          <Button onClick={close} variant="contained">
             {t('filterBar.done')}
           </Button>
-        </DialogActions>
-      </ResponsiveDialog>
+        </Stack>
+      </Drawer>
     </Box>
   )
 }

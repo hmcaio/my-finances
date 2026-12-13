@@ -30,15 +30,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Pins that the goal list and the dashboard (F039) do not run a statement per goal
- * (CODING_STANDARDS "Persistence reads"): the count with a few goals equals the count with many,
- * each goal allocating a different product.
+ * Pins that the goal list, the dashboard (F039) and the allocation capacity (F049) do not run a
+ * statement per goal or product (CODING_STANDARDS "Persistence reads"): the count with a few goals
+ * equals the count with many, each goal allocating a different product.
  */
 @DatabaseIntegrationTest
 class GoalQueriesStatementCountTest {
 
   @Autowired private GoalListQuery listQuery;
   @Autowired private GoalDashboardQuery dashboardQuery;
+  @Autowired private GoalAllocationCapacityQuery capacityQuery;
   @Autowired private GoalRepository goalRepository;
   @Autowired private GoalAllocationRepository allocationRepository;
   @Autowired private InvestmentProductRepository productRepository;
@@ -52,6 +53,8 @@ class GoalQueriesStatementCountTest {
   private UUID categoryId;
   private UUID brokerId;
   private int sequence;
+
+  private UUID anyGoalId;
 
   private void seedGoals(int count) {
     if (categoryId == null) {
@@ -89,6 +92,7 @@ class GoalQueriesStatementCountTest {
       snapshotRepository.save(
           InvestmentSnapshotMother.snapshot(holdingId, LocalDate.now().minusDays(1), "1000"));
       Goal goal = goalRepository.save(GoalMother.goal().withName("Goal Count " + sequence).build());
+      anyGoalId = goal.getId();
       allocationRepository.replaceForGoal(
           goal.getId(),
           List.of(
@@ -112,5 +116,17 @@ class GoalQueriesStatementCountTest {
     assertThat(listMany).isEqualTo(listFew).isLessThanOrEqualTo(8);
     assertThat(dashboardMany).isEqualTo(dashboardFew).isLessThanOrEqualTo(8);
     assertThat(listQuery.list(false)).hasSizeGreaterThanOrEqualTo(17);
+  }
+
+  @Test
+  void theAllocationCapacityRunsTheSameStatementsForFewAndManyProducts() {
+    seedGoals(2);
+    long few = StatementCount.of(entityManager, () -> capacityQuery.capacityFor(anyGoalId));
+
+    seedGoals(15);
+    long many = StatementCount.of(entityManager, () -> capacityQuery.capacityFor(anyGoalId));
+
+    assertThat(many).isEqualTo(few).isLessThanOrEqualTo(3);
+    assertThat(capacityQuery.capacityFor(anyGoalId)).hasSizeGreaterThanOrEqualTo(17);
   }
 }

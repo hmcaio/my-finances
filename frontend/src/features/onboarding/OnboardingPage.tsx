@@ -89,7 +89,7 @@ export function OnboardingPage({ onCompleted }: OnboardingPageProps) {
               <AccountCreateForm
                 onCreated={handleAccountCreated}
                 onError={setError}
-                submitLabel={t('submitLabel')}
+                submitLabel={t('nextCategories')}
               />
             </>
           ) : (

@@ -47,6 +47,37 @@ test.describe('goals', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  // F049: a tall form is full screen on a phone, with its actions fixed at the bottom.
+  test('a tall form dialog keeps its action bar on screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'the fixed bar is the phone layout')
+    await page.goto('/goals')
+    await page.getByRole('button', { name: 'New goal' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New goal' })
+    const create = dialog.getByRole('button', { name: 'Create' })
+
+    await expect(create).toBeInViewport({ ratio: 1 })
+    const before = (await create.boundingBox())!.y
+    await dialog.getByText('Show on dashboard').scrollIntoViewIfNeeded()
+
+    await expect(dialog.getByText('Show on dashboard')).toBeInViewport()
+    await expect(create).toBeInViewport({ ratio: 1 })
+    expect((await create.boundingBox())!.y).toBeCloseTo(before, 0)
+  })
+
+  // F049: the plan column is beside the progress from `md` up, under it below.
+  test("a goal's headline puts the plan beside the progress only where there is room", async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/goals/goal-car')
+    const hero = page.getByRole('region', { name: 'Car' })
+    const have = (await hero.getByText('Have', { exact: true }).boundingBox())!
+    const plan = (await hero.getByText('Planned monthly contribution').boundingBox())!
+
+    if (testInfo.project.name === 'desktop') expect(plan.x).toBeGreaterThan(have.x + 200)
+    else expect(plan.y).toBeGreaterThan(have.y + have.height)
+    await expectNoHorizontalOverflow(page)
+  })
+
   // F041: the edit form of a goal with allocations adds "Suggest from history" beside the planned
   // contribution, and the pace adds a legend entry and a table row.
   test('the edit form with "Suggest from history" fits the viewport', async ({ page }) => {

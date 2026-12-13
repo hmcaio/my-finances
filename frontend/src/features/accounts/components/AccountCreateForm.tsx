@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, DialogActions, MenuItem, Select, Stack, TextField } from '@mui/material'
+import { Box, Button, Stack, TextField, Typography } from '@mui/material'
 import type { Account, AccountType } from '../../../api/accounts/accounts'
 import { useCreateAccount } from '../../../api/accounts/accountsQueries'
 import { defaultErrorMessage } from '../../../api/core/apiError'
 import { FormGrid } from '../../../components/feedback/ResponsiveDialog'
 import { today } from '../../../utils/localDate'
 import { InstitutionSelect } from '../../institutions/InstitutionSelect'
-import { ACCOUNT_TYPES, accountTypeLabel } from '../lib/accountTypes'
-import { FormDialogContent } from '../../../components/feedback/FormDialogContent'
+import { AccountTypeTiles } from './AccountTypeTiles'
+import { FormDialogPane } from '../../../components/feedback/FormDialogPane'
 import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
 import { DateField } from '../../../components/inputs/DateField'
 
@@ -19,9 +19,8 @@ interface AccountCreateFormProps {
   onError: (message: string | null) => void
   submitLabel?: string
   /**
-   * Lays the form out for a `ResponsiveDialog` (F021): the fields in a one-column-on-phone
-   * `FormGrid` inside `DialogContent`, the buttons in `DialogActions`. The caller supplies the
-   * dialog and its title. Off (default, the onboarding screen's only remaining inline caller -
+   * Lays the form out for a `ResponsiveDialog` (F021): a `FormDialogPane` (F049) with the fields
+   * in a one-column-on-phone `FormGrid`. The caller supplies the dialog and its title. Off (default, the onboarding screen's only remaining inline caller -
    * the account list's Add button uses dialog mode), the same `FormGrid` renders directly on the
    * page with the submit button below it, so the full-page flow also stacks to one column below
    * `sm` instead of just wrapping.
@@ -83,28 +82,22 @@ export function AccountCreateForm({
     }
   }
 
+  const tiles = (
+    <Box sx={FORM_GRID_FULL_ROW}>
+      <AccountTypeTiles value={type} onChange={setType} />
+    </Box>
+  )
   const fields = (
     <>
+      {tiles}
       <TextField
         label={t('accounts:createForm.nameLabel')}
         size="small"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        sx={FORM_GRID_FULL_ROW}
+        required
       />
-      <InstitutionSelect value={institutionId} onChange={setInstitutionId} fullWidth />
-      <Select
-        size="small"
-        value={type}
-        onChange={(e) => setType(e.target.value as AccountType)}
-        aria-label={t('accounts:accountTypeLabel')}
-      >
-        {ACCOUNT_TYPES.map((value) => (
-          <MenuItem key={value} value={value}>
-            {accountTypeLabel(value, t)}
-          </MenuItem>
-        ))}
-      </Select>
+      <InstitutionSelect value={institutionId} onChange={setInstitutionId} required fullWidth />
       {type !== 'INVESTMENT' && (
         <>
           <TextField
@@ -113,6 +106,7 @@ export function AccountCreateForm({
             type="number"
             value={openingBalance}
             onChange={(e) => setOpeningBalance(e.target.value)}
+            required
             slotProps={{ htmlInput: { step: '0.01' } }}
           />
           <DateField
@@ -120,44 +114,45 @@ export function AccountCreateForm({
             size="small"
             value={openingBalanceDate}
             onChange={setOpeningBalanceDate}
+            required
           />
         </>
       )}
     </>
   )
-  const submitButton = (
-    <Button
-      variant="contained"
-      disabled={adding || !name.trim() || !institutionId}
-      onClick={() => void handleAdd()}
-    >
-      {resolvedSubmitLabel}
-    </Button>
-  )
+  const canSubmit = Boolean(name.trim() && institutionId)
 
   if (dialog) {
     return (
-      <>
-        <FormDialogContent>
-          {banner}
-          <FormGrid>{fields}</FormGrid>
-        </FormDialogContent>
-        <DialogActions>
-          {onCancel && (
-            <Button onClick={onCancel} disabled={adding}>
-              {t('common:actions.cancel')}
-            </Button>
-          )}
-          {submitButton}
-        </DialogActions>
-      </>
+      <FormDialogPane
+        onSubmit={() => void handleAdd()}
+        canSubmit={canSubmit}
+        busy={adding}
+        submitLabel={resolvedSubmitLabel}
+        onCancel={() => onCancel?.()}
+      >
+        {banner}
+        <FormGrid>{fields}</FormGrid>
+      </FormDialogPane>
     )
   }
 
   return (
-    <Stack sx={{ gap: 2, alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
+    <Stack sx={{ gap: 3 }}>
       <FormGrid>{fields}</FormGrid>
-      {submitButton}
+      <Stack direction="row" sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', flexShrink: 0 }}>
+          {t('common:form.requiredHint')}
+        </Typography>
+        <Button
+          variant="contained"
+          disabled={adding || !canSubmit}
+          onClick={() => void handleAdd()}
+          sx={{ flex: { xs: 1, sm: 'none' } }}
+        >
+          {resolvedSubmitLabel}
+        </Button>
+      </Stack>
     </Stack>
   )
 }

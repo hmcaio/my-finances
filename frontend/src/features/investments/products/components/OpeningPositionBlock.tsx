@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, IconButton, Skeleton, Stack, Typography } from '@mui/material'
-import DeleteIcon from '@mui/icons-material/Delete'
-import EditIcon from '@mui/icons-material/Edit'
+import { Box, Button, ButtonBase, Collapse, Skeleton, Stack, Typography } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
+import ArrowRightIcon from '@mui/icons-material/ArrowRight'
 import type { InvestmentHolding } from '../../../../api/investments/products/investmentHoldings'
 import type { OpeningPositionRequest } from '../../../../api/investments/products/investmentOpeningPositions'
 import {
@@ -20,22 +21,23 @@ import { useAction } from '../../../../hooks/useAction'
 import { useDelayedFlag } from '../../../../hooks/useDelayedFlag'
 import { formatDate, formatMoney, formatQuantity, formatUnitPrice } from '../../../../i18n/format'
 import { OpeningPositionDialog } from './OpeningPositionDialog'
-import { PageSection } from '../../../../components/layout/PageSection'
+import { NEUTRAL_BUTTON } from '../../../../components/display/cardSx'
+import { OVERLINE_SX } from '../../../../components/display/figureSx'
+import { WRAP_ANYWHERE } from '../../../../components/layout/layoutSx'
 
-interface OpeningPositionCardProps {
-  /** The selected holding of the product detail page. */
+interface OpeningPositionBlockProps {
   holding: InvestmentHolding
 }
 
 /**
- * The selected holding's opening position (F038, ADR 0033), next to its current-value card: as-of
- * date, cotas, average price and the amount contributed, with Edit and Delete (confirmation), or an
- * "Add opening position" action when it has none. The actions are hidden for a closed holding (the
+ * A holding's opening position (F038, ADR 0033) inside its card (F049): open, with the as-of date,
+ * cotas, average price and the amount contributed, Edit and Delete (confirmation), or an "Add
+ * opening position" action when it has none. The actions are hidden for a closed holding (the
  * backend answers `409` to a change there). The empty state is data, not an error: the query maps
  * the backend's not-found problem type to `null`. Mutations refetch everything (ADR 0016), so the
  * holding's flag, snapshots, series and FII totals follow without any coordination here.
  */
-export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
+export function OpeningPositionBlock({ holding }: OpeningPositionBlockProps) {
   const { t } = useTranslation(['investmentProducts', 'common'])
   const { locale } = useLocale()
   const query = useOpeningPosition(holding.id)
@@ -49,6 +51,8 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
   // one while it is still animating closed.
   const [editingExisting, setEditingExisting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [expanded, setExpanded] = useState(true)
+  const detailsId = useId()
   const [error, setError] = useState<string | null>(null)
   const saveAction = useAction(setError)
   const deleteAction = useAction(setError)
@@ -77,34 +81,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
   const editable = !holding.closed
 
   return (
-    <PageSection>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Typography variant="overline" sx={{ color: 'text.secondary', flexGrow: 1 }}>
-          {t('investmentProducts:openingPosition.title')}
-        </Typography>
-        {editable && position && (
-          <>
-            <IconButton
-              size="small"
-              aria-label={t('investmentProducts:openingPosition.editAria')}
-              onClick={openDialog}
-            >
-              <EditIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              size="small"
-              aria-label={t('investmentProducts:openingPosition.deleteAria')}
-              onClick={() => {
-                setError(null)
-                setConfirmDelete(true)
-              }}
-            >
-              <DeleteIcon fontSize="small" />
-            </IconButton>
-          </>
-        )}
-      </Stack>
-
+    <Box>
       <ErrorAlert
         message={dialogOpen || confirmDelete ? null : error}
         onDismiss={() => setError(null)}
@@ -116,37 +93,95 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
         showSkeleton && (
           <Skeleton
             variant="rounded"
-            height={96}
+            height={48}
             role="status"
             aria-label={t('investmentProducts:openingPosition.loading')}
           />
         )
       ) : position ? (
-        <Box component="dl" sx={{ ...fadeInSx, m: 0, display: 'grid', gap: 1 }}>
-          <Row
-            label={t('investmentProducts:openingPosition.asOfDate')}
-            value={formatDate(position.asOfDate, locale)}
-          />
-          <Row
-            label={t('investmentProducts:openingPosition.quantity')}
-            value={formatQuantity(position.quantity, locale)}
-          />
-          <Row
-            label={t('investmentProducts:openingPosition.unitPrice')}
-            value={formatUnitPrice(position.unitPrice, locale)}
-          />
-          <Row
-            label={t('investmentProducts:openingPosition.amountContributed')}
-            value={formatMoney(position.amountContributed, locale)}
-          />
+        <Box
+          sx={{
+            ...fadeInSx,
+            px: 1.75,
+            py: 1.25,
+            bgcolor: 'background.default',
+            border: 1,
+            borderColor: 'divider',
+            borderRadius: '10px',
+          }}
+        >
+          <ButtonBase
+            aria-expanded={expanded}
+            aria-controls={detailsId}
+            onClick={() => setExpanded((value) => !value)}
+            sx={{ width: '100%', justifyContent: 'flex-start', flexWrap: 'wrap', columnGap: 0.75 }}
+          >
+            {expanded ? (
+              <ArrowDropDownIcon fontSize="small" />
+            ) : (
+              <ArrowRightIcon fontSize="small" />
+            )}
+            <Typography component="span" sx={{ fontSize: 14, fontWeight: 600 }}>
+              {t('investmentProducts:openingPosition.title')}
+            </Typography>
+            <Typography
+              component="span"
+              variant="caption"
+              sx={{ color: 'text.secondary', '&::before': { content: '"· "' } }}
+            >
+              {formatDate(position.asOfDate, locale)}
+            </Typography>
+          </ButtonBase>
+          <Collapse id={detailsId} in={expanded} unmountOnExit>
+            <Box
+              component="dl"
+              sx={{ m: 0, mt: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25 }}
+            >
+              <Figure
+                label={t('investmentProducts:openingPosition.quantity')}
+                value={formatQuantity(position.quantity, locale)}
+              />
+              <Figure
+                label={t('investmentProducts:openingPosition.unitPrice')}
+                value={formatUnitPrice(position.unitPrice, locale)}
+              />
+              <Figure
+                label={t('investmentProducts:openingPosition.amountContributed')}
+                value={formatMoney(position.amountContributed, locale)}
+              />
+            </Box>
+            {editable && (
+              <Stack direction="row" sx={{ gap: 1, mt: 1 }}>
+                <Button
+                  {...NEUTRAL_BUTTON}
+                  size="small"
+                  aria-label={t('investmentProducts:openingPosition.editAria')}
+                  onClick={openDialog}
+                >
+                  {t('common:actions.edit')}
+                </Button>
+                <Button
+                  size="small"
+                  color="error"
+                  aria-label={t('investmentProducts:openingPosition.deleteAria')}
+                  onClick={() => {
+                    setError(null)
+                    setConfirmDelete(true)
+                  }}
+                >
+                  {t('common:actions.delete')}
+                </Button>
+              </Stack>
+            )}
+          </Collapse>
         </Box>
       ) : (
         <Box sx={fadeInSx}>
-          <Typography variant="body2" sx={{ color: 'text.secondary', my: 1 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {t('investmentProducts:openingPosition.empty')}
           </Typography>
           {editable && (
-            <Button variant="outlined" size="small" onClick={openDialog}>
+            <Button size="small" startIcon={<AddIcon />} onClick={openDialog}>
               {t('investmentProducts:openingPosition.addButton')}
             </Button>
           )}
@@ -173,25 +208,26 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
           date: position ? formatDate(position.asOfDate, locale) : '',
         })}
         confirmLabel={t('investmentProducts:openingPosition.deleteConfirm')}
+        danger
         loading={deleteAction.pending}
         error={error}
         onDismissError={() => setError(null)}
         onConfirm={() => void handleDelete()}
         onCancel={cancelDelete}
       />
-    </PageSection>
+    </Box>
   )
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-      <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography component="dt" sx={OVERLINE_SX}>
         {label}
       </Typography>
-      <Typography component="dd" variant="body1" sx={{ m: 0, textAlign: 'right' }}>
+      <Typography component="dd" sx={{ m: 0, fontSize: 14, fontWeight: 600, ...WRAP_ANYWHERE }}>
         {value}
       </Typography>
-    </Stack>
+    </Box>
   )
 }

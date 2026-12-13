@@ -163,6 +163,8 @@ export function GoalsPage() {
         title={t('goals:delete.title')}
         body={t('goals:delete.body', { name: deleteTarget?.name ?? '' })}
         confirmLabel={t('goals:delete.confirm')}
+        consequence={t('common:confirm.consequence.deleteGoal')}
+        danger
         loading={deleteAction.pending}
         error={error}
         onDismissError={() => setError(null)}

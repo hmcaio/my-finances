@@ -5,7 +5,6 @@ import {
   AccordionDetails,
   AccordionSummary,
   Button,
-  DialogActions,
   MenuItem,
   Select,
   Stack,
@@ -30,7 +29,7 @@ import {
 } from '../lib/openingPositionDraft'
 import { OpeningPositionFields } from './OpeningPositionFields'
 import { relevantInvestmentFields } from '../lib/investmentProductFields'
-import { FormDialogContent } from '../../../../components/feedback/FormDialogContent'
+import { FormDialogPane } from '../../../../components/feedback/FormDialogPane'
 import { FORM_GRID_FULL_ROW, SELECT_MIN_WIDTH_WIDE } from '../../../../components/layout/layoutSx'
 
 /**
@@ -63,9 +62,9 @@ interface InvestmentProductFormProps {
   onSubmit: (values: InvestmentProductFormValues) => void
   onCancel?: () => void
   /**
-   * Lays the form out for a `ResponsiveDialog` (F021): fields in a one-column-on-phone `FormGrid`
-   * inside `DialogContent`, buttons in `DialogActions`. Off (default), the fields wrap in one flex
-   * row with the buttons after them.
+   * Lays the form out for a `ResponsiveDialog` (F021): a `FormDialogPane` (F049) with the fields in
+   * a one-column-on-phone `FormGrid`; the caller supplies the dialog and its title, and `onCancel`.
+   * Off (default), the fields wrap in one flex row with the buttons after them.
    */
   dialog?: boolean
   /** Dialog mode: shown above the fields (the caller's error banner), so a save error is visible. */
@@ -130,6 +129,7 @@ export function InvestmentProductForm({
         size="small"
         value={name}
         onChange={(e) => setName(e.target.value)}
+        required={dialog}
         slotProps={{ htmlInput: { maxLength: INVESTMENT_NAME_MAX_LENGTH } }}
         sx={dialog ? FORM_GRID_FULL_ROW : undefined}
       />
@@ -138,11 +138,14 @@ export function InvestmentProductForm({
         displayEmpty
         value={categoryId}
         onChange={(e) => changeCategory(e.target.value)}
+        required={dialog}
         aria-label={t('investmentProducts:form.categoryLabel')}
         sx={dialog ? undefined : SELECT_MIN_WIDTH_WIDE}
       >
         <MenuItem value="" disabled>
-          {t('investmentProducts:form.categoryLabel')}
+          {dialog
+            ? `${t('investmentProducts:form.categoryLabel')} *`
+            : t('investmentProducts:form.categoryLabel')}
         </MenuItem>
         {categories.map((category) => (
           <MenuItem key={category.id} value={category.id}>
@@ -233,51 +236,44 @@ export function InvestmentProductForm({
       )}
     </>
   )
-  const submitButton = (
-    <Button
-      variant="contained"
-      disabled={submitting || !name.trim() || !categoryId || (openingStarted && !openingRequest)}
-      onClick={() =>
-        onSubmit({
-          name: name.trim(),
-          categoryId,
-          subcategoryId,
-          additionalNotes: additionalNotes.trim(),
-          ticker: showTicker ? ticker.trim() : '',
-          segmentId: showSegment ? segmentId : '',
-          ...(openingRequest ? { openingPosition: openingRequest } : {}),
-        })
-      }
-    >
-      {submitLabel}
-    </Button>
-  )
-  const cancelButton = onCancel && (
-    <Button disabled={submitting} onClick={onCancel}>
-      {t('common:actions.cancel')}
-    </Button>
-  )
+  const canSubmit = Boolean(name.trim() && categoryId && !(openingStarted && !openingRequest))
+  const submit = () =>
+    onSubmit({
+      name: name.trim(),
+      categoryId,
+      subcategoryId,
+      additionalNotes: additionalNotes.trim(),
+      ticker: showTicker ? ticker.trim() : '',
+      segmentId: showSegment ? segmentId : '',
+      ...(openingRequest ? { openingPosition: openingRequest } : {}),
+    })
 
   if (dialog) {
     return (
-      <>
-        <FormDialogContent>
-          {banner}
-          <FormGrid>{fields}</FormGrid>
-        </FormDialogContent>
-        <DialogActions>
-          {cancelButton}
-          {submitButton}
-        </DialogActions>
-      </>
+      <FormDialogPane
+        onSubmit={submit}
+        canSubmit={canSubmit}
+        busy={submitting}
+        submitLabel={submitLabel}
+        onCancel={() => onCancel?.()}
+      >
+        {banner}
+        <FormGrid>{fields}</FormGrid>
+      </FormDialogPane>
     )
   }
 
   return (
     <Stack direction="row" sx={{ gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
       {fields}
-      {submitButton}
-      {cancelButton}
+      <Button variant="contained" disabled={submitting || !canSubmit} onClick={submit}>
+        {submitLabel}
+      </Button>
+      {onCancel && (
+        <Button disabled={submitting} onClick={onCancel}>
+          {t('common:actions.cancel')}
+        </Button>
+      )}
     </Stack>
   )
 }

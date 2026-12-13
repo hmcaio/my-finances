@@ -22,12 +22,12 @@
   "closeAction": "Close",
   "close": {
     "title": "Close {{name}}?",
-    "body": "Closing an account is not reversible through this app - there is no \"reopen\" action. The account will drop out of \"create new\" pickers and the live balances view, but its history stays visible. Any recurring bills posting to this account will stop generating new occurrences.",
+    "body": "Closing an account is not reversible through this app - there is no \"reopen\" action. The account will drop out of \"create new\" pickers and the live balances view, but its history stays visible.",
     "confirmLabel": "Close account"
   },
   "delete": {
     "title": "Delete {{name}}?",
-    "body": "This permanently removes the account. It only works for an account with no transactions, transfers, recurring templates or investment products - otherwise close it instead. An account counts in past net worth from its opening date, so deleting one that has an opening balance also changes your past net worth figures. If this is your last account, the app returns to the welcome screen.",
+    "body": "This permanently removes the account. It only works for an account with no transactions, transfers, recurring templates or investment products - otherwise close it instead. If this is your last account, the app returns to the welcome screen.",
     "confirmLabel": "Delete account"
   },
   "saveChanges": "Save changes",
@@ -39,11 +39,16 @@
   "detail": {
     "notFound": "Account not found.",
     "loading": "Loading account",
-    "runningBalance": "Running balance",
-    "openingBalanceLine": "Opening balance {{amount}} as of {{date}}",
-    "noOpeningBalance": "No opening balance: its value comes from snapshots of its products",
-    "closedSuffix": " · Closed {{date}}",
-    "products": "Products",
+    "balance": "Balance",
+    "owed": "Owed",
+    "invested": "Invested",
+    "today": "Today",
+    "openingBalance": "Opening balance",
+    "onDate": "On {{date}}",
+    "closedOn": "Closed on",
+    "openHoldings_one": "{{count}} open holding",
+    "openHoldings_other": "{{count}} open holdings",
+    "latestSnapshot": "{{holdings}} · latest snapshot {{date}}",
     "ledger": "Transactions & transfers"
   },
   "toast": {
@@ -69,5 +74,13 @@
     "creditCards": "Credit cards",
     "investmentAccounts": "Investment accounts",
     "closed": "Closed"
+  },
+  "typeTiles": {
+    "label": "Type",
+    "checking": "Checking",
+    "savings": "Savings",
+    "cashWallet": "Cash",
+    "creditCard": "Credit card",
+    "investment": "Investment"
   }
 }

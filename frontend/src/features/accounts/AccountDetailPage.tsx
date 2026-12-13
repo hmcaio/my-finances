@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, Box, Chip, Skeleton, Stack, Typography } from '@mui/material'
 import { useAccount } from '../../api/accounts/accountsQueries'
 import { defaultErrorMessage } from '../../api/core/apiError'
@@ -8,31 +8,41 @@ import { useInstitutions } from '../../api/institutions/institutionsQueries'
 import { fadeInSx } from '../../components/feedback/fadeIn'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { useLocale } from '../../providers/locale/useLocale'
-import { formatDate, formatMoney } from '../../i18n/format'
 import { translateSeedName } from '../../i18n/seedNames'
 import { nameLookup } from '../../utils/nameLookup'
-import { accountTypeLabel } from './lib/accountTypes'
+import { ACCOUNT_TYPE_TONES, accountTypeLabel } from './lib/accountTypes'
+import { AccountActionDialogs } from './components/AccountActionDialogs'
+import { AccountRowActions } from './components/AccountRowActions'
+import { AccountTiles } from './components/AccountTiles'
+import { useAccountActions } from './hooks/useAccountActions'
 import { AccountInvestmentProductsSection } from '../investments/products/components/AccountInvestmentProductsSection'
 import { AccountLedger } from '../ledger/components/AccountLedger'
 import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
-import { PageSection } from '../../components/layout/PageSection'
+import { DetailHeader } from '../../components/layout/DetailHeader'
 import { UpLink } from '../../components/layout/UpLink'
-import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
-
-/** Section padding: tighter on phones so the embedded lists keep their width (F021). */
+import { VISUALLY_HIDDEN_SX } from '../../components/layout/layoutSx'
+import { ErrorAlert } from '../../components/feedback/ErrorAlert'
+import { InitialsAvatar } from '../../components/display/InitialsAvatar'
+import { toneSx } from '../../components/display/toneSx'
+import { initials } from '../../utils/initials'
+import { currentMonth, parseMonth } from '../../utils/localDate'
 
 /**
- * Account detail view (F003 spec): running balance plus account fields, plus one embedded,
- * read-only Ledger section (F037, replacing F004's transaction list and F005's transfer list)
- * showing this account's transactions and transfers month by month. An `INVESTMENT` account keeps
- * its products section above it (it takes no transactions, so its ledger lists only transfers).
+ * Account detail view (F003, F049): the account with its actions in one menu, its headline figures,
+ * what an `INVESTMENT` account holds, and one read-only Ledger section (F037) with its transactions
+ * and transfers, month by month (the month is in the URL).
  */
 export function AccountDetailPage() {
   const { t } = useTranslation(['accounts', 'common'])
-  const { locale } = useLocale()
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const month = parseMonth(searchParams.get('month')) ?? currentMonth()
+  const [actionError, setActionError] = useState<string | null>(null)
+  const actions = useAccountActions({
+    setError: setActionError,
+    onDeleted: () => void navigate('/accounts'),
+  })
   const accountQuery = useAccount(id)
   const account = accountQuery.data
   const accountState = useQueryState(accountQuery, undefined, (err) =>
@@ -50,6 +60,16 @@ export function AccountDetailPage() {
   const showSkeleton = useDelayedFlag(loading)
   const back = { to: '/accounts', label: t('common:nav.accounts') }
 
+  function changeMonth(next: string) {
+    setSearchParams(
+      (params) => {
+        params.set('month', next)
+        return params
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
+
   return (
     <PageContainer>
       {!(account && institutions) && <UpLink {...back} />}
@@ -60,92 +80,93 @@ export function AccountDetailPage() {
 
       {account && institutions && (
         <Box sx={fadeInSx}>
-          <PageHeader
-            title={account.name}
+          <DetailHeader
             back={back}
-            status={
-              account.closed ? (
-                <Chip label={t('accounts:status.closed')} />
-              ) : (
-                <Chip label={t('accounts:status.open')} color="success" />
-              )
+            leading={
+              <InitialsAvatar
+                text={initials(account.name)}
+                tone={account.closed ? 'grey' : ACCOUNT_TYPE_TONES[account.type]}
+                sx={{ width: 48, height: 48, borderRadius: '14px', fontSize: 16 }}
+              />
             }
-            sx={{ mb: 1 }}
+            title={account.name}
+            subtitle={`${institutionName(account.institutionId)} · ${accountTypeLabel(account.type, t)}`}
+            status={
+              <Chip
+                size="small"
+                label={account.closed ? t('accounts:status.closed') : t('accounts:status.open')}
+                sx={toneSx(account.closed ? 'grey' : 'teal')}
+              />
+            }
+            actions={
+              <AccountRowActions
+                inHeader
+                account={account}
+                onEdit={actions.startEdit}
+                onClose={actions.askClose}
+                onDelete={actions.askDelete}
+              />
+            }
           />
-          <Typography sx={{ color: 'text.secondary', mb: 3, ...WRAP_ANYWHERE }}>
-            {institutionName(account.institutionId)} &middot; {accountTypeLabel(account.type, t)}
-          </Typography>
 
-          <PageSection sx={{ mb: 3, maxWidth: 480 }}>
-            <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-              {t('accounts:detail.runningBalance')}
-            </Typography>
-            <Typography variant="h3" component="p" sx={{ mb: 2, ...WRAP_ANYWHERE }}>
-              {formatMoney(account.balance, locale)}
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {account.openingBalance !== null && account.openingBalanceDate !== null
-                ? t('accounts:detail.openingBalanceLine', {
-                    amount: formatMoney(account.openingBalance, locale),
-                    date: formatDate(account.openingBalanceDate, locale),
-                  })
-                : t('accounts:detail.noOpeningBalance')}
-              {account.closedDate
-                ? t('accounts:detail.closedSuffix', {
-                    date: formatDate(account.closedDate, locale),
-                  })
-                : ''}
-            </Typography>
-          </PageSection>
+          {/* While a dialog is open the error shows inside it: this one sits behind it. */}
+          <ErrorAlert
+            message={actions.dialogOpen ? null : actionError}
+            onDismiss={() => setActionError(null)}
+          />
+
+          <AccountTiles account={account} />
 
           {account.type === 'INVESTMENT' && (
-            // An investment account's value comes from its products (F008 spec), listed above its
-            // transfers (buys and sells).
-            <PageSection sx={{ mb: 3 }}>
-              <Typography variant="h6" component="h2" gutterBottom>
-                {t('accounts:detail.products')}
-              </Typography>
+            <Box sx={{ mb: 3 }}>
               <AccountInvestmentProductsSection
                 accountId={account.id}
                 accountClosed={account.closed}
               />
-            </PageSection>
+            </Box>
           )}
 
           {/* No outlined frame: the day cards inside are the frames (F045). */}
           <Box component="section">
-            <Typography variant="h6" component="h2" gutterBottom>
+            <Typography component="h2" sx={VISUALLY_HIDDEN_SX}>
               {t('accounts:detail.ledger')}
             </Typography>
-            <AccountLedger accountId={account.id} />
+            <AccountLedger
+              accountId={account.id}
+              month={month}
+              onMonthChange={changeMonth}
+              showSummary={account.type !== 'INVESTMENT'}
+            />
           </Box>
+
+          <AccountActionDialogs
+            actions={actions}
+            error={actionError}
+            onDismissError={() => setActionError(null)}
+          />
         </Box>
       )}
     </PageContainer>
   )
 }
 
-/** Placeholder laid out like the loaded page: header, subtitle, balance card, one list section. */
+/** Placeholder laid out like the loaded page: header, two tiles, the month's list. */
 function AccountDetailSkeleton() {
   const { t } = useTranslation('accounts')
   return (
     <Box role="status" aria-label={t('detail.loading')}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 2, mb: 1 }}>
-        <Skeleton variant="text" width={240} sx={{ typography: 'h4', maxWidth: '60%' }} />
-        <Skeleton variant="rounded" width={60} height={32} />
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1.75, mb: 3 }}>
+        <Skeleton variant="rounded" width={48} height={48} />
+        <Box sx={{ flex: 1 }}>
+          <Skeleton variant="text" width={240} sx={{ typography: 'h4', maxWidth: '60%' }} />
+          <Skeleton variant="text" width={160} />
+        </Box>
       </Stack>
-      <Skeleton variant="text" width={200} sx={{ mb: 3 }} />
-
-      <PageSection sx={{ mb: 3, maxWidth: 480 }}>
-        <Skeleton variant="text" width={110} sx={{ typography: 'overline' }} />
-        <Skeleton variant="text" width={180} sx={{ typography: 'h3', mb: 2 }} />
-        <Skeleton variant="text" width="80%" sx={{ typography: 'body2' }} />
-      </PageSection>
-
-      <PageSection>
-        <Skeleton variant="text" width={120} sx={{ typography: 'h6', mb: 1 }} />
-        <Skeleton variant="rounded" height={160} />
-      </PageSection>
+      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 3 }}>
+        <Skeleton variant="rounded" height={108} />
+        <Skeleton variant="rounded" height={108} />
+      </Box>
+      <Skeleton variant="rounded" height={160} />
     </Box>
   )
 }

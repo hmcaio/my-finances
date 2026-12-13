@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, DialogTitle, IconButton, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material'
-import CloseIcon from '@mui/icons-material/Close'
+import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
 import { useCategories } from '../../../api/categories/categoriesQueries'
 import type { Transaction } from '../../../api/transactions/transactions'
 import type { Transfer } from '../../../api/transfers/transfers'
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
-import { ResponsiveDialog } from '../../../components/feedback/ResponsiveDialog'
+import { DialogHeader, ResponsiveDialog } from '../../../components/feedback/ResponsiveDialog'
 import { TransactionForm } from '../../transactions/TransactionForm'
 import { TransferForm } from '../../transfers/components/TransferForm'
 import { useEntryDraft } from '../hooks/useEntryDraft'
@@ -113,14 +112,9 @@ export function EntryDialog({
       maxWidth="sm"
       slotProps={{ paper: { sx: { maxWidth: { sm: 640 } } } }}
     >
-      <Stack direction="row" sx={{ alignItems: 'center', pr: 1.5 }}>
-        <DialogTitle sx={{ flex: 1, minWidth: 0 }}>{title}</DialogTitle>
-        <IconButton aria-label={t('common:actions.close')} onClick={onClose}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </Stack>
+      <DialogHeader title={title} onClose={onClose} />
       {!editing && (
-        <Box sx={{ px: 3, pb: 1 }}>
+        <Box sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 1 }, pb: 1 }}>
           <ToggleButtonGroup
             value={draft.type}
             exclusive

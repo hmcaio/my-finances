@@ -12,9 +12,9 @@ import type {
 export const seedBitcoinSeries: ProductValueSeries = {
   productId: 'iprod-btc',
   points: [
-    { month: '2026-06', value: null, contributed: 0, units: 0 },
-    { month: '2026-07', value: 800, contributed: 0, units: 0 },
-    { month: '2026-08', value: 900, contributed: 500, units: 0.01 },
+    { month: '2026-06', value: null, contributed: 0, contributedToDate: 0, units: 0 },
+    { month: '2026-07', value: 800, contributed: 0, contributedToDate: 0, units: 0 },
+    { month: '2026-08', value: 900, contributed: 500, contributedToDate: 500, units: 0.01 },
   ],
 }
 
@@ -26,6 +26,7 @@ function emptySeries(productId: string): ProductValueSeries {
       month: p.month,
       value: null,
       contributed: 0,
+      contributedToDate: 0,
       units: null,
     })),
   }

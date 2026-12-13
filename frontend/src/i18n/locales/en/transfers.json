@@ -37,9 +37,10 @@
     "tradeLinesGroupAria": "Trade lines",
     "previewEnterValues": "Enter every line’s quantity and unit price for a settlement preview.",
     "previewZero": "This settlement nets to exactly zero and will be rejected - check the lines.",
-    "previewSettlement": "Net settlement: {{amount}} ({{from}} → {{to}})",
+    "previewPay": "You pay from {{account}}",
+    "previewReceive": "You receive in {{account}}",
+    "lineAria": "Line {{number}}",
     "cashAccountFallback": "cash account",
-    "investmentAccountFallback": "investment account",
     "saveChanges": "Save changes"
   },
   "toast": {

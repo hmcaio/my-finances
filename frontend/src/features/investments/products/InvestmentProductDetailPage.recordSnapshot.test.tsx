@@ -24,13 +24,13 @@ describe('InvestmentProductDetailPage', () => {
         sent = await request.clone().json()
       }),
     )
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     // Grab the (still-visible-in-the-DOM) table before the dialog opens: role queries against it
     // would otherwise fail while the dialog hides the rest of the page from the accessibility tree.
     const history = screen.getByRole('table', { name: 'Snapshot history' })
 
-    await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+    await user.click(screen.getByRole('button', { name: 'Add snapshot' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
     await typePicker(user, /Snapshot date/, '2026-09-01', dialog)
     await user.type(dialog.getByRole('spinbutton', { name: 'Balance' }), '1234.5')
@@ -48,11 +48,11 @@ describe('InvestmentProductDetailPage', () => {
 
   it('focuses Balance, marks Date and Balance required and records on Enter (F040)', async () => {
     const user = userEvent.setup({ delay: null })
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
 
-    await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+    await user.click(screen.getByRole('button', { name: 'Add snapshot' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
     const balance = dialog.getByRole('spinbutton', { name: 'Balance' })
     expect(balance).toHaveFocus()
@@ -73,12 +73,12 @@ describe('InvestmentProductDetailPage', () => {
 
   it('a same-day snapshot replaces the earlier row instead of adding one', async () => {
     const user = userEvent.setup({ delay: null })
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     await within(history).findByText('800.00')
 
-    await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+    await user.click(screen.getByRole('button', { name: 'Add snapshot' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
     await typePicker(user, /Snapshot date/, seedBitcoinSnapshots[0].date, dialog)
     await user.type(dialog.getByRole('spinbutton', { name: 'Balance' }), '950')
@@ -95,9 +95,9 @@ describe('InvestmentProductDetailPage', () => {
 
   it('accepts a zero balance (a liquidated position) and rejects a negative one', async () => {
     const user = userEvent.setup({ delay: null })
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
-    await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+    await user.click(screen.getByRole('button', { name: 'Add snapshot' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
     const balance = dialog.getByRole('spinbutton', { name: 'Balance' })
     const button = dialog.getByRole('button', { name: 'Record snapshot' })
@@ -118,10 +118,10 @@ describe('InvestmentProductDetailPage actions', () => {
   describe('snapshot dialog', () => {
     it('closes without recording when cancelled', async () => {
       const user = userEvent.setup({ delay: null })
-      renderDetail()
+      renderDetail('iprod-btc', [], '?tab=snapshots')
       await screen.findByRole('heading', { name: 'Bitcoin' })
 
-      await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+      await user.click(screen.getByRole('button', { name: 'Add snapshot' }))
       const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
       await user.click(dialog.getByRole('button', { name: 'Cancel' }))
 
@@ -136,10 +136,10 @@ describe('InvestmentProductDetailPage actions', () => {
           () => new HttpResponse(null, { status: 500 }),
         ),
       )
-      renderDetail()
+      renderDetail('iprod-btc', [], '?tab=snapshots')
       await screen.findByRole('heading', { name: 'Bitcoin' })
 
-      await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+      await user.click(screen.getByRole('button', { name: 'Add snapshot' }))
       const dialog = within(await screen.findByRole('dialog', { name: 'Record snapshot' }))
       await user.type(dialog.getByRole('spinbutton', { name: 'Balance' }), '10')
       await user.click(dialog.getByRole('button', { name: 'Record snapshot' }))

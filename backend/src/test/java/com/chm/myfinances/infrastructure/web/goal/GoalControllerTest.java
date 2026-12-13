@@ -1,6 +1,7 @@
 package com.chm.myfinances.infrastructure.web.goal;
 
 import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -345,6 +346,25 @@ class GoalControllerTest {
   }
 
   // --- allocations ---
+
+  @Test
+  void allocationCapacityListsWhatOtherGoalsLeaveOfEachProductAndAnUnknownGoalIs404()
+      throws Exception {
+    String taking = createGoal();
+    String asking = createGoal();
+    putAllocations(taking, List.of(share(productId, "60"))).andExpect(status().isOk());
+
+    mockMvc
+        .perform(get("/api/goals/" + asking + "/allocation-capacity"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$[?(@.productId == '" + productId + "')].availablePercent")
+                .value(contains(40.00)));
+    mockMvc
+        .perform(get("/api/goals/" + UUID.randomUUID() + "/allocation-capacity"))
+        .andExpect(status().isNotFound())
+        .andExpect(problemType("goal-not-found"));
+  }
 
   @Test
   void putAllocationsReplacesTheSetAndReturnsTheStoredList() throws Exception {

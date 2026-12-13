@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { DialogContent, DialogTitle } from '@mui/material'
 import { restoreViewport, setViewportWidth } from '../../test/utils/viewport'
-import { FormGrid, ResponsiveDialog } from './ResponsiveDialog'
+import { DialogHeader, FormGrid, ResponsiveDialog } from './ResponsiveDialog'
 
 function renderDialog() {
   render(
@@ -40,5 +41,34 @@ describe('ResponsiveDialog', () => {
     renderDialog()
 
     expect(screen.getByLabelText('one').parentElement).toHaveStyle({ display: 'grid' })
+  })
+})
+
+describe('DialogHeader', () => {
+  function renderHeader(busy = false) {
+    const onClose = vi.fn()
+    render(
+      <ResponsiveDialog open onClose={onClose}>
+        <DialogHeader title="Add thing" onClose={onClose} busy={busy} />
+      </ResponsiveDialog>,
+    )
+    return onClose
+  }
+
+  it('names the dialog and closes through its ✕ button', async () => {
+    const user = userEvent.setup({ delay: null })
+    const onClose = renderHeader()
+
+    expect(screen.getByRole('dialog', { name: 'Add thing' })).toBeInTheDocument()
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close).toHaveAttribute('type', 'button')
+    await user.click(close)
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('disables the ✕ button while a save is in flight', () => {
+    renderHeader(true)
+
+    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled()
   })
 })

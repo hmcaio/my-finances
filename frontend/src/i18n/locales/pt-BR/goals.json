@@ -63,10 +63,10 @@
     "targetAmount": "Valor alvo",
     "targetDate": "Data alvo (opcional)",
     "plannedMonthlyContribution": "Aporte mensal planejado",
-    "returnPessimistic": "Retorno pessimista (% ao ano)",
-    "returnBase": "Retorno base (% ao ano)",
-    "returnOptimistic": "Retorno otimista (% ao ano)",
-    "returnsHint": "Retornos reais, acima da inflação: 6 significa \"inflação + 6%\". Vão de -50 a 100 e devem seguir do pessimista ao otimista.",
+    "returnPessimistic": "Pessimista",
+    "returnBase": "Base",
+    "returnOptimistic": "Otimista",
+    "returnsHint": "Acima da inflação: 6 significa \"inflação + 6%\". Vão de -50 a 100, do pessimista ao otimista.",
     "status": "Situação",
     "showOnDashboard": "Mostrar no painel",
     "suggestTarget": "Sugerir um alvo",
@@ -75,7 +75,13 @@
     "returnsOrder": "Os retornos devem seguir do pessimista ao base e ao otimista.",
     "twoDecimals": "No máximo duas casas decimais.",
     "create": "Criar",
-    "save": "Salvar"
+    "save": "Salvar",
+    "sections": {
+      "target": "Alvo",
+      "contribution": "Aporte",
+      "returns": "Retornos reais esperados (% ao ano)",
+      "more": "Mais"
+    }
   },
   "targetHelper": {
     "title": "Sugerir um alvo",
@@ -86,7 +92,7 @@
     "averageExpense": "Despesa mensal média nos últimos {{months}} meses completos: {{amount}}",
     "noExpenses": "Nenhuma despesa registrada ainda, então não há média para sugerir.",
     "loadFailed": "Não foi possível carregar a sua despesa média.",
-    "result": "Alvo sugerido: {{amount}}",
+    "result": "Alvo sugerido",
     "monthlyIncome": "Renda mensal desejada",
     "withdrawalRate": "Taxa de retirada (% ao ano)",
     "apply": "Usar este alvo",
@@ -94,25 +100,22 @@
   },
   "detail": {
     "notFound": "Meta não encontrada.",
-    "edit": "Editar meta",
     "allocationHeading": "Alocação",
     "timelineHeading": "Progresso e projeção",
-    "plannedContribution": "Aporte mensal planejado: {{amount}}",
-    "returns": "Retornos reais: {{pessimistic}}% / {{base}}% / {{optimistic}}%"
+    "actions": "Ações de {{name}}"
   },
   "allocation": {
     "description": "Escolha os produtos de investimento que financiam esta meta e a parte de cada um. As partes de um produto entre as suas metas ativas somam no máximo 100%.",
     "newRow": "Nova alocação",
     "product": "Produto",
     "percentage": "Percentual",
-    "addProduct": "Adicionar produto",
+    "addProduct": "+ Adicionar produto",
     "removeAria": "Remover {{name}}",
-    "available": "Disponível: {{percent}}%",
-    "unassigned": "Não atribuído após esta meta: {{percent}}%",
+    "available": "Disponível {{percent}}% · {{unassigned}}% não atribuído",
     "overCapacity": "Apenas {{percent}}% deste produto está disponível.",
     "invalidPercentage": "Informe um percentual acima de 0 e até 100, com no máximo duas casas decimais.",
     "empty": "Nenhum produto alocado ainda.",
-    "save": "Salvar alocação",
+    "save": "Salvar",
     "archivedNote": "Restaure a meta para alterar a alocação.",
     "loadFailed": "Não foi possível carregar os produtos."
   },
@@ -179,5 +182,10 @@
     "updated": "Meta atualizada",
     "deleted": "Meta excluída",
     "allocationsSaved": "Alocações salvas"
+  },
+  "hero": {
+    "of": "de {{amount}}",
+    "plannedContribution": "Aporte mensal planejado",
+    "returns": "Retornos reais esperados"
   }
 }

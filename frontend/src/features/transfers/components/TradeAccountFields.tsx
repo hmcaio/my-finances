@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { MenuItem, Select, TextField } from '@mui/material'
+import { MenuItem, TextField } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import type { FormState } from '../lib/transferFormState'
 import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
@@ -16,7 +16,7 @@ interface TradeAccountFieldsProps {
   onInvestmentAccountChange: (id: string) => void
 }
 
-/** A trade confirmation's cash and INVESTMENT account pickers and the shared taxes field. */
+/** A trade confirmation's cash and INVESTMENT account pickers. */
 export function TradeAccountFields({
   form,
   patch,
@@ -29,50 +29,51 @@ export function TradeAccountFields({
   const investmentChoices = investmentAccounts.filter((a) => a.id !== form.cashAccountId)
   return (
     <>
-      <Select
+      <TextField
+        select
         size="small"
-        displayEmpty
         required
+        label={t('transfers:form.cashAccountLabel')}
         value={offeredOrEmpty(cashChoices, form.cashAccountId)}
         onChange={(e) => patch({ cashAccountId: e.target.value })}
-        aria-label={t('transfers:form.cashAccountLabel')}
         sx={SELECT_MIN_WIDTH}
       >
-        <MenuItem value="" disabled>
-          {`${t('transfers:form.cashAccountLabel')} *`}
-        </MenuItem>
         {cashChoices.map((a) => (
           <MenuItem key={a.id} value={a.id}>
             {a.name}
           </MenuItem>
         ))}
-      </Select>
-      <Select
+      </TextField>
+      <TextField
+        select
         size="small"
-        displayEmpty
         required
+        label={t('transfers:form.investmentAccountLabel')}
         value={offeredOrEmpty(investmentChoices, form.investmentAccountId)}
         onChange={(e) => onInvestmentAccountChange(e.target.value)}
-        aria-label={t('transfers:form.investmentAccountLabel')}
         sx={SELECT_MIN_WIDTH}
       >
-        <MenuItem value="" disabled>
-          {`${t('transfers:form.investmentAccountLabel')} *`}
-        </MenuItem>
         {investmentChoices.map((a) => (
           <MenuItem key={a.id} value={a.id}>
             {a.name}
           </MenuItem>
         ))}
-      </Select>
-      <TextField
-        label={t('transfers:form.taxesLabel')}
-        type="number"
-        size="small"
-        value={form.taxes}
-        onChange={(e) => patch({ taxes: e.target.value })}
-        slotProps={{ htmlInput: { step: '0.01', min: '0' } }}
-      />
+      </TextField>
     </>
+  )
+}
+
+/** The one taxes figure shared by every line of a trade confirmation. */
+export function TradeTaxesField({ form, patch }: Pick<TradeAccountFieldsProps, 'form' | 'patch'>) {
+  const { t } = useTranslation(['transfers'])
+  return (
+    <TextField
+      label={t('transfers:form.taxesLabel')}
+      type="number"
+      size="small"
+      value={form.taxes}
+      onChange={(e) => patch({ taxes: e.target.value })}
+      slotProps={{ htmlInput: { step: '0.01', min: '0' } }}
+    />
   )
 }

@@ -23,8 +23,9 @@ import {
 } from '../lib/transferFormState'
 import { isTransferFormValid } from '../lib/transferValidation'
 import { TradeLinesFields } from './TradeLinesFields'
+import { TradeSettlementStrip } from './TradeSettlementStrip'
 import { PlainAmountField, PlainTransferFields } from './PlainTransferFields'
-import { TradeAccountFields } from './TradeAccountFields'
+import { TradeAccountFields, TradeTaxesField } from './TradeAccountFields'
 import { TransferDateField, TransferDescriptionField } from './TransferCommonFields'
 import { NotesField } from '../../../components/inputs/NotesField'
 import { useTransferForm } from '../hooks/useTransferForm'
@@ -227,8 +228,8 @@ export function TransferForm({
         <ToggleButton value="trade">{t('transfers:form.tradeConfirmationOption')}</ToggleButton>
       </ToggleButtonGroup>
 
-      {fieldRow(
-        form.mode === 'plain' ? (
+      {form.mode === 'plain' ? (
+        fieldRow(
           <>
             <PlainAmountField
               form={form}
@@ -240,34 +241,37 @@ export function TransferForm({
             <TransferDateField form={form} patch={patch} />
             <PlainTransferFields form={form} patch={patch} cashOptions={cashOptions} />
             {notes}
-          </>
-        ) : (
-          <>
-            <TransferDateField form={form} patch={patch} />
-            {description}
-            {notes}
-            <TradeAccountFields
-              form={form}
-              patch={patch}
-              cashOptions={cashOptions}
-              investmentAccounts={investmentAccounts}
-              onInvestmentAccountChange={setInvestmentAccountId}
-            />
-          </>
-        ),
-      )}
-
-      {form.mode === 'trade' && (
-        <TradeLinesFields
-          form={form}
-          accounts={accounts}
-          holdings={holdings}
-          products={products}
-          lineActions={lineActions}
-        />
+          </>,
+        )
+      ) : (
+        <>
+          {fieldRow(
+            <>
+              <TradeAccountFields
+                form={form}
+                patch={patch}
+                cashOptions={cashOptions}
+                investmentAccounts={investmentAccounts}
+                onInvestmentAccountChange={setInvestmentAccountId}
+              />
+              <TransferDateField form={form} patch={patch} />
+              <TradeTaxesField form={form} patch={patch} />
+              {description}
+            </>,
+          )}
+          <TradeLinesFields
+            form={form}
+            holdings={holdings}
+            products={products}
+            lineActions={lineActions}
+          />
+          <Box sx={{ mt: 1 }}>{notes}</Box>
+        </>
       )}
     </>
   )
+
+  const settlement = trade && <TradeSettlementStrip form={form} accounts={accounts} />
 
   const cancelButton =
     editing || onCancel ? (
@@ -290,6 +294,7 @@ export function TransferForm({
         busy={saving}
         submitLabel={editing ? t('transfers:form.saveChanges') : t('common:actions.add')}
         onCancel={() => onCancel?.()}
+        aboveActions={settlement}
         extraActions={
           canAddAnother && (
             <Button disabled={saving || !formValid} onClick={() => void handleSubmit(true)}>
@@ -307,6 +312,7 @@ export function TransferForm({
   return (
     <Box>
       {body}
+      {settlement}
 
       <Stack direction="row" sx={{ mt: 2, gap: 2 }}>
         {submitButton}

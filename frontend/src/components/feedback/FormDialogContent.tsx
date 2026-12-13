@@ -6,7 +6,7 @@ import { Box, DialogContent } from '@mui/material'
  * `FormGrid` inside it. */
 export function FormDialogContent({ children }: { children: ReactNode }) {
   return (
-    <DialogContent>
+    <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 0 }, pb: { xs: 2, sm: 2.5 } }}>
       <Box sx={{ pt: 1 }}>{children}</Box>
     </DialogContent>
   )

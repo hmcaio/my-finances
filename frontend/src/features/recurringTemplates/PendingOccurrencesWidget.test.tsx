@@ -146,7 +146,7 @@ describe('PendingOccurrencesWidget', () => {
     const row = await findPending('Rent')
 
     await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
-    const amountInput = screen.getByLabelText('Amount')
+    const amountInput = screen.getByLabelText(/^Amount( \*)?$/)
     await user.clear(amountInput)
     await user.type(amountInput, '1650')
     await user.click(screen.getByLabelText('Payment Method'))
@@ -223,7 +223,9 @@ describe('PendingOccurrencesWidget on a phone', () => {
     await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
 
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText('Amount')).toHaveValue(seedRentPendingOccurrence.amount)
+    expect(within(dialog).getByLabelText(/^Amount( \*)?$/)).toHaveValue(
+      seedRentPendingOccurrence.amount,
+    )
     expect(pickerInput('Date', within(dialog))).toHaveValue(
       shownAs(seedRentPendingOccurrence.dueDate),
     )

@@ -31,7 +31,7 @@ function fundHoldsThirtyOfSelic() {
 /** The row exists as soon as the goal does; its capacity line needs the goals list. */
 async function rowReady(name = 'Tesouro Selic 2029') {
   const row = await screen.findByRole('group', { name })
-  await within(row).findByText(/^Available:/)
+  await within(row).findByText(/^Available /)
   return row
 }
 
@@ -42,8 +42,7 @@ describe('GoalAllocationEditor', () => {
     const row = await rowReady()
     expect(within(row).getByLabelText('Percentage')).toHaveValue(60)
     // Only the archived goal also holds Selic, and archived goals do not count.
-    expect(await within(row).findByText('Available: 100%')).toBeInTheDocument()
-    expect(within(row).getByText('Unassigned after this goal: 40%')).toBeInTheDocument()
+    expect(within(row).getByText('Available 100% · 40% unassigned')).toBeInTheDocument()
   })
 
   it('names the stored products at once, before the product list has loaded', async () => {
@@ -69,8 +68,32 @@ describe('GoalAllocationEditor', () => {
     renderEditor()
 
     const row = await rowReady()
-    expect(await within(row).findByText('Available: 70%')).toBeInTheDocument()
-    expect(within(row).getByText('Unassigned after this goal: 10%')).toBeInTheDocument()
+    expect(within(row).getByText('Available 70% · 10% unassigned')).toBeInTheDocument()
+  })
+
+  it('takes the available share from the capacity endpoint, never from the goals', async () => {
+    let goalReads = 0
+    server.use(
+      http.get('/api/goals', () => {
+        goalReads += 1
+        return HttpResponse.json([])
+      }),
+      http.get('/api/goals/goal-car/allocation-capacity', () =>
+        HttpResponse.json([{ productId: 'iprod-selic', availablePercent: 40 }]),
+      ),
+    )
+    const user = renderEditor({
+      ...seedGoalCar,
+      allocations: [{ ...seedGoalCar.allocations[0], percentage: 1 }],
+    })
+    const row = await rowReady()
+
+    await user.clear(within(row).getByLabelText('Percentage'))
+    await user.type(within(row).getByLabelText('Percentage'), '5.85')
+
+    // The preview of the typed value.
+    expect(within(row).getByText('Available 40% · 34.15% unassigned')).toBeInTheDocument()
+    expect(goalReads).toBe(0)
   })
 
   it('rejects a percentage above what the other goals leave, and disables saving', async () => {
@@ -82,7 +105,7 @@ describe('GoalAllocationEditor', () => {
     await user.type(within(row).getByLabelText('Percentage'), '80')
 
     expect(within(row).getByText('Only 70% of this product is available.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save allocation' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
   it('saves the whole set, including a newly added product', async () => {
@@ -96,11 +119,11 @@ describe('GoalAllocationEditor', () => {
     const user = renderEditor()
     await rowReady()
 
-    await user.click(screen.getByRole('button', { name: 'Add product' }))
+    await user.click(screen.getByRole('button', { name: '+ Add product' }))
     const added = screen.getByRole('group', { name: 'New allocation' })
     await selectOption(user, 'Product', 'Bitcoin', within(added))
     await user.type(within(added).getByLabelText('Percentage'), '25')
-    await user.click(screen.getByRole('button', { name: 'Save allocation' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
       expect(sentBody).toEqual({
@@ -124,7 +147,7 @@ describe('GoalAllocationEditor', () => {
     await rowReady()
 
     await user.click(screen.getByRole('button', { name: 'Remove Tesouro Selic 2029' }))
-    await user.click(screen.getByRole('button', { name: 'Save allocation' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(sentBody).toEqual({ allocations: [] }))
   })
@@ -133,7 +156,7 @@ describe('GoalAllocationEditor', () => {
     const user = renderEditor()
     await rowReady()
 
-    await user.click(screen.getByRole('button', { name: 'Add product' }))
+    await user.click(screen.getByRole('button', { name: '+ Add product' }))
     await user.click(
       within(screen.getByRole('group', { name: 'New allocation' })).getByRole('combobox', {
         name: 'Product',
@@ -147,7 +170,7 @@ describe('GoalAllocationEditor', () => {
   it('keeps Save disabled until something changes', async () => {
     const user = renderEditor()
     const row = await rowReady()
-    const save = screen.getByRole('button', { name: 'Save allocation' })
+    const save = screen.getByRole('button', { name: 'Save' })
     expect(save).toBeDisabled()
 
     await user.clear(within(row).getByLabelText('Percentage'))
@@ -163,7 +186,7 @@ describe('GoalAllocationEditor', () => {
     await user.clear(within(row).getByLabelText('Percentage'))
     await user.type(within(row).getByLabelText('Percentage'), '50')
 
-    await user.click(screen.getByRole('button', { name: 'Save allocation' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(
       await screen.findByText(
@@ -184,7 +207,7 @@ describe('GoalAllocationEditor', () => {
     expect(
       await screen.findByText('Restore the goal to change its allocation.'),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save allocation' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add product' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Add product' })).not.toBeInTheDocument()
   })
 })

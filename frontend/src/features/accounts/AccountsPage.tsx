@@ -1,41 +1,23 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Button,
-  Checkbox,
-  DialogActions,
-  DialogTitle,
-  FormControlLabel,
-  Stack,
-} from '@mui/material'
+import { Button, Checkbox, FormControlLabel, Stack } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
-import type { Account } from '../../api/accounts/accounts'
-import {
-  useAccounts,
-  useAccountTotals,
-  useCloseAccount,
-  useDeleteAccount,
-  useEditAccount,
-} from '../../api/accounts/accountsQueries'
+import { useAccounts, useAccountTotals } from '../../api/accounts/accountsQueries'
 import { useInstitutions } from '../../api/institutions/institutionsQueries'
 import { useNetWorth } from '../../api/netWorth/netWorthQueries'
-import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../components/feedback/ErrorAlert'
-import { FormGrid, ResponsiveDialog } from '../../components/feedback/ResponsiveDialog'
+import { DialogHeader, ResponsiveDialog } from '../../components/feedback/ResponsiveDialog'
 import { combineLoadState, useQueryState } from '../../hooks/queryState'
-import { useAction } from '../../hooks/useAction'
-import { useInlineEdit } from '../../hooks/useInlineEdit'
 import { translateSeedName } from '../../i18n/seedNames'
 import { AccountCreateForm } from './components/AccountCreateForm'
-import { isAccountEditValid } from './lib/accountEdit'
 import { AccountCard } from './components/AccountCard'
-import { AccountEditFields } from './components/AccountEditFields'
+import { AccountActionDialogs } from './components/AccountActionDialogs'
 import { AccountRowActions } from './components/AccountRowActions'
 import { AccountSections } from './components/AccountSections'
 import { AccountTotalsStrip } from './components/AccountTotalsStrip'
+import { useAccountActions } from './hooks/useAccountActions'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
-import { FormDialogContent } from '../../components/feedback/FormDialogContent'
 
 /**
  * Account list/management screen (F003, redesigned by F045): a totals strip (group totals and net
@@ -61,9 +43,6 @@ export function AccountsPage() {
   useQueryState(totalsQuery, setError)
   const netWorthQuery = useNetWorth()
   useQueryState(netWorthQuery, setError)
-  const editMutation = useEditAccount()
-  const closeMutation = useCloseAccount()
-  const deleteMutation = useDeleteAccount()
   function institutionName(id: string): string | undefined {
     const institution = institutions?.find((i) => i.id === id)
     return institution && !institution.builtIn
@@ -71,65 +50,12 @@ export function AccountsPage() {
       : undefined
   }
 
-  const edit = useInlineEdit<{ name: string; institutionId: string | undefined }>({
-    name: '',
-    institutionId: undefined,
-  })
-  const { editingId, cancel: cancelEdit } = edit
-  const editingName = edit.draft.name
-  const editingInstitutionId = edit.draft.institutionId
-  const saveAction = useAction(setError)
+  const actions = useAccountActions({ setError })
   const [addDialogOpen, setAddDialogOpen] = useState(false)
-
-  const [closeTarget, setCloseTarget] = useState<Account | null>(null)
-  const closeAction = useAction(setError)
-  const [deleteTarget, setDeleteTarget] = useState<Account | null>(null)
-  const deleteAction = useAction(setError)
-
-  function startEdit(account: Account) {
-    edit.start(account.id, { name: account.name, institutionId: account.institutionId })
-  }
 
   function closeAddDialog() {
     setAddDialogOpen(false)
     setError(null)
-  }
-
-  async function saveEdit(id: string) {
-    if (!isAccountEditValid(editingName, editingInstitutionId) || !editingInstitutionId) return
-    const saved = await saveAction.run(() =>
-      editMutation.mutateAsync({
-        id,
-        name: editingName.trim(),
-        institutionId: editingInstitutionId,
-      }),
-    )
-    if (saved) cancelEdit()
-  }
-
-  async function confirmClose() {
-    if (!closeTarget) return
-    if (await closeAction.run(() => closeMutation.mutateAsync(closeTarget.id))) {
-      setCloseTarget(null)
-    }
-  }
-
-  async function confirmDelete() {
-    if (!deleteTarget) return
-    if (await deleteAction.run(() => deleteMutation.mutateAsync(deleteTarget.id))) {
-      setDeleteTarget(null)
-    }
-  }
-
-  // A confirmation opens and cancels with a clean error, so a failure never follows into the next one.
-  function askClose(account: Account | null) {
-    setError(null)
-    setCloseTarget(account)
-  }
-
-  function askDelete(account: Account | null) {
-    setError(null)
-    setDeleteTarget(account)
   }
 
   // One load state for the cards and the institutions they name: cards show only once every name
@@ -139,8 +65,6 @@ export function AccountsPage() {
     setError(null)
     listState.reload()
   }
-
-  const editDialogOpen = editingId !== null
 
   return (
     <PageContainer>
@@ -171,11 +95,7 @@ export function AccountsPage() {
 
       {/* While a dialog is open a save error shows inside it: this one sits behind it. */}
       <ErrorAlert
-        message={
-          addDialogOpen || editDialogOpen || closeTarget !== null || deleteTarget !== null
-            ? null
-            : error
-        }
+        message={addDialogOpen || actions.dialogOpen ? null : error}
         onDismiss={() => setError(null)}
       />
 
@@ -194,9 +114,9 @@ export function AccountsPage() {
             actions={
               <AccountRowActions
                 account={account}
-                onEdit={startEdit}
-                onClose={askClose}
-                onDelete={askDelete}
+                onEdit={actions.startEdit}
+                onClose={actions.askClose}
+                onDelete={actions.askDelete}
               />
             }
           />
@@ -204,7 +124,7 @@ export function AccountsPage() {
       />
 
       <ResponsiveDialog open={addDialogOpen} onClose={closeAddDialog} fullWidth maxWidth="sm">
-        <DialogTitle>{t('accounts:addDialogTitle')}</DialogTitle>
+        <DialogHeader title={t('accounts:addDialogTitle')} onClose={closeAddDialog} />
         <AccountCreateForm
           dialog
           banner={<ErrorAlert message={error} onDismiss={() => setError(null)} />}
@@ -214,59 +134,7 @@ export function AccountsPage() {
         />
       </ResponsiveDialog>
 
-      <ResponsiveDialog open={editDialogOpen} onClose={saveAction.pending ? undefined : cancelEdit}>
-        <DialogTitle>{t('accounts:editDialogTitle')}</DialogTitle>
-        <FormDialogContent>
-          <ErrorAlert message={error} onDismiss={() => setError(null)} />
-          <FormGrid>
-            <AccountEditFields
-              name={editingName}
-              institutionId={editingInstitutionId}
-              onNameChange={(name) => edit.setDraft((d) => ({ ...d, name }))}
-              onInstitutionChange={(institutionId) =>
-                edit.setDraft((d) => ({ ...d, institutionId }))
-              }
-              onSubmit={() => editingId && void saveEdit(editingId)}
-            />
-          </FormGrid>
-        </FormDialogContent>
-        <DialogActions>
-          <Button onClick={cancelEdit} disabled={saveAction.pending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button
-            variant="contained"
-            disabled={saveAction.pending || !isAccountEditValid(editingName, editingInstitutionId)}
-            onClick={() => editingId && void saveEdit(editingId)}
-          >
-            {t('accounts:saveChanges')}
-          </Button>
-        </DialogActions>
-      </ResponsiveDialog>
-
-      <ConfirmDialog
-        open={closeTarget !== null}
-        title={t('accounts:close.title', { name: closeTarget?.name })}
-        body={t('accounts:close.body')}
-        confirmLabel={t('accounts:close.confirmLabel')}
-        loading={closeAction.pending}
-        error={error}
-        onDismissError={() => setError(null)}
-        onConfirm={() => void confirmClose()}
-        onCancel={() => askClose(null)}
-      />
-
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        title={t('accounts:delete.title', { name: deleteTarget?.name })}
-        body={t('accounts:delete.body')}
-        confirmLabel={t('accounts:delete.confirmLabel')}
-        loading={deleteAction.pending}
-        error={error}
-        onDismissError={() => setError(null)}
-        onConfirm={() => void confirmDelete()}
-        onCancel={() => askDelete(null)}
-      />
+      <AccountActionDialogs actions={actions} error={error} onDismissError={() => setError(null)} />
     </PageContainer>
   )
 }

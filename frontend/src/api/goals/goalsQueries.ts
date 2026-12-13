@@ -6,6 +6,7 @@ import {
   editGoal,
   getEmergencyFundSuggestion,
   getGoal,
+  getGoalAllocationCapacity,
   getGoalContributionSuggestion,
   getGoalDashboard,
   getGoalHistory,
@@ -26,6 +27,7 @@ export const goalKeys = {
   projection: (id: string) => [...goalKeys.all, 'projection', id] as const,
   history: (id: string, params: HistoryParams) => [...goalKeys.all, 'history', id, params] as const,
   contributionSuggestion: (id: string) => [...goalKeys.all, 'contribution-suggestion', id] as const,
+  allocationCapacity: (id: string) => [...goalKeys.all, 'allocation-capacity', id] as const,
   dashboard: () => [...goalKeys.all, 'dashboard'] as const,
   suggestion: (months: number) => [...goalKeys.all, 'emergency-fund-suggestion', months] as const,
   forProduct: (productId: string) => [...goalKeys.all, 'for-product', productId] as const,
@@ -86,6 +88,15 @@ export function useGoalContributionSuggestion(id: string | undefined, enabled: b
     queryKey: goalKeys.contributionSuggestion(id ?? ''),
     queryFn: () => getGoalContributionSuggestion(id ?? ''),
     enabled: enabled && id !== undefined,
+  })
+}
+
+/** What is left of each product for this goal: the allocation editor's limits (F049). */
+export function useGoalAllocationCapacity(id: string | undefined) {
+  return useQuery({
+    queryKey: goalKeys.allocationCapacity(id ?? ''),
+    queryFn: () => getGoalAllocationCapacity(id ?? ''),
+    enabled: id !== undefined,
   })
 }
 

@@ -320,6 +320,7 @@ class InvestmentReportControllerTest {
         .andExpect(jsonPath("$[0].points[0].month").value("2025-12"))
         .andExpect(jsonPath("$[0].points[0].value").doesNotExist())
         .andExpect(jsonPath("$[0].points[0].contributed").value(0))
+        .andExpect(jsonPath("$[0].points[0].contributedToDate").value(0))
         .andExpect(jsonPath("$[0].points[0].units").value(0))
         .andExpect(jsonPath("$[0].points[1].month").value("2026-01"))
         .andExpect(jsonPath("$[0].points[1].value").value(1000.00))
@@ -327,6 +328,7 @@ class InvestmentReportControllerTest {
         .andExpect(jsonPath("$[0].points[1].units").value(10))
         .andExpect(jsonPath("$[0].points[2].value").value(1500.00))
         .andExpect(jsonPath("$[0].points[2].contributed").value(250.00))
+        .andExpect(jsonPath("$[0].points[2].contributedToDate").value(1250.00))
         .andExpect(jsonPath("$[0].points[2].units").value(12.5));
   }
 

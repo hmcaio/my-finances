@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { restoreViewport, setViewportWidth } from '../../test/utils/viewport'
 import { ResponsiveFilterBar } from './ResponsiveFilterBar'
@@ -58,15 +58,25 @@ describe('ResponsiveFilterBar', () => {
     expect(button).toHaveTextContent('3')
   })
 
-  it('opens a full-screen sheet with the controls, and Done closes it', async () => {
+  it('writes the active count beside the label on the button', () => {
+    setViewportWidth(390)
+    renderBar({ activeCount: 2 })
+
+    expect(screen.getByRole('button', { name: 'Filters, 2 active' })).toHaveTextContent(
+      'Filters · 2',
+    )
+  })
+
+  it('opens a bottom sheet with the controls, and Done closes it', async () => {
     setViewportWidth(390)
     const user = userEvent.setup({ delay: null })
     renderBar({ activeCount: 0 })
 
     await user.click(screen.getByRole('button', { name: 'Filters' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveClass('MuiDialog-paperFullScreen')
-    expect(screen.getByLabelText('Search')).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Filters' })
+    expect(dialog).toHaveClass('MuiDrawer-paper')
+    expect(dialog.closest('.MuiDrawer-root')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Search')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByLabelText('Search')).not.toBeInTheDocument())
@@ -88,5 +98,16 @@ describe('ResponsiveFilterBar', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(onClear).toHaveBeenCalledOnce()
+  })
+
+  it('closes the sheet through its ✕', async () => {
+    setViewportWidth(390)
+    const user = userEvent.setup({ delay: null })
+    renderBar({ activeCount: 0 })
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    await user.click(await screen.findByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })

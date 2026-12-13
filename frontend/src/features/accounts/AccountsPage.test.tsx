@@ -324,6 +324,8 @@ describe('AccountsPage', () => {
     await menuAction(user, openAccount.name, 'Close')
 
     expect(await screen.findByText(/not reversible/)).toBeInTheDocument()
+    expect(screen.getByText('Its recurring templates stop.')).toBeInTheDocument()
+    expect(screen.queryByText(/recurring bills/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Close account' }))
 
     await waitFor(() => expect(screen.queryByText(openAccount.name)).not.toBeInTheDocument())
@@ -396,10 +398,24 @@ describe('AccountsPage', () => {
 
     await menuAction(user, closedAccount.name, 'Delete')
 
-    expect(await screen.findByText(/changes your past net worth/)).toBeInTheDocument()
+    expect(await screen.findByText('Past net worth will change.')).toBeInTheDocument()
+    expect(screen.queryByText(/opening date/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Delete account' }))
 
     await waitFor(() => expect(screen.queryByText(closedAccount.name)).not.toBeInTheDocument())
+  })
+
+  it('says nothing about past net worth for an account with no opening balance', async () => {
+    const empty = { ...seedAccounts.find((a) => !a.closed)!, openingBalance: 0 }
+    server.use(http.get('/api/accounts', () => HttpResponse.json([empty])))
+    const user = userEvent.setup({ delay: null })
+    renderPage()
+    await screen.findByText(empty.name)
+
+    await menuAction(user, empty.name, 'Delete')
+
+    await screen.findByText(/permanently removes/)
+    expect(screen.queryByText('Past net worth will change.')).not.toBeInTheDocument()
   })
 
   it('cancelling the delete dialog leaves the account untouched', async () => {
@@ -442,19 +458,17 @@ describe('AccountsPage', () => {
     await screen.findByText(seedAccounts.find((a) => !a.closed)!.name)
     await openAddDialog(user)
 
-    expect(screen.getByLabelText('Opening Balance')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Opening Balance( \*)?$/)).toBeInTheDocument()
     expect(pickerField('Opening Balance Date')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('combobox', { name: 'Account type' }))
-    await user.click(await screen.findByRole('option', { name: 'Investment' }))
+    await user.click(screen.getByRole('radio', { name: 'Investment' }))
 
-    expect(screen.queryByLabelText('Opening Balance')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Opening Balance( \*)?$/)).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Opening Balance Date' })).not.toBeInTheDocument()
 
     // Switching back brings them back.
-    await user.click(screen.getByRole('combobox', { name: 'Account type' }))
-    await user.click(await screen.findByRole('option', { name: 'Savings' }))
-    expect(screen.getByLabelText('Opening Balance')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Savings' }))
+    expect(screen.getByLabelText(/^Opening Balance( \*)?$/)).toBeInTheDocument()
   })
 
   it('creates an investment account without opening balance or date', async () => {
@@ -466,8 +480,7 @@ describe('AccountsPage', () => {
     await screen.findByDisplayValue('No institution')
 
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'XP Investimentos')
-    await user.click(screen.getByRole('combobox', { name: 'Account type' }))
-    await user.click(await screen.findByRole('option', { name: 'Investment' }))
+    await user.click(screen.getByRole('radio', { name: 'Investment' }))
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() =>

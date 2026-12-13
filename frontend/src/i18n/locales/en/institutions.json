@@ -10,5 +10,10 @@
     "saved": "Institution saved",
     "updated": "Institution updated",
     "deleted": "Institution deleted"
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "body": "An institution can only be deleted while no account uses it. This cannot be undone.",
+    "confirmLabel": "Delete institution"
   }
 }

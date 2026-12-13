@@ -11,7 +11,6 @@ Every feature below is built except those listed here (documented, not built; de
 - F043 — recurring section on the Ledger
 - F047 — in-app help
 - F048 — active and passive income
-- F049 — remaining pages redesign
 
 ## Features
 

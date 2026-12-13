@@ -19,6 +19,7 @@ import {
   editGoal,
   getEmergencyFundSuggestion,
   getGoal,
+  getGoalAllocationCapacity,
   getGoalContributionSuggestion,
   getGoalDashboard,
   getGoalHistory,
@@ -146,6 +147,19 @@ describe('goals API client', () => {
       ),
     )
     await expect(getGoalProjection('goal-car')).resolves.toMatchObject({ pace: null })
+  })
+
+  it('getGoalAllocationCapacity returns what other goals leave of each product', async () => {
+    // Car holds 60% of Tesouro Selic; the archived goal's 70% does not count.
+    await expect(getGoalAllocationCapacity('goal-fund')).resolves.toContainEqual({
+      productId: 'iprod-selic',
+      availablePercent: 40,
+    })
+    await expect(getGoalAllocationCapacity('goal-car')).resolves.toContainEqual({
+      productId: 'iprod-selic',
+      availablePercent: 100,
+    })
+    await expect(getGoalAllocationCapacity('nope')).rejects.toBeInstanceOf(ApiError)
   })
 
   it('getGoalContributionSuggestion returns the average and the months behind it', async () => {
