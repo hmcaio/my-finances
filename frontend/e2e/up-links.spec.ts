@@ -61,7 +61,8 @@ test.describe('up links', () => {
         titleBox!.y,
       )
       // An account's header starts with its avatar, so the row around the title lines up, not it.
-      const header = name === 'account' ? (await title.locator('xpath=../..').boundingBox())! : null
+      const header =
+        name === 'account' ? (await title.locator('xpath=../../..').boundingBox())! : null
       expect(linkBox!.x, 'every sub-page aligns the link with its header').toBeCloseTo(
         (header ?? titleBox!).x,
         0,
