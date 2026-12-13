@@ -27,6 +27,7 @@ import com.chm.myfinances.domain.transfer.TradeConfirmationLine;
 import com.chm.myfinances.domain.transfer.TradeSide;
 import com.chm.myfinances.domain.transfer.Transfer;
 import com.chm.myfinances.domain.transfer.TransferRepository;
+import com.chm.myfinances.testsupport.MutableClock;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
@@ -37,10 +38,12 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.hamcrest.Matcher;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,6 +77,8 @@ class LedgerControllerTest {
   @Autowired private InvestmentProductRepository investmentProductRepository;
   @Autowired private InvestmentCategoryRepository investmentCategoryRepository;
 
+  @Autowired private MutableClock testClock;
+
   private MockMvc mockMvc;
 
   private UUID checkingId;
@@ -94,6 +99,11 @@ class LedgerControllerTest {
         TestFixtures.category(categoryRepository, "Salary Ledger Test", CategoryType.INCOME)
             .getId();
     paymentMethodId = TaxonomySeeder.paymentMethod(jdbcTemplate, "Debit Card Ledger Test").getId();
+  }
+
+  @AfterEach
+  void resetClock() {
+    testClock.reset();
   }
 
   private Account persistAccount(String name, AccountType type) {
@@ -238,6 +248,93 @@ class LedgerControllerTest {
             jsonPath("$.entries[0].recurringTemplateId").value(version.getTemplateId().toString()))
         .andExpect(jsonPath("$.entries[1].id").value(plain.getId().toString()))
         .andExpect(jsonPath("$.entries[1].recurringTemplateId").value(nullValue()));
+  }
+
+  /** May 2030: one template confirmed, one pending and one upcoming on the 15th. */
+  @Test
+  void withTheRecurringFlagTheMonthsTemplateRowsComeInTheirOwnBlock() throws Exception {
+    LocalDate today = LocalDate.of(2030, 5, 15);
+    ZoneId zone = ZoneId.of("America/Sao_Paulo");
+    testClock.set(today.atStartOfDay(zone).toInstant(), zone);
+    YearMonth may = YearMonth.from(today);
+    RecurringTemplateVersion rent = saveTemplate("Rent", "900.00", 10, may);
+    RecurringTemplate rentTemplate =
+        templateRepository.findById(rent.getTemplateId()).orElseThrow();
+    rentTemplate.advanceLastGeneratedFor(may);
+    templateRepository.save(rentTemplate);
+    Transaction confirmed = saveConfirmed(rent, may.atDay(10));
+    RecurringTemplateVersion water = saveTemplate("Water", "30.00", 5, may);
+    RecurringTemplateVersion internet = saveTemplate("Internet", "100.00", 20, may);
+    Transaction plain = saveExpense("Supermarket", "50.00", may.atDay(3));
+
+    mockMvc
+        .perform(month(may).param("recurring", "true"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.entries.length()").value(1))
+        .andExpect(jsonPath("$.entries[0].id").value(plain.getId().toString()))
+        .andExpect(jsonPath("$.summary.expense").value(92.50))
+        .andExpect(jsonPath("$.recurring.confirmed.length()").value(1))
+        .andExpect(jsonPath("$.recurring.confirmed[0].id").value(confirmed.getId().toString()))
+        .andExpect(
+            jsonPath("$.recurring.confirmed[0].recurringTemplateId")
+                .value(rent.getTemplateId().toString()))
+        .andExpect(jsonPath("$.recurring.pending.length()").value(1))
+        .andExpect(jsonPath("$.recurring.pending[0].occurrenceId").isNotEmpty())
+        .andExpect(
+            jsonPath("$.recurring.pending[0].templateId").value(water.getTemplateId().toString()))
+        .andExpect(jsonPath("$.recurring.pending[0].dueDate").value("2030-05-05"))
+        .andExpect(jsonPath("$.recurring.pending[0].amount").value(30.00))
+        .andExpect(jsonPath("$.recurring.pending[0].description").value("Water"))
+        .andExpect(
+            jsonPath("$.recurring.pending[0].categoryId").value(expenseCategoryId.toString()))
+        .andExpect(jsonPath("$.recurring.pending[0].accountId").value(checkingId.toString()))
+        .andExpect(jsonPath("$.recurring.upcoming.length()").value(1))
+        .andExpect(
+            jsonPath("$.recurring.upcoming[0].templateId")
+                .value(internet.getTemplateId().toString()))
+        .andExpect(jsonPath("$.recurring.upcoming[0].dueDate").value("2030-05-20"))
+        .andExpect(jsonPath("$.recurring.upcoming[0].amount").value(100.00))
+        .andExpect(jsonPath("$.recurring.upcoming[0].description").value("Internet"))
+        .andExpect(jsonPath("$.recurring.totals.confirmed").value(-42.50))
+        .andExpect(jsonPath("$.recurring.totals.toGo").value(-130.00));
+
+    mockMvc
+        .perform(month(may))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.entries.length()").value(2))
+        .andExpect(jsonPath("$.recurring").value(nullValue()));
+  }
+
+  private MockHttpServletRequestBuilder month(YearMonth month) {
+    return ledger()
+        .param("dateFrom", month.atDay(1).toString())
+        .param("dateTo", month.atEndOfMonth().toString());
+  }
+
+  @Test
+  void theRecurringFlagWithoutOneWholeMonthIs400() throws Exception {
+    for (String[] range :
+        new String[][] {
+          {null, null},
+          {"2030-05-01", null},
+          {null, "2030-05-31"},
+          {"2030-05-02", "2030-05-31"},
+          {"2030-05-01", "2030-05-30"},
+          {"2030-05-01", "2030-06-30"}
+        }) {
+      MockHttpServletRequestBuilder request = ledger().param("recurring", "true");
+      if (range[0] != null) {
+        request.param("dateFrom", range[0]);
+      }
+      if (range[1] != null) {
+        request.param("dateTo", range[1]);
+      }
+      mockMvc
+          .perform(request)
+          .andExpect(status().isBadRequest())
+          .andExpect(problemType("ledger-recurring-scope"))
+          .andExpect(jsonPath("$.detail").doesNotExist());
+    }
   }
 
   private void stampCreatedAt(String table, UUID id, String createdAt) {

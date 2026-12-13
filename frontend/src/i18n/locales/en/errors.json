@@ -4,6 +4,7 @@
     "accessDenied": "That request was refused. Reload the page and try again.",
     "tooManyLoginAttempts": "Too many failed sign-in attempts. Wait a few minutes and try again.",
     "handlerMethodValidation": "One of the values is not valid.",
+    "ledgerRecurringScope": "The recurring section needs a single month.",
     "categoryNameAlreadyExists": "A category with this name already exists.",
     "categoryInUse": "This category is used by existing transactions, budgets, or recurring templates — reassign them before deleting it.",
     "builtInCategory": "A built-in category cannot be deleted.",

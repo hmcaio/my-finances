@@ -163,6 +163,7 @@ export const ledgerHandlers = [
       summary: summaryOf(matchingTransactions),
       truncated: merged.length > LEDGER_MAX_ENTRIES,
       dayTotals: dayTotalsOf(entries, matchingTransactions),
+      recurring: null,
     }
     return HttpResponse.json(body)
   }),
@@ -192,6 +193,7 @@ export const ledgerDayCutByCapHandler = http.get('/api/ledger', () => {
     summary: { income: 0, expense: 80, net: -80 },
     truncated: true,
     dayTotals: [{ date: '2026-01-05', income: 0, expense: 80, net: -80 }],
+    recurring: null,
   }
   return HttpResponse.json(body)
 })
@@ -228,6 +230,7 @@ export const ledgerTradeChipMonthsHandler = http.get('/api/ledger', ({ request }
     summary: { income: 0, expense: 85, net: -85 },
     truncated: false,
     dayTotals: [],
+    recurring: null,
   }
   return HttpResponse.json(body)
 })

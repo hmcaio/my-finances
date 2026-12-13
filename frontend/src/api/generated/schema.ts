@@ -1889,11 +1889,36 @@ export interface components {
             /** Format: uuid */
             recurringTemplateId?: string;
         };
+        LedgerPendingOccurrenceResponse: {
+            /** Format: uuid */
+            occurrenceId?: string;
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: date */
+            dueDate?: string;
+            amount?: number;
+            description?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            accountId?: string;
+        };
+        LedgerRecurringResponse: {
+            confirmed?: components["schemas"]["LedgerEntryResponse"][];
+            pending?: components["schemas"]["LedgerPendingOccurrenceResponse"][];
+            upcoming?: components["schemas"]["LedgerUpcomingOccurrenceResponse"][];
+            totals?: components["schemas"]["LedgerRecurringTotalsResponse"];
+        };
+        LedgerRecurringTotalsResponse: {
+            confirmed?: number;
+            toGo?: number;
+        };
         LedgerResponse: {
             entries?: components["schemas"]["LedgerEntryResponse"][];
             summary?: components["schemas"]["LedgerSummaryResponse"];
             truncated?: boolean;
             dayTotals?: components["schemas"]["LedgerDayTotalResponse"][];
+            recurring?: components["schemas"]["LedgerRecurringResponse"];
         };
         LedgerSummaryResponse: {
             income?: number;
@@ -1905,6 +1930,18 @@ export interface components {
             side?: "BUY" | "SELL";
             /** Format: uuid */
             productId?: string;
+        };
+        LedgerUpcomingOccurrenceResponse: {
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: date */
+            dueDate?: string;
+            amount?: number;
+            description?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            accountId?: string;
         };
         ProductSeriesResponse: {
             /** Format: uuid */
@@ -4958,6 +4995,7 @@ export interface operations {
                 categoryId?: string[];
                 paymentMethodId?: string[];
                 q?: string;
+                recurring?: boolean;
             };
             header?: never;
             path?: never;
@@ -4965,7 +5003,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The newest-first entries, the scope's summary, the truncated flag and the day totals */
+            /** @description The newest-first entries, the scope's summary, the truncated flag, the day totals and, when asked for, the month's recurring block */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4974,7 +5012,7 @@ export interface operations {
                     "*/*": components["schemas"]["LedgerResponse"];
                 };
             };
-            /** @description type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum or UUID), urn:my-finances:error:handler-method-validation (q longer than 100 characters) */
+            /** @description type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum, UUID or boolean), urn:my-finances:error:handler-method-validation (q longer than 100 characters), urn:my-finances:error:ledger-recurring-scope (recurring=true without dateFrom and dateTo being the first and last day of one month) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5011,7 +5049,7 @@ export interface operations {
                     "*/*": components["schemas"]["LedgerSummaryResponse"];
                 };
             };
-            /** @description type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum or UUID), urn:my-finances:error:handler-method-validation (q longer than 100 characters) */
+            /** @description type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum, UUID or boolean), urn:my-finances:error:handler-method-validation (q longer than 100 characters) */
             400: {
                 headers: {
                     [name: string]: unknown;

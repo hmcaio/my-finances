@@ -80,6 +80,9 @@ export const PROBLEM_TYPE_MESSAGES: Record<string, string> = {
   // ledger search text): no field-level `errors` member, so this is the whole message.
   'urn:my-finances:error:handler-method-validation': 'errors:problemType.handlerMethodValidation',
 
+  // Ledger (F043)
+  'urn:my-finances:error:ledger-recurring-scope': 'errors:problemType.ledgerRecurringScope',
+
   // Categories (F002, F024, F026)
   'urn:my-finances:error:category-name-already-exists':
     'errors:problemType.categoryNameAlreadyExists',
