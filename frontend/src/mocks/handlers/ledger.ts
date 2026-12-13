@@ -4,6 +4,7 @@ import type {
   LedgerDayTotal,
   LedgerEntry,
   LedgerEntryType,
+  LedgerRecurring,
   LedgerSummary,
 } from '../../api/ledger/ledger'
 import type { Transaction } from '../../api/transactions/transactions'
@@ -231,6 +232,70 @@ export const ledgerTradeChipMonthsHandler = http.get('/api/ledger', ({ request }
     truncated: false,
     dayTotals: [],
     recurring: null,
+  }
+  return HttpResponse.json(body)
+})
+
+/**
+ * A month with all three kinds of recurring row (F043): February 2026 holds Rent confirmed,
+ * Internet pending, and Gym and a salary upcoming. The header amounts differ from the rows' sum on
+ * purpose, so a test can tell they come from the response (ADR 0038).
+ */
+export const seedLedgerRecurring: LedgerRecurring = {
+  confirmed: [
+    {
+      ...fromTransaction({
+        ...seedGroceriesTransaction,
+        id: 'txn-rent',
+        date: '2026-02-05',
+        amount: 1500,
+        description: 'Rent',
+      }),
+      recurringTemplateId: 'rt-1',
+    },
+  ],
+  pending: [
+    {
+      occurrenceId: 'pending-internet',
+      templateId: 'rt-internet',
+      dueDate: '2026-02-03',
+      amount: 100,
+      description: 'Internet',
+      categoryId: 'cat-1',
+      accountId: 'acct-1',
+    },
+  ],
+  upcoming: [
+    {
+      templateId: 'rt-gym',
+      dueDate: '2026-02-20',
+      amount: 80,
+      description: 'Gym',
+      categoryId: 'cat-1',
+      accountId: 'acct-1',
+    },
+    {
+      templateId: 'rt-salary',
+      dueDate: '2026-02-25',
+      amount: 3000,
+      description: 'Salary',
+      categoryId: 'cat-2',
+      accountId: 'acct-1',
+    },
+  ],
+  totals: { confirmed: -1525, toGo: 2845 },
+}
+
+/** February 2026 as {@link seedLedgerRecurring}; every other request falls through. */
+export const ledgerRecurringMonthHandler = http.get('/api/ledger', ({ request }) => {
+  const params = new URL(request.url).searchParams
+  if (params.get('dateFrom') !== '2026-02-01' || params.get('recurring') !== 'true') return
+  const body: Ledger = {
+    entries: [],
+    summary: { income: 0, expense: 1500, net: -1500 },
+    truncated: false,
+    dayTotals: [],
+    recurring: seedLedgerRecurring,
   }
   return HttpResponse.json(body)
 })

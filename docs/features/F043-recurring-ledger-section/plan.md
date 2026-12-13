@@ -20,10 +20,10 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 - [x] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 3 — Frontend
-- [ ] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F045 already did; its existing tests pass unchanged.
+- [x] Extract `ConfirmOccurrenceDialog` and `DismissOccurrenceDialog` from `PendingOccurrencesWidget.tsx`, unless F045 already did; its existing tests pass unchanged. (F045 did: nothing to extract.)
 - [ ] API: `recurring` param, `recurringTemplateId` and the block in `src/api/ledger/ledger.ts` / `ledgerQueries.ts`; MSW handler and fixtures (a month with all three kinds; one with none).
-- [ ] Test first, `RecurringSection`: rows in date order with status chips; header counts and net totals; confirmed rows edit / delete, pending rows confirm / dismiss, upcoming rows no action; collapse toggle with `aria-expanded`; hidden when empty.
-- [ ] Implement `src/features/ledger/components/RecurringSection.tsx`.
+- [x] Test first, `RecurringSection`: rows in date order with status chips; header counts and net totals; confirmed rows edit / delete, pending rows confirm / dismiss, upcoming rows no action; collapse toggle with `aria-expanded`; hidden when empty.
+- [x] Implement `src/features/ledger/components/RecurringSection.tsx`.
 - [ ] Test first, `LedgerPage`: month mode sends `recurring=true`, renders the section from `recurring` and the main list from `entries`, and keeps the summary unchanged; range / all-time mode sends no flag, keeps the rows in the list with the recurring icon; the account page shows the icon and no section.
 - [ ] Implement the `LedgerPage`, `LedgerTable` and `AccountLedger` changes; i18n keys in `en` and `pt-BR`; the new error type in `PROBLEM_TYPE_MESSAGES`.
 - [ ] `scripts/verify.sh frontend`.

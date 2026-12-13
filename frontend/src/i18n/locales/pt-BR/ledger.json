@@ -56,6 +56,17 @@
     "total": "Total do dia",
     "footnote": "O total de um dia conta todas as receitas e despesas desse dia no filtro atual; transferências não entram, então um dia só com transferências não tem total."
   },
+  "recurringSection": {
+    "title": "Recorrentes",
+    "status": {
+      "confirmed": "Confirmada",
+      "pending": "Pendente",
+      "upcoming": "Prevista"
+    },
+    "confirmed": "{{confirmed}} de {{total}} confirmadas: {{amount}}",
+    "toGo": "Falta: {{amount}}"
+  },
+  "recurringIcon": "Recorrente",
   "row": {
     "actions": "Ações de {{description}}",
     "liters": "{{liters}}\u00a0L"

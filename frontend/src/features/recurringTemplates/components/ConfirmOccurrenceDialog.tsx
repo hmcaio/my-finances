@@ -13,7 +13,7 @@ import { translateSeedName } from '../../../i18n/seedNames'
 
 interface ConfirmOccurrenceDialogProps {
   /** The occurrence to confirm; `null` keeps the dialog closed. */
-  occurrence: PendingRecurringOccurrence | null
+  occurrence: Pick<PendingRecurringOccurrence, 'id' | 'amount' | 'dueDate'> | null
   /** The template's account, which the account field starts on. */
   defaultAccountId: string
   onClose: () => void

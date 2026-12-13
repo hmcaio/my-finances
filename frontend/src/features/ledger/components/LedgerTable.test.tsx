@@ -25,6 +25,7 @@ const NAMES: Record<string, string> = {
 }
 const lookups: LedgerLookups = {
   categoryName: (id) => NAMES[id] ?? id,
+  categoryType: (id) => (id === 'salary' ? 'INCOME' : 'EXPENSE'),
   accountName: (id) => NAMES[id] ?? id,
   paymentMethodName: (id) => NAMES[id] ?? id,
   productName: (id) => NAMES[id] ?? id,

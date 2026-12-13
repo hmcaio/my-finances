@@ -6,7 +6,7 @@ import { useAction } from '../../../hooks/useAction'
 
 interface DismissOccurrenceDialogProps {
   /** The occurrence to dismiss; `null` keeps the dialog closed. */
-  occurrence: PendingRecurringOccurrence | null
+  occurrence: Pick<PendingRecurringOccurrence, 'id'> | null
   onClose: () => void
   /** Receives a failed dismissal's message; the dialog stays open and shows `error`. */
   onError: (message: string | null) => void
