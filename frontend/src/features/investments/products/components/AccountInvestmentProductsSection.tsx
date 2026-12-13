@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Chip,
-  DialogTitle,
   Link as MuiLink,
   Paper,
   Stack,
@@ -19,7 +18,7 @@ import { useCreateInvestmentProduct } from '../../../../api/investments/products
 import { useInvestmentProducts } from '../../../../api/investments/products/investmentProductsQueries'
 import { useInvestmentSegments } from '../../../../api/investments/taxonomy/investmentSegmentsQueries'
 import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
-import { ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
+import { DialogHeader, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
 import {
   ResponsiveTable,
   type ResponsiveColumn,
@@ -271,7 +270,11 @@ export function AccountInvestmentProductsSection({
       />
 
       <ResponsiveDialog open={addDialogOpen} onClose={closeAddDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{t('investmentProducts:section.addDialogTitle')}</DialogTitle>
+        <DialogHeader
+          title={t('investmentProducts:section.addDialogTitle')}
+          onClose={closeAddDialog}
+          busy={addAction.pending}
+        />
         {categories && (
           <InvestmentProductForm
             key={formKey}

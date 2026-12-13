@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DialogTitle } from '@mui/material'
 import type { Account } from '../../../../api/accounts/accounts'
-import { ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
+import { DialogHeader, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
 import { TransferForm } from '../../../transfers/components/TransferForm'
 import type { TradeDialogState } from '../hooks/useTradeDialog'
 
@@ -20,13 +19,20 @@ export function TradeDialog({ trade, productName, accounts, setError, banner }: 
   const { t } = useTranslation('investmentProducts')
   const { preset } = trade
   return (
-    <ResponsiveDialog open={preset !== null} onClose={trade.close} maxWidth="md" fullWidth>
-      <DialogTitle>
-        {t('detail.tradeDialogTitle', {
+    <ResponsiveDialog
+      open={preset !== null}
+      onClose={trade.close}
+      maxWidth="md"
+      fullWidth
+      slotProps={{ paper: { sx: { maxWidth: { sm: 760 } } } }}
+    >
+      <DialogHeader
+        title={t('detail.tradeDialogTitle', {
           direction: preset?.direction === 'sell' ? t('detail.sellButton') : t('detail.buyButton'),
           product: productName,
         })}
-      </DialogTitle>
+        onClose={trade.close}
+      />
       {preset && accounts && (
         <TransferForm
           key={trade.formKey}

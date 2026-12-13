@@ -28,6 +28,8 @@ interface InstitutionSelectProps {
   onCreated?: (institution: Institution) => void
   label?: string
   disabled?: boolean
+  /** Marks the field with the asterisk of a form dialog. */
+  required?: boolean
   /** Fill the parent's width (a form grid cell) instead of the fixed inline width. */
   fullWidth?: boolean
 }
@@ -47,6 +49,7 @@ export function InstitutionSelect({
   onCreated,
   label,
   disabled = false,
+  required = false,
   fullWidth = false,
 }: InstitutionSelectProps) {
   const { t } = useTranslation(['institutions', 'common'])
@@ -126,6 +129,7 @@ export function InstitutionSelect({
         <TextField
           {...params}
           label={resolvedLabel}
+          required={required}
           error={createError !== null}
           helperText={createError}
           slotProps={{

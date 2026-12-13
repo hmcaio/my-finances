@@ -1,22 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Button,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  Select,
-  TextField,
-} from '@mui/material'
+import { MenuItem, Select, TextField } from '@mui/material'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
 import { useCategories } from '../../../api/categories/categoriesQueries'
 import { useRegisterDividend } from '../../../api/investments/fii/fiiDividendsQueries'
 import { useInvestmentHoldingsByProduct } from '../../../api/investments/products/investmentHoldingsQueries'
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
 import { usePaymentMethods } from '../../../api/paymentMethods/paymentMethodsQueries'
-import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
-import { FormGrid, ResponsiveDialog } from '../../../components/feedback/ResponsiveDialog'
+import { FormDialog } from '../../../components/feedback/FormDialog'
+import { FormGrid } from '../../../components/feedback/ResponsiveDialog'
 import { useAction } from '../../../hooks/useAction'
 import { translateSeedName } from '../../../i18n/seedNames'
 import { today } from '../../../utils/localDate'
@@ -129,111 +121,105 @@ export function RegisterDividendDialog({
   )
 
   return (
-    <ResponsiveDialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{t('registerDialog.title')}</DialogTitle>
-      <DialogContent>
-        <ErrorAlert message={error} onDismiss={() => setError(null)} />
-        <FormGrid>
-          <Select
-            size="small"
-            displayEmpty
-            value={productId}
-            onChange={(e) => changeProduct(e.target.value)}
-            aria-label={t('registerDialog.tickerAria')}
-          >
-            <MenuItem value="" disabled>
-              {t('registerDialog.tickerPlaceholder')}
-            </MenuItem>
-            {fiiProducts.map((product) => (
-              <MenuItem key={product.id} value={product.id}>
-                {product.ticker ?? product.name}
-              </MenuItem>
-            ))}
-          </Select>
-          <Select
-            size="small"
-            displayEmpty
-            value={holdingId}
-            onChange={(e) => setHoldingId(e.target.value)}
-            disabled={!productId}
-            aria-label={t('registerDialog.holdingAria')}
-          >
-            <MenuItem value="" disabled>
-              {t('registerDialog.holdingPlaceholder')}
-            </MenuItem>
-            {holdings.map((holding) => (
-              <MenuItem key={holding.id} value={holding.id}>
-                {holdingAccountName(holding.accountId)}
-              </MenuItem>
-            ))}
-          </Select>
-          <TextField
-            label={t('registerDialog.amountLabel')}
-            size="small"
-            type="number"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
-          />
-          <DateField
-            label={t('registerDialog.dateLabel')}
-            size="small"
-            value={date}
-            onChange={setDate}
-          />
-          <Select
-            size="small"
-            displayEmpty
-            value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-            aria-label={t('registerDialog.accountAria')}
-          >
-            <MenuItem value="" disabled>
-              {t('registerDialog.accountPlaceholder')}
-            </MenuItem>
-            {accounts.map((account) => (
-              <MenuItem key={account.id} value={account.id}>
-                {account.name}
-              </MenuItem>
-            ))}
-          </Select>
-          <Select
-            size="small"
-            displayEmpty
-            value={paymentMethodId}
-            onChange={(e) => setPaymentMethodId(e.target.value)}
-            aria-label={t('registerDialog.paymentMethodAria')}
-          >
-            <MenuItem value="" disabled>
-              {t('registerDialog.paymentMethodPlaceholder')}
-            </MenuItem>
-            {paymentMethods.map((paymentMethod) => (
-              <MenuItem key={paymentMethod.id} value={paymentMethod.id}>
-                {translateSeedName('paymentMethods', paymentMethod.name, t)}
-              </MenuItem>
-            ))}
-          </Select>
-          <TextField
-            label={t('registerDialog.descriptionLabel')}
-            size="small"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            sx={FORM_GRID_FULL_ROW}
-          />
-        </FormGrid>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={handleClose} disabled={saveAction.pending}>
-          {t('common:actions.cancel')}
-        </Button>
-        <Button
-          variant="contained"
-          disabled={saveAction.pending || !canSubmit}
-          onClick={() => void handleSubmit()}
+    <FormDialog
+      open={open}
+      title={t('registerDialog.title')}
+      onClose={handleClose}
+      onSubmit={() => void handleSubmit()}
+      canSubmit={canSubmit}
+      busy={saveAction.pending}
+      submitLabel={t('registerDialog.registerButton')}
+      error={error}
+      onDismissError={() => setError(null)}
+    >
+      <FormGrid>
+        <Select
+          size="small"
+          displayEmpty
+          value={productId}
+          onChange={(e) => changeProduct(e.target.value)}
+          aria-label={t('registerDialog.tickerAria')}
         >
-          {t('registerDialog.registerButton')}
-        </Button>
-      </DialogActions>
-    </ResponsiveDialog>
+          <MenuItem value="" disabled>
+            {t('registerDialog.tickerPlaceholder')}
+          </MenuItem>
+          {fiiProducts.map((product) => (
+            <MenuItem key={product.id} value={product.id}>
+              {product.ticker ?? product.name}
+            </MenuItem>
+          ))}
+        </Select>
+        <Select
+          size="small"
+          displayEmpty
+          value={holdingId}
+          onChange={(e) => setHoldingId(e.target.value)}
+          disabled={!productId}
+          aria-label={t('registerDialog.holdingAria')}
+        >
+          <MenuItem value="" disabled>
+            {t('registerDialog.holdingPlaceholder')}
+          </MenuItem>
+          {holdings.map((holding) => (
+            <MenuItem key={holding.id} value={holding.id}>
+              {holdingAccountName(holding.accountId)}
+            </MenuItem>
+          ))}
+        </Select>
+        <TextField
+          label={t('registerDialog.amountLabel')}
+          size="small"
+          type="number"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
+        />
+        <DateField
+          label={t('registerDialog.dateLabel')}
+          size="small"
+          value={date}
+          onChange={setDate}
+        />
+        <Select
+          size="small"
+          displayEmpty
+          value={accountId}
+          onChange={(e) => setAccountId(e.target.value)}
+          aria-label={t('registerDialog.accountAria')}
+        >
+          <MenuItem value="" disabled>
+            {t('registerDialog.accountPlaceholder')}
+          </MenuItem>
+          {accounts.map((account) => (
+            <MenuItem key={account.id} value={account.id}>
+              {account.name}
+            </MenuItem>
+          ))}
+        </Select>
+        <Select
+          size="small"
+          displayEmpty
+          value={paymentMethodId}
+          onChange={(e) => setPaymentMethodId(e.target.value)}
+          aria-label={t('registerDialog.paymentMethodAria')}
+        >
+          <MenuItem value="" disabled>
+            {t('registerDialog.paymentMethodPlaceholder')}
+          </MenuItem>
+          {paymentMethods.map((paymentMethod) => (
+            <MenuItem key={paymentMethod.id} value={paymentMethod.id}>
+              {translateSeedName('paymentMethods', paymentMethod.name, t)}
+            </MenuItem>
+          ))}
+        </Select>
+        <TextField
+          label={t('registerDialog.descriptionLabel')}
+          size="small"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          sx={FORM_GRID_FULL_ROW}
+        />
+      </FormGrid>
+    </FormDialog>
   )
 }

@@ -96,8 +96,8 @@ describe('GoalDetailPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit goal' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit goal' })
-    await user.clear(within(dialog).getByLabelText('Name'))
-    await user.type(within(dialog).getByLabelText('Name'), 'New car')
+    await user.clear(within(dialog).getByLabelText(/^Name( \*)?$/))
+    await user.type(within(dialog).getByLabelText(/^Name( \*)?$/), 'New car')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'New car' })).toBeInTheDocument()

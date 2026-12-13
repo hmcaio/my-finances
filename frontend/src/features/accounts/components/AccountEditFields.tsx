@@ -1,4 +1,3 @@
-import type { KeyboardEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@mui/material'
 import { InstitutionSelect } from '../../institutions/InstitutionSelect'
@@ -6,12 +5,12 @@ import { InstitutionSelect } from '../../institutions/InstitutionSelect'
 interface AccountNameFieldProps {
   value: string
   onChange: (name: string) => void
-  onKeyDown?: KeyboardEventHandler<HTMLDivElement>
   autoFocus?: boolean
+  required?: boolean
 }
 
 /** The name input of an account edit. */
-export function AccountNameField({ value, onChange, onKeyDown, autoFocus }: AccountNameFieldProps) {
+export function AccountNameField({ value, onChange, autoFocus, required }: AccountNameFieldProps) {
   const { t } = useTranslation()
   return (
     <TextField
@@ -20,7 +19,7 @@ export function AccountNameField({ value, onChange, onKeyDown, autoFocus }: Acco
       value={value}
       onChange={(e) => onChange(e.target.value)}
       autoFocus={autoFocus}
-      onKeyDown={onKeyDown}
+      required={required}
     />
   )
 }
@@ -30,30 +29,22 @@ interface AccountEditFieldsProps {
   institutionId: string | undefined
   onNameChange: (name: string) => void
   onInstitutionChange: (institutionId: string) => void
-  onSubmit: () => void
 }
 
 /**
  * The account edit inputs of the edit dialog: name and institution. The parent supplies the layout
- * (`FormGrid`) and buttons; Enter in the name field submits.
+ * (`FormGrid`) and the form, so Enter in the name field submits it.
  */
 export function AccountEditFields({
   name,
   institutionId,
   onNameChange,
   onInstitutionChange,
-  onSubmit,
 }: AccountEditFieldsProps) {
   return (
     <>
-      <AccountNameField
-        value={name}
-        onChange={onNameChange}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') onSubmit()
-        }}
-      />
-      <InstitutionSelect value={institutionId} onChange={onInstitutionChange} fullWidth />
+      <AccountNameField value={name} onChange={onNameChange} required />
+      <InstitutionSelect value={institutionId} onChange={onInstitutionChange} required fullWidth />
     </>
   )
 }

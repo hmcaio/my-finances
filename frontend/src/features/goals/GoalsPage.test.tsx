@@ -193,8 +193,8 @@ describe('GoalsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'New goal' }))
     const dialog = await screen.findByRole('dialog', { name: 'New goal' })
-    await user.type(within(dialog).getByLabelText('Name'), 'Trip')
-    await user.type(within(dialog).getByLabelText('Target amount'), '5000')
+    await user.type(within(dialog).getByLabelText(/^Name( \*)?$/), 'Trip')
+    await user.type(within(dialog).getByLabelText(/^Target amount( \*)?$/), '5000')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
 
     expect(await screen.findByRole('heading', { name: 'Trip' })).toBeInTheDocument()
@@ -207,8 +207,8 @@ describe('GoalsPage', () => {
 
     await user.click(car.getByRole('button', { name: 'Edit Car' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit goal' })
-    await user.clear(within(dialog).getByLabelText('Name'))
-    await user.type(within(dialog).getByLabelText('Name'), 'New car')
+    await user.clear(within(dialog).getByLabelText(/^Name( \*)?$/))
+    await user.type(within(dialog).getByLabelText(/^Name( \*)?$/), 'New car')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('heading', { name: 'New car' })).toBeInTheDocument()

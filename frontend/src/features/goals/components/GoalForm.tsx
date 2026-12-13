@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
-  DialogActions,
-  DialogTitle,
   FormControlLabel,
   FormHelperText,
   MenuItem,
@@ -18,9 +16,8 @@ import {
   useEditGoal,
   useGoalContributionSuggestion,
 } from '../../../api/goals/goalsQueries'
-import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
-import { FormDialogContent } from '../../../components/feedback/FormDialogContent'
-import { FormGrid, ResponsiveDialog } from '../../../components/feedback/ResponsiveDialog'
+import { FormDialog } from '../../../components/feedback/FormDialog'
+import { FormGrid } from '../../../components/feedback/ResponsiveDialog'
 import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
 import { useAction } from '../../../hooks/useAction'
 import { formatMoney } from '../../../i18n/format'
@@ -58,11 +55,7 @@ export interface GoalFormProps {
  * disabled, and restoring does not turn it back on.
  */
 export function GoalForm({ open, goal, onClose }: GoalFormProps) {
-  return (
-    <ResponsiveDialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <GoalFormBody goal={goal} onClose={onClose} />
-    </ResponsiveDialog>
-  )
+  return <GoalFormBody open={open} goal={goal} onClose={onClose} />
 }
 
 /** Text of a number the user typed, as a number; `NaN` for an empty or malformed value. */
@@ -70,7 +63,7 @@ function parse(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text)
 }
 
-function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
+function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
   const { t } = useTranslation(['goals', 'common'])
   const { locale } = useLocale()
   const editing = goal !== undefined
@@ -166,9 +159,17 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
 
   return (
     <>
-      <DialogTitle>{editing ? t('goals:form.editTitle') : t('goals:form.createTitle')}</DialogTitle>
-      <FormDialogContent>
-        <ErrorAlert message={error} onDismiss={() => setError(null)} />
+      <FormDialog
+        open={open}
+        title={editing ? t('goals:form.editTitle') : t('goals:form.createTitle')}
+        onClose={onClose}
+        onSubmit={() => void save()}
+        canSubmit={valid}
+        busy={saveAction.pending}
+        submitLabel={editing ? t('goals:form.save') : t('goals:form.create')}
+        error={error}
+        onDismissError={() => setError(null)}
+      >
         <FormGrid>
           <TextField
             label={t('goals:form.name')}
@@ -177,6 +178,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
             sx={FORM_GRID_FULL_ROW}
             autoFocus
+            required
           />
           <TextField
             label={t('goals:form.notes')}
@@ -192,6 +194,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
               label={t('goals:form.targetAmount')}
               type="number"
               value={targetAmount}
+              required
               onChange={(e) => setTargetAmount(e.target.value)}
               slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
               error={targetAmount !== '' && !hasAtMostTwoDecimals(targetAmount)}
@@ -301,19 +304,7 @@ function GoalFormBody({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             label={t('goals:form.showOnDashboard')}
           />
         </FormGrid>
-      </FormDialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={saveAction.pending}>
-          {t('common:actions.cancel')}
-        </Button>
-        <Button
-          variant="contained"
-          disabled={saveAction.pending || !valid}
-          onClick={() => void save()}
-        >
-          {editing ? t('goals:form.save') : t('goals:form.create')}
-        </Button>
-      </DialogActions>
+      </FormDialog>
       <TargetHelperDialog
         open={helperOpen}
         onClose={() => setHelperOpen(false)}

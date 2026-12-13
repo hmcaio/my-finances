@@ -458,19 +458,19 @@ describe('AccountsPage', () => {
     await screen.findByText(seedAccounts.find((a) => !a.closed)!.name)
     await openAddDialog(user)
 
-    expect(screen.getByLabelText('Opening Balance')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Opening Balance( \*)?$/)).toBeInTheDocument()
     expect(pickerField('Opening Balance Date')).toBeInTheDocument()
 
     await user.click(screen.getByRole('combobox', { name: 'Account type' }))
     await user.click(await screen.findByRole('option', { name: 'Investment' }))
 
-    expect(screen.queryByLabelText('Opening Balance')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Opening Balance( \*)?$/)).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Opening Balance Date' })).not.toBeInTheDocument()
 
     // Switching back brings them back.
     await user.click(screen.getByRole('combobox', { name: 'Account type' }))
     await user.click(await screen.findByRole('option', { name: 'Savings' }))
-    expect(screen.getByLabelText('Opening Balance')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Opening Balance( \*)?$/)).toBeInTheDocument()
   })
 
   it('creates an investment account without opening balance or date', async () => {

@@ -11,7 +11,7 @@ import { renderWithQueryClient } from '../../test/utils/renderWithQueryClient'
 
 async function createFirstAccount(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('combobox', { name: 'Institution' })
-  await user.type(screen.getByLabelText('Name'), 'Main checking')
+  await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Main checking')
   await user.click(screen.getByRole('button', { name: 'Create account' }))
   await screen.findByRole('heading', { name: /suggested categories/i })
 }
@@ -24,7 +24,7 @@ describe('OnboardingPage', () => {
     expect(screen.getByText(/starting point for tracking/i)).toBeInTheDocument()
     expect(screen.getByText('Account')).toBeInTheDocument()
     expect(screen.getByText('Categories')).toBeInTheDocument()
-    expect(screen.getByLabelText('Name')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Name( \*)?$/)).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Account type' })).toBeInTheDocument()
     expect(await screen.findByRole('combobox', { name: 'Institution' })).toHaveValue(
       'No institution',
@@ -91,7 +91,7 @@ describe('OnboardingPage', () => {
     await createFirstAccount(user)
 
     await user.click(screen.getByRole('checkbox', { name: 'Rent' }))
-    await user.type(screen.getByLabelText('Name'), 'Pet care')
+    await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Pet care')
     await user.click(screen.getByRole('button', { name: 'Add' }))
     await user.click(screen.getByRole('button', { name: /^Finish/ }))
 
@@ -140,7 +140,7 @@ describe('OnboardingPage', () => {
     renderWithQueryClient(<OnboardingPage onCompleted={onCompleted} />)
 
     await screen.findByRole('combobox', { name: 'Institution' })
-    await user.type(screen.getByLabelText('Name'), 'Main checking')
+    await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Main checking')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
     expect(

@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, DialogActions, DialogTitle, Typography } from '@mui/material'
+import { Typography } from '@mui/material'
 import type {
   OpeningPosition,
   OpeningPositionRequest,
 } from '../../../../api/investments/products/investmentOpeningPositions'
 import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
-import { FormGrid, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
+import { FormDialogPane } from '../../../../components/feedback/FormDialogPane'
+import {
+  DialogHeader,
+  FormGrid,
+  ResponsiveDialog,
+} from '../../../../components/feedback/ResponsiveDialog'
 import {
   draftOf,
   emptyOpeningPositionDraft,
@@ -14,7 +19,6 @@ import {
   type OpeningPositionDraft,
 } from '../lib/openingPositionDraft'
 import { OpeningPositionFields } from './OpeningPositionFields'
-import { FormDialogContent } from '../../../../components/feedback/FormDialogContent'
 
 interface OpeningPositionDialogProps {
   open: boolean
@@ -46,11 +50,15 @@ export function OpeningPositionDialog({
   const { t } = useTranslation(['investmentProducts', 'common'])
   return (
     <ResponsiveDialog open={open} onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>
-        {position
-          ? t('investmentProducts:openingPosition.editDialogTitle')
-          : t('investmentProducts:openingPosition.addDialogTitle')}
-      </DialogTitle>
+      <DialogHeader
+        title={
+          position
+            ? t('investmentProducts:openingPosition.editDialogTitle')
+            : t('investmentProducts:openingPosition.addDialogTitle')
+        }
+        onClose={onClose}
+        busy={saving}
+      />
       {open && (
         <DialogBody
           position={position}
@@ -79,32 +87,24 @@ function DialogBody({
   )
   const request = openingPositionRequestOf(draft)
   return (
-    <>
-      <FormDialogContent>
-        <ErrorAlert message={error} onDismiss={onDismissError} />
-        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-          {t('investmentProducts:openingPosition.noCashNote')}
-        </Typography>
-        <FormGrid>
-          <OpeningPositionFields
-            draft={draft}
-            onChange={setDraft}
-            currentValueHelper={t('investmentProducts:openingPosition.currentValueHelper')}
-          />
-        </FormGrid>
-      </FormDialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={saving}>
-          {t('common:actions.cancel')}
-        </Button>
-        <Button
-          variant="contained"
-          disabled={saving || request === null}
-          onClick={() => request && onSave(request)}
-        >
-          {t('investmentProducts:openingPosition.saveButton')}
-        </Button>
-      </DialogActions>
-    </>
+    <FormDialogPane
+      onSubmit={() => request && onSave(request)}
+      canSubmit={request !== null}
+      busy={saving}
+      submitLabel={t('investmentProducts:openingPosition.saveButton')}
+      onCancel={onClose}
+    >
+      <ErrorAlert message={error} onDismiss={onDismissError} />
+      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+        {t('investmentProducts:openingPosition.noCashNote')}
+      </Typography>
+      <FormGrid>
+        <OpeningPositionFields
+          draft={draft}
+          onChange={setDraft}
+          currentValueHelper={t('investmentProducts:openingPosition.currentValueHelper')}
+        />
+      </FormGrid>
+    </FormDialogPane>
   )
 }

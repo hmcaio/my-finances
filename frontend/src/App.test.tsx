@@ -164,7 +164,7 @@ describe('App', () => {
 
       await screen.findByRole('heading', { name: /welcome/i })
       await screen.findByRole('combobox', { name: 'Institution' })
-      await user.type(screen.getByLabelText('Name'), 'Main checking')
+      await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Main checking')
       await user.click(screen.getByRole('button', { name: 'Create account' }))
 
       expect(await screen.findByRole('button', { name: /^Finish/ })).toBeInTheDocument()
@@ -198,7 +198,7 @@ describe('App', () => {
 
       await screen.findByRole('heading', { name: /welcome/i })
       await screen.findByRole('combobox', { name: 'Institution' })
-      await user.type(screen.getByLabelText('Name'), 'Main checking')
+      await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Main checking')
       await user.click(screen.getByRole('button', { name: 'Create account' }))
 
       // Step 2 is up, hasAccounts has already flipped true in the background - onboarding must

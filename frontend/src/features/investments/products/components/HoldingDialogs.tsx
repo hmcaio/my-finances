@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { Button, DialogActions, DialogTitle, MenuItem, Select, TextField } from '@mui/material'
+import { MenuItem, Select, TextField } from '@mui/material'
 import { ConfirmDialog } from '../../../../components/feedback/ConfirmDialog'
-import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
-import { FormGrid, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
+import { FormDialog } from '../../../../components/feedback/FormDialog'
+import { FormGrid } from '../../../../components/feedback/ResponsiveDialog'
 import type { HoldingActions } from '../hooks/useHoldingActions'
 import { offeredOrEmpty } from '../../../../utils/selectValue'
-import { FormDialogContent } from '../../../../components/feedback/FormDialogContent'
 
 interface HoldingDialogsProps {
   actions: HoldingActions
@@ -24,89 +23,71 @@ export function HoldingDialogs({
 }: HoldingDialogsProps) {
   const { t } = useTranslation(['investmentProducts', 'common'])
   const { add, notes, closing, removing } = actions
-  const banner = <ErrorAlert message={error} onDismiss={onDismissError} />
   return (
     <>
-      <ResponsiveDialog
+      <FormDialog
         open={add.open}
-        onClose={add.pending ? undefined : add.close}
-        maxWidth="sm"
-        fullWidth
+        title={t('investmentProducts:detail.addHoldingDialogTitle')}
+        onClose={add.close}
+        onSubmit={() => void add.submit()}
+        canSubmit={add.accountId !== ''}
+        busy={add.pending}
+        submitLabel={t('investmentProducts:detail.addHoldingButton')}
+        error={error}
+        onDismissError={onDismissError}
       >
-        <DialogTitle>{t('investmentProducts:detail.addHoldingDialogTitle')}</DialogTitle>
-        <FormDialogContent>
-          {banner}
-          <FormGrid>
-            <Select
-              size="small"
-              displayEmpty
-              value={offeredOrEmpty(add.availableAccounts, add.accountId)}
-              onChange={(e) => add.setAccountId(e.target.value)}
-              aria-label={t('investmentProducts:detail.accountLabel')}
-            >
-              <MenuItem value="" disabled>
-                {t('investmentProducts:detail.accountLabel')}
-              </MenuItem>
-              {add.availableAccounts.map((a) => (
-                <MenuItem key={a.id} value={a.id}>
-                  {a.name}
-                </MenuItem>
-              ))}
-            </Select>
-            <TextField
-              label={t('investmentProducts:detail.notesLabel')}
-              size="small"
-              multiline
-              value={add.notes}
-              onChange={(e) => add.setNotes(e.target.value)}
-              slotProps={{ htmlInput: { maxLength: 500 } }}
-            />
-          </FormGrid>
-        </FormDialogContent>
-        <DialogActions>
-          <Button onClick={add.close} disabled={add.pending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button
-            variant="contained"
-            disabled={add.pending || add.accountId === ''}
-            onClick={() => void add.submit()}
+        <FormGrid>
+          <Select
+            size="small"
+            displayEmpty
+            required
+            value={offeredOrEmpty(add.availableAccounts, add.accountId)}
+            onChange={(e) => add.setAccountId(e.target.value)}
+            aria-label={t('investmentProducts:detail.accountLabel')}
           >
-            {t('investmentProducts:detail.addHoldingButton')}
-          </Button>
-        </DialogActions>
-      </ResponsiveDialog>
-
-      <ResponsiveDialog
-        open={notes.edit !== null}
-        onClose={notes.pending ? undefined : () => notes.setEdit(null)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>{t('investmentProducts:detail.editHoldingNotesTitle')}</DialogTitle>
-        <FormDialogContent>
-          {banner}
+            <MenuItem value="" disabled>
+              {`${t('investmentProducts:detail.accountLabel')} *`}
+            </MenuItem>
+            {add.availableAccounts.map((a) => (
+              <MenuItem key={a.id} value={a.id}>
+                {a.name}
+              </MenuItem>
+            ))}
+          </Select>
           <TextField
             label={t('investmentProducts:detail.notesLabel')}
             size="small"
-            fullWidth
             multiline
-            value={notes.edit?.value ?? ''}
-            onChange={(e) =>
-              notes.setEdit((prev) => (prev ? { ...prev, value: e.target.value } : prev))
-            }
+            value={add.notes}
+            onChange={(e) => add.setNotes(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 500 } }}
           />
-        </FormDialogContent>
-        <DialogActions>
-          <Button onClick={() => notes.setEdit(null)} disabled={notes.pending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button variant="contained" disabled={notes.pending} onClick={() => void notes.save()}>
-            {t('common:actions.save')}
-          </Button>
-        </DialogActions>
-      </ResponsiveDialog>
+        </FormGrid>
+      </FormDialog>
+
+      <FormDialog
+        open={notes.edit !== null}
+        title={t('investmentProducts:detail.editHoldingNotesTitle')}
+        onClose={() => notes.setEdit(null)}
+        onSubmit={() => void notes.save()}
+        canSubmit
+        busy={notes.pending}
+        submitLabel={t('common:actions.save')}
+        error={error}
+        onDismissError={onDismissError}
+      >
+        <TextField
+          label={t('investmentProducts:detail.notesLabel')}
+          size="small"
+          fullWidth
+          multiline
+          value={notes.edit?.value ?? ''}
+          onChange={(e) =>
+            notes.setEdit((prev) => (prev ? { ...prev, value: e.target.value } : prev))
+          }
+          slotProps={{ htmlInput: { maxLength: 500 } }}
+        />
+      </FormDialog>
 
       <ConfirmDialog
         open={closing.target !== null}

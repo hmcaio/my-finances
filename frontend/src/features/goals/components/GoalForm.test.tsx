@@ -17,8 +17,8 @@ function renderForm(goal?: Goal, onClose = vi.fn()) {
 }
 
 async function fillValidCreate(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Name'), 'Trip')
-  await user.type(screen.getByLabelText('Target amount'), '5000')
+  await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Trip')
+  await user.type(screen.getByLabelText(/^Target amount( \*)?$/), '5000')
 }
 
 describe('GoalForm - create', () => {
@@ -37,7 +37,7 @@ describe('GoalForm - create', () => {
   it('bounds the name and notes inputs', () => {
     renderForm()
 
-    expect(screen.getByLabelText('Name')).toHaveAttribute('maxlength', '100')
+    expect(screen.getByLabelText(/^Name( \*)?$/)).toHaveAttribute('maxlength', '100')
     expect(screen.getByLabelText('Notes')).toHaveAttribute('maxlength', '500')
   })
 
@@ -46,16 +46,16 @@ describe('GoalForm - create', () => {
     const create = screen.getByRole('button', { name: 'Create' })
     expect(create).toBeDisabled()
 
-    await user.type(screen.getByLabelText('Name'), '   ')
-    await user.type(screen.getByLabelText('Target amount'), '5000')
+    await user.type(screen.getByLabelText(/^Name( \*)?$/), '   ')
+    await user.type(screen.getByLabelText(/^Target amount( \*)?$/), '5000')
     expect(create).toBeDisabled()
 
-    await user.clear(screen.getByLabelText('Name'))
-    await user.type(screen.getByLabelText('Name'), 'Trip')
+    await user.clear(screen.getByLabelText(/^Name( \*)?$/))
+    await user.type(screen.getByLabelText(/^Name( \*)?$/), 'Trip')
     expect(create).toBeEnabled()
 
-    await user.clear(screen.getByLabelText('Target amount'))
-    await user.type(screen.getByLabelText('Target amount'), '0')
+    await user.clear(screen.getByLabelText(/^Target amount( \*)?$/))
+    await user.type(screen.getByLabelText(/^Target amount( \*)?$/), '0')
     expect(create).toBeDisabled()
   })
 
@@ -176,7 +176,7 @@ describe('GoalForm - create', () => {
 
     await user.click(screen.getByRole('button', { name: 'Use this target' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Target amount')).toHaveValue(24000))
+    await waitFor(() => expect(screen.getByLabelText(/^Target amount( \*)?$/)).toHaveValue(24000))
     expect(goalsStore.list()).toHaveLength(3)
   })
 })
@@ -186,8 +186,8 @@ describe('GoalForm - edit', () => {
     renderForm(seedGoalCar)
 
     expect(screen.getByRole('dialog', { name: 'Edit goal' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Name')).toHaveValue('Car')
-    expect(screen.getByLabelText('Target amount')).toHaveValue(80000)
+    expect(screen.getByLabelText(/^Name( \*)?$/)).toHaveValue('Car')
+    expect(screen.getByLabelText(/^Target amount( \*)?$/)).toHaveValue(80000)
     expect(pickerInput('Target date (optional)')).toHaveValue(shownAs('2028-11-15'))
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Active')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()

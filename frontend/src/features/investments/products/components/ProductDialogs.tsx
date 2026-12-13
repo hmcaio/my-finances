@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { DialogTitle } from '@mui/material'
 import type { InvestmentCategory } from '../../../../api/investments/taxonomy/investmentCategories'
 import type { InvestmentProduct } from '../../../../api/investments/products/investmentProducts'
 import type { InvestmentSegment } from '../../../../api/investments/taxonomy/investmentSegments'
 import { ConfirmDialog } from '../../../../components/feedback/ConfirmDialog'
 import { ErrorAlert } from '../../../../components/feedback/ErrorAlert'
-import { ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
+import { DialogHeader, ResponsiveDialog } from '../../../../components/feedback/ResponsiveDialog'
 import { InvestmentProductForm } from './InvestmentProductForm'
 import type { ProductActions } from '../hooks/useProductActions'
 
@@ -38,7 +37,11 @@ export function ProductDialogs({
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>{t('investmentProducts:detail.editProductDialogTitle')}</DialogTitle>
+        <DialogHeader
+          title={t('investmentProducts:detail.editProductDialogTitle')}
+          onClose={() => edit.setOpen(false)}
+          busy={edit.pending}
+        />
         {product && categories && (
           <InvestmentProductForm
             dialog
