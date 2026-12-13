@@ -34,13 +34,13 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 - [x] `docs/features/README.md` row verified against what was built, and F047 removed from its "Status" list.
 
 ## Verification
-- [ ] On each page, in both languages, press "?" -> the panel shows that page's article; on Preferences it shows the topic list.
-- [ ] At 1600px, open help on the Ledger -> the page narrows and nothing is covered; go to Budgets -> the panel stays open on the Budgets article.
-- [ ] At 1280px -> the panel floats with no dimming and the uncovered part of the page still reacts to clicks.
-- [ ] At 834px -> the page is dimmed; tap outside -> the panel closes. Follow an app link in an article -> the panel closes on the target page.
-- [ ] At 390px, "?" is in the top bar on the Ledger and beside the title on Record snapshots -> both open full screen.
-- [ ] With the panel docked, open New entry -> the dialog opens above the page, and closing it leaves the panel as it was.
-- [ ] Keyboard only: open, read, follow a topic link, press Escape -> focus is back on "?".
-- [ ] Read every article beside its page -> each step and figure it names exists.
+- [x] On each page, in both languages, press "?" -> the panel shows that page's article; on Preferences it shows the topic list.
+- [x] At 1600px, open help on the Ledger -> the page narrows and nothing is covered; go to Budgets -> the panel stays open on the Budgets article.
+- [x] At 1280px -> the panel floats with no dimming and the uncovered part of the page still reacts to clicks.
+- [x] At 834px -> the page is dimmed; tap outside -> the panel closes. Follow an app link in an article -> the panel closes on the target page.
+- [x] At 390px, "?" is in the top bar on the Ledger and beside the title on Record snapshots -> both open full screen.
+- [x] With the panel docked, open New entry -> the dialog opens above the page, and closing it leaves the panel as it was.
+- [x] Keyboard only: open, read, follow a topic link, press Escape -> focus is back on "?".
+- [x] Read every article beside its page -> each step and figure it names exists.
 - [ ] A commit changing only an article, in a PR -> the frontend and e2e jobs run.
 - [ ] `scripts/verify.sh frontend e2e` all green.
