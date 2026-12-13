@@ -5,7 +5,7 @@
 Branch `feature/f047-in-app-help`. CI first, so the first article commit is already tested; then topics and one article, the panel, the other articles, and last the removal of the (i), so no page is ever without help.
 
 ## Phase 1 — CI
-- [ ] `.github/workflows/ci.yml` `changes` job: paths under `frontend/src/` count as code (`code` and `images`) even when they end in `.md`; update its comment, root `CLAUDE.md` and `docs/conventions/tooling.md`.
+- [x] `.github/workflows/ci.yml` `changes` job: paths under `frontend/src/` count as code (`code` and `images`) even when they end in `.md`; update its comment, root `CLAUDE.md` and `docs/conventions/tooling.md`.
 
 ## Phase 2 — Frontend: topics and the panel
 - [ ] Write tests for `src/help/topics.ts` (every route of `AuthenticatedRoutes` resolves; detail routes, Settings tabs, Preferences gives the list), then implement.
