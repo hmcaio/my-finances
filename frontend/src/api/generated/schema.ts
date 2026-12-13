@@ -966,6 +966,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{id}/allocation-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["goalAllocation_capacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/emergency-fund-suggestion": {
         parameters: {
             query?: never;
@@ -1897,6 +1913,7 @@ export interface components {
             month?: string;
             value?: number;
             contributed?: number;
+            contributedToDate?: number;
             units?: number;
         };
         TotalSeriesPointResponse: {
@@ -2012,6 +2029,11 @@ export interface components {
             averageMonthlyContribution?: number;
             /** Format: int32 */
             monthsAveraged?: number;
+        };
+        GoalAllocationCapacityResponse: {
+            /** Format: uuid */
+            productId?: string;
+            availablePercent?: number;
         };
         EmergencyFundSuggestionResponse: {
             /** Format: int32 */
@@ -5271,6 +5293,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ContributionSuggestionResponse"];
+                };
+            };
+            /** @description type: urn:my-finances:error:goal-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    goalAllocation_capacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Per product, by name, the share the other non-archived goals leave available to this one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalAllocationCapacityResponse"][];
                 };
             };
             /** @description type: urn:my-finances:error:goal-not-found */

@@ -10,10 +10,10 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 ## Phase 1 — Backend: figures
 - [x] Test first, `InvestmentValueSeriesQuery.series`: `contributedToDate` starts from buys, sells and opening positions dated before `from`; it adds each month's `contributed`; a product with no history stays `0`; for every month the products' `contributedToDate` sum equals `total`'s.
 - [x] Implement `SeriesPoint.contributedToDate` and `SeriesPointResponse`; controller test asserts the field.
-- [ ] Test first, `GoalAllocationCapacityQuery`: a product no other goal allocates is `100.00`; another goal's 60% leaves `40.00`; an archived goal's share is ignored; this goal's own share is ignored; over-allocation floors at `0`; unknown goal `404`; ordered by product name.
-- [ ] Implement it; `GET /api/goals/{id}/allocation-capacity` in `GoalAllocationController`; controller test (`200`, `404`).
-- [ ] Regenerate `frontend/src/api/generated/schema.ts`.
-- [ ] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
+- [x] Test first, `GoalAllocationCapacityQuery`: a product no other goal allocates is `100.00`; another goal's 60% leaves `40.00`; an archived goal's share is ignored; this goal's own share is ignored; over-allocation floors at `0`; unknown goal `404`; ordered by product name.
+- [x] Implement it; `GET /api/goals/{id}/allocation-capacity` in `GoalAllocationController`; controller test (`200`, `404`).
+- [x] Regenerate `frontend/src/api/generated/schema.ts`.
+- [x] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 2 — Frontend: API layer
 - [ ] `contributedToDate` on the series point type and fixtures; `getGoalAllocationCapacity`, `useGoalAllocationCapacity`, MSW handler and fixture.
