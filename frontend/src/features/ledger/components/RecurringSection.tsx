@@ -216,17 +216,21 @@ function Row({ row, lookups, onMenu, onConfirm, onDismiss }: RowProps) {
           })}
         />
       </Box>
-      <Typography component="div" sx={{ color, fontWeight: 600, whiteSpace: 'nowrap' }}>
+      {/* Ordered after a pending row's buttons from `sm` up, so the amounts stay in a column. */}
+      <Typography
+        component="div"
+        sx={{ order: { sm: 1 }, color, fontWeight: 600, whiteSpace: 'nowrap' }}
+      >
         {formatEntryAmount(row.type, row.amount, locale)}
       </Typography>
-      <Box sx={{ width: MENU_SLOT_WIDTH, flexShrink: 0 }}>
+      <Box sx={{ order: { sm: 1 }, width: MENU_SLOT_WIDTH, flexShrink: 0 }}>
         {row.status === 'confirmed' && <EntryMenuButton entry={row.entry} onOpen={onMenu} />}
       </Box>
       {pending && (
         <PendingOccurrenceActions
           onConfirm={() => onConfirm(pending)}
           onDismiss={() => onDismiss(pending)}
-          sx={{ flexBasis: '100%' }}
+          sx={{ flexBasis: { xs: '100%', sm: 'auto' } }}
         />
       )}
     </Stack>
