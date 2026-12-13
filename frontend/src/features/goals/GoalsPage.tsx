@@ -150,7 +150,7 @@ export function GoalsPage() {
               />
             ))}
           </Box>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
+          <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 2 }}>
             {t('goals:card.footnote')}
           </Typography>
         </Box>

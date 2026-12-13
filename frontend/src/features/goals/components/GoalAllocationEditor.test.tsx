@@ -204,9 +204,9 @@ describe('GoalAllocationEditor', () => {
   it('an archived goal cannot be reallocated', async () => {
     renderEditor(seedGoalOld)
 
-    expect(
-      await screen.findByText('Restore the goal to change its allocation.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Restore the goal to change its allocation.')).toHaveClass(
+      'MuiTypography-body2',
+    )
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '+ Add product' })).not.toBeInTheDocument()
   })

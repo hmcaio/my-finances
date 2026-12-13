@@ -55,7 +55,7 @@ export function HoldingsPanel({
           mb: 2,
         }}
       >
-        <Typography sx={{ color: 'text.secondary' }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {t('investmentProducts:detail.holdingsCaption')}
         </Typography>
         <Button {...NEUTRAL_BUTTON} disabled={addDisabled} onClick={onAdd}>
