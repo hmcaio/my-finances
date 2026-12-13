@@ -1,6 +1,5 @@
 {
   "title": "Investment categories",
-  "description": "The two-level taxonomy used to classify investment products: a category, and optionally a sub-category under it. Fixed, system-defined content - not editable.",
   "nameColumn": "Name",
   "subcategoriesColumn": "Sub-categories",
   "emptyList": "No investment categories yet.",

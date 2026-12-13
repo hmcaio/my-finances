@@ -1,7 +1,6 @@
 {
   "title": "Budgets",
   "addButton": "Add budget",
-  "description": "Monthly spending caps per expense category. Editing a cap (or adding a new budget) always takes effect from the current month forward - prior months keep showing whatever cap was actually in effect then.",
   "noCapYet": "No cap yet",
   "resumeBudgetAction": "Resume budget",
   "saveCapAction": "Save cap",

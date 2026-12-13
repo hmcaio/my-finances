@@ -1,6 +1,5 @@
 {
   "title": "Activity",
-  "subtitle": "Every saved change, newest first: what changed, when, and whether you or the app did it.",
   "filters": {
     "from": "From",
     "to": "To",

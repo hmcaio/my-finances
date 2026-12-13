@@ -1,7 +1,6 @@
 {
   "title": "Recorrentes",
   "addButton": "Adicionar recorrente",
-  "description": "Contas/receitas recorrentes versionadas. Editar o valor ou o dia do mês sempre entra em vigor a partir do mês atual em diante - nunca reescreve ocorrências pendentes ou confirmadas no passado.",
   "aria": "Modelos recorrentes",
   "emptyList": "Nenhum modelo recorrente ainda.",
   "columns": {

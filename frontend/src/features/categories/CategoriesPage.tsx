@@ -260,10 +260,6 @@ export function CategoriesPage() {
         </Box>
       )}
 
-      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
-        {t('categories:footnote')}
-      </Typography>
-
       <AddFormDialog
         open={addDialog.isOpen}
         title={t('categories:addDialogTitle')}

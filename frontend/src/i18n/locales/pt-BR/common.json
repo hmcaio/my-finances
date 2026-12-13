@@ -1,7 +1,4 @@
 {
-  "pageInfo": {
-    "label": "Sobre esta página"
-  },
   "loading": "Carregando…",
   "upLink": "Voltar para {{page}}",
   "language": {

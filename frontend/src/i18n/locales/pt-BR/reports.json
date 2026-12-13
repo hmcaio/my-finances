@@ -1,6 +1,5 @@
 {
   "title": "Relatórios",
-  "subtitle": "Escolha um ou mais relatórios para gerar. Cada um serve para leitura e análise, não é um backup — para isso, use um backup do banco de dados. Um relatório baixa seu próprio arquivo; mais de um baixa um ZIP.",
   "types": {
     "transactionsTransfers": "Transações e Transferências",
     "accountBalances": "Saldos das contas",

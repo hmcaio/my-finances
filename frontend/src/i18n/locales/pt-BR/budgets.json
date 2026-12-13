@@ -1,7 +1,6 @@
 {
   "title": "Orçamentos",
   "addButton": "Adicionar orçamento",
-  "description": "Limites mensais de gastos por categoria de despesa. Editar um limite (ou adicionar um novo orçamento) sempre entra em vigor a partir do mês atual em diante - meses anteriores continuam mostrando o limite que estava realmente em vigor na época.",
   "noCapYet": "Sem limite ainda",
   "resumeBudgetAction": "Retomar orçamento",
   "saveCapAction": "Salvar limite",

@@ -205,7 +205,7 @@ export function BudgetsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('budgets:title')} info={t('budgets:description')}>
+      <PageHeader title={t('budgets:title')}>
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
           <MonthNavigator label={t('budgets:monthLabel')} value={month} onChange={setMonth} />
           <Button {...NEUTRAL_BUTTON} startIcon={<AddIcon />} onClick={addDialog.show}>

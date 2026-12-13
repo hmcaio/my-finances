@@ -68,7 +68,7 @@ export function AccountsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('accounts:title')} info={t('accounts:description')}>
+      <PageHeader title={t('accounts:title')}>
         <Stack
           direction="row"
           sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1.5 }}

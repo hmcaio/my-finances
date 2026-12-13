@@ -186,7 +186,7 @@ export function RecurringTemplatesPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('recurringTemplates:title')} info={t('recurringTemplates:description')}>
+      <PageHeader title={t('recurringTemplates:title')}>
         <Button {...NEUTRAL_BUTTON} startIcon={<AddIcon />} onClick={addDialog.show}>
           {t('recurringTemplates:addButton')}
         </Button>

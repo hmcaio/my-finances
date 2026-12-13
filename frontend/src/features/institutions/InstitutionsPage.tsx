@@ -197,10 +197,6 @@ export function InstitutionsPage() {
         </TableContainer>
       </Paper>
 
-      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2, mb: 3 }}>
-        {t('institutions:description')}
-      </Typography>
-
       <ConfirmDialog
         open={deleteTarget !== null}
         title={t('institutions:delete.title', {

@@ -14,7 +14,6 @@ export function InvestmentSegmentsPage({ embedded }: { embedded?: boolean }) {
     <ReadOnlyNameListPage
       embedded={embedded}
       title={t('title')}
-      description={t('description')}
       emptyText={t('emptyList')}
       query={useInvestmentSegments()}
       displayName={(name) => translateSeedName('investmentSegments', name, t)}

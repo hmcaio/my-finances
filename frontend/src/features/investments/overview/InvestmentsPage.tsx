@@ -62,7 +62,7 @@ export function InvestmentsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('title')} info={t('description')}>
+      <PageHeader title={t('title')}>
         <Button component={RouterLink} to="/investments/snapshots" {...NEUTRAL_BUTTON}>
           {t('recordSnapshots')}
         </Button>

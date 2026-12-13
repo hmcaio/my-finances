@@ -22,7 +22,7 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 - [x] Articles for `fuel`, `reports`, `activity` and the four Settings topics, both locales.
 
 ## Phase 4 — Remove the (i) and footnotes
-- [ ] Delete `PageHeader`'s `info` and `PageInfo`, every `info=` prop, `ReadOnlyNameListPage`'s `description`, the three Settings footnotes and the translation keys only they used; update their tests.
+- [x] Delete `PageHeader`'s `info` and `PageInfo`, every `info=` prop, `ReadOnlyNameListPage`'s `description`, the three Settings footnotes and the translation keys only they used; update their tests.
 - [ ] Replace `e2e/page-info.spec.ts` with `e2e/help.spec.ts`, including the 1600px docked check.
 - [ ] `scripts/verify.sh frontend e2e`.
 

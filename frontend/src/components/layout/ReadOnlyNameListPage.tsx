@@ -23,7 +23,6 @@ interface NamedRow {
 
 interface ReadOnlyNameListPageProps {
   title: string
-  description: string
   emptyText: string
   query: Pick<
     UseQueryResult<NamedRow[]>,
@@ -37,7 +36,7 @@ interface ReadOnlyNameListPageProps {
 
 /**
  * A settings page for a fixed, name-only taxonomy (payment methods, investment segments; F034/
- * ADR 0028): a title, a description and one read-only "Name" column. There is no add/rename/delete
+ * ADR 0028): a title and one read-only "Name" column. There is no add/rename/delete
  * affordance, because every row is migration-seeded content. Name is the only data column, so per
  * the responsive spec's 1-2-column rule this stays a plain table at every size (F021).
  *
@@ -46,7 +45,6 @@ interface ReadOnlyNameListPageProps {
  */
 export function ReadOnlyNameListPage({
   title,
-  description,
   emptyText,
   query,
   displayName,
@@ -65,7 +63,7 @@ export function ReadOnlyNameListPage({
 
   return (
     <PageContainer embedded={embedded}>
-      <PageHeader title={title} heading={embedded ? 'h2' : 'h1'} info={description} />
+      <PageHeader title={title} heading={embedded ? 'h2' : 'h1'} />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

@@ -131,7 +131,7 @@ export function FuelPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('title')} info={t('description')}>
+      <PageHeader title={t('title')}>
         <Stack
           direction="row"
           sx={{ flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'flex-end' }}
