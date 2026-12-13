@@ -55,15 +55,15 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
-- [ ] Account page on the dev seed: a checking account shows Balance and Opening balance; a credit card shows Owed; the brokerage shows Invested equal to the sum of its products' latest values, no summary strip, and its products with "Needs snapshot" where flagged. Change month, reload: the month stays.
-- [ ] Delete an account with no history from its page: the Accounts page opens with the notification; the confirm showed "Past net worth will change." when it had an opening balance.
-- [ ] Product page: Contributed to date equals the Investments page's total contributed when the product is the only one; switch tabs and reload: the tab stays; Buy from a holding card opens the trade dialog with that holding's account.
-- [ ] Goal page: Available on a product another goal holds at 60% reads 40%; typing 5.85 shows 34.15% unassigned; Delete the goal: Goals opens and the product's capacity is back to 100%.
-- [ ] Snapshot sheet: flagged rows first in each account; fill two rows: the bar reads "2 of {n} filled"; Save records both.
-- [ ] Onboarding on an empty database: pick Investment: the opening balance fields go; pick Checking and finish: the account exists with its opening balance.
-- [ ] Trade dialog: two BUY lines show "You pay from {cash account}"; a SELL line shows "Close this holding"; the saved trade matches the old dialog's.
-- [ ] Register dividend for a ticker with one holding: the holding is already picked.
-- [ ] Delete an institution: a confirm opens first; an institution in use is still refused.
-- [ ] Phone width: a tall form dialog keeps its action bar on screen; the Activity filters open as a bottom sheet; the snapshot bar sits above the tab bar.
+- [x] Account page on the dev seed: a checking account shows Balance and Opening balance; a credit card shows Owed; the brokerage shows Invested equal to the sum of its products' latest values, no summary strip, and its products with "Needs snapshot" where flagged. Change month, reload: the month stays.
+- [x] Delete an account with no history from its page: the Accounts page opens with the notification; the confirm showed "Past net worth will change." when it had an opening balance.
+- [x] Product page: Contributed to date equals the Investments page's total contributed when the product is the only one; switch tabs and reload: the tab stays; Buy from a holding card opens the trade dialog with that holding's account.
+- [x] Goal page: Available on a product another goal holds at 60% reads 40%; typing 5.85 shows 34.15% unassigned; Delete the goal: Goals opens and the product's capacity is back to 100%.
+- [x] Snapshot sheet: flagged rows first in each account; fill two rows: the bar reads "2 of {n} filled"; Save records both.
+- [x] Onboarding on an empty database: pick Investment: the opening balance fields go; pick Checking and finish: the account exists with its opening balance.
+- [x] Trade dialog: two BUY lines show "You pay from {cash account}"; a SELL line shows "Close this holding"; the saved trade matches the old dialog's.
+- [x] Register dividend for a ticker with one holding: the holding is already picked.
+- [x] Delete an institution: a confirm opens first; an institution in use is still refused.
+- [x] Phone width: a tall form dialog keeps its action bar on screen; the Activity filters open as a bottom sheet; the snapshot bar sits above the tab bar.
 - [ ] Desktop, tablet and phone widths in dark mode: pages and dialogs match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; spot-check light mode on the account, product and goal pages.
 - [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
