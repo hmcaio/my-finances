@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { IconButton, Popover, Stack, Typography, type SxProps, type Theme } from '@mui/material'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import { useHelp } from '../../providers/help/useHelp'
+import { HelpButton } from '../help/HelpButton'
 import { TopBarSlotContext } from './topBarSlot'
 import { WRAP_ANYWHERE } from './layoutSx'
 import { UpLink, type UpLinkTarget } from './UpLink'
@@ -25,11 +27,11 @@ interface PageHeaderProps {
   sx?: SxProps<Theme>
 }
 
-/** The title row of a page: the `h1` (and its `status` chips and (i) button) at the start, its actions
- * at the end (wrapping under the title when they do not fit, so a phone never squeezes it), 24px
- * above the content, with a sub-page's up link above it. A page with none of those keeps a plain
- * `Typography`. Where the phone's top bar names the page, the (i) moves up there and the actions
- * keep the end of the row; `status` is for sub-pages, which the bar does not title. */
+/** The title row of a page: the `h1` (with its `status` chips, (i) and help buttons) at the start,
+ * its actions at the end (wrapping under the title when they do not fit, so a phone never squeezes
+ * it), 24px above the content, with a sub-page's up link above it. Where the phone's top bar names
+ * the page, the buttons move up there and the actions keep the end of the row; `status` is for
+ * sub-pages, which the bar does not title. */
 export function PageHeader({
   title,
   heading = 'h1',
@@ -48,7 +50,8 @@ export function PageHeader({
     </Typography>
   )
   const help = info === undefined ? null : <PageInfo>{info}</PageInfo>
-  const grouped = !topBar && (help !== null || status !== undefined)
+  const hasHelpButton = useHelp() !== null && heading === 'h1'
+  const grouped = !topBar && (help !== null || hasHelpButton || status !== undefined)
   return (
     <>
       {back && <UpLink {...back} />}
@@ -82,9 +85,12 @@ export function PageHeader({
             {titleElement}
             {status}
             {help}
+            {hasHelpButton && <HelpButton />}
           </Stack>
         )}
         {topBar && help && createPortal(help, topBar)}
+        {/* Portals itself into the top bar. */}
+        {topBar && hasHelpButton && <HelpButton />}
         {children}
       </Stack>
     </>

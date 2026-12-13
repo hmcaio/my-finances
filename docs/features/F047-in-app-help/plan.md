@@ -13,7 +13,7 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 - [x] Add the `help` i18n namespace in both locales.
 - [x] Test first: panel follows the route; `#topic` and `/path` links; "All topics" order; close on navigation below 1200px and not from it; variant per band; focus return; load failure with Retry.
 - [x] Implement `src/providers/help/`, `components/help/HelpPanel.tsx`, `HelpArticle.tsx`, `useIsWide()`, `HELP_PANEL_WIDTH` and the `Layout` wiring.
-- [ ] Implement `components/help/HelpButton.tsx`, beside the (i) for now, and on the four pages without `PageHeader`.
+- [x] Implement `components/help/HelpButton.tsx`, beside the (i) for now, and on the four pages without `PageHeader`.
 
 ## Phase 3 — Content
 - [ ] Write tests for the articles (a file per topic and locale, equal `##` counts, no image or HTML, links resolve), then write `basics.md` in both locales.
