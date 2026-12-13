@@ -94,21 +94,30 @@ function PanelContent({ help, beside }: { help: HelpContextValue; beside: boolea
           >
             {view === 'index' ? t('allTopics') : t(`topics.${view}`)}
           </Typography>
-          <IconButton aria-label={t('close')} onClick={help.close}>
+          <IconButton aria-label={t('close')} onClick={help.close} sx={{ color: 'text.secondary' }}>
             <CloseIcon fontSize="small" />
           </IconButton>
         </Stack>
         {view !== 'index' && (
           <Button
             onClick={() => show('index')}
-            sx={{ minWidth: 0, p: 0, color: 'text.secondary', justifyContent: 'flex-start' }}
+            sx={{
+              mt: 0.5,
+              minWidth: 0,
+              p: 0,
+              color: 'text.secondary',
+              justifyContent: 'flex-start',
+            }}
           >
             {t('allTopics')}
           </Button>
         )}
       </Box>
       {/* Keyed, so a new view starts at its top. */}
-      <Box key={view} sx={{ flex: 1, overflow: 'auto', overscrollBehavior: 'contain', p: 2.5 }}>
+      <Box
+        key={view}
+        sx={{ flex: 1, overflow: 'auto', overscrollBehavior: 'contain', px: 2.5, py: 2 }}
+      >
         {view === 'index' ? (
           <HelpTopicList onSelect={show} />
         ) : (

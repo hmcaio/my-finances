@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Box, Link, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { TOPICS, type Topic, type TopicId } from '../../help/topics'
+import { OVERLINE_SX } from '../display/figureSx'
 import { NAV_GROUPS } from '../layout/navItems'
 
 const LINK_SX = {
@@ -50,9 +51,8 @@ function Section({
       {heading && (
         <Typography
           id={headingId}
-          variant="overline"
           component="h3"
-          sx={{ display: 'block', pt: 1.75, pb: 0.5, lineHeight: 1.4, color: 'text.secondary' }}
+          sx={{ ...OVERLINE_SX, pt: 1.75, pb: 0.5, lineHeight: '16px' }}
         >
           {heading}
         </Typography>
