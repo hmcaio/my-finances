@@ -90,12 +90,12 @@ describe('TransferForm characterization', () => {
     const user = userEvent.setup({ delay: null })
     renderForm()
     await pickBuyLine(user)
-    await selectOption(user, 'Side', 'Sell')
+    await user.click(screen.getByRole('button', { name: 'Sell' }))
     await user.click(screen.getByRole('checkbox', { name: 'Close this holding' }))
     expect(screen.getByRole('checkbox', { name: 'Close this holding' })).toBeChecked()
 
-    await selectOption(user, 'Side', 'Buy')
-    await selectOption(user, 'Side', 'Sell')
+    await user.click(screen.getByRole('button', { name: 'Buy' }))
+    await user.click(screen.getByRole('button', { name: 'Sell' }))
 
     expect(screen.getByRole('checkbox', { name: 'Close this holding' })).not.toBeChecked()
   })

@@ -9,26 +9,25 @@ import {
   Select,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
-import DeleteIcon from '@mui/icons-material/Delete'
-import type { Account } from '../../../api/accounts/accounts'
+import CloseIcon from '@mui/icons-material/Close'
 import type { InvestmentHolding } from '../../../api/investments/products/investmentHoldings'
 import type { InvestmentProduct } from '../../../api/investments/products/investmentProducts'
-import { SELECT_MIN_WIDTH_WIDE } from '../../../components/layout/layoutSx'
+import { SEGMENTED_SX } from '../../../components/display/cardSx'
+import { OVERLINE_SX } from '../../../components/display/figureSx'
 import { useLocale } from '../../../providers/locale/useLocale'
-import { formatMoney } from '../../../i18n/format'
-import { netSettlementDirection, type TradeSide } from '../lib/tradeMath'
+import type { TradeSide } from '../lib/tradeMath'
 import type { FormState, LineState } from '../lib/transferFormState'
-import { duplicateResultingBalanceProductIds, tradeNetPreview } from '../lib/transferValidation'
+import { duplicateResultingBalanceProductIds } from '../lib/transferValidation'
 import type { LineActions } from '../hooks/useTransferForm'
 import { sortByName } from '../../../utils/sortByName'
 
 interface TradeLinesFieldsProps {
   form: FormState
-  /** Every account, to name the cash and investment side in the settlement preview. */
-  accounts: Account[]
   /** The holdings of the picked investment account (`undefined` until loaded). */
   holdings: InvestmentHolding[] | undefined
   products: InvestmentProduct[] | undefined
@@ -36,16 +35,10 @@ interface TradeLinesFieldsProps {
 }
 
 /**
- * A trade confirmation's product lines (side, quantity, unit price, optional resulting balance,
- * "close this holding" on SELL), the add-line button and the read-only net-settlement preview.
+ * A trade confirmation's product lines, one card each (product, Buy / Sell, quantity, unit price,
+ * optional resulting balance, "close this holding" on SELL), and the add-line button.
  */
-export function TradeLinesFields({
-  form,
-  accounts,
-  holdings,
-  products,
-  lineActions,
-}: TradeLinesFieldsProps) {
+export function TradeLinesFields({ form, holdings, products, lineActions }: TradeLinesFieldsProps) {
   const { t } = useTranslation(['transfers'])
   const { locale } = useLocale()
 
@@ -56,84 +49,107 @@ export function TradeLinesFields({
     sortedHoldings.filter((h) => !h.closed || h.productId === line.productId)
   const duplicateResultingBalanceIds = duplicateResultingBalanceProductIds(form.lines)
 
-  const netPreview = tradeNetPreview(form)
-  const direction = netSettlementDirection(netPreview)
-  const cashAccountName =
-    accounts.find((a) => a.id === form.cashAccountId)?.name ??
-    t('transfers:form.cashAccountFallback')
-  const investmentAccountName =
-    accounts.find((a) => a.id === form.investmentAccountId)?.name ??
-    t('transfers:form.investmentAccountFallback')
-
-  const lineRows = form.lines.map((line) => {
+  const lineCards = form.lines.map((line, index) => {
     const holdingOptions = holdingOptionsFor(line)
     const hasDuplicateResultingBalance =
       line.resultingBalance.trim() !== '' && duplicateResultingBalanceIds.has(line.productId)
     return (
-      <Stack
+      <Box
         key={line.key}
-        direction="row"
-        sx={{ gap: 2, alignItems: 'flex-start', flexWrap: 'wrap', mb: 1 }}
+        role="group"
+        aria-label={t('transfers:form.lineAria', { number: index + 1 })}
+        sx={{
+          p: 1.5,
+          mb: 1.25,
+          bgcolor: 'background.default',
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: '12px',
+        }}
       >
-        <Select
-          size="small"
-          displayEmpty
-          required
-          value={holdingOptions.some((h) => h.productId === line.productId) ? line.productId : ''}
-          onChange={(e) => lineActions.update(line.key, { productId: e.target.value })}
-          aria-label={t('transfers:form.productLabel')}
-          sx={SELECT_MIN_WIDTH_WIDE}
-        >
-          <MenuItem value="" disabled>
-            {`${t('transfers:form.productLabel')} *`}
-          </MenuItem>
-          {holdingOptions.map((h) => (
-            <MenuItem key={h.id} value={h.productId}>
-              {productName(h.productId)}
+        <Stack direction="row" sx={{ gap: 1, alignItems: 'center', mb: 1.5 }}>
+          <Select
+            size="small"
+            displayEmpty
+            required
+            value={holdingOptions.some((h) => h.productId === line.productId) ? line.productId : ''}
+            onChange={(e) => lineActions.update(line.key, { productId: e.target.value })}
+            aria-label={t('transfers:form.productLabel')}
+            sx={{ flex: 1, minWidth: 0, bgcolor: 'background.paper' }}
+          >
+            <MenuItem value="" disabled>
+              {`${t('transfers:form.productLabel')} *`}
             </MenuItem>
-          ))}
-        </Select>
-        <Select
-          size="small"
-          value={line.side}
-          onChange={(e) => lineActions.changeSide(line, e.target.value as TradeSide)}
-          aria-label={t('transfers:form.sideAria')}
+            {holdingOptions.map((h) => (
+              <MenuItem key={h.id} value={h.productId}>
+                {productName(h.productId)}
+              </MenuItem>
+            ))}
+          </Select>
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            value={line.side}
+            // `null` is the pressed side pressed again: a line always has a side.
+            onChange={(_, side: TradeSide | null) => side && lineActions.changeSide(line, side)}
+            aria-label={t('transfers:form.sideAria')}
+            sx={SEGMENTED_SX}
+          >
+            <ToggleButton value="BUY">{t('transfers:form.buyOption')}</ToggleButton>
+            <ToggleButton value="SELL">{t('transfers:form.sellOption')}</ToggleButton>
+          </ToggleButtonGroup>
+          {form.lines.length > 1 && (
+            <IconButton
+              size="small"
+              aria-label={t('transfers:form.removeLineAria')}
+              onClick={() => lineActions.remove(line.key)}
+            >
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          )}
+        </Stack>
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 1.5,
+            alignItems: 'start',
+            gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' },
+          }}
         >
-          <MenuItem value="BUY">{t('transfers:form.buyOption')}</MenuItem>
-          <MenuItem value="SELL">{t('transfers:form.sellOption')}</MenuItem>
-        </Select>
-        <TextField
-          label={t('transfers:form.quantityLabel')}
-          type="number"
-          size="small"
-          required
-          value={line.quantity}
-          onChange={(e) => lineActions.update(line.key, { quantity: e.target.value })}
-          slotProps={{ htmlInput: { step: 'any', min: '0' } }}
-        />
-        <TextField
-          label={t('transfers:form.unitPriceLabel')}
-          type="number"
-          size="small"
-          required
-          value={line.unitPrice}
-          onChange={(e) => lineActions.update(line.key, { unitPrice: e.target.value })}
-          slotProps={{ htmlInput: { step: 'any', min: '0' } }}
-        />
-        <TextField
-          label={t('transfers:form.resultingBalanceLabel')}
-          type="number"
-          size="small"
-          value={line.resultingBalance}
-          onChange={(e) => lineActions.update(line.key, { resultingBalance: e.target.value })}
-          error={hasDuplicateResultingBalance}
-          helperText={
-            hasDuplicateResultingBalance
-              ? t('transfers:form.resultingBalanceDuplicateHelper')
-              : t('transfers:form.resultingBalanceHelper')
-          }
-          slotProps={{ htmlInput: { step: '0.01', min: '0' } }}
-        />
+          <TextField
+            label={t('transfers:form.quantityLabel')}
+            type="number"
+            size="small"
+            required
+            value={line.quantity}
+            onChange={(e) => lineActions.update(line.key, { quantity: e.target.value })}
+            slotProps={{ htmlInput: { step: 'any', min: '0' } }}
+          />
+          <TextField
+            label={t('transfers:form.unitPriceLabel')}
+            type="number"
+            size="small"
+            required
+            value={line.unitPrice}
+            onChange={(e) => lineActions.update(line.key, { unitPrice: e.target.value })}
+            slotProps={{ htmlInput: { step: 'any', min: '0' } }}
+          />
+          <TextField
+            label={t('transfers:form.resultingBalanceLabel')}
+            type="number"
+            size="small"
+            value={line.resultingBalance}
+            onChange={(e) => lineActions.update(line.key, { resultingBalance: e.target.value })}
+            error={hasDuplicateResultingBalance}
+            helperText={
+              hasDuplicateResultingBalance
+                ? t('transfers:form.resultingBalanceDuplicateHelper')
+                : t('transfers:form.resultingBalanceHelper')
+            }
+            slotProps={{ htmlInput: { step: '0.01', min: '0' } }}
+            sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
+          />
+        </Box>
         {line.side === 'SELL' && (
           <FormControlLabel
             control={
@@ -145,46 +161,19 @@ export function TradeLinesFields({
             label={t('transfers:form.closeHoldingLabel')}
           />
         )}
-        {form.lines.length > 1 && (
-          <IconButton
-            size="small"
-            aria-label={t('transfers:form.removeLineAria')}
-            onClick={() => lineActions.remove(line.key)}
-            sx={{ alignSelf: 'center' }}
-          >
-            <DeleteIcon fontSize="small" />
-          </IconButton>
-        )}
-      </Stack>
+      </Box>
     )
   })
 
   return (
     <Box sx={{ mt: 2 }} role="group" aria-label={t('transfers:form.tradeLinesGroupAria')}>
-      <Typography variant="subtitle2" gutterBottom>
+      <Typography sx={{ ...OVERLINE_SX, mb: 1 }}>
         {t('transfers:form.productLinesTitle')}
       </Typography>
-      {lineRows}
-      <Button size="small" startIcon={<AddIcon />} onClick={lineActions.add} sx={{ mt: 1 }}>
+      {lineCards}
+      <Button size="small" startIcon={<AddIcon />} onClick={lineActions.add}>
         {t('transfers:form.addLineButton')}
       </Button>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }} aria-live="polite">
-        {netPreview === null
-          ? t('transfers:form.previewEnterValues')
-          : netPreview === 0
-            ? t('transfers:form.previewZero')
-            : direction === 'cost'
-              ? t('transfers:form.previewSettlement', {
-                  amount: formatMoney(Math.abs(netPreview), locale),
-                  from: cashAccountName,
-                  to: investmentAccountName,
-                })
-              : t('transfers:form.previewSettlement', {
-                  amount: formatMoney(Math.abs(netPreview), locale),
-                  from: investmentAccountName,
-                  to: cashAccountName,
-                })}
-      </Typography>
     </Box>
   )
 }

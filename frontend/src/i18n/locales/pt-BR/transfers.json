@@ -37,9 +37,10 @@
     "tradeLinesGroupAria": "Linhas de negociação",
     "previewEnterValues": "Informe a quantidade e o preço unitário de cada linha para uma prévia da liquidação.",
     "previewZero": "Esta liquidação soma exatamente zero e será rejeitada - verifique as linhas.",
-    "previewSettlement": "Liquidação líquida: {{amount}} ({{from}} → {{to}})",
+    "previewPay": "Você paga de {{account}}",
+    "previewReceive": "Você recebe em {{account}}",
+    "lineAria": "Linha {{number}}",
     "cashAccountFallback": "conta em dinheiro",
-    "investmentAccountFallback": "conta de investimento",
     "saveChanges": "Salvar alterações"
   },
   "toast": {

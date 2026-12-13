@@ -8,7 +8,6 @@ import { seedBitcoinBuyTransfer } from '../../../mocks/handlers/transfers'
 import { seedInvestmentHoldings } from '../../../mocks/handlers/investmentHoldings'
 import { seedInvestmentProducts } from '../../../mocks/handlers/investmentProducts'
 import { resolveErrorMessage } from '../../../test/utils/errorMessages'
-import { selectOption } from '../../../test/utils/testUtils'
 import { formatMoney } from '../../../i18n/format'
 import { type TransferFormPreset } from './TransferForm'
 import {
@@ -61,7 +60,7 @@ describe('TransferForm trade confirmations', () => {
     ).toEqual(['beta Fund', 'Índice Fund', 'Zeta Fund'])
   })
 
-  it('previews the net settlement of a single BUY line, cash into the investment account', async () => {
+  it('previews the net settlement of a single BUY line, paid from cash', async () => {
     const user = userEvent.setup({ delay: null })
     renderForm()
     await pickBuyLine(user)
@@ -71,23 +70,23 @@ describe('TransferForm trade confirmations', () => {
     await user.clear(screen.getByRole('spinbutton', { name: 'Taxes' }))
     await user.type(screen.getByRole('spinbutton', { name: 'Taxes' }), '5')
 
-    expect(
-      screen.getByText(`Net settlement: ${formatMoney(1005, 'en')} (${CHECKING} → ${BROKER})`),
-    ).toBeInTheDocument()
+    expect(screen.getByText(`You pay from ${CHECKING}`)).toBeInTheDocument()
+    expect(screen.getByText(formatMoney(1005, 'en'))).toBeInTheDocument()
   })
 
-  it('previews the net settlement of a single SELL line, the investment account into cash', async () => {
+  it('previews the net settlement of a single SELL line, received in cash', async () => {
     const user = userEvent.setup({ delay: null })
     renderForm()
     await pickBuyLine(user)
-    await selectOption(user, 'Side', 'Sell')
+    await user.click(screen.getByRole('button', { name: 'Sell' }))
 
     await user.type(screen.getByRole('spinbutton', { name: 'Quantity' }), '10')
     await user.type(screen.getByRole('spinbutton', { name: 'Unit price' }), '100')
     await user.clear(screen.getByRole('spinbutton', { name: 'Taxes' }))
     await user.type(screen.getByRole('spinbutton', { name: 'Taxes' }), '5')
 
-    expect(screen.getByText(`Net settlement: 995.00 (${BROKER} → ${CHECKING})`)).toBeInTheDocument()
+    expect(screen.getByText(`You receive in ${CHECKING}`)).toBeInTheDocument()
+    expect(screen.getByText('995.00')).toBeInTheDocument()
   })
 
   it('offers "Close this holding" only on a SELL line', async () => {
@@ -97,7 +96,7 @@ describe('TransferForm trade confirmations', () => {
 
     expect(screen.queryByRole('checkbox', { name: 'Close this holding' })).not.toBeInTheDocument()
 
-    await selectOption(user, 'Side', 'Sell')
+    await user.click(screen.getByRole('button', { name: 'Sell' }))
 
     expect(screen.getByRole('checkbox', { name: 'Close this holding' })).toBeInTheDocument()
   })

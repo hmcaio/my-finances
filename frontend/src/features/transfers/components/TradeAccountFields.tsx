@@ -16,7 +16,7 @@ interface TradeAccountFieldsProps {
   onInvestmentAccountChange: (id: string) => void
 }
 
-/** A trade confirmation's cash and INVESTMENT account pickers and the shared taxes field. */
+/** A trade confirmation's cash and INVESTMENT account pickers. */
 export function TradeAccountFields({
   form,
   patch,
@@ -65,14 +65,21 @@ export function TradeAccountFields({
           </MenuItem>
         ))}
       </Select>
-      <TextField
-        label={t('transfers:form.taxesLabel')}
-        type="number"
-        size="small"
-        value={form.taxes}
-        onChange={(e) => patch({ taxes: e.target.value })}
-        slotProps={{ htmlInput: { step: '0.01', min: '0' } }}
-      />
     </>
+  )
+}
+
+/** The one taxes figure shared by every line of a trade confirmation. */
+export function TradeTaxesField({ form, patch }: Pick<TradeAccountFieldsProps, 'form' | 'patch'>) {
+  const { t } = useTranslation(['transfers'])
+  return (
+    <TextField
+      label={t('transfers:form.taxesLabel')}
+      type="number"
+      size="small"
+      value={form.taxes}
+      onChange={(e) => patch({ taxes: e.target.value })}
+      slotProps={{ htmlInput: { step: '0.01', min: '0' } }}
+    />
   )
 }

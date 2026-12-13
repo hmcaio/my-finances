@@ -19,6 +19,8 @@ interface FormDialogSectionsProps {
   submitLabel: string
   /** Buttons rendered between Cancel and the primary button (e.g. "Add and new"). */
   extraActions?: ReactNode
+  /** Full-width strip that stays in view between the body and the actions row. */
+  aboveActions?: ReactNode
 }
 
 /**
@@ -35,6 +37,7 @@ export function FormDialogSections({
   busy,
   submitLabel,
   extraActions,
+  aboveActions,
 }: FormDialogSectionsProps) {
   const { t } = useTranslation('common')
   const isMobile = useIsMobile()
@@ -49,6 +52,7 @@ export function FormDialogSections({
         {children}
         {isMobile && <Box sx={{ mt: 2 }}>{hint}</Box>}
       </FormDialogContent>
+      {aboveActions}
       <DialogActions disableSpacing sx={DIALOG_ACTIONS_SX}>
         {!isMobile && <Box sx={{ flex: 1, minWidth: 0 }}>{hint}</Box>}
         <Button {...NEUTRAL_BUTTON} onClick={onCancel} disabled={busy}>
