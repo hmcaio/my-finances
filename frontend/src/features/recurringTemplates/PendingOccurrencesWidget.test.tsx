@@ -133,7 +133,7 @@ describe('PendingOccurrencesWidget', () => {
     const row = await findPending('Rent')
 
     await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
-    await user.click(screen.getByLabelText('Payment Method'))
+    await user.click(screen.getByRole('combobox', { name: 'Payment Method' }))
     await user.click(await screen.findByRole('option', { name: seedDebitCardPaymentMethod.name }))
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
@@ -149,11 +149,28 @@ describe('PendingOccurrencesWidget', () => {
     const amountInput = screen.getByLabelText(/^Amount( \*)?$/)
     await user.clear(amountInput)
     await user.type(amountInput, '1650')
-    await user.click(screen.getByLabelText('Payment Method'))
+    await user.click(screen.getByRole('combobox', { name: 'Payment Method' }))
     await user.click(await screen.findByRole('option', { name: seedDebitCardPaymentMethod.name }))
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
     expect(await screen.findByText('Nothing pending right now.')).toBeInTheDocument()
+  })
+
+  it('keeps a label and asterisk on a select that is already filled (#377)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWidget()
+    const row = await findPending('Rent')
+
+    await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
+
+    const dialog = within(await screen.findByRole('dialog'))
+    // The account starts filled from the template, so a placeholder would never show.
+    expect(dialog.getByText(/^Account/, { selector: '.MuiFormLabel-root' })).toHaveTextContent(
+      /\*$/,
+    )
+    expect(
+      dialog.getByText(/^Payment Method/, { selector: '.MuiFormLabel-root' }),
+    ).toHaveTextContent(/\*$/)
   })
 
   it('dismisses an occurrence without creating a transaction', async () => {

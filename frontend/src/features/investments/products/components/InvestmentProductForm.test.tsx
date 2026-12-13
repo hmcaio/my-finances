@@ -131,6 +131,29 @@ describe('InvestmentProductForm ticker and segment visibility (#230)', () => {
   })
 })
 
+describe('InvestmentProductForm in its dialog (#377)', () => {
+  it('keeps the asterisk on the category of a product being edited', () => {
+    renderWithQueryClient(
+      <InvestmentProductForm
+        dialog
+        categories={categories}
+        segments={segments}
+        initial={empty}
+        submitLabel="Save"
+        submitting={false}
+        onSubmit={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(/^Category/, { selector: '.MuiFormLabel-root' })).toHaveTextContent(
+      /\*$/,
+    )
+    expect(
+      screen.getByText(/^Sub-category/, { selector: '.MuiFormLabel-root' }),
+    ).not.toHaveTextContent(/\*/)
+  })
+})
+
 describe('InvestmentProductForm opening position section (F038)', () => {
   afterEach(() => vi.useRealTimers())
 
@@ -147,7 +170,7 @@ describe('InvestmentProductForm opening position section (F038)', () => {
     renderForm()
     expect(section()).toBeInTheDocument()
     expect(section()).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByLabelText('Cotas')).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton', { name: 'Cotas' })).not.toBeInTheDocument()
   })
 
   it('is not offered on the edit form', () => {
@@ -178,9 +201,9 @@ describe('InvestmentProductForm opening position section (F038)', () => {
     await readyToSubmit(user)
     await user.click(section()!)
 
-    await user.type(screen.getByLabelText('Cotas'), '40')
+    await user.type(screen.getByRole('spinbutton', { name: 'Cotas' }), '40')
     expect(save()).toBeDisabled()
-    await user.type(screen.getByLabelText('Average price'), '150')
+    await user.type(screen.getByRole('spinbutton', { name: 'Average price' }), '150')
     expect(save()).toBeEnabled()
     expect(screen.getByText(/flagged as needing a snapshot/)).toBeInTheDocument()
 
@@ -191,6 +214,43 @@ describe('InvestmentProductForm opening position section (F038)', () => {
       }),
     )
     expect(onSubmit.mock.calls[0][0].openingPosition).not.toHaveProperty('currentValue')
+  })
+
+  it('marks cotas and average price as required only once the section is started (#377)', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderWithQueryClient(
+      <InvestmentProductForm
+        dialog
+        categories={categories}
+        segments={segments}
+        submitLabel="Save"
+        submitting={false}
+        onSubmit={vi.fn()}
+      />,
+    )
+    await user.click(section()!)
+    const cotas = screen.getByRole('spinbutton', { name: 'Cotas' })
+    const price = screen.getByRole('spinbutton', { name: 'Average price' })
+    expect(cotas).not.toBeRequired()
+    expect(price).not.toBeRequired()
+
+    await user.type(cotas, '40')
+
+    expect(cotas).toBeRequired()
+    expect(price).toBeRequired()
+    expect(pickerInput('As of')).toBeRequired()
+    expect(screen.getByRole('spinbutton', { name: 'Current value (optional)' })).not.toBeRequired()
+  })
+
+  it("explains the current value in the words of the holding's own dialog (#377)", async () => {
+    const { user } = renderForm()
+    await user.click(section()!)
+
+    expect(
+      screen.getByRole('spinbutton', { name: 'Current value (optional)' }),
+    ).toHaveAccessibleDescription(
+      "Records the holding's value on the as-of date. Skip it and the holding is flagged as needing a snapshot.",
+    )
   })
 
   it('a current value alone also starts the section and blocks Save', async () => {
@@ -208,8 +268,8 @@ describe('InvestmentProductForm opening position section (F038)', () => {
     await readyToSubmit(user)
     await user.click(section()!)
     const region = within(screen.getByRole('region'))
-    await user.type(region.getByLabelText('Cotas'), '40')
-    await user.type(region.getByLabelText('Average price'), '150.5')
+    await user.type(region.getByRole('spinbutton', { name: 'Cotas' }), '40')
+    await user.type(region.getByRole('spinbutton', { name: 'Average price' }), '150.5')
     await user.type(region.getByLabelText('Current value (optional)'), '6400')
     await user.click(save())
 
@@ -227,10 +287,10 @@ describe('InvestmentProductForm opening position section (F038)', () => {
   it('keeps what was typed when the section is collapsed again', async () => {
     const { user } = renderForm()
     await user.click(section()!)
-    await user.type(screen.getByLabelText('Cotas'), '12')
+    await user.type(screen.getByRole('spinbutton', { name: 'Cotas' }), '12')
     await user.click(section()!)
     await user.click(section()!)
 
-    expect(screen.getByLabelText('Cotas')).toHaveValue(12)
+    expect(screen.getByRole('spinbutton', { name: 'Cotas' })).toHaveValue(12)
   })
 })

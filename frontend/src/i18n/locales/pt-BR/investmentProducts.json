@@ -127,8 +127,7 @@
     "openingAsOfLabel": "Em",
     "openingQuantityLabel": "Cotas",
     "openingUnitPriceLabel": "Preço médio",
-    "openingCurrentValueLabel": "Valor atual (opcional)",
-    "openingCurrentValueHelper": "Se não informar, a posição fica marcada como precisando de um registro."
+    "openingCurrentValueLabel": "Valor atual (opcional)"
   },
   "chart": {
     "noData": "Nenhum dado para este período."

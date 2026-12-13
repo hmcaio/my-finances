@@ -14,7 +14,7 @@ import { investmentSnapshotsStore } from '../../../../mocks/handlers/investmentS
 import { resolveErrorMessage } from '../../../../test/utils/errorMessages'
 import { renderWithQueryClient } from '../../../../test/utils/renderWithQueryClient'
 import { OpeningPositionBlock } from './OpeningPositionBlock'
-import { typePicker } from '../../../../test/utils/pickers'
+import { pickerInput, typePicker } from '../../../../test/utils/pickers'
 
 const open = seedInvestmentHoldings.find((h) => h.id === 'iholding-selic')!
 const closed = seedInvestmentHoldings.find((h) => h.id === 'iholding-old')!
@@ -23,6 +23,9 @@ function renderCard(holding: InvestmentHolding = open) {
   renderWithQueryClient(<OpeningPositionBlock holding={holding} />)
   return userEvent.setup({ delay: null })
 }
+
+const CURRENT_VALUE_HINT =
+  "Records the holding's value on the as-of date. Skip it and the holding is flagged as needing a snapshot."
 
 const addButton = () => screen.findByRole('button', { name: 'Add opening position' })
 
@@ -56,8 +59,8 @@ describe('OpeningPositionBlock', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
     await typePicker(user, 'As of', '2026-07-01', within(dialog))
-    await user.type(within(dialog).getByLabelText('Cotas'), '40')
-    await user.type(within(dialog).getByLabelText('Average price'), '150')
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Cotas' }), '40')
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Average price' }), '150')
     await user.type(within(dialog).getByLabelText('Current value (optional)'), '6400')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
@@ -68,18 +71,33 @@ describe('OpeningPositionBlock', () => {
     )
   })
 
+  it('marks what Save needs as required and starts on cotas (#377)', async () => {
+    const user = renderCard()
+    await user.click(await addButton())
+    const dialog = within(await screen.findByRole('dialog'))
+
+    expect(dialog.getByText('Fields marked * are required')).toBeInTheDocument()
+    expect(pickerInput('As of', dialog)).toBeRequired()
+    expect(dialog.getByRole('spinbutton', { name: 'Cotas' })).toBeRequired()
+    expect(dialog.getByRole('spinbutton', { name: 'Average price' })).toBeRequired()
+    const currentValue = dialog.getByRole('spinbutton', { name: 'Current value (optional)' })
+    expect(currentValue).not.toBeRequired()
+    expect(dialog.getByRole('spinbutton', { name: 'Cotas' })).toHaveFocus()
+    expect(currentValue).toHaveAccessibleDescription(CURRENT_VALUE_HINT)
+  })
+
   it('keeps Save disabled until cotas and average price are positive', async () => {
     const user = renderCard()
     await user.click(await addButton())
     const dialog = await screen.findByRole('dialog')
     const save = within(dialog).getByRole('button', { name: 'Save' })
 
-    await user.type(within(dialog).getByLabelText('Cotas'), '0')
-    await user.type(within(dialog).getByLabelText('Average price'), '10')
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Cotas' }), '0')
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Average price' }), '10')
     expect(save).toBeDisabled()
 
-    await user.clear(within(dialog).getByLabelText('Cotas'))
-    await user.type(within(dialog).getByLabelText('Cotas'), '5')
+    await user.clear(within(dialog).getByRole('spinbutton', { name: 'Cotas' }))
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Cotas' }), '5')
     expect(save).toBeEnabled()
   })
 
@@ -89,9 +107,9 @@ describe('OpeningPositionBlock', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit opening position' }))
 
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText('Cotas')).toHaveValue(40)
-    await user.clear(within(dialog).getByLabelText('Cotas'))
-    await user.type(within(dialog).getByLabelText('Cotas'), '50')
+    expect(within(dialog).getByRole('spinbutton', { name: 'Cotas' })).toHaveValue(40)
+    await user.clear(within(dialog).getByRole('spinbutton', { name: 'Cotas' }))
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Cotas' }), '50')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('7,500.00')).toBeInTheDocument()
@@ -146,8 +164,8 @@ describe('OpeningPositionBlock', () => {
     const user = renderCard()
     await user.click(await addButton())
     const dialog = await screen.findByRole('dialog')
-    await user.type(within(dialog).getByLabelText('Cotas'), '40')
-    await user.type(within(dialog).getByLabelText('Average price'), '150')
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Cotas' }), '40')
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Average price' }), '150')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(

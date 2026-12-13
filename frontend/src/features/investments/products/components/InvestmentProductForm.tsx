@@ -6,7 +6,6 @@ import {
   AccordionSummary,
   Button,
   MenuItem,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -31,6 +30,13 @@ import { OpeningPositionFields } from './OpeningPositionFields'
 import { relevantInvestmentFields } from '../lib/investmentProductFields'
 import { FormDialogPane } from '../../../../components/feedback/FormDialogPane'
 import { FORM_GRID_FULL_ROW, SELECT_MIN_WIDTH_WIDE } from '../../../../components/layout/layoutSx'
+
+/** A select whose empty value is a real option ("No segment"): show it under the label. */
+const EMPTY_OPTION_SELECT = {
+  select: { displayEmpty: true },
+  inputLabel: { shrink: true },
+  input: { notched: true },
+} as const
 
 /**
  * What the form collects; an empty `subcategoryId` means "no sub-category", an empty `ticker`
@@ -133,33 +139,29 @@ export function InvestmentProductForm({
         slotProps={{ htmlInput: { maxLength: INVESTMENT_NAME_MAX_LENGTH } }}
         sx={dialog ? FORM_GRID_FULL_ROW : undefined}
       />
-      <Select
+      <TextField
+        select
+        label={t('investmentProducts:form.categoryLabel')}
         size="small"
-        displayEmpty
         value={categoryId}
         onChange={(e) => changeCategory(e.target.value)}
         required={dialog}
-        aria-label={t('investmentProducts:form.categoryLabel')}
         sx={dialog ? undefined : SELECT_MIN_WIDTH_WIDE}
       >
-        <MenuItem value="" disabled>
-          {dialog
-            ? `${t('investmentProducts:form.categoryLabel')} *`
-            : t('investmentProducts:form.categoryLabel')}
-        </MenuItem>
         {categories.map((category) => (
           <MenuItem key={category.id} value={category.id}>
             {translateSeedName('investmentCategories', category.name, t)}
           </MenuItem>
         ))}
-      </Select>
-      <Select
+      </TextField>
+      <TextField
+        select
+        label={t('investmentProducts:form.subcategoryLabel')}
         size="small"
-        displayEmpty
         value={subcategoryId}
         onChange={(e) => setSubcategoryId(e.target.value)}
         disabled={!categoryId}
-        aria-label={t('investmentProducts:form.subcategoryLabel')}
+        slotProps={EMPTY_OPTION_SELECT}
         sx={dialog ? undefined : SELECT_MIN_WIDTH_WIDE}
       >
         <MenuItem value="">{t('investmentProducts:form.noSubcategoryOption')}</MenuItem>
@@ -168,7 +170,7 @@ export function InvestmentProductForm({
             {translateSeedName('investmentSubcategories', subcategory.name, t)}
           </MenuItem>
         ))}
-      </Select>
+      </TextField>
       {showTicker && (
         <TextField
           label={t('investmentProducts:form.tickerLabel')}
@@ -180,12 +182,13 @@ export function InvestmentProductForm({
         />
       )}
       {showSegment && (
-        <Select
+        <TextField
+          select
+          label={t('investmentProducts:form.segmentLabel')}
           size="small"
-          displayEmpty
           value={segmentId}
           onChange={(e) => setSegmentId(e.target.value)}
-          aria-label={t('investmentProducts:form.segmentLabel')}
+          slotProps={EMPTY_OPTION_SELECT}
           sx={dialog ? undefined : SELECT_MIN_WIDTH_WIDE}
         >
           <MenuItem value="">{t('investmentProducts:form.noSegmentOption')}</MenuItem>
@@ -194,7 +197,7 @@ export function InvestmentProductForm({
               {translateSeedName('investmentSegments', segment.name, t)}
             </MenuItem>
           ))}
-        </Select>
+        </TextField>
       )}
       <TextField
         label={t('investmentProducts:form.notesLabel')}
@@ -228,7 +231,7 @@ export function InvestmentProductForm({
               <OpeningPositionFields
                 draft={openingDraft}
                 onChange={setOpeningDraft}
-                currentValueHelper={t('investmentProducts:form.openingCurrentValueHelper')}
+                required={openingStarted}
               />
             </FormGrid>
           </AccordionDetails>

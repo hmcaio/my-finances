@@ -85,7 +85,7 @@ describe('DashboardPage', () => {
 
     const row = await findPending('Rent')
     await user.click(row.getByRole('button', { name: 'Confirm occurrence' }))
-    await user.click(screen.getByLabelText('Payment Method'))
+    await user.click(screen.getByRole('combobox', { name: 'Payment Method' }))
     await user.click(await screen.findByRole('option', { name: seedDebitCardPaymentMethod.name }))
     await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
