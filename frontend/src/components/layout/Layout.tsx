@@ -2,8 +2,11 @@ import { useRef, useState, type MouseEvent, type PropsWithChildren } from 'react
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Box, GlobalStyles, Stack, type Theme } from '@mui/material'
+import { HelpProvider } from '../../providers/help/HelpProvider'
+import { useHelp } from '../../providers/help/useHelp'
 import { NotificationHost } from '../../providers/notifications/NotificationHost'
-import { useBreakpointBand } from '../../hooks/useBreakpointBand'
+import { useBreakpointBand, useIsWide } from '../../hooks/useBreakpointBand'
+import { HelpPanel } from '../help/HelpPanel'
 import { BackupStatusBanner } from './BackupStatusBanner'
 import { MoreSheet } from './MoreSheet'
 import { NavRail } from './NavRail'
@@ -12,7 +15,7 @@ import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
 import { activeNavItem } from './navItems'
 import { TopBarSlotContext } from './topBarSlot'
-import { TAB_BAR_OFFSET, TOP_BAR_HEIGHT, VISUALLY_HIDDEN_SX } from './layoutSx'
+import { HELP_PANEL_WIDTH, TAB_BAR_OFFSET, TOP_BAR_HEIGHT, VISUALLY_HIDDEN_SX } from './layoutSx'
 
 const MAIN_CONTENT_ID = 'main-content'
 
@@ -49,10 +52,21 @@ const SKIP_LINK_SX = (theme: Theme) => ({
  * adding stays on the Ledger.
  */
 export function Layout({ children }: PropsWithChildren) {
+  return (
+    <HelpProvider>
+      <Shell>{children}</Shell>
+    </HelpProvider>
+  )
+}
+
+function Shell({ children }: PropsWithChildren) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const band = useBreakpointBand()
   const isMobile = band === 'mobile'
+  // Docked, the help panel takes its width from the page instead of covering it.
+  const wide = useIsWide()
+  const helpDocked = useHelp()?.open === true && wide
   const activeItem = activeNavItem(pathname)
   // The top bar already names a destination's own page (Settings: any tab). A page below one keeps
   // its h1 in view, since the bar shows only the parent.
@@ -85,7 +99,7 @@ export function Layout({ children }: PropsWithChildren) {
       </Box>
       {band === 'desktop' && <Sidebar activeKey={activeItem?.key} />}
       {band === 'tablet' && <NavRail activeKey={activeItem?.key} />}
-      <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
+      <Stack sx={{ flexGrow: 1, minWidth: 0, pr: helpDocked ? `${HELP_PANEL_WIDTH}px` : 0 }}>
         {isMobile && <PhoneTopBar activeItem={activeItem} slotRef={setTopBarSlot} />}
         <BackupStatusBanner />
         <Box
@@ -120,6 +134,7 @@ export function Layout({ children }: PropsWithChildren) {
           <MoreSheet open={more.open} activeKey={activeItem?.key} onClose={closeMore} />
         </>
       )}
+      <HelpPanel />
       <NotificationHost />
     </Stack>
   )

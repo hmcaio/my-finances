@@ -21,3 +21,9 @@ export function useBreakpointBand(): BreakpointBand {
 export function useIsMobile(): boolean {
   return useBreakpointBand() === 'mobile'
 }
+
+/** From `xl` (1536): wide enough to dock a panel beside the page's desktop layout. */
+export function useIsWide(): boolean {
+  const theme = useTheme()
+  return useMediaQuery(theme.breakpoints.up('xl'))
+}
