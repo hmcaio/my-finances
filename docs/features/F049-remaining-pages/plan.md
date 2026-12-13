@@ -66,4 +66,4 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] Delete an institution: a confirm opens first; an institution in use is still refused.
 - [x] Phone width: a tall form dialog keeps its action bar on screen; the Activity filters open as a bottom sheet; the snapshot bar sits above the tab bar.
 - [ ] Desktop, tablet and phone widths in dark mode: pages and dialogs match `mocks/*-desktop.png`, `*-tablet.png`, `*-mobile.png`; spot-check light mode on the account, product and goal pages.
-- [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
+- [x] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
