@@ -10,7 +10,6 @@ import { investmentProductsStore } from '../../../mocks/handlers/investmentProdu
 import { getSnapshot } from '../../../providers/notifications/notificationStore'
 import { expectUpLink } from '../../../test/contracts/upLink'
 import { renderWithRouter } from '../../../test/utils/testUtils'
-import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
 import { InvestmentSnapshotSheetPage } from './InvestmentSnapshotSheetPage'
 import { pickerInput } from '../../../test/utils/pickers'
 
@@ -64,7 +63,18 @@ function renderSheet() {
 const balanceInput = (product: string, account: string) =>
   screen.findByRole('spinbutton', { name: `Balance of ${product} in ${account}` })
 
-const saveButton = () => screen.getByRole('button', { name: 'Save snapshots' })
+const saveButton = () => screen.getByRole('button', { name: 'Save' })
+
+/** One account's card, named by the account. */
+const accountGroup = (name: string) => screen.getByRole('region', { name })
+
+/** The product names of a group's rows, in the order shown. */
+const productsOf = (account: string) =>
+  within(accountGroup(account))
+    .getAllByRole('spinbutton')
+    .map((input) => input.getAttribute('aria-label')?.replace(/^Balance of (.*) in .*$/, '$1'))
+
+const rowOf = (input: HTMLElement) => input.closest('li') as HTMLElement
 
 /** The sheet's POST bodies, in order. */
 function recordPosts() {
@@ -78,31 +88,60 @@ function recordPosts() {
 }
 
 afterEach(() => {
-  restoreViewport()
   server.events.removeAllListeners()
 })
 
 describe('InvestmentSnapshotSheetPage', () => {
-  it('lists one row per open holding, ordered by account then product, with the previous balance', async () => {
+  it('groups the open holdings by account, saying how many of each need a snapshot', async () => {
     addBinanceHoldings()
     renderSheet()
 
     await balanceInput('Solana', 'Binance')
-    const table = screen.getByRole('table', { name: 'Open holdings' })
-    const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual([
-      'Ethereum',
-      'Solana',
-      'Bitcoin',
-      'Tesouro Selic 2029',
-    ])
-    // Bitcoin's latest snapshot (900.00 on 5 Aug 2026) is its Previous cell and its placeholder.
-    const bitcoin = within(rows[2])
-    expect(bitcoin.getAllByRole('cell')[1].textContent).toBe('XP Investimentos')
-    expect(bitcoin.getAllByRole('cell')[2].textContent).toContain('900.00')
-    expect(bitcoin.getAllByRole('cell')[2].textContent).toContain('Aug 05, 2026')
-    expect(bitcoin.getByRole('spinbutton')).toHaveAttribute('placeholder', '900.00')
-    expect(within(rows[0]).getAllByRole('cell')[2].textContent).toBe('None yet')
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Binance', 'XP Investimentos'])
+    expect(within(accountGroup('Binance')).getByText('0 of 2 need a snapshot')).toBeInTheDocument()
+    expect(
+      within(accountGroup('XP Investimentos')).getByText('1 of 2 needs a snapshot'),
+    ).toBeInTheDocument()
+  })
+
+  it('puts the holdings that need a snapshot first, then orders by product name', async () => {
+    addBinanceHoldings()
+    investmentHoldingsStore.replace('iholding-iprod-sol', (row) => ({
+      ...row,
+      needsSnapshot: true,
+    }))
+    renderSheet()
+
+    await balanceInput('Solana', 'Binance')
+    expect(productsOf('Binance')).toEqual(['Solana', 'Ethereum'])
+    expect(productsOf('XP Investimentos')).toEqual(['Bitcoin', 'Tesouro Selic 2029'])
+  })
+
+  it('shows the previous balance and how old it is on each row', async () => {
+    renderSheet()
+
+    const bitcoin = await balanceInput('Bitcoin', 'XP Investimentos')
+    const selic = await balanceInput('Tesouro Selic 2029', 'XP Investimentos')
+
+    // 900.00 on 5 Aug 2026, also the input's placeholder.
+    expect(within(rowOf(bitcoin)).getByText('900.00')).toBeInTheDocument()
+    expect(within(rowOf(bitcoin)).getByText(/Aug 05, 2026/)).toBeInTheDocument()
+    expect(bitcoin).toHaveAttribute('placeholder', '900.00')
+    expect(within(rowOf(selic)).getByText(/No snapshot|Needs snapshot/)).toBeInTheDocument()
+  })
+
+  it('counts the filled rows and names the date they are saved as of', async () => {
+    const user = userEvent.setup()
+    renderSheet()
+    const bitcoin = await balanceInput('Bitcoin', 'XP Investimentos')
+    expect(screen.getByText('0 of 2 filled')).toBeInTheDocument()
+
+    await user.type(bitcoin, '10')
+
+    expect(screen.getByText('1 of 2 filled')).toBeInTheDocument()
+    expect(screen.getByText(/saved as of [A-Z][a-z]{2} \d{2}, \d{4}/)).toBeInTheDocument()
   })
 
   it('links up to Investments above the title', async () => {
@@ -120,17 +159,24 @@ describe('InvestmentSnapshotSheetPage', () => {
     expect(screen.getByText('Fields marked * are required')).toBeInTheDocument()
   })
 
-  it('moves focus down the balance inputs on Enter and from the last one to Save', async () => {
+  it('moves focus down the balance inputs in the order shown, and from the last one to Save', async () => {
     const user = userEvent.setup()
+    addBinanceHoldings()
+    investmentHoldingsStore.replace('iholding-iprod-sol', (row) => ({
+      ...row,
+      needsSnapshot: true,
+    }))
     renderSheet()
-    const bitcoin = await balanceInput('Bitcoin', 'XP Investimentos')
-    const selic = await balanceInput('Tesouro Selic 2029', 'XP Investimentos')
-    await user.type(bitcoin, '10')
+    const solana = await balanceInput('Solana', 'Binance')
+    await user.type(solana, '1')
 
     await user.keyboard('{Enter}')
-    expect(selic).toHaveFocus()
-
-    await user.type(selic, '20')
+    expect(await balanceInput('Ethereum', 'Binance')).toHaveFocus()
+    // Into the next account's card.
+    await user.keyboard('{Enter}')
+    expect(await balanceInput('Bitcoin', 'XP Investimentos')).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(await balanceInput('Tesouro Selic 2029', 'XP Investimentos')).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(saveButton()).toHaveFocus()
   })
@@ -206,11 +252,11 @@ describe('InvestmentSnapshotSheetPage', () => {
     })
     expect(await balanceInput('Ethereum', 'Binance')).toHaveValue(null)
     expect(await balanceInput('Bitcoin', 'XP Investimentos')).toHaveValue(null)
-    const table = screen.getByRole('table', { name: 'Open holdings' })
-    await waitFor(() => expect(within(table).getAllByText(/300\.00/).length).toBeGreaterThan(0))
+    const ethereum = rowOf(await balanceInput('Ethereum', 'Binance'))
+    await waitFor(() => expect(within(ethereum).getByText('300.00')).toBeInTheDocument())
     // The blank row (Solana) was not recorded.
-    const solana = (await balanceInput('Solana', 'Binance')).closest('tr') as HTMLElement
-    expect(within(solana).getAllByRole('cell')[2].textContent).toBe('None yet')
+    const solana = rowOf(await balanceInput('Solana', 'Binance'))
+    expect(within(solana).getByText('No snapshot')).toBeInTheDocument()
   })
 
   it('toasts the singular for one snapshot', async () => {
@@ -338,26 +384,14 @@ describe('InvestmentSnapshotSheetPage', () => {
       'href',
       '/investments?tab=products',
     )
-    expect(screen.queryByRole('button', { name: 'Save snapshots' })).not.toBeInTheDocument()
-  })
-
-  it('renders the rows as cards on a phone, each balance input still named by its product and account', async () => {
-    setViewportWidth(VIEWPORT.mobile)
-    renderSheet()
-
-    const bitcoin = await balanceInput('Bitcoin', 'XP Investimentos')
-
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Open holdings' })).toBeInTheDocument()
-    expect(bitcoin.closest('li')).toHaveTextContent('Bitcoin')
-    expect(bitcoin.closest('li')).toHaveTextContent('900.00')
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })
 
   it('uses the Brazilian Portuguese labels when the locale is pt-BR', async () => {
     window.localStorage.setItem('my-finances:locale', 'pt-BR')
     renderSheet()
 
-    expect(await screen.findByRole('button', { name: 'Salvar registros' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Salvar' })).toBeDisabled()
     expect(screen.getByRole('heading', { name: 'Registrar valores' })).toBeInTheDocument()
     window.localStorage.removeItem('my-finances:locale')
   })

@@ -45,8 +45,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] Implement it, with `ValueOverTimeChart` split out of `InvestmentValueChart` (Investments page unchanged).
 - [x] Test first, `GoalDetailPage`: hero values, chip and status line; returns as three labelled values; Delete confirms then navigates to `/goals`; `GoalAllocationEditor` shows "Available" from the capacity endpoint and the unassigned preview as the share is typed, and no longer reads `useGoals`.
 - [x] Implement `GoalHeroCard`, the header and the editor change.
-- [ ] Test first, snapshot sheet: groups per account with the "{k} of {n} needs a snapshot" header; flagged rows first; Enter follows the new order; the bar counts filled rows and saves; a rejected save keeps the typed values and marks the rows (unchanged).
-- [ ] Implement `SnapshotSheetGroups`, `SnapshotSheetBar`, the header date.
+- [x] Test first, snapshot sheet: groups per account with the "{k} of {n} needs a snapshot" header; flagged rows first; Enter follows the new order; the bar counts filled rows and saves; a rejected save keeps the typed values and marks the rows (unchanged).
+- [x] Implement `SnapshotSheetGroups`, `SnapshotSheetBar`, the header date.
 - [ ] i18n keys in `en` and `pt-BR`; e2e specs updated.
 - [ ] `scripts/verify.sh frontend e2e`.
 

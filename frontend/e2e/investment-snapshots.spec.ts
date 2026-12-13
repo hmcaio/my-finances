@@ -30,7 +30,7 @@ test.describe('investment snapshot sheet', () => {
       expect(inputBox!.height, 'a touch-sized input').toBeGreaterThanOrEqual(36)
     }
     await cards.nth(0).getByRole('spinbutton').fill('950')
-    await expect(page.getByRole('button', { name: 'Save snapshots' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
     await expectNoHorizontalOverflow(page)
   })
 })

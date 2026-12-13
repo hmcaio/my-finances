@@ -7,20 +7,20 @@
     "title": "Registrar valores",
     "description": "Informe o saldo atual de cada posição em uma única data. As linhas em branco são ignoradas e as preenchidas são salvas juntas: todas ou nenhuma.",
     "dateLabel": "Data",
-    "tableAria": "Posições abertas",
-    "columns": {
-      "product": "Produto",
-      "account": "Conta",
-      "previous": "Saldo anterior",
-      "balance": "Saldo",
-      "difference": "Diferença"
-    },
-    "noPrevious": "Nenhum ainda",
-    "noDifference": "—",
     "balanceAria": "Saldo de {{product}} em {{account}}",
-    "save": "Salvar registros",
     "empty": "Não há posições abertas para registrar um valor. Adicione antes um produto a uma conta de investimento.",
     "emptyLink": "Ir para Produtos",
-    "conflict": "Outra alteração atrapalhou: um desses registros foi gravado ao mesmo tempo. Nada foi salvo e seus saldos continuam aqui, então tente salvar de novo."
+    "conflict": "Outra alteração atrapalhou: um desses registros foi gravado ao mesmo tempo. Nada foi salvo e seus saldos continuam aqui, então tente salvar de novo.",
+    "loading": "Carregando as posições",
+    "group": {
+      "needs_one": "{{count}} de {{total}} precisa de registro",
+      "needs_other": "{{count}} de {{total}} precisam de registro"
+    },
+    "bar": {
+      "aria": "Salvar a planilha",
+      "filled": "{{filled}} de {{total}} preenchidos",
+      "savedAsOf": "salvos com a data de {{date}}",
+      "save": "Salvar"
+    }
   }
 }
