@@ -105,6 +105,9 @@
     "statusMissing": "Nenhum status de backup encontrado - verifique se o serviço de backup está em execução e consegue gravar na pasta de backups (docker compose -f docker-compose.prod.yml logs backup).",
     "localOnly": "Os backups existem apenas nesta máquina - defina BACKUP_DIR para uma pasta sincronizada e BACKUP_DIR_IS_OFFSITE=1, ou configure o rclone para uma cópia fora da máquina."
   },
+  "dialog": {
+    "close": "Fechar"
+  },
   "form": {
     "requiredHint": "Campos marcados com * são obrigatórios",
     "addNotes": "Adicionar notas"

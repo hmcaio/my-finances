@@ -146,10 +146,16 @@ export function getTheme(mode: PaletteMode, locale: Locale = 'en'): Theme {
             paper: {
               // Dark mode's elevation overlay would lift a dialog off the card colour (F045 mocks).
               backgroundImage: 'none',
+              borderRadius: 16,
+              border: `1px solid ${String(palette.divider)}`,
               variants: [
                 {
                   props: { fullScreen: true },
-                  style: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
+                  style: {
+                    border: 0,
+                    borderRadius: 0,
+                    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                  },
                 },
               ],
             },

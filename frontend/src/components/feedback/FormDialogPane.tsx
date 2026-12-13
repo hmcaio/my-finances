@@ -1,6 +1,9 @@
 import type { FormEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, DialogActions, Stack, Typography } from '@mui/material'
+import { Box, Button, DialogActions, Stack, Typography } from '@mui/material'
+import { useIsMobile } from '../../hooks/useBreakpointBand'
+import { NEUTRAL_BUTTON } from '../display/cardSx'
+import { DIALOG_ACTIONS_SX } from './dialogSx'
 import { FormDialogContent } from './FormDialogContent'
 
 interface FormDialogSectionsProps {
@@ -19,11 +22,11 @@ interface FormDialogSectionsProps {
 }
 
 /**
- * The scrolling body (fields, then the "Fields marked * are required" hint) and the actions row
- * (Cancel, extra actions, the `type="submit"` primary button) every `FormDialog` has. Rendered
- * inside a `<form>`: `FormDialog` makes the dialog paper that form, `FormDialogPane` a form of its
- * own. The hint sits in the body, never in the actions row, so it cannot push the buttons off a
- * phone screen.
+ * The scrolling body and the actions row (Cancel, extra actions, the `type="submit"` primary button)
+ * every `FormDialog` has, with the "Fields marked * are required" hint. Rendered inside a `<form>`:
+ * `FormDialog` makes the dialog paper that form, `FormDialogPane` a form of its own. The hint is at
+ * the left of the actions row from `sm`; on a phone it ends the body, so it cannot push the buttons
+ * off the screen (F040, F049).
  */
 export function FormDialogSections({
   children,
@@ -34,16 +37,21 @@ export function FormDialogSections({
   extraActions,
 }: FormDialogSectionsProps) {
   const { t } = useTranslation('common')
+  const isMobile = useIsMobile()
+  const hint = (
+    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+      {t('form.requiredHint')}
+    </Typography>
+  )
   return (
     <>
       <FormDialogContent>
         {children}
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
-          {t('form.requiredHint')}
-        </Typography>
+        {isMobile && <Box sx={{ mt: 2 }}>{hint}</Box>}
       </FormDialogContent>
-      <DialogActions>
-        <Button onClick={onCancel} disabled={busy}>
+      <DialogActions disableSpacing sx={DIALOG_ACTIONS_SX}>
+        {!isMobile && <Box sx={{ flex: 1, minWidth: 0 }}>{hint}</Box>}
+        <Button {...NEUTRAL_BUTTON} onClick={onCancel} disabled={busy}>
           {t('actions.cancel')}
         </Button>
         {extraActions}

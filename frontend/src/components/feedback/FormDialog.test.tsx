@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TextField } from '@mui/material'
+import { restoreViewport, setViewportWidth } from '../../test/utils/viewport'
 import { FormDialog } from './FormDialog'
 
 function renderDialog(props: Partial<React.ComponentProps<typeof FormDialog>> = {}) {
@@ -25,6 +26,40 @@ function renderDialog(props: Partial<React.ComponentProps<typeof FormDialog>> = 
 }
 
 describe('FormDialog', () => {
+  afterEach(restoreViewport)
+
+  it('closes through the ✕ in the title row, disabled while a save is in flight', async () => {
+    const { user, onClose } = renderDialog()
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('disables the ✕ while a save is in flight', () => {
+    renderDialog({ busy: true })
+
+    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled()
+  })
+
+  it.each([600, 1280])('puts the required hint in the action row at %ipx', (width) => {
+    setViewportWidth(width)
+    renderDialog()
+
+    const hint = screen.getByText('Fields marked * are required')
+    expect(hint.closest('.MuiDialogActions-root')).not.toBeNull()
+  })
+
+  it('is full screen below sm, with the required hint ending the body', () => {
+    setViewportWidth(390)
+    renderDialog()
+
+    expect(screen.getByRole('dialog')).toHaveClass('MuiDialog-paperFullScreen')
+    const hint = screen.getByText('Fields marked * are required')
+    const body = hint.closest('.MuiDialogContent-root')
+    expect(body).not.toBeNull()
+    expect(body!.firstElementChild!.lastElementChild).toContainElement(hint)
+  })
+
   it('makes the dialog paper a novalidate form with a titled dialog role', () => {
     renderDialog()
 
@@ -143,7 +178,7 @@ describe('FormDialog', () => {
     })
 
     expect(screen.getByText('Name taken')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /close/i }))
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Close' }))
     expect(onDismissError).toHaveBeenCalledTimes(1)
     const buttons = screen.getAllByRole('button').map((b) => b.textContent)
     expect(buttons.indexOf('Add and new')).toBeLessThan(buttons.indexOf('Add'))

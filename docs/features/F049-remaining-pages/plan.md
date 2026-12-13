@@ -19,8 +19,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] `contributedToDate` on the series point type and fixtures; `getGoalAllocationCapacity`, `useGoalAllocationCapacity`, MSW handler and fixture.
 
 ## Phase 3 — Frontend: dialog shells
-- [ ] Test first, `ResponsiveDialog` / `FormDialogPane`: the ✕ button calls `onClose` and is disabled while busy; from `sm` the hint sits in the action row; below `sm` the dialog is full screen and the hint ends the body.
-- [ ] Implement the shell restyle.
+- [x] Test first, `ResponsiveDialog` / `FormDialogPane`: the ✕ button calls `onClose` and is disabled while busy; from `sm` the hint sits in the action row; below `sm` the dialog is full screen and the hint ends the body.
+- [x] Implement the shell restyle.
 - [ ] Test first, `ConfirmDialog`: `consequence` renders under the body; `danger` styles the confirm button; it never goes full screen.
 - [ ] Implement it; wire the four consequence sentences (Delete account, Close account, Close holding, Delete goal) and the institution delete confirm.
 - [ ] Test first, `ResponsiveFilterBar` below `sm`: the button opens a bottom drawer with the filters, Clear resets them, Done closes it; the count shows on the button.

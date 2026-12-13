@@ -1,8 +1,8 @@
 import type { FormEvent, ReactNode } from 'react'
-import { DialogTitle, type PaperProps } from '@mui/material'
+import type { PaperProps } from '@mui/material'
 import { ErrorAlert } from './ErrorAlert'
 import { FormDialogSections } from './FormDialogPane'
-import { ResponsiveDialog } from './ResponsiveDialog'
+import { DialogHeader, ResponsiveDialog } from './ResponsiveDialog'
 
 interface FormDialogProps {
   open: boolean
@@ -32,8 +32,7 @@ interface FormDialogProps {
  * validation bubble never appears: "required" is shown by MUI's asterisk plus the hint line, and the
  * primary button stays disabled until the draft is valid. The submit handler guards `canSubmit` and
  * `busy` itself, so Enter does nothing in either state whatever the browser's implicit-submission
- * rule does with a disabled submit button. The hint sits in the scrolling body, never in the
- * actions row, so it cannot push the buttons off a phone screen.
+ * rule does with a disabled submit button.
  */
 export function FormDialog({
   open,
@@ -68,7 +67,7 @@ export function FormDialog({
       fullWidth
       slotProps={{ paper: formPaperProps }}
     >
-      <DialogTitle>{title}</DialogTitle>
+      <DialogHeader title={title} onClose={onClose} busy={busy} />
       <FormDialogSections
         onCancel={onClose}
         canSubmit={canSubmit}

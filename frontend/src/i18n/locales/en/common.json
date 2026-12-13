@@ -105,6 +105,9 @@
     "statusMissing": "No backup status found - check that the backup service is running and can write to the backups folder (docker compose -f docker-compose.prod.yml logs backup).",
     "localOnly": "Backups exist only on this machine - set BACKUP_DIR to a synced folder and BACKUP_DIR_IS_OFFSITE=1, or configure rclone for an off-machine copy."
   },
+  "dialog": {
+    "close": "Close"
+  },
   "form": {
     "requiredHint": "Fields marked * are required",
     "addNotes": "Add notes"
