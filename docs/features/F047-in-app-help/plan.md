@@ -23,15 +23,15 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 
 ## Phase 4 — Remove the (i) and footnotes
 - [x] Delete `PageHeader`'s `info` and `PageInfo`, every `info=` prop, `ReadOnlyNameListPage`'s `description`, the three Settings footnotes and the translation keys only they used; update their tests.
-- [ ] Replace `e2e/page-info.spec.ts` with `e2e/help.spec.ts`, including the 1600px docked check.
+- [x] Replace `e2e/page-info.spec.ts` with `e2e/help.spec.ts`, including the 1600px docked check.
 - [ ] `scripts/verify.sh frontend e2e`.
 
 ## Phase 5 — Docs
-- [ ] `docs/conventions/frontend-help.md` and its index row; update `frontend-components.md` and `frontend-structure.md`.
-- [ ] Root `CLAUDE.md`: a user-visible change updates its help article in the same PR.
-- [ ] F044 spec: note that F047 replaced the (i) button and Settings footnotes.
-- [ ] `CHANGELOG.md` entry.
-- [ ] `docs/features/README.md` row verified against what was built, and F047 removed from its "Status" list.
+- [x] `docs/conventions/frontend-help.md` and its index row; update `frontend-components.md` and `frontend-structure.md`.
+- [x] Root `CLAUDE.md`: a user-visible change updates its help article in the same PR.
+- [x] F044 spec: note that F047 replaced the (i) button and Settings footnotes.
+- [x] `CHANGELOG.md` entry.
+- [x] `docs/features/README.md` row verified against what was built, and F047 removed from its "Status" list.
 
 ## Verification
 - [ ] On each page, in both languages, press "?" -> the panel shows that page's article; on Preferences it shows the topic list.

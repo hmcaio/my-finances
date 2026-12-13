@@ -1,5 +1,7 @@
 # F044 — Brand and App Shell
 
+> [F047](../F047-in-app-help/spec.md) replaced the (i) button and the Settings footnotes named below with the "?" help panel.
+
 ## Summary
 The first of three slices of the UI redesign (F044-F046). It gives the app a logo, a teal and gold theme, self-hosted fonts and a new shell: a grouped sidebar on desktop, an icon rail on tablets and a bottom tab bar on phones, one Settings page with tabs, a centred sign-in card and a restyled onboarding. Every page picks up the theme and the shell; page bodies are redesigned in F045 and F046.
 
