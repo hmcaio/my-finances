@@ -189,6 +189,7 @@ describe('InvestmentProductDetailPage actions', () => {
       expect(
         confirm.getByText(`Close this holding at ${seedInvestmentAccount.name}?`),
       ).toBeInTheDocument()
+      expect(confirm.getByText('It leaves the snapshot sheet.')).toBeInTheDocument()
       await user.click(confirm.getByRole('button', { name: 'Close holding' }))
 
       expect(await within(holdings).findByText('Closed')).toBeInTheDocument()

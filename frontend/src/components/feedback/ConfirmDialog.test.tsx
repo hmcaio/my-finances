@@ -1,9 +1,74 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { restoreViewport, setViewportWidth } from '../../test/utils/viewport'
 import { ConfirmDialog } from './ConfirmDialog'
 
+function renderConfirm(props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) {
+  const onCancel = vi.fn()
+  render(
+    <ConfirmDialog
+      open
+      title="Delete this thing?"
+      body="This cannot be undone."
+      confirmLabel="Delete"
+      loading={false}
+      error={null}
+      onDismissError={() => {}}
+      onConfirm={() => {}}
+      onCancel={onCancel}
+      {...props}
+    />,
+  )
+  return { onCancel }
+}
+
 describe('ConfirmDialog', () => {
+  afterEach(restoreViewport)
+
+  it('shows the consequence under the body, as part of what describes the dialog', () => {
+    renderConfirm({ consequence: 'Past net worth will change.' })
+
+    const body = screen.getByText('This cannot be undone.')
+    const consequence = screen.getByText('Past net worth will change.')
+    expect(body.compareDocumentPosition(consequence)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      /This cannot be undone.*Past net worth will change\./,
+    )
+  })
+
+  it.each([
+    [true, 'MuiButton-contained'],
+    [false, 'MuiButton-text'],
+  ])('fills the confirm button only when danger is %s', (danger, className) => {
+    renderConfirm({ danger })
+
+    const confirm = screen.getByRole('button', { name: 'Delete' })
+    expect(confirm).toHaveClass(className, 'MuiButton-colorError')
+  })
+
+  it.each([390, 1280])('stays a floating card at %ipx', (width) => {
+    setViewportWidth(width)
+    renderConfirm()
+
+    expect(screen.getByRole('dialog')).not.toHaveClass('MuiDialog-paperFullScreen')
+  })
+
+  it('offers a ✕ from sm, which cancels', async () => {
+    const user = userEvent.setup({ delay: null })
+    setViewportWidth(1280)
+    const { onCancel } = renderConfirm()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('has no ✕ on a phone', () => {
+    setViewportWidth(390)
+    renderConfirm()
+
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  })
+
   it('renders nothing visible when closed', () => {
     render(
       <ConfirmDialog
@@ -89,7 +154,9 @@ describe('ConfirmDialog', () => {
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('alert')).toHaveTextContent('It is in use.')
 
-    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(
+      within(within(dialog).getByRole('alert')).getByRole('button', { name: 'Close' }),
+    )
     expect(onDismissError).toHaveBeenCalledOnce()
   })
 

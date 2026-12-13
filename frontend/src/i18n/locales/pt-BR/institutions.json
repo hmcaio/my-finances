@@ -10,5 +10,10 @@
     "saved": "Instituição salva",
     "updated": "Instituição atualizada",
     "deleted": "Instituição excluída"
+  },
+  "delete": {
+    "title": "Excluir {{name}}?",
+    "body": "Só é possível excluir uma instituição que nenhuma conta usa. Isso não pode ser desfeito.",
+    "confirmLabel": "Excluir instituição"
   }
 }

@@ -173,6 +173,7 @@ export function OpeningPositionCard({ holding }: OpeningPositionCardProps) {
           date: position ? formatDate(position.asOfDate, locale) : '',
         })}
         confirmLabel={t('investmentProducts:openingPosition.deleteConfirm')}
+        danger
         loading={deleteAction.pending}
         error={error}
         onDismissError={() => setError(null)}

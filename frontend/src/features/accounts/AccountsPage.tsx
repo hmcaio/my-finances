@@ -248,6 +248,7 @@ export function AccountsPage() {
         open={closeTarget !== null}
         title={t('accounts:close.title', { name: closeTarget?.name })}
         body={t('accounts:close.body')}
+        consequence={t('common:confirm.consequence.closeAccount')}
         confirmLabel={t('accounts:close.confirmLabel')}
         loading={closeAction.pending}
         error={error}
@@ -260,6 +261,10 @@ export function AccountsPage() {
         open={deleteTarget !== null}
         title={t('accounts:delete.title', { name: deleteTarget?.name })}
         body={t('accounts:delete.body')}
+        consequence={
+          deleteTarget?.openingBalance ? t('common:confirm.consequence.deleteAccount') : undefined
+        }
+        danger
         confirmLabel={t('accounts:delete.confirmLabel')}
         loading={deleteAction.pending}
         error={error}

@@ -66,6 +66,7 @@ export function ProductDialogs({
         title={t('investmentProducts:detail.deleteProductTitle', { name: product?.name })}
         body={t('investmentProducts:detail.deleteProductBody')}
         confirmLabel={t('investmentProducts:detail.deleteProductConfirm')}
+        danger
         loading={remove.pending}
         error={error}
         onDismissError={onDismissError}

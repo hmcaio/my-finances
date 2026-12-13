@@ -115,6 +115,7 @@ export function HoldingDialogs({
         })}
         body={t('investmentProducts:detail.closeHoldingBody')}
         confirmLabel={t('investmentProducts:detail.closeHoldingConfirm')}
+        consequence={t('common:confirm.consequence.closeHolding')}
         loading={actions.confirmPending}
         error={error}
         onDismissError={onDismissError}
@@ -129,6 +130,7 @@ export function HoldingDialogs({
         })}
         body={t('investmentProducts:detail.deleteHoldingBody')}
         confirmLabel={t('investmentProducts:detail.deleteHoldingConfirm')}
+        danger
         loading={actions.confirmPending}
         error={error}
         onDismissError={onDismissError}

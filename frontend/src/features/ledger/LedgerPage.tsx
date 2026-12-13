@@ -257,6 +257,7 @@ export function LedgerPage() {
             ? t('transfers:deleteConfirm.body')
             : t('transactions:deleteConfirm.body')
         }
+        danger
         confirmLabel={
           deleteTarget?.type === 'TRANSFER'
             ? t('transfers:deleteConfirm.confirmLabel')

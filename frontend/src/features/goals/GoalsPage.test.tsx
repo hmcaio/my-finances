@@ -225,6 +225,7 @@ describe('GoalsPage', () => {
         'Delete "Emergency fund" and its allocations? This cannot be undone.',
       ),
     ).toBeInTheDocument()
+    expect(within(dialog).getByText('Its allocations are freed.')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() =>

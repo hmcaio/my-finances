@@ -19,6 +19,8 @@ export interface SettingsPageContractConfig<Entity extends { id: string; name: s
   /** An existing row deleted in both the "deletes" case and the delete-conflict case (each `it()`
    * gets its own render/MSW state, so reusing one row across the two is safe). */
   deleteTarget: Entity
+  /** The confirm button of a page whose delete asks first (F049); omit when it deletes at once. */
+  deleteConfirmLabel?: string
   /** Name typed into the add form for the "adds a new row" case. */
   newName: string
   /**
@@ -85,6 +87,15 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
       ? within(screen.getByRole('region', { name: addButtonRegion }))
       : screen
     ).getByRole('button', { name: addButtonLabel })
+
+  async function pressDelete(user: ReturnType<typeof userEvent.setup>) {
+    const row = await findRow(deleteTarget.name)
+    await user.click(row.getByRole('button', { name: 'Delete' }))
+    if (config.deleteConfirmLabel) {
+      const dialog = within(await screen.findByRole('dialog'))
+      await user.click(dialog.getByRole('button', { name: config.deleteConfirmLabel }))
+    }
+  }
 
   it('renders the seeded rows', async () => {
     renderWithQueryClient(page)
@@ -169,8 +180,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     renderWithQueryClient(page)
     await screen.findByText(deleteTarget.name)
 
-    const row = await findRow(deleteTarget.name)
-    await user.click(row.getByRole('button', { name: 'Delete' }))
+    await pressDelete(user)
 
     await waitFor(() => expect(screen.queryByText(deleteTarget.name)).not.toBeInTheDocument())
   })
@@ -181,8 +191,7 @@ export function describeSettingsPage<Entity extends { id: string; name: string }
     renderWithQueryClient(page)
     await screen.findByText(deleteTarget.name)
 
-    const row = await findRow(deleteTarget.name)
-    await user.click(row.getByRole('button', { name: 'Delete' }))
+    await pressDelete(user)
 
     expect(await screen.findByText(conflict.message)).toBeInTheDocument()
     // The row is still there - a 409 must not optimistically remove it.
