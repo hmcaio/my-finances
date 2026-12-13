@@ -1,7 +1,7 @@
 {
   "title": "Combustível",
   "addFuelTransactionButton": "Adicionar abastecimento",
-  "description": "Histórico de abastecimento por veículo e as proporções derivadas de km/L, gasto/km e L/km.",
+  "description": "Histórico de abastecimento por veículo e os indicadores derivados de km/L e gasto/km.",
   "emptyVehicles": "Nenhum veículo ainda - adicione um em Configurações > Veículos primeiro.",
   "vehicleAria": "Veículo",
   "stats": {

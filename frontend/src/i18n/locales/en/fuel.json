@@ -1,7 +1,7 @@
 {
   "title": "Fuel",
   "addFuelTransactionButton": "Add fill-up",
-  "description": "Per-vehicle fuel purchase history and derived km/L, spend/km and L/km ratios.",
+  "description": "Per-vehicle fuel purchase history and derived km/L and spend/km ratios.",
   "emptyVehicles": "No vehicles yet - add one under Settings > Vehicles first.",
   "vehicleAria": "Vehicle",
   "stats": {
