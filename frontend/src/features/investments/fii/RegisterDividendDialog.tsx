@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MenuItem, Select, TextField } from '@mui/material'
+import { MenuItem, TextField } from '@mui/material'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
 import { useCategories } from '../../../api/categories/categoriesQueries'
 import { useRegisterDividend } from '../../../api/investments/fii/fiiDividendsQueries'
@@ -13,7 +13,7 @@ import { useAction } from '../../../hooks/useAction'
 import { translateSeedName } from '../../../i18n/seedNames'
 import { today } from '../../../utils/localDate'
 import { nameLookup } from '../../../utils/nameLookup'
-import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
+import { BIG_AMOUNT_SX } from '../../../components/inputs/amountSx'
 import { DateField } from '../../../components/inputs/DateField'
 import { sortByName } from '../../../utils/sortByName'
 import { useLocale } from '../../../providers/locale/useLocale'
@@ -65,7 +65,10 @@ export function RegisterDividendDialog({
     (h) => holdingAccountName(h.accountId),
     locale,
   )
-  const [holdingId, setHoldingId] = useState('')
+  const [pickedHoldingId, setHoldingId] = useState('')
+  // A ticker held in one place has nothing to choose (F049).
+  const onlyHolding = holdings.length === 1
+  const holdingId = onlyHolding ? holdings[0].id : pickedHoldingId
   const [accountId, setAccountId] = useState('')
   const [paymentMethodId, setPaymentMethodId] = useState('')
   const [amount, setAmount] = useState('')
@@ -74,6 +77,7 @@ export function RegisterDividendDialog({
   const saveAction = useAction(setError)
 
   const selectedProduct = fiiProducts.find((p) => p.id === productId)
+  const ticker = selectedProduct?.ticker ?? selectedProduct?.name ?? ''
 
   function reset() {
     setProductId('')
@@ -105,11 +109,7 @@ export function RegisterDividendDialog({
         categoryId: dividendCategory.id,
         accountId,
         paymentMethodId,
-        description:
-          description.trim() ||
-          t('registerDialog.defaultDescription', {
-            ticker: selectedProduct?.ticker ?? selectedProduct?.name ?? '',
-          }),
+        description: description.trim() || t('registerDialog.defaultDescription', { ticker }),
         investmentHoldingId: holdingId,
       }),
     )
@@ -133,91 +133,79 @@ export function RegisterDividendDialog({
       onDismissError={() => setError(null)}
     >
       <FormGrid>
-        <Select
-          size="small"
-          displayEmpty
+        <TextField
+          label={t('registerDialog.amountLabel')}
+          type="number"
+          required
+          autoFocus
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
+          sx={BIG_AMOUNT_SX}
+        />
+        <TextField
+          select
+          required
+          label={t('registerDialog.tickerLabel')}
           value={productId}
           onChange={(e) => changeProduct(e.target.value)}
-          aria-label={t('registerDialog.tickerAria')}
         >
-          <MenuItem value="" disabled>
-            {t('registerDialog.tickerPlaceholder')}
-          </MenuItem>
           {fiiProducts.map((product) => (
             <MenuItem key={product.id} value={product.id}>
               {product.ticker ?? product.name}
             </MenuItem>
           ))}
-        </Select>
-        <Select
-          size="small"
-          displayEmpty
+        </TextField>
+        <TextField
+          select
+          required
+          label={t('registerDialog.holdingLabel')}
           value={holdingId}
           onChange={(e) => setHoldingId(e.target.value)}
           disabled={!productId}
-          aria-label={t('registerDialog.holdingAria')}
+          helperText={onlyHolding ? t('registerDialog.onlyHolding') : undefined}
         >
-          <MenuItem value="" disabled>
-            {t('registerDialog.holdingPlaceholder')}
-          </MenuItem>
           {holdings.map((holding) => (
             <MenuItem key={holding.id} value={holding.id}>
               {holdingAccountName(holding.accountId)}
             </MenuItem>
           ))}
-        </Select>
+        </TextField>
+        <DateField label={t('registerDialog.dateLabel')} required value={date} onChange={setDate} />
         <TextField
-          label={t('registerDialog.amountLabel')}
-          size="small"
-          type="number"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          slotProps={{ htmlInput: { min: 0, step: '0.01' } }}
-        />
-        <DateField
-          label={t('registerDialog.dateLabel')}
-          size="small"
-          value={date}
-          onChange={setDate}
-        />
-        <Select
-          size="small"
-          displayEmpty
+          select
+          required
+          label={t('registerDialog.accountLabel')}
           value={accountId}
           onChange={(e) => setAccountId(e.target.value)}
-          aria-label={t('registerDialog.accountAria')}
         >
-          <MenuItem value="" disabled>
-            {t('registerDialog.accountPlaceholder')}
-          </MenuItem>
           {accounts.map((account) => (
             <MenuItem key={account.id} value={account.id}>
               {account.name}
             </MenuItem>
           ))}
-        </Select>
-        <Select
-          size="small"
-          displayEmpty
+        </TextField>
+        <TextField
+          select
+          required
+          label={t('registerDialog.paymentMethodLabel')}
           value={paymentMethodId}
           onChange={(e) => setPaymentMethodId(e.target.value)}
-          aria-label={t('registerDialog.paymentMethodAria')}
         >
-          <MenuItem value="" disabled>
-            {t('registerDialog.paymentMethodPlaceholder')}
-          </MenuItem>
           {paymentMethods.map((paymentMethod) => (
             <MenuItem key={paymentMethod.id} value={paymentMethod.id}>
               {translateSeedName('paymentMethods', paymentMethod.name, t)}
             </MenuItem>
           ))}
-        </Select>
+        </TextField>
         <TextField
           label={t('registerDialog.descriptionLabel')}
-          size="small"
+          placeholder={
+            selectedProduct ? t('registerDialog.defaultDescription', { ticker }) : undefined
+          }
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          sx={FORM_GRID_FULL_ROW}
+          slotProps={{ inputLabel: { shrink: true }, input: { notched: true } }}
         />
       </FormGrid>
     </FormDialog>

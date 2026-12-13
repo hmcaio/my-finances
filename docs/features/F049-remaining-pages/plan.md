@@ -32,8 +32,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] Implement `TradeLinesFields`, `TradeAccountFields`, `TransferForm`.
 - [x] Test first, `GoalForm`: four section headings in order; Suggest a target and Suggest from history still fill their fields. `TargetHelperDialog`: tabs switch helpers; the result card shows the emergency-fund suggestion from the backend and the retirement figure from the typed values, as today; "Use this target" fills the target.
 - [x] Implement them.
-- [ ] Test first, `RegisterDividendDialog`: amount field first; a ticker with one open holding picks it and labels it "Its only holding"; with two the user picks.
-- [ ] Implement it.
+- [x] Test first, `RegisterDividendDialog`: amount field first; a ticker with one open holding picks it and labels it "Its only holding"; with two the user picks.
+- [x] Implement it.
 - [ ] Test first, `AccountTypeTiles`: five tiles as a radio group, arrow keys move the choice, Investment hides the opening balance fields; onboarding's button reads "Next · Categories" and sends the same request.
 - [ ] Implement `AccountTypeTiles` in `AccountCreateForm`; onboarding button text.
 
