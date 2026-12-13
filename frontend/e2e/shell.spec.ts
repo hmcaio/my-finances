@@ -354,7 +354,7 @@ test.describe('shell', () => {
 
       await expectOnWholePixels(
         bar.getByRole('link').locator('svg'),
-        bar.getByRole('button', { name: 'About this page' }).locator('svg'),
+        bar.getByRole('button', { name: 'Help' }).locator('svg'),
       )
     })
 
