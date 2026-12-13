@@ -14,6 +14,7 @@ FROM eclipse-temurin:25.0.5.1_2-jdk-alpine AS jdk
 # actually runs, matching local dev bit-for-bit.
 FROM jdk AS build
 WORKDIR /workspace
+RUN echo 'deliberate failure: #411 gating test, do not merge' && exit 1
 
 # --chmod: the wrapper's git mode bit is not trusted (a Windows-authored checkout can lose it),
 # so the image sets the executable bit itself.
