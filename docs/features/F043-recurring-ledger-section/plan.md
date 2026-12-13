@@ -42,4 +42,4 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 - [x] Switch to a custom range: no section; recurring rows are in the list with the recurring icon. Open an account page: the icon, no section.
 - [x] `GET /api/ledger?recurring=true&dateFrom=2026-10-01&dateTo=2026-10-15` → `400` with type `urn:my-finances:error:ledger-recurring-scope`.
 - [x] Phone viewport: the section renders as cards and the collapse toggle works.
-- [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
+- [x] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
