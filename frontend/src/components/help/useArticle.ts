@@ -10,8 +10,8 @@ type Loaded =
   | { status: 'failed' }
 
 /**
- * An article's text and the renderer, both fetched on demand. Not `React.lazy`, which keeps a
- * failed import for good: one load covers both, so one Retry does too.
+ * An article's text and the renderer, both fetched on demand. One load covers both, so one Retry
+ * does too; a browser may still keep a failed `import()` until the page reloads.
  */
 export function useArticle(locale: Locale, topic: TopicId) {
   const [attempt, setAttempt] = useState(0)

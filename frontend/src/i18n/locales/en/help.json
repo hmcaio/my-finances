@@ -4,7 +4,7 @@
   "allTopics": "All topics",
   "close": "Close help",
   "loading": "Loading the article",
-  "loadError": "the article did not download",
+  "loadError": "the article did not download; if Retry does not help, reload the page",
   "topics": {
     "basics": "Basics",
     "dashboard": "Dashboard",

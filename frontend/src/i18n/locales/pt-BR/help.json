@@ -4,7 +4,7 @@
   "allTopics": "Todos os tópicos",
   "close": "Fechar ajuda",
   "loading": "Carregando o artigo",
-  "loadError": "o artigo não foi baixado",
+  "loadError": "o artigo não foi baixado; se tentar de novo não resolver, recarregue a página",
   "topics": {
     "basics": "Noções básicas",
     "dashboard": "Painel",

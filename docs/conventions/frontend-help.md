@@ -17,4 +17,5 @@ It needs a topic, or `help/topics.test.ts` fails: an entry in `help/topics.ts`, 
 
 - `providers/help` holds what is open, `components/help/HelpPanel` shows it. `useHelp()` is `null` outside the signed-in shell, where `HelpButton` renders nothing.
 - Below 600px it fills the screen, to 1199px it is a modal overlay, to 1535px it floats, and from 1536px it is docked (`useIsWide`): `Layout` pads the page by `HELP_PANEL_WIDTH`. Media queries and `useBreakpointBand` still see the window, so a docked page has 360px less than its breakpoint suggests.
+- Retry cannot recover an article chunk that failed to download: Chromium keeps a failed `import()` until a reload, and jsdom tests do not show it. The error text says to reload.
 - In a test, hold the "?" element before clicking it below 1200px: the modal panel hides the page from role queries.
