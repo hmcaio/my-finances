@@ -179,6 +179,9 @@ services:
       AUTH_PASSWORD_HASH: ${AUTH_PASSWORD_HASH:?set AUTH_PASSWORD_HASH in .env (see .env.example)}
       # Same escape hatch as the backup service: its own in-memory-mount check (#239) must agree.
       BACKUP_ALLOW_VOLATILE_STORAGE: ${BACKUP_ALLOW_VOLATILE_STORAGE:-}
+      # Marks the JSESSIONID and XSRF-TOKEN cookies Secure (#405). Off: TLS is not assumed (ADR
+      # 0029). Turn it on only when every client reaches nginx over HTTPS (see .env.example).
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: ${SERVER_SERVLET_SESSION_COOKIE_SECURE:-false}
     volumes:
       - my-finances-logs-prod:/var/log/my-finances
       # Read-only (F018): the backend only ever reads status.json through this mount, never writes

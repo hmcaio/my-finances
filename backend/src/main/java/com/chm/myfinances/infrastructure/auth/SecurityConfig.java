@@ -1,5 +1,6 @@
 package com.chm.myfinances.infrastructure.auth;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -64,11 +65,19 @@ public class SecurityConfig {
 
   /**
    * {@code XSRF-TOKEN} cookie readable by JS ({@code HttpOnly=false}, by design - that is how the
-   * SPA echoes it back as {@code X-XSRF-TOKEN}). Not {@code Secure}: TLS is not assumed.
+   * SPA echoes it back as {@code X-XSRF-TOKEN}). Not {@code Secure} by default: TLS is not assumed.
+   * It follows the session cookie's {@code server.servlet.session.cookie.secure}, because behind
+   * nginx the backend sees plain HTTP even when a TLS terminator sits in front of nginx, so the
+   * repository's own {@code request.isSecure()} default never turns {@code Secure} on there.
    */
   @Bean
-  CsrfTokenRepository csrfTokenRepository() {
-    return CookieCsrfTokenRepository.withHttpOnlyFalse();
+  CsrfTokenRepository csrfTokenRepository(
+      @Value("${server.servlet.session.cookie.secure:false}") boolean secureCookie) {
+    CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    if (secureCookie) {
+      repository.setCookieCustomizer(cookie -> cookie.secure(true));
+    }
+    return repository;
   }
 
   @Bean
