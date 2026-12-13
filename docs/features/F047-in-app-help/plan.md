@@ -9,7 +9,7 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 
 ## Phase 2 — Frontend: topics and the panel
 - [x] Write tests for `src/help/topics.ts` (every route of `AuthenticatedRoutes` resolves; detail routes, Settings tabs, Preferences gives the list), then implement.
-- [ ] Add `react-markdown`; implement `src/help/articles.ts` and the `en` and `pt-BR` `ledger.md`.
+- [x] Add `react-markdown`; implement `src/help/articles.ts` and the `en` and `pt-BR` `ledger.md`.
 - [ ] Add the `help` i18n namespace in both locales.
 - [ ] Test first: panel follows the route; `#topic` and `/path` links; "All topics" order; close on navigation below 1200px and not from it; variant per band; focus return; load failure with Retry.
 - [ ] Implement `src/providers/help/`, `components/help/HelpPanel.tsx`, `HelpArticle.tsx`, `useIsWide()`, `HELP_PANEL_WIDTH` and the `Layout` wiring.
