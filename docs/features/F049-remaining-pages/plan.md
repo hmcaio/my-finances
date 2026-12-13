@@ -16,7 +16,7 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] `./gradlew spotlessApply` then `scripts/verify.sh backend` (Docker running).
 
 ## Phase 2 — Frontend: API layer
-- [ ] `contributedToDate` on the series point type and fixtures; `getGoalAllocationCapacity`, `useGoalAllocationCapacity`, MSW handler and fixture.
+- [x] `contributedToDate` on the series point type and fixtures; `getGoalAllocationCapacity`, `useGoalAllocationCapacity`, MSW handler and fixture.
 
 ## Phase 3 — Frontend: dialog shells
 - [ ] Test first, `ResponsiveDialog` / `FormDialogPane`: the ✕ button calls `onClose` and is disabled while busy; from `sm` the hint sits in the action row; below `sm` the dialog is full screen and the hint ends the body.

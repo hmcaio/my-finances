@@ -32,6 +32,7 @@ describe('investment value series API client', () => {
       month: '2026-08',
       value: 900,
       contributed: 500,
+      contributedToDate: 500,
       units: 0.01,
     })
   })

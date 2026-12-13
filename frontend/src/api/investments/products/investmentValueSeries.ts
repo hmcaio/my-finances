@@ -4,13 +4,15 @@ import { unwrap } from '../../core/apiError'
 /**
  * One month of a product's value series (F009 spec): raw data, nothing derived. `value` is `null`
  * before the first snapshot; `contributed` is that month's buys minus sells (cash moved, taxes
- * included); `units` is the running buys minus sells of quantity, `null` when the product has no
- * recorded quantities. `month` is `YYYY-MM`.
+ * included); `contributedToDate` is the running total of `contributed`, counting what came before
+ * the range (F049); `units` is the running buys minus sells of quantity, `null` when the product
+ * has no recorded quantities. `month` is `YYYY-MM`.
  */
 export interface ValueSeriesPoint {
   month: string
   value: number | null
   contributed: number
+  contributedToDate: number
   units: number | null
 }
 

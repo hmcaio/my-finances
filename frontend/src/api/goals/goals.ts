@@ -119,6 +119,12 @@ export interface ProductGoalAllocation {
   percentage: number
 }
 
+/** The share of one product the other non-archived goals leave available to a goal (F049). */
+export interface AllocationCapacity {
+  productId: string
+  availablePercent: number
+}
+
 export type CreateGoalRequest = components['schemas']['CreateGoalRequest']
 export type UpdateGoalRequest = components['schemas']['UpdateGoalRequest']
 export type ReplaceAllocationsRequest = components['schemas']['ReplaceAllocationsRequest']
@@ -208,6 +214,11 @@ export async function getEmergencyFundSuggestion(months: number): Promise<Emerge
       params: { months },
     }),
   )
+}
+
+/** One row per product, by name. `404` `goal-not-found` for an unknown id. */
+export async function getGoalAllocationCapacity(id: string): Promise<AllocationCapacity[]> {
+  return unwrap(apiClient.get<AllocationCapacity[]>(`/goals/${id}/allocation-capacity`))
 }
 
 /** The non-archived goals an investment product is allocated to. */
