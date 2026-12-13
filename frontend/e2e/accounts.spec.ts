@@ -126,7 +126,8 @@ test.describe('account detail', () => {
     await page.goto('/accounts/acct-1')
 
     await expect(page.getByRole('heading', { name: 'Itau Checking', level: 1 })).toBeVisible()
-    await expect(page.getByText('Running balance')).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Balance', exact: true })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Summary of this period' })).toBeVisible()
     await expect(page.getByText('Weekly groceries')).toBeVisible()
     await expect(page.getByText('Credit card payment')).toBeVisible()
     await page.waitForLoadState('networkidle')

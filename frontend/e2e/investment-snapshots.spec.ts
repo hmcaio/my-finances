@@ -1,7 +1,7 @@
 import { expect, expectNoHorizontalOverflow, test } from './support'
 
-// F040: the snapshot sheet at 360px. Below `sm` its rows are cards (`ResponsiveTable`), each with
-// a balance input a thumb can reach, instead of a five-column table that would overflow.
+// F040, F049: the snapshot sheet. Its rows are grouped by account, each with a balance input a
+// thumb can reach at 360px.
 test.describe('investment snapshot sheet', () => {
   test('renders the rows as cards with a reachable balance input per card at 360px', async ({
     page,
@@ -10,13 +10,11 @@ test.describe('investment snapshot sheet', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto('/investments/snapshots')
 
-    const list = page.getByRole('list', { name: 'Open holdings' })
-    await expect(list).toBeVisible()
+    const cards = page.getByRole('listitem').filter({ has: page.getByRole('spinbutton') })
+    await expect(cards).toHaveCount(2)
     await expect(page.getByRole('table')).toHaveCount(0)
     await page.waitForLoadState('networkidle')
 
-    const cards = list.getByRole('listitem')
-    expect(await cards.count(), 'one card per open holding').toBe(2)
     for (let i = 0; i < 2; i++) {
       const card = cards.nth(i)
       const input = card.getByRole('spinbutton')
@@ -31,6 +29,24 @@ test.describe('investment snapshot sheet', () => {
     }
     await cards.nth(0).getByRole('spinbutton').fill('950')
     await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+    await expectNoHorizontalOverflow(page)
+  })
+
+  // F049: the save bar stays in view, above the phone's tab bar, however long the sheet is.
+  test('keeps the save bar in view above the tab bar', async ({ page }, testInfo) => {
+    // Short enough that the sheet is longer than the screen.
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 })
+    await page.goto('/investments/snapshots')
+    const bar = page.getByRole('region', { name: 'Save the sheet' })
+    await expect(bar).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    await expect(bar).toBeInViewport({ ratio: 1 })
+    const barBox = (await bar.boundingBox())!
+    if (testInfo.project.name === 'mobile') {
+      const tabBar = (await page.locator('[data-nav="tabbar"]').boundingBox())!
+      expect(barBox.y + barBox.height).toBeLessThanOrEqual(tabBar.y)
+    }
     await expectNoHorizontalOverflow(page)
   })
 })

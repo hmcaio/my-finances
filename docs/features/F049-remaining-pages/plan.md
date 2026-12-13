@@ -47,7 +47,7 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] Implement `GoalHeroCard`, the header and the editor change.
 - [x] Test first, snapshot sheet: groups per account with the "{k} of {n} needs a snapshot" header; flagged rows first; Enter follows the new order; the bar counts filled rows and saves; a rejected save keeps the typed values and marks the rows (unchanged).
 - [x] Implement `SnapshotSheetGroups`, `SnapshotSheetBar`, the header date.
-- [ ] i18n keys in `en` and `pt-BR`; e2e specs updated.
+- [x] i18n keys in `en` and `pt-BR`; e2e specs updated.
 - [ ] `scripts/verify.sh frontend e2e`.
 
 ## Phase 6 — Docs

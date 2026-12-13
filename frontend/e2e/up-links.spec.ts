@@ -60,8 +60,10 @@ test.describe('up links', () => {
       expect(linkBox!.y + linkBox!.height, 'the link sits above the title').toBeLessThanOrEqual(
         titleBox!.y,
       )
-      expect(linkBox!.x, 'every sub-page aligns the link with the title').toBeCloseTo(
-        titleBox!.x,
+      // An account's header starts with its avatar, so the row around the title lines up, not it.
+      const header = name === 'account' ? (await title.locator('xpath=../..').boundingBox())! : null
+      expect(linkBox!.x, 'every sub-page aligns the link with its header').toBeCloseTo(
+        (header ?? titleBox!).x,
         0,
       )
       await page.waitForLoadState('networkidle')
