@@ -26,7 +26,7 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 - [x] Implement `src/features/ledger/components/RecurringSection.tsx`.
 - [x] Test first, `LedgerPage`: month mode sends `recurring=true`, renders the section from `recurring` and the main list from `entries`, and keeps the summary unchanged; range / all-time mode sends no flag, keeps the rows in the list with the recurring icon; the account page shows the icon and no section.
 - [x] Implement the `LedgerPage`, `LedgerTable` and `AccountLedger` changes; i18n keys in `en` and `pt-BR`; the new error type in `PROBLEM_TYPE_MESSAGES`.
-- [ ] `scripts/verify.sh frontend`.
+- [x] `scripts/verify.sh frontend`.
 
 ## Phase 4 — Docs
 - [x] `docs/features/README.md` row verified against what was built, and F043 removed from its "Status" list.
