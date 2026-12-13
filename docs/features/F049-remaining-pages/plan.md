@@ -23,8 +23,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] Implement the shell restyle.
 - [x] Test first, `ConfirmDialog`: `consequence` renders under the body; `danger` styles the confirm button; it never goes full screen.
 - [x] Implement it; wire the four consequence sentences (Delete account, Close account, Close holding, Delete goal) and the institution delete confirm.
-- [ ] Test first, `ResponsiveFilterBar` below `sm`: the button opens a bottom drawer with the filters, Clear resets them, Done closes it; the count shows on the button.
-- [ ] Implement the bottom sheet.
+- [x] Test first, `ResponsiveFilterBar` below `sm`: the button opens a bottom drawer with the filters, Clear resets them, Done closes it; the count shows on the button.
+- [x] Implement the bottom sheet.
 - [ ] Move every listed bare `ResponsiveDialog` form onto `FormDialog`; their existing tests stay green (or, for `StarterCategoriesPrompt` and `TargetHelperDialog`, compose `FormDialogSections` if `FormDialog` does not fit, per the open question).
 
 ## Phase 4 — Frontend: dialogs with their own layout
