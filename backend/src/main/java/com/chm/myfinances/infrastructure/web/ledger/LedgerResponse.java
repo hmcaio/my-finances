@@ -16,7 +16,9 @@ public record LedgerResponse(
 
   public static LedgerResponse from(Ledger ledger) {
     return new LedgerResponse(
-        ledger.entries().stream().map(LedgerEntryResponse::from).toList(),
+        ledger.entries().stream()
+            .map(entry -> LedgerEntryResponse.from(entry, ledger.recurringTemplateIdByVersionId()))
+            .toList(),
         LedgerSummaryResponse.from(ledger.summary()),
         ledger.truncated(),
         ledger.dayTotals().stream().map(LedgerDayTotalResponse::from).toList());

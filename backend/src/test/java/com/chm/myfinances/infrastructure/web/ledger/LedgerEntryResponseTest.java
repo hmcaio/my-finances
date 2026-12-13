@@ -9,6 +9,7 @@ import com.chm.myfinances.domain.transaction.FuelType;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
 import com.chm.myfinances.testsupport.mothers.TransferMother;
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -29,11 +30,13 @@ class LedgerEntryResponseTest {
     assertThat(liters(TransactionMother.expense().withFuelDetails(fuel))).isEqualTo("32.400");
     assertThat(liters(TransactionMother.expense())).isEqualTo("null");
     assertThat(
-            LedgerEntryResponse.from(new TransferEntry(TransferMother.transfer().build())).liters())
+            LedgerEntryResponse.from(new TransferEntry(TransferMother.transfer().build()), Map.of())
+                .liters())
         .isNull();
   }
 
   private static String liters(TransactionMother mother) {
-    return String.valueOf(LedgerEntryResponse.from(new TransactionEntry(mother.build())).liters());
+    return String.valueOf(
+        LedgerEntryResponse.from(new TransactionEntry(mother.build()), Map.of()).liters());
   }
 }

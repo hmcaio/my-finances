@@ -1886,6 +1886,8 @@ export interface components {
             toAccountId?: string;
             tradeLines?: components["schemas"]["LedgerTradeLineResponse"][];
             liters?: number;
+            /** Format: uuid */
+            recurringTemplateId?: string;
         };
         LedgerResponse: {
             entries?: components["schemas"]["LedgerEntryResponse"][];

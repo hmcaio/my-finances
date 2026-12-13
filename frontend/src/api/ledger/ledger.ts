@@ -15,6 +15,7 @@ export interface LedgerTradeLine {
  * `categoryId`/`accountId`/`paymentMethodId`; a transfer has `fromAccountId`/`toAccountId` and
  * `tradeLines` (empty unless it is a trade confirmation). `id` is the transaction's or the
  * transfer's own id, so `type` picks the endpoint for edit and delete. `amount` is always positive.
+ * `recurringTemplateId` is set on a transaction confirmed from a recurring template.
  */
 export interface LedgerEntry {
   id: string
@@ -31,6 +32,7 @@ export interface LedgerEntry {
   tradeLines: LedgerTradeLine[]
   /** A fuel purchase's litres. */
   liters: number | null
+  recurringTemplateId: string | null
 }
 
 /** Income, expense and net of the whole filtered scope; transfers are excluded (PRD S5.5). */

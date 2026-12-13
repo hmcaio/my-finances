@@ -39,6 +39,7 @@ const base = {
   toAccountId: null,
   tradeLines: [],
   liters: null,
+  recurringTemplateId: null,
 } satisfies Partial<LedgerEntry>
 
 const expense: LedgerEntry = {

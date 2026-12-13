@@ -2,6 +2,7 @@ package com.chm.myfinances.infrastructure.web.ledger;
 
 import static com.chm.myfinances.testsupport.web.ProblemMatchers.problemType;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -15,6 +16,10 @@ import com.chm.myfinances.domain.institution.InstitutionRepository;
 import com.chm.myfinances.domain.investmentcategory.InvestmentCategoryRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplate;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateRepository;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersion;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersionRepository;
 import com.chm.myfinances.domain.shared.TextFieldConstraints;
 import com.chm.myfinances.domain.transaction.Transaction;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
@@ -31,6 +36,7 @@ import com.chm.myfinances.testsupport.web.WebIntegrationTest;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -63,6 +69,8 @@ class LedgerControllerTest {
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private TransactionRepository transactionRepository;
   @Autowired private TransferRepository transferRepository;
+  @Autowired private RecurringTemplateRepository templateRepository;
+  @Autowired private RecurringTemplateVersionRepository versionRepository;
   @Autowired private InvestmentProductRepository investmentProductRepository;
   @Autowired private InvestmentCategoryRepository investmentCategoryRepository;
 
@@ -190,6 +198,46 @@ class LedgerControllerTest {
         .andExpect(jsonPath("$.entries[1].id").value(second.getId().toString()))
         .andExpect(jsonPath("$.entries[2].id").value(first.getId().toString()))
         .andExpect(jsonPath("$.entries[3].id").value(olderDay.getId().toString()));
+  }
+
+  /** A template of the checking account with one version, effective from {@code from}. */
+  private RecurringTemplateVersion saveTemplate(
+      String description, String amount, int dayOfMonth, YearMonth from) {
+    RecurringTemplate template =
+        templateRepository.save(
+            RecurringTemplate.create(
+                UUID.randomUUID(), expenseCategoryId, checkingId, description));
+    return versionRepository.save(
+        RecurringTemplateVersion.create(
+            UUID.randomUUID(), template.getId(), new BigDecimal(amount), dayOfMonth, from));
+  }
+
+  private Transaction saveConfirmed(RecurringTemplateVersion version, LocalDate date) {
+    return transactionRepository.save(
+        TransactionMother.expense()
+            .withDate(date)
+            .withCategoryId(expenseCategoryId)
+            .withAccountId(checkingId)
+            .withPaymentMethodId(paymentMethodId)
+            .withRecurringTemplateVersionId(version.getId())
+            .withDescription("Rent")
+            .build());
+  }
+
+  @Test
+  void aConfirmedOccurrencesRowNamesItsTemplateAndAPlainRowHasNone() throws Exception {
+    RecurringTemplateVersion version = saveTemplate("Rent", "900.00", 10, YearMonth.from(DAY));
+    Transaction confirmed = saveConfirmed(version, DAY);
+    Transaction plain = saveExpense("Supermarket", "50.00", DAY.minusDays(1));
+
+    mockMvc
+        .perform(ledger())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.entries[0].id").value(confirmed.getId().toString()))
+        .andExpect(
+            jsonPath("$.entries[0].recurringTemplateId").value(version.getTemplateId().toString()))
+        .andExpect(jsonPath("$.entries[1].id").value(plain.getId().toString()))
+        .andExpect(jsonPath("$.entries[1].recurringTemplateId").value(nullValue()));
   }
 
   private void stampCreatedAt(String table, UUID id, String createdAt) {

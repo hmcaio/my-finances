@@ -42,6 +42,7 @@ function fromTransaction(t: Transaction): LedgerEntry {
     toAccountId: null,
     tradeLines: [],
     liters: t.liters,
+    recurringTemplateId: null,
   }
 }
 
@@ -63,6 +64,7 @@ function fromTransfer(t: Transfer): LedgerEntry {
       productId: l.productId,
     })),
     liters: null,
+    recurringTemplateId: null,
   }
 }
 

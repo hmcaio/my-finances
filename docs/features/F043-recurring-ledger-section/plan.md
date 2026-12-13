@@ -7,7 +7,7 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 ## Phase 1 — Backend: template id on entries
 - [x] Test first: `LedgerQuery.find` returns `recurringTemplateIdByVersionId` covering every confirmed-from-template transaction; a hand-entered transaction and a transfer resolve to no template; a version of a stopped template still resolves. With `splitRecurring`, those transactions are in `recurringConfirmed` (date ascending) and not in `entries`, while `summary`, `truncated` and (if F045 has landed) `dayTotals` equal the unsplit result; without it nothing moves.
 - [x] `RecurringTemplateVersionRepository.findAllByIds` (port + adapter + adapter test); `Ledger` gains the map and `recurringConfirmed`; `LedgerQuery` resolves the map in one call and splits on request.
-- [ ] `LedgerEntryResponse.recurringTemplateId`; controller test for a confirmed occurrence's row and a plain row.
+- [x] `LedgerEntryResponse.recurringTemplateId`; controller test for a confirmed occurrence's row and a plain row.
 
 ## Phase 2 — Backend: the recurring block
 - [ ] Test first, `RecurringOccurrenceGenerator.upcomingFor`: inactive → empty; no versions → empty; month before the next cycle → empty; month equal to `lastGeneratedFor + 1` → present with that month's version; null `lastGeneratedFor` → starts at the earliest version month; a version effective from a later month applies from that month; day 31 in February clamps to the 28th / 29th.
