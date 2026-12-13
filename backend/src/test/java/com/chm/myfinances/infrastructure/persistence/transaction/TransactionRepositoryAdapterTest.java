@@ -15,10 +15,16 @@ import com.chm.myfinances.domain.investmentholding.InvestmentHoldingRepository;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProduct;
 import com.chm.myfinances.domain.investmentproduct.InvestmentProductRepository;
 import com.chm.myfinances.domain.paymentmethod.PaymentMethod;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplate;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateRepository;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersion;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersionRepository;
 import com.chm.myfinances.domain.transaction.Transaction;
 import com.chm.myfinances.domain.transaction.TransactionFilter;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
 import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
+import com.chm.myfinances.testsupport.mothers.RecurringTemplateMother;
+import com.chm.myfinances.testsupport.mothers.RecurringTemplateVersionMother;
 import com.chm.myfinances.testsupport.mothers.TaxonomySeeder;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import jakarta.persistence.EntityManager;
@@ -58,6 +64,8 @@ class TransactionRepositoryAdapterTest {
 
   @Autowired private InstitutionRepository institutionRepository;
   @Autowired private TransactionRepository transactionRepository;
+  @Autowired private RecurringTemplateRepository templateRepository;
+  @Autowired private RecurringTemplateVersionRepository versionRepository;
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private AccountRepository accountRepository;
   @Autowired private InvestmentHoldingRepository investmentHoldingRepository;
@@ -489,6 +497,40 @@ class TransactionRepositoryAdapterTest {
     assertThat(totals.get(CategoryType.INCOME)).isEqualByComparingTo("500.00");
     assertThat(expenseOnly).containsOnlyKeys(CategoryType.EXPENSE);
     assertThat(none).isEmpty();
+  }
+
+  @Test
+  void sumRecurringAmountByTypeTotalsOnlyTheRowsConfirmedFromATemplate() {
+    RecurringTemplate template =
+        templateRepository.save(
+            RecurringTemplateMother.template()
+                .withCategoryId(categoryId)
+                .withAccountId(accountId)
+                .build());
+    RecurringTemplateVersion version =
+        versionRepository.save(
+            RecurringTemplateVersionMother.version().withTemplateId(template.getId()).build());
+    LocalDate day = LocalDate.of(2097, 2, 1);
+    transactionRepository.save(newTransaction(day, new BigDecimal("10.00")));
+    transactionRepository.save(
+        Transaction.create(
+            UUID.randomUUID(),
+            day,
+            new BigDecimal("42.00"),
+            categoryId,
+            CategoryType.EXPENSE,
+            accountId,
+            paymentMethodId,
+            version.getId(),
+            "Rent",
+            null));
+
+    var totals =
+        transactionRepository.sumRecurringAmountByType(
+            new TransactionFilter(day, day, null, accountId, null));
+
+    assertThat(totals).containsOnlyKeys(CategoryType.EXPENSE);
+    assertThat(totals.get(CategoryType.EXPENSE)).isEqualByComparingTo("42.00");
   }
 
   @Test

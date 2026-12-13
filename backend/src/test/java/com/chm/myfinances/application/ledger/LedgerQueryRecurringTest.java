@@ -11,6 +11,7 @@ import com.chm.myfinances.testsupport.fakes.FakeTransferRepository;
 import com.chm.myfinances.testsupport.mothers.RecurringTemplateVersionMother;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
 import com.chm.myfinances.testsupport.mothers.TransferMother;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
@@ -130,5 +131,33 @@ class LedgerQueryRecurringTest {
     assertThat(ledger.truncated()).isTrue();
     assertThat(ledger.recurringConfirmed()).hasSize(LedgerQuery.MAX_ENTRIES);
     assertThat(ledger.entries()).isEmpty();
+  }
+
+  @Test
+  void theConfirmedNetIsIncomeMinusExpenseOfTheRecurringRowsOnly() {
+    RecurringTemplateVersion version = version();
+    confirmed(version, MARCH, "Rent");
+    transactionRepository.save(
+        TransactionMother.income()
+            .withDate(MARCH)
+            .withAmount(new BigDecimal("500.00"))
+            .withRecurringTemplateVersionId(version.getId())
+            .build());
+    handEntered(MARCH);
+
+    assertThat(query.find(LedgerFilter.none(), true).recurringConfirmedNet())
+        .isEqualByComparingTo("457.50");
+    assertThat(query.find(LedgerFilter.none()).recurringConfirmedNet()).isEqualByComparingTo("0");
+  }
+
+  @Test
+  void theConfirmedNetCoversTheRowsTheCapLeftOut() {
+    RecurringTemplateVersion version = version();
+    for (int i = 0; i <= LedgerQuery.MAX_ENTRIES; i++) {
+      confirmed(version, MARCH, "Rent");
+    }
+
+    assertThat(query.find(LedgerFilter.none(), true).recurringConfirmedNet())
+        .isEqualByComparingTo("-42542.50");
   }
 }

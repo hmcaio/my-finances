@@ -1,5 +1,6 @@
 package com.chm.myfinances.application.ledger;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,4 +20,5 @@ public record Ledger(
     boolean truncated,
     List<LedgerDayTotal> dayTotals,
     List<LedgerEntry> recurringConfirmed,
-    Map<UUID, UUID> recurringTemplateIdByVersionId) {}
+    Map<UUID, UUID> recurringTemplateIdByVersionId,
+    BigDecimal recurringConfirmedNet) {}

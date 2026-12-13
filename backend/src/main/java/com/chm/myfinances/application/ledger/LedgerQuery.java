@@ -120,7 +120,9 @@ public class LedgerQuery {
         truncated ? List.copyOf(merged.subList(0, MAX_ENTRIES)) : List.copyOf(merged);
     List<LedgerEntry> listed = entries;
     List<LedgerEntry> recurringConfirmed = List.of();
+    BigDecimal recurringConfirmedNet = summaryOf(Map.of()).net();
     if (splitRecurring) {
+      recurringConfirmedNet = recurringNet(filter);
       listed = entries.stream().filter(entry -> !isRecurring(entry)).toList();
       recurringConfirmed =
           entries.stream().filter(LedgerQuery::isRecurring).sorted(CALENDAR_ORDER).toList();
@@ -131,7 +133,8 @@ public class LedgerQuery {
         truncated,
         dayTotals(filter, entries),
         recurringConfirmed,
-        templateIdByVersionId(entries));
+        templateIdByVersionId(entries),
+        recurringConfirmedNet);
   }
 
   private static boolean isRecurring(LedgerEntry entry) {
@@ -165,6 +168,14 @@ public class LedgerQuery {
         readsTransactions(filter)
             ? transactionRepository.sumAmountByType(toTransactionFilter(filter))
             : Map.of());
+  }
+
+  private BigDecimal recurringNet(LedgerFilter filter) {
+    return summaryOf(
+            readsTransactions(filter)
+                ? transactionRepository.sumRecurringAmountByType(toTransactionFilter(filter))
+                : Map.of())
+        .net();
   }
 
   /** Over every matching transaction of each date shown, including any the cap left out. */
