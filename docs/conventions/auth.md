@@ -12,7 +12,7 @@ Root `CLAUDE.md` carries the always-needed rules (login in every profile, the `.
 ## Backend
 
 - **`infrastructure/auth` is the whole security layer**; nothing in `domain`/`application` knows about it and no aggregate has an owner column.
-  - `SecurityConfig`: the `SecurityFilterChain`. Default-deny, only the two open paths above; cookie CSRF via `CookieCsrfTokenRepository.withHttpOnlyFalse()` + plain `CsrfTokenRequestAttributeHandler` + `CsrfCookieFilter`, which forces the lazily-created `XSRF-TOKEN` cookie onto every response.
+  - `SecurityConfig`: the `SecurityFilterChain`. Default-deny, only the two open paths above; cookie CSRF via `CookieCsrfTokenRepository.withHttpOnlyFalse()` (its `Secure` flag follows `server.servlet.session.cookie.secure`, like `JSESSIONID`; nginx hands the backend plain HTTP, so `request.isSecure()` is never true there) + plain `CsrfTokenRequestAttributeHandler` + `CsrfCookieFilter`, which forces the lazily-created `XSRF-TOKEN` cookie onto every response.
   - `SingleUserDetailsService`: one user from `AuthProperties`, no table.
   - `AuthPasswordEncoder`: the one place the Argon2 parameters are chosen, shared by the runtime encoder and `AuthHashGenerator`/`generateAuthHash`. `matches` reads parameters from the stored hash, so changing defaults never invalidates one.
   - `SessionAuthenticator`: the JSON login's equivalent of `formLogin` (authenticate, rotate session id + CSRF token, save into the same `SecurityContextRepository` bean the chain reads).

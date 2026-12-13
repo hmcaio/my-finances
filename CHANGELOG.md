@@ -42,6 +42,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Backend error logs no longer quote the stored row of a rejected database write (amounts, descriptions, names in a constraint violation's `Detail:` line); lines written by earlier versions keep theirs until the 90-day rotation, and a value inside an invalid-input message is still logged. (closes [#407](https://github.com/hmcaio/my-finances/issues/407))
 - The setup steps now restrict `.env` and `rclone.conf` to their owner (`chmod 600`), so other users on the machine cannot read the database password, the login hash or the cloud storage token. (closes [#406](https://github.com/hmcaio/my-finances/issues/406))
   - Upgrade: on an existing install run `chmod 600 .env` and, if you use rclone, `chmod 600 rclone.conf` in the folder that holds them; `rclone.conf` must stay owned by `BACKUP_UID` (default 1000), or the backup push fails.
+- `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` in `.env` now takes effect in the production stack and marks both the session and the CSRF cookie `Secure` (the variable never reached the backend, and the CSRF cookie ignored it); the default stays off. (closes [#405](https://github.com/hmcaio/my-finances/issues/405))
+  - Upgrade: fetch the new `docker-compose.prod.yml` and `.env.example`; to turn it on, set the variable to `true` in `.env` only once every client uses HTTPS, since a browser drops a `Secure` cookie on plain HTTP (localhost excepted) and login stops working; a `true` you already put in `.env` starts applying now.
 
 ## [0.4.0] - 2026-12-08
 
