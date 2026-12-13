@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
 import { Chip, Stack, Typography } from '@mui/material'
 import { useProductGoalAllocations } from '../../../../api/goals/goalsQueries'
+import { toneSx } from '../../../../components/display/toneSx'
 import { formatNumber } from '../../../../i18n/format'
 import { useLocale } from '../../../../providers/locale/useLocale'
 
@@ -27,6 +28,7 @@ export function ProductGoalAllocations({ productId }: { productId: string }) {
           to={`/goals/${allocation.goalId}`}
           clickable
           size="small"
+          sx={toneSx('blue')}
           label={t('detail.goalChip', {
             name: allocation.goalName,
             percent: formatNumber(

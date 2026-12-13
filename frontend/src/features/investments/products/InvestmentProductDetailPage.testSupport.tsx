@@ -1,3 +1,5 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { server } from '../../../mocks/server'
@@ -10,7 +12,12 @@ function InvestmentsProbe() {
   return <p>{`Investments page${useLocation().search}`}</p>
 }
 
-export function renderDetail(id = 'iprod-btc', extraAccounts: Account[] = []) {
+function SearchProbe() {
+  return <p data-testid="search">{useLocation().search}</p>
+}
+
+/** Renders the product page; `query` is its `?tab=` / `?holding=` state. */
+export function renderDetail(id = 'iprod-btc', extraAccounts: Account[] = [], query = '') {
   // The real accounts endpoint includes INVESTMENT accounts; the default seed keeps them out.
   server.use(
     http.get('/api/accounts', () =>
@@ -18,11 +25,24 @@ export function renderDetail(id = 'iprod-btc', extraAccounts: Account[] = []) {
     ),
   )
   return renderWithRouter(
-    <Routes>
-      <Route path="/investment-products/:id" element={<InvestmentProductDetailPage />} />
-      <Route path="/accounts" element={<p>Accounts page</p>} />
-      <Route path="/investments" element={<InvestmentsProbe />} />
-    </Routes>,
-    { initialEntries: [`/investment-products/${id}`] },
+    <>
+      <Routes>
+        <Route path="/investment-products/:id" element={<InvestmentProductDetailPage />} />
+        <Route path="/accounts" element={<p>Accounts page</p>} />
+        <Route path="/investments" element={<InvestmentsProbe />} />
+      </Routes>
+      <SearchProbe />
+    </>,
+    { initialEntries: [`/investment-products/${id}${query}`] },
   )
+}
+
+/** The holding card of the account named `name`. */
+export async function findHoldingCard(name: string) {
+  return within(await screen.findByRole('region', { name }))
+}
+
+/** Opens the ⋮ menu of the product or of a holding's account. */
+export async function openMenu(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
 }

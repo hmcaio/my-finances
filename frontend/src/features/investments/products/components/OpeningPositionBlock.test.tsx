@@ -13,20 +13,20 @@ import {
 import { investmentSnapshotsStore } from '../../../../mocks/handlers/investmentSnapshots'
 import { resolveErrorMessage } from '../../../../test/utils/errorMessages'
 import { renderWithQueryClient } from '../../../../test/utils/renderWithQueryClient'
-import { OpeningPositionCard } from './OpeningPositionCard'
+import { OpeningPositionBlock } from './OpeningPositionBlock'
 import { typePicker } from '../../../../test/utils/pickers'
 
 const open = seedInvestmentHoldings.find((h) => h.id === 'iholding-selic')!
 const closed = seedInvestmentHoldings.find((h) => h.id === 'iholding-old')!
 
 function renderCard(holding: InvestmentHolding = open) {
-  renderWithQueryClient(<OpeningPositionCard holding={holding} />)
+  renderWithQueryClient(<OpeningPositionBlock holding={holding} />)
   return userEvent.setup({ delay: null })
 }
 
 const addButton = () => screen.findByRole('button', { name: 'Add opening position' })
 
-describe('OpeningPositionCard', () => {
+describe('OpeningPositionBlock', () => {
   it('shows the position: as-of date, cotas, average price and the contributed amount', async () => {
     investmentOpeningPositionsStore.add(seedOpeningPosition)
     renderCard()

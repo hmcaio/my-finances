@@ -2,29 +2,14 @@
   "detail": {
     "notFound": "Produto de investimento não encontrado.",
     "loading": "Carregando produto",
-    "editProductAria": "Editar produto",
-    "deleteProductAria": "Excluir produto",
     "allocatedTo": "Alocado a",
     "goalChip": "{{name}} · {{percent}}%",
-    "holdingsTitle": "Posições",
     "addHoldingButton": "Adicionar posição",
-    "holdingsColumns": {
-      "account": "Conta",
-      "status": "Status",
-      "latestValue": "Último valor",
-      "actions": "Ações"
-    },
     "emptyHoldings": "Nenhuma posição ainda.",
-    "editNotesAria": "Editar notas",
     "closeHoldingAria": "Encerrar posição",
     "deleteHoldingAria": "Excluir posição",
     "statusOpen": "Aberta",
     "statusClosed": "Encerrada",
-    "currentValue": "Valor atual",
-    "needsSnapshotTooltip": "Uma compra ou venda é mais recente que o último registro, então o valor mostrado pode estar desatualizado.",
-    "needsSnapshotChip": "Precisa de registro",
-    "latestSnapshotLine": "Último registro em {{date}}",
-    "noSnapshotYet": "Nenhum registro ainda: registre um abaixo.",
     "buyButton": "Comprar",
     "sellButton": "Vender",
     "snapshotsTitle": "Registros",
@@ -41,7 +26,6 @@
     "editSnapshotAria": "Editar registro",
     "saveSnapshotAria": "Salvar registro",
     "deleteSnapshotAria": "Excluir registro",
-    "valueOverTimeTitle": "Valor ao longo do tempo",
     "monthlyColumns": {
       "month": "Mês",
       "value": "Valor",
@@ -88,7 +72,38 @@
     "closeHoldingConfirm": "Encerrar posição",
     "deleteHoldingTitle": "Excluir esta posição em {{account}}?",
     "deleteHoldingBody": "A posição não tem histórico, então pode ser excluída definitivamente. Isso não pode ser desfeito.",
-    "deleteHoldingConfirm": "Excluir posição"
+    "deleteHoldingConfirm": "Excluir posição",
+    "actions": "Ações de {{name}}",
+    "tabs": {
+      "aria": "Seções do produto",
+      "overview": "Visão geral",
+      "holdings": "Posições",
+      "snapshots": "Registros",
+      "trades": "Operações"
+    },
+    "tiles": {
+      "currentValue": "Valor atual",
+      "latestSnapshot": "Último registro em {{date}}",
+      "noSnapshot": "Nenhum registro ainda",
+      "contributed": "Aportado até hoje",
+      "contributedNote": "Posição inicial e compras, menos vendas",
+      "units": "Cotas",
+      "inHoldings_one": "Em {{count}} posição",
+      "inHoldings_other": "Em {{count}} posições"
+    },
+    "overview": {
+      "title": "Valor ao longo do tempo",
+      "period": "Últimos 12 meses",
+      "showTable": "Mostrar tabela",
+      "hideTable": "Ocultar tabela"
+    },
+    "holdingsCaption": "Contas em que este produto é mantido",
+    "addHoldingAction": "+ Adicionar posição",
+    "editNotesAction": "Editar notas",
+    "closeHoldingAction": "Encerrar",
+    "notes": "Notas: {{notes}}",
+    "addSnapshotButton": "Adicionar registro",
+    "snapshotHoldingAria": "Posição exibida"
   },
   "section": {
     "title": "Produtos",
@@ -116,12 +131,7 @@
     "openingCurrentValueHelper": "Se não informar, a posição fica marcada como precisando de um registro."
   },
   "chart": {
-    "contributedTooltip": "{{month}}: aportado {{amount}}",
-    "valueTooltip": "{{month}}: valor {{amount}}",
-    "defaultLabel": "Valor e aportes por mês",
-    "noData": "Nenhum dado para este período.",
-    "legendValue": "● Valor (registro de fim de mês)",
-    "legendContributed": "▮ Aportes (compras menos vendas)"
+    "noData": "Nenhum dado para este período."
   },
   "openingPosition": {
     "title": "Posição inicial",

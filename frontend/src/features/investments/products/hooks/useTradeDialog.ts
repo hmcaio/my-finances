@@ -4,24 +4,22 @@ import type { InvestmentProduct } from '../../../../api/investments/products/inv
 import type { TransferFormPreset } from '../../../transfers/components/TransferForm'
 
 /**
- * State of the Buy/Sell dialog for the selected holding: `preset` is the transfer form's preset
+ * State of the Buy/Sell dialog of a holding: `preset` is the transfer form's preset
  * (`null` while closed) and `formKey` changes per `open`, so the form remounts fresh for each
- * Buy/Sell click. `open` does nothing until both the holding and the product are loaded.
+ * Buy/Sell click. `open` does nothing until the product is loaded.
  */
 export function useTradeDialog({
-  holding,
   product,
   setError,
 }: {
-  holding: InvestmentHolding | undefined
   product: InvestmentProduct | undefined
   setError: (message: string | null) => void
 }) {
   const [preset, setPreset] = useState<TransferFormPreset | null>(null)
   const [formKey, setFormKey] = useState(0)
 
-  function open(direction: 'buy' | 'sell') {
-    if (!holding || !product) return
+  function open(holding: InvestmentHolding, direction: 'buy' | 'sell') {
+    if (!product) return
     setError(null)
     setFormKey((n) => n + 1)
     setPreset({

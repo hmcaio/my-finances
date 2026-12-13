@@ -21,7 +21,7 @@ describe('InvestmentProductDetailPage', () => {
         sent = await request.clone().json()
       }),
     )
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     await within(history).findByText('800.00')
@@ -45,7 +45,7 @@ describe('InvestmentProductDetailPage', () => {
 
   it('cancelling an edit leaves the row unchanged', async () => {
     const user = userEvent.setup({ delay: null })
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Jul 31, 2026')).closest('tr')!
@@ -69,7 +69,7 @@ describe('InvestmentProductDetailPage', () => {
         ),
       ),
     )
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Jul 31, 2026')).closest('tr')!
@@ -88,7 +88,7 @@ describe('InvestmentProductDetailPage', () => {
         HttpResponse.json({ type: 'urn:my-finances:error:not-found' }, { status: 404 }),
       ),
     )
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Jul 31, 2026')).closest('tr')!
@@ -107,7 +107,7 @@ describe('InvestmentProductDetailPage', () => {
         HttpResponse.json({ type: 'urn:my-finances:error:not-found' }, { status: 404 }),
       ),
     )
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
@@ -128,7 +128,7 @@ describe('InvestmentProductDetailPage', () => {
         HttpResponse.json({ type: 'urn:my-finances:error:not-found' }, { status: 404 }),
       ),
     )
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
@@ -139,7 +139,7 @@ describe('InvestmentProductDetailPage', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await user.click(screen.getByRole('button', { name: 'Record snapshot' }))
+    await user.click(screen.getByRole('button', { name: 'Add snapshot' }))
     const record = await screen.findByRole('dialog')
 
     expect(within(record).queryByRole('alert')).not.toBeInTheDocument()
@@ -148,7 +148,7 @@ describe('InvestmentProductDetailPage', () => {
 
   it('deletes a snapshot after confirming and moves the current value back', async () => {
     const user = userEvent.setup({ delay: null })
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
@@ -165,7 +165,7 @@ describe('InvestmentProductDetailPage', () => {
 
   it('does not delete when the confirmation is cancelled', async () => {
     const user = userEvent.setup({ delay: null })
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!
@@ -188,7 +188,7 @@ describe('InvestmentProductDetailPage', () => {
         ),
       ),
     )
-    renderDetail()
+    renderDetail('iprod-btc', [], '?tab=snapshots')
     await screen.findByRole('heading', { name: 'Bitcoin' })
     const history = screen.getByRole('table', { name: 'Snapshot history' })
     const row = (await within(history).findByText('Aug 05, 2026')).closest('tr')!

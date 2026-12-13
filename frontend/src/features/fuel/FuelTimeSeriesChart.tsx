@@ -37,7 +37,7 @@ interface FuelTimeSeriesChartProps {
   /** Shown when every series has no points. */
   emptyMessage?: string
   /** Axis label/gridline colors - the caller passes its theme's `text.secondary`/`divider` (same
-   * convention as `NetWorthTrendChart`/`ValueSeriesChart`). */
+   * convention as `NetWorthTrendChart`/`ValueOverTimeChart`). */
   axisColor: string
   gridColor: string
   /** Forces 0 into the axis range (default `true`). A ratio series that is never negative (km/L,
@@ -52,7 +52,7 @@ interface FuelTimeSeriesChartProps {
  * A generic per-fill time-series line chart (F024 spec's Fuel page): raw points over time, no
  * date aggregation - one line per {@link FuelSeries}, with a legend when there's more than one
  * (the price/liter-by-fuel-type chart; km/L and spend/km each pass a single series). Hand-drawn
- * SVG, no chart dependency, same shape as `NetWorthTrendChart`/`ValueSeriesChart`.
+ * SVG, no chart dependency, same shape as `NetWorthTrendChart`/`ValueOverTimeChart`.
  */
 export function FuelTimeSeriesChart({
   series,

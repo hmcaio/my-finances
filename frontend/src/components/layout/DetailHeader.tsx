@@ -66,8 +66,16 @@ export interface DetailMenuItem {
   danger?: boolean
 }
 
-/** The ⋮ button of a `DetailHeader` and its menu. */
-export function DetailMenu({ label, items }: { label: string; items: DetailMenuItem[] }) {
+interface DetailMenuProps {
+  /** The button's accessible name. */
+  label: string
+  items: DetailMenuItem[]
+  /** A card's own menu (a holding): a bare button instead of the header's bordered one. */
+  plain?: boolean
+}
+
+/** The ⋮ button of a `DetailHeader` (or of a card in the page) and its menu. */
+export function DetailMenu({ label, items, plain }: DetailMenuProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   return (
@@ -76,7 +84,8 @@ export function DetailMenu({ label, items }: { label: string; items: DetailMenuI
         aria-haspopup="menu"
         aria-label={label}
         onClick={(event) => setAnchor(event.currentTarget)}
-        sx={DETAIL_MENU_BUTTON_SX}
+        size={plain ? 'small' : 'medium'}
+        sx={plain ? undefined : DETAIL_MENU_BUTTON_SX}
       >
         <MoreVertIcon fontSize="small" />
       </IconButton>
