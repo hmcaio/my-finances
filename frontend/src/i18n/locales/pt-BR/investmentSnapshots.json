@@ -4,11 +4,11 @@
     "sheetSaved_other": "{{count}} registros salvos"
   },
   "sheet": {
-    "title": "Registrar valores",
+    "title": "Adicionar registros",
     "description": "Informe o saldo atual de cada posição em uma única data. As linhas em branco são ignoradas e as preenchidas são salvas juntas: todas ou nenhuma.",
     "dateLabel": "Data",
     "balanceAria": "Saldo de {{product}} em {{account}}",
-    "empty": "Não há posições abertas para registrar um valor. Adicione antes um produto a uma conta de investimento.",
+    "empty": "Não há posições abertas para receber um registro. Adicione antes um produto a uma conta de investimento.",
     "emptyLink": "Ir para Produtos",
     "conflict": "Outra alteração atrapalhou: um desses registros foi gravado ao mesmo tempo. Nada foi salvo e seus saldos continuam aqui, então tente salvar de novo.",
     "loading": "Carregando as posições",

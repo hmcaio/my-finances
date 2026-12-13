@@ -26,7 +26,7 @@
     "unitPriceLabel": "Preço unitário",
     "resultingBalanceLabel": "Saldo resultante",
     "resultingBalanceDuplicateHelper": "Apenas uma linha por produto pode definir um saldo resultante - deixe em branco aqui.",
-    "resultingBalanceHelper": "Opcional: registrado como um valor na data da transferência.",
+    "resultingBalanceHelper": "Opcional: gravado como um registro na data da transferência.",
     "closeHoldingLabel": "Encerrar esta posição",
     "removeLineAria": "Remover linha",
     "transferTypeAria": "Tipo de transferência",

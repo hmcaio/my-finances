@@ -13,7 +13,7 @@
     "buyButton": "Comprar",
     "sellButton": "Vender",
     "snapshotsTitle": "Registros",
-    "recordSnapshotButton": "Registrar valor",
+    "recordSnapshotButton": "Adicionar registro",
     "snapshotHistoryAria": "Histórico de registros",
     "snapshotColumns": {
       "date": "Data",
@@ -54,7 +54,7 @@
     "deleteSnapshotBody": "Excluir o registro de {{date}}? O valor da posição volta ao registro anterior.",
     "deleteSnapshotConfirm": "Excluir",
     "snapshotNotFound": "Registro não encontrado.",
-    "recordSnapshotDialogTitle": "Registrar valor",
+    "recordSnapshotDialogTitle": "Adicionar registro",
     "snapshotDateLabel": "Data do registro",
     "balanceLabel": "Saldo",
     "balanceHelperText": "0 registra uma posição liquidada. Um segundo lançamento no mesmo dia substitui o primeiro.",

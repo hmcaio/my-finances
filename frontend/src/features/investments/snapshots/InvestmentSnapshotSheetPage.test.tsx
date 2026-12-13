@@ -392,7 +392,7 @@ describe('InvestmentSnapshotSheetPage', () => {
     renderSheet()
 
     expect(await screen.findByRole('button', { name: 'Salvar' })).toBeDisabled()
-    expect(screen.getByRole('heading', { name: 'Registrar valores' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Adicionar registros' })).toBeInTheDocument()
     window.localStorage.removeItem('my-finances:locale')
   })
 })
