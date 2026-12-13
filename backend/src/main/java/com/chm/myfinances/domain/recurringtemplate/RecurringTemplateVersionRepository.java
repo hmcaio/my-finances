@@ -1,6 +1,7 @@
 package com.chm.myfinances.domain.recurringtemplate;
 
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,9 @@ public interface RecurringTemplateVersionRepository {
   RecurringTemplateVersion save(RecurringTemplateVersion version);
 
   Optional<RecurringTemplateVersion> findById(UUID id);
+
+  /** The versions with any of {@code ids}, in one read; an unknown id is left out. */
+  List<RecurringTemplateVersion> findAllByIds(Collection<UUID> ids);
 
   /**
    * Every version for one {@code templateId}, in no particular order - callers resolve the

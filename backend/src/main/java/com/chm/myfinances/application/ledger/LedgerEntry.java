@@ -20,6 +20,9 @@ public sealed interface LedgerEntry {
 
   LedgerEntryType type();
 
+  /** The template version a transaction was confirmed from; {@code null} for any other row. */
+  UUID recurringTemplateVersionId();
+
   /** When the row was stored; {@code null} only for an aggregate that was never persisted. */
   Instant createdAt();
 
@@ -29,6 +32,11 @@ public sealed interface LedgerEntry {
     @Override
     public UUID id() {
       return transaction.getId();
+    }
+
+    @Override
+    public UUID recurringTemplateVersionId() {
+      return transaction.getRecurringTemplateVersionId();
     }
 
     @Override
@@ -55,6 +63,11 @@ public sealed interface LedgerEntry {
     @Override
     public UUID id() {
       return transfer.getId();
+    }
+
+    @Override
+    public UUID recurringTemplateVersionId() {
+      return null;
     }
 
     @Override

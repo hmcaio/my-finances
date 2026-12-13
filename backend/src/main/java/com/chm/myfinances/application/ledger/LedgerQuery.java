@@ -2,7 +2,10 @@ package com.chm.myfinances.application.ledger;
 
 import com.chm.myfinances.application.ledger.LedgerEntry.TransactionEntry;
 import com.chm.myfinances.application.ledger.LedgerEntry.TransferEntry;
+import com.chm.myfinances.application.shared.ListOrder;
 import com.chm.myfinances.domain.category.CategoryType;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersion;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersionRepository;
 import com.chm.myfinances.domain.transaction.TransactionFilter;
 import com.chm.myfinances.domain.transaction.TransactionRepository;
 import com.chm.myfinances.domain.transfer.TransferFilter;
@@ -15,6 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +63,12 @@ public class LedgerQuery {
           .thenComparing(
               Comparator.comparing((LedgerEntry entry) -> entry.id().toString()).reversed());
 
+  /** The Recurring section reads as a calendar (F043): oldest first, then by description. */
+  private static final Comparator<LedgerEntry> CALENDAR_ORDER =
+      Comparator.comparing(LedgerEntry::date)
+          .thenComparing(LedgerQuery::description, ListOrder.byName())
+          .thenComparing(entry -> entry.id().toString());
+
   private static final Pageable CAP_PLUS_ONE =
       PageRequest.of(
           0,
@@ -68,14 +78,29 @@ public class LedgerQuery {
   private final TransactionRepository transactionRepository;
   private final TransferRepository transferRepository;
 
+  private final RecurringTemplateVersionRepository versionRepository;
+
   public LedgerQuery(
-      TransactionRepository transactionRepository, TransferRepository transferRepository) {
+      TransactionRepository transactionRepository,
+      TransferRepository transferRepository,
+      RecurringTemplateVersionRepository versionRepository) {
     this.transactionRepository = transactionRepository;
     this.transferRepository = transferRepository;
+    this.versionRepository = versionRepository;
   }
 
   @Transactional(readOnly = true)
   public Ledger find(LedgerFilter filter) {
+    return find(filter, false);
+  }
+
+  /**
+   * {@link #find(LedgerFilter)}, and with {@code splitRecurring} the transactions confirmed from a
+   * recurring template are returned in {@code recurringConfirmed} instead of {@code entries}
+   * (F043). The split comes after the cut, so the cap, the summary and the day totals count them.
+   */
+  @Transactional(readOnly = true)
+  public Ledger find(LedgerFilter filter, boolean splitRecurring) {
     List<LedgerEntry> merged = new ArrayList<>();
 
     if (readsTransactions(filter)) {
@@ -93,7 +118,44 @@ public class LedgerQuery {
     boolean truncated = merged.size() > MAX_ENTRIES;
     List<LedgerEntry> entries =
         truncated ? List.copyOf(merged.subList(0, MAX_ENTRIES)) : List.copyOf(merged);
-    return new Ledger(entries, summary(filter), truncated, dayTotals(filter, entries));
+    List<LedgerEntry> listed = entries;
+    List<LedgerEntry> recurringConfirmed = List.of();
+    if (splitRecurring) {
+      listed = entries.stream().filter(entry -> !isRecurring(entry)).toList();
+      recurringConfirmed =
+          entries.stream().filter(LedgerQuery::isRecurring).sorted(CALENDAR_ORDER).toList();
+    }
+    return new Ledger(
+        listed,
+        summary(filter),
+        truncated,
+        dayTotals(filter, entries),
+        recurringConfirmed,
+        templateIdByVersionId(entries));
+  }
+
+  private static boolean isRecurring(LedgerEntry entry) {
+    return entry.recurringTemplateVersionId() != null;
+  }
+
+  private static String description(LedgerEntry entry) {
+    return switch (entry) {
+      case TransactionEntry transaction -> transaction.transaction().getDescription();
+      case TransferEntry transfer -> transfer.transfer().getDescription();
+    };
+  }
+
+  /** One read for the whole list; a version keeps its template after the template is stopped. */
+  private Map<UUID, UUID> templateIdByVersionId(List<LedgerEntry> entries) {
+    Set<UUID> versionIds =
+        entries.stream()
+            .filter(LedgerQuery::isRecurring)
+            .map(LedgerEntry::recurringTemplateVersionId)
+            .collect(Collectors.toSet());
+    return versionRepository.findAllByIds(versionIds).stream()
+        .collect(
+            Collectors.toMap(
+                RecurringTemplateVersion::getId, RecurringTemplateVersion::getTemplateId));
   }
 
   /** The {@link Ledger#summary} of {@code filter} without loading any row (F045). */

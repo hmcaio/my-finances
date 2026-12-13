@@ -14,6 +14,7 @@ import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -104,5 +105,27 @@ class RecurringTemplateVersionRepositoryAdapterTest {
                 .orElseThrow()
                 .getAmount())
         .isEqualByComparingTo("99.00");
+  }
+
+  @Test
+  void findAllByIdsReturnsTheVersionsWithThoseIdsAndSkipsUnknownOnes() {
+    RecurringTemplateVersion first =
+        versionRepository.save(
+            RecurringTemplateVersion.create(
+                UUID.randomUUID(), templateId, BigDecimal.TEN, 5, YearMonth.of(2026, 1)));
+    RecurringTemplateVersion second =
+        versionRepository.save(
+            RecurringTemplateVersion.create(
+                UUID.randomUUID(), templateId, BigDecimal.ONE, 6, YearMonth.of(2026, 2)));
+    versionRepository.save(
+        RecurringTemplateVersion.create(
+            UUID.randomUUID(), templateId, BigDecimal.ONE, 7, YearMonth.of(2026, 3)));
+
+    assertThat(
+            versionRepository.findAllByIds(
+                List.of(first.getId(), second.getId(), UUID.randomUUID())))
+        .extracting(RecurringTemplateVersion::getId)
+        .containsExactlyInAnyOrder(first.getId(), second.getId());
+    assertThat(versionRepository.findAllByIds(List.of())).isEmpty();
   }
 }

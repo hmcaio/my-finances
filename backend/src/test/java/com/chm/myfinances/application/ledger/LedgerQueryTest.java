@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.domain.transaction.Transaction;
 import com.chm.myfinances.domain.transfer.Transfer;
+import com.chm.myfinances.testsupport.fakes.FakeRecurringTemplateVersionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransactionRepository;
 import com.chm.myfinances.testsupport.fakes.FakeTransferRepository;
 import com.chm.myfinances.testsupport.mothers.TransactionMother;
@@ -29,7 +30,9 @@ class LedgerQueryTest {
 
   private final FakeTransactionRepository transactionRepository = new FakeTransactionRepository();
   private final FakeTransferRepository transferRepository = new FakeTransferRepository();
-  private final LedgerQuery query = new LedgerQuery(transactionRepository, transferRepository);
+  private final LedgerQuery query =
+      new LedgerQuery(
+          transactionRepository, transferRepository, new FakeRecurringTemplateVersionRepository());
 
   /** A fixed instant on {@link #MARCH}; only the ordering of two of them matters. */
   private static Instant at(int hour, int minute) {

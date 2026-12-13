@@ -5,8 +5,8 @@
 Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field and the `recurring` block must exist before the frontend has anything to consume. PRD §6.5 / §6.16 and `GLOSSARY.md` were updated with the spec.
 
 ## Phase 1 — Backend: template id on entries
-- [ ] Test first: `LedgerQuery.find` returns `recurringTemplateIdByVersionId` covering every confirmed-from-template transaction; a hand-entered transaction and a transfer resolve to no template; a version of a stopped template still resolves. With `splitRecurring`, those transactions are in `recurringConfirmed` (date ascending) and not in `entries`, while `summary`, `truncated` and (if F045 has landed) `dayTotals` equal the unsplit result; without it nothing moves.
-- [ ] `RecurringTemplateVersionRepository.findAllByIds` (port + adapter + adapter test); `Ledger` gains the map and `recurringConfirmed`; `LedgerQuery` resolves the map in one call and splits on request.
+- [x] Test first: `LedgerQuery.find` returns `recurringTemplateIdByVersionId` covering every confirmed-from-template transaction; a hand-entered transaction and a transfer resolve to no template; a version of a stopped template still resolves. With `splitRecurring`, those transactions are in `recurringConfirmed` (date ascending) and not in `entries`, while `summary`, `truncated` and (if F045 has landed) `dayTotals` equal the unsplit result; without it nothing moves.
+- [x] `RecurringTemplateVersionRepository.findAllByIds` (port + adapter + adapter test); `Ledger` gains the map and `recurringConfirmed`; `LedgerQuery` resolves the map in one call and splits on request.
 - [ ] `LedgerEntryResponse.recurringTemplateId`; controller test for a confirmed occurrence's row and a plain row.
 
 ## Phase 2 — Backend: the recurring block
