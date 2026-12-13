@@ -10,8 +10,8 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 - [x] `LedgerEntryResponse.recurringTemplateId`; controller test for a confirmed occurrence's row and a plain row.
 
 ## Phase 2 — Backend: the recurring block
-- [ ] Test first, `RecurringOccurrenceGenerator.upcomingFor`: inactive → empty; no versions → empty; month before the next cycle → empty; month equal to `lastGeneratedFor + 1` → present with that month's version; null `lastGeneratedFor` → starts at the earliest version month; a version effective from a later month applies from that month; day 31 in February clamps to the 28th / 29th.
-- [ ] Implement `upcomingFor` and `UpcomingCycle`.
+- [x] Test first, `RecurringOccurrenceGenerator.upcomingFor`: inactive → empty; no versions → empty; month before the next cycle → empty; month equal to `lastGeneratedFor + 1` → present with that month's version; null `lastGeneratedFor` → starts at the earliest version month; a version effective from a later month applies from that month; day 31 in February clamps to the 28th / 29th.
+- [x] Implement `upcomingFor` and `UpcomingCycle`.
 - [ ] Port methods with adapter tests: `RecurringTemplateRepository.findMatching(RecurringTemplateFilter)` (account, category, category set, accent- and case-insensitive description via `TextSearchPredicates`), `RecurringTemplateVersionRepository.findByTemplateIds`, `PendingRecurringOccurrenceRepository.findByDueDateBetween`.
 - [ ] Test first, `LedgerRecurringSectionQuery.section` (fixed `Clock`, `-Duser.timezone=America/Sao_Paulo`): catch-up runs first (a day passed today becomes pending, not upcoming); pending of the month only (an earlier month's overdue one excluded); upcoming for templates not yet due; a confirmed month and a dismissed month produce no row; filters by account, category, INCOME / EXPENSE type and search ("cafe" finds "Café"); TRANSFER type or a payment method returns no pending or upcoming row without reading; rows sorted by date, then description.
 - [ ] Implement `LedgerRecurringSection`, `RecurringTemplateFilter`, `LedgerRecurringSectionQuery`.

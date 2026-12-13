@@ -44,6 +44,39 @@ public final class RecurringOccurrenceGenerator {
   public record CatchUpResult(
       List<PendingCycle> cyclesToGenerate, YearMonth advancedLastGeneratedFor) {}
 
+  /** A cycle whose day has not come yet: computed for display, never stored. */
+  public record UpcomingCycle(
+      YearMonth cycle, RecurringTemplateVersion version, LocalDate dueDate) {}
+
+  /**
+   * The cycle of {@code month} still to come (F043): present when the template is active, {@code
+   * month} is not before the cursor's next cycle and a version is effective for it. No "today":
+   * callers run catch-up first, so the cursor already holds what is due.
+   */
+  public static Optional<UpcomingCycle> upcomingFor(
+      boolean active,
+      List<RecurringTemplateVersion> versions,
+      YearMonth lastGeneratedFor,
+      YearMonth month) {
+    if (!active || versions.isEmpty() || month.isBefore(nextCycle(versions, lastGeneratedFor))) {
+      return Optional.empty();
+    }
+    return RecurringTemplateVersion.resolveEffective(versions, month)
+        .map(version -> new UpcomingCycle(month, version, version.dueDateFor(month)));
+  }
+
+  /** The first cycle not generated yet; the earliest version's month before the first run. */
+  private static YearMonth nextCycle(
+      List<RecurringTemplateVersion> versions, YearMonth lastGeneratedFor) {
+    if (lastGeneratedFor != null) {
+      return lastGeneratedFor.plusMonths(1);
+    }
+    return versions.stream()
+        .map(RecurringTemplateVersion::getEffectiveFrom)
+        .min(Comparator.naturalOrder())
+        .orElseThrow();
+  }
+
   public static CatchUpResult catchUp(
       boolean active,
       List<RecurringTemplateVersion> versions,
@@ -54,13 +87,7 @@ public final class RecurringOccurrenceGenerator {
     }
 
     YearMonth currentMonth = YearMonth.from(today);
-    YearMonth earliestVersionMonth =
-        versions.stream()
-            .map(RecurringTemplateVersion::getEffectiveFrom)
-            .min(Comparator.naturalOrder())
-            .orElseThrow();
-    YearMonth start =
-        lastGeneratedFor == null ? earliestVersionMonth : lastGeneratedFor.plusMonths(1);
+    YearMonth start = nextCycle(versions, lastGeneratedFor);
 
     List<PendingCycle> cycles = new ArrayList<>();
     YearMonth advanced = lastGeneratedFor;
