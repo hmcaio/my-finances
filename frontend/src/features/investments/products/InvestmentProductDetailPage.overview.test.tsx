@@ -285,6 +285,8 @@ describe('InvestmentProductDetailPage', () => {
     expect(await within(dialog).findByRole('combobox', { name: 'Product' })).toHaveTextContent(
       'Bitcoin',
     )
+    // The notes wait behind their button, so the lines and the total stay in view.
+    expect(within(dialog).getByRole('button', { name: 'Add notes' })).toBeInTheDocument()
 
     await selectOption(user, 'Cash Account', seedAccounts[0].name, within(dialog))
     await user.type(within(dialog).getByRole('spinbutton', { name: 'Quantity' }), '1')

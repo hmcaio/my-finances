@@ -37,6 +37,7 @@ export function TradeDialog({ trade, productName, accounts, setError, banner }: 
         <TransferForm
           key={trade.formKey}
           dialog
+          collapseNotes
           banner={banner}
           accounts={accounts}
           preset={preset}

@@ -152,7 +152,7 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
 
   return (
     <Box>
-      <Typography sx={{ color: 'text.secondary', mb: 2 }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
         {t('goals:allocation.description')}
       </Typography>
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
@@ -190,7 +190,11 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
                 label={t('goals:allocation.product')}
                 value={row.productId}
                 onChange={(e) => update(row.key, { productId: e.target.value })}
-                sx={{ minWidth: 0 }}
+                // A long product name wraps on a phone instead of being cut off.
+                sx={{
+                  minWidth: 0,
+                  '& .MuiInputBase-root .MuiSelect-select': { whiteSpace: 'normal' },
+                }}
               >
                 {optionsFor(row).map((p) => (
                   <MenuItem key={p.id} value={p.id}>

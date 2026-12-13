@@ -14,6 +14,8 @@ import { useLocale } from '../../../../providers/locale/useLocale'
 
 const MARGIN = { top: 12, right: 20, bottom: 28, left: 56 }
 const CONTRIBUTED_DASH = '6 5'
+/** The room a month name needs, so neighbours never run together on a phone. */
+const MONTH_LABEL_ROOM = 32
 
 /** One month of either series: the total's, or one product's. */
 export interface ValueOverTimePoint {
@@ -68,6 +70,10 @@ function Lines({
       : (points.findIndex((p) => p.month === month) / (points.length - 1)) * innerWidth)
   const path = (series: { month: string; at: number }[]) =>
     series.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.month)},${y(p.at)}`).join(' ')
+  // Counted from the latest month, which is always labelled.
+  const spacing = innerWidth / Math.max(1, points.length - 1)
+  const labelEvery = Math.ceil(MONTH_LABEL_ROOM / spacing)
+  const labelled = points.filter((_, i) => (points.length - 1 - i) % labelEvery === 0)
   const money = (value: number | null) => (value === null ? '—' : formatMoney(value, locale))
   const valueColor = theme.palette.primary.main
   const contributedColor = theme.palette.gold
@@ -85,7 +91,7 @@ function Lines({
           axisColor={theme.palette.text.secondary}
           formatTick={(tick) => formatCompactNumber(tick, locale)}
         />
-        {points.map((p) => (
+        {labelled.map((p) => (
           <text
             key={p.month}
             x={x(p.month)}

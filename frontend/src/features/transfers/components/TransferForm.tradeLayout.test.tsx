@@ -33,6 +33,16 @@ describe('TransferForm trade layout (F049)', () => {
     }
   })
 
+  it('keeps the account pickers labelled once an account is picked', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderForm({ dialog: true })
+    await pickBuyLine(user)
+
+    for (const name of ['Cash Account', 'Investment Account']) {
+      expect(screen.getByText(name, { selector: '.MuiInputLabel-root' })).toBeInTheDocument()
+    }
+  })
+
   it('shows one card per line, with a Buy / Sell control, and "+ Add line" adds one', async () => {
     const user = userEvent.setup({ delay: null })
     renderForm({ dialog: true })

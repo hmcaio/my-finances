@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { MenuItem, Select, TextField } from '@mui/material'
+import { MenuItem, TextField } from '@mui/material'
 import type { Account } from '../../../api/accounts/accounts'
 import type { FormState } from '../lib/transferFormState'
 import { SELECT_MIN_WIDTH } from '../../../components/layout/layoutSx'
@@ -29,42 +29,36 @@ export function TradeAccountFields({
   const investmentChoices = investmentAccounts.filter((a) => a.id !== form.cashAccountId)
   return (
     <>
-      <Select
+      <TextField
+        select
         size="small"
-        displayEmpty
         required
+        label={t('transfers:form.cashAccountLabel')}
         value={offeredOrEmpty(cashChoices, form.cashAccountId)}
         onChange={(e) => patch({ cashAccountId: e.target.value })}
-        aria-label={t('transfers:form.cashAccountLabel')}
         sx={SELECT_MIN_WIDTH}
       >
-        <MenuItem value="" disabled>
-          {`${t('transfers:form.cashAccountLabel')} *`}
-        </MenuItem>
         {cashChoices.map((a) => (
           <MenuItem key={a.id} value={a.id}>
             {a.name}
           </MenuItem>
         ))}
-      </Select>
-      <Select
+      </TextField>
+      <TextField
+        select
         size="small"
-        displayEmpty
         required
+        label={t('transfers:form.investmentAccountLabel')}
         value={offeredOrEmpty(investmentChoices, form.investmentAccountId)}
         onChange={(e) => onInvestmentAccountChange(e.target.value)}
-        aria-label={t('transfers:form.investmentAccountLabel')}
         sx={SELECT_MIN_WIDTH}
       >
-        <MenuItem value="" disabled>
-          {`${t('transfers:form.investmentAccountLabel')} *`}
-        </MenuItem>
         {investmentChoices.map((a) => (
           <MenuItem key={a.id} value={a.id}>
             {a.name}
           </MenuItem>
         ))}
-      </Select>
+      </TextField>
     </>
   )
 }

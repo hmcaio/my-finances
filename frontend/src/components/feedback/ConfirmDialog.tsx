@@ -93,7 +93,7 @@ export function ConfirmDialog({
       <DialogContent sx={{ px: { xs: 2.5, sm: 3 }, pb: 1.5 }}>
         <ErrorAlert message={error} onDismiss={onDismissError} />
         <Box id={descriptionId}>
-          <DialogContentText>{body}</DialogContentText>
+          <DialogContentText variant="body2">{body}</DialogContentText>
           {consequence && (
             <Stack
               direction="row"

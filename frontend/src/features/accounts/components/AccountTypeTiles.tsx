@@ -78,6 +78,7 @@ export function AccountTypeTiles({ value, onChange }: AccountTypeTilesProps) {
         sx={{ color: 'text.secondary', fontWeight: 600, mb: 0.75 }}
       >
         {t('typeTiles.label')}
+        <span aria-hidden="true"> *</span>
       </Typography>
       <Box
         role="radiogroup"
