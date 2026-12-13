@@ -33,13 +33,13 @@ Branch `feature/f043-recurring-ledger-section`. Backend first: the entry field a
 - [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
-- [ ] On the dev seed (`scripts/seed-dev.sh`: four templates, confirmed through last month), open last month in the Ledger: the Recurring section lists the four confirmed rows, none of them is in the main list, and income / expense / net match the values before the change.
-- [ ] Open the current month: templates whose day has passed show as Pending with Confirm / Dismiss, the others as Upcoming.
-- [ ] Confirm a pending row from the section: it becomes Confirmed in place, the Dashboard widget no longer lists it, the summary changes by its amount.
-- [ ] Dismiss a pending row: it disappears and does not come back as Upcoming after a reload.
-- [ ] Go to next month: every active template shows as Upcoming; the previous month's overdue pending occurrence is not there.
-- [ ] Filter by an account, a category, Income, then search part of a template description without its accents: the section narrows like the list. Pick a payment method or the Transfer type: pending and upcoming rows disappear, and the section hides when nothing is left.
-- [ ] Switch to a custom range: no section; recurring rows are in the list with the recurring icon. Open an account page: the icon, no section.
-- [ ] `GET /api/ledger?recurring=true&dateFrom=2026-10-01&dateTo=2026-10-15` → `400` with type `urn:my-finances:error:ledger-recurring-scope`.
-- [ ] Phone viewport: the section renders as cards and the collapse toggle works.
+- [x] On the dev seed (`scripts/seed-dev.sh`: four templates, confirmed through last month), open last month in the Ledger: the Recurring section lists the four confirmed rows, none of them is in the main list, and income / expense / net match the values before the change.
+- [x] Open the current month: templates whose day has passed show as Pending with Confirm / Dismiss, the others as Upcoming.
+- [x] Confirm a pending row from the section: it becomes Confirmed in place, the Dashboard widget no longer lists it, the summary changes by its amount.
+- [x] Dismiss a pending row: it disappears and does not come back as Upcoming after a reload.
+- [x] Go to next month: every active template shows as Upcoming; the previous month's overdue pending occurrence is not there.
+- [x] Filter by an account, a category, Income, then search part of a template description without its accents: the section narrows like the list. Pick a payment method or the Transfer type: pending and upcoming rows disappear, and the section hides when nothing is left.
+- [x] Switch to a custom range: no section; recurring rows are in the list with the recurring icon. Open an account page: the icon, no section.
+- [x] `GET /api/ledger?recurring=true&dateFrom=2026-10-01&dateTo=2026-10-15` → `400` with type `urn:my-finances:error:ledger-recurring-scope`.
+- [x] Phone viewport: the section renders as cards and the collapse toggle works.
 - [ ] `scripts/verify.sh backend frontend e2e` (Docker running) all green.
