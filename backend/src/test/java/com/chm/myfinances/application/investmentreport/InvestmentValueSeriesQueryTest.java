@@ -477,8 +477,8 @@ class InvestmentValueSeriesQueryTest {
         .containsExactly(unheld.getId(), product.getId(), other.getId());
     assertThat(series.get(0).points())
         .containsExactly(
-            new SeriesPoint(YearMonth.of(2026, 2), null, BigDecimal.ZERO, null),
-            new SeriesPoint(YearMonth.of(2026, 3), null, BigDecimal.ZERO, null));
+            new SeriesPoint(YearMonth.of(2026, 2), null, BigDecimal.ZERO, BigDecimal.ZERO, null),
+            new SeriesPoint(YearMonth.of(2026, 3), null, BigDecimal.ZERO, BigDecimal.ZERO, null));
     assertThat(series.get(1).points())
         .extracting(SeriesPoint::value)
         .containsExactly(new BigDecimal("150.15"), new BigDecimal("100.10"));
@@ -500,5 +500,56 @@ class InvestmentValueSeriesQueryTest {
               assertThat(march.contributed()).isEqualByComparingTo("20.00");
               assertThat(march.contributedToDate()).isEqualByComparingTo("40.00");
             });
+  }
+
+  // --- F049: each product's own running contributed to date ----------------------------------
+
+  @Test
+  void aProductsContributedToDateStartsFromWhatItContributedBeforeTheRange() {
+    position(product, LocalDate.of(2025, 11, 15), "10", "100.00");
+    buy(product, LocalDate.of(2026, 1, 10), "500.00", "5");
+    sell(product, LocalDate.of(2026, 2, 28), "100.00", "1");
+    buy(product, LocalDate.of(2026, 3, 10), "200.00", "2");
+    sell(product, LocalDate.of(2026, 4, 10), "300.00", "3");
+
+    List<SeriesPoint> points = points(YearMonth.of(2026, 3), YearMonth.of(2026, 5));
+
+    assertThat(points)
+        .extracting(SeriesPoint::contributedToDate)
+        .satisfiesExactly(
+            mar -> assertThat(mar).isEqualByComparingTo("1600.00"),
+            apr -> assertThat(apr).isEqualByComparingTo("1300.00"),
+            may -> assertThat(may).isEqualByComparingTo("1300.00"));
+  }
+
+  @Test
+  void aProductWithNoHistoryHasContributedNothingToDate() {
+    buy(newProduct("Other"), LocalDate.of(2026, 1, 10), "500.00", "5");
+
+    assertThat(points(YearMonth.of(2026, 1), YearMonth.of(2026, 3)))
+        .allSatisfy(point -> assertThat(point.contributedToDate()).isEqualByComparingTo("0"));
+  }
+
+  @Test
+  void theProductsContributedToDateSumsToTheTotalsInEveryMonth() {
+    InvestmentProduct other = newProduct("Other");
+    position(product, LocalDate.of(2025, 12, 1), "10", "100.00");
+    position(other, LocalDate.of(2026, 3, 5), "4", "5.00");
+    buy(product, LocalDate.of(2026, 2, 3), "20.00", "2");
+    buy(other, LocalDate.of(2026, 1, 9), "70.00", "7");
+    sell(other, LocalDate.of(2026, 4, 9), "30.00", "3");
+
+    List<ProductSeries> series = query.series(YearMonth.of(2026, 2), YearMonth.of(2026, 5), null);
+    List<TotalSeriesPoint> total = query.total(YearMonth.of(2026, 2), YearMonth.of(2026, 5));
+
+    for (int month = 0; month < total.size(); month++) {
+      int index = month;
+      assertThat(
+              series.stream()
+                  .map(s -> s.points().get(index).contributedToDate())
+                  .reduce(BigDecimal.ZERO, BigDecimal::add))
+          .isEqualByComparingTo(total.get(month).contributedToDate());
+    }
+    assertThat(total.get(total.size() - 1).contributedToDate()).isEqualByComparingTo("1080.00");
   }
 }

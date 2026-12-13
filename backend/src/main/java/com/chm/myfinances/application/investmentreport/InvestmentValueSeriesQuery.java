@@ -104,7 +104,8 @@ public class InvestmentValueSeriesQuery {
     List<ProductSeries> series = seriesOf(productsByName(), history, effectiveFrom, effectiveTo);
     YearMonth last = effectiveTo.isAfter(current) ? current : effectiveTo;
 
-    BigDecimal contributedToDate = contributedBefore(history, effectiveFrom.atDay(1));
+    BigDecimal contributedToDate =
+        contributedBefore(history.lines(), history.positions(), effectiveFrom.atDay(1));
     List<TotalSeriesPoint> total = new ArrayList<>();
     for (YearMonth month = effectiveFrom; !month.isAfter(last); month = month.plusMonths(1)) {
       int index = total.size();
@@ -123,16 +124,17 @@ public class InvestmentValueSeriesQuery {
     return List.copyOf(total);
   }
 
-  /** Buys minus sells plus opening-position costs, of every product, dated before {@code date}. */
-  private static BigDecimal contributedBefore(History history, LocalDate date) {
+  /** Buys minus sells plus opening-position costs dated before {@code date}. */
+  private static BigDecimal contributedBefore(
+      List<TransferTradeLine> lines, List<InvestmentOpeningPosition> positions, LocalDate date) {
     BigDecimal total = BigDecimal.ZERO;
-    for (TransferTradeLine line : history.lines()) {
+    for (TransferTradeLine line : lines) {
       if (line.date().isBefore(date)) {
         BigDecimal amount = line.quantity().multiply(line.unitPrice());
         total = line.side() == TradeSide.BUY ? total.add(amount) : total.subtract(amount);
       }
     }
-    for (InvestmentOpeningPosition position : history.positions()) {
+    for (InvestmentOpeningPosition position : positions) {
       if (position.getAsOfDate().isBefore(date)) {
         total = total.add(position.amountContributed());
       }
@@ -223,6 +225,7 @@ public class InvestmentValueSeriesQuery {
     List<TransferTradeLine> lines = history.lines();
     List<InvestmentOpeningPosition> positions = history.positions();
 
+    BigDecimal contributedToDate = contributedBefore(lines, positions, from.atDay(1));
     List<SeriesPoint> points = new ArrayList<>();
     for (YearMonth month = from; !month.isAfter(last); month = month.plusMonths(1)) {
       LocalDate monthStart = month.atDay(1);
@@ -266,7 +269,9 @@ public class InvestmentValueSeriesQuery {
         units = units.add(position.getQuantity());
       }
       boolean hasUnits = !lines.isEmpty() || !positions.isEmpty();
-      points.add(new SeriesPoint(month, value, contributed, hasUnits ? units : null));
+      contributedToDate = contributedToDate.add(contributed);
+      points.add(
+          new SeriesPoint(month, value, contributed, contributedToDate, hasUnits ? units : null));
     }
     return new ProductSeries(product.getId(), List.copyOf(points));
   }

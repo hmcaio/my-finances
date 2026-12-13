@@ -5,11 +5,11 @@
 Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles and chart and the allocation editor read the two new figures (ADR 0038). Then the dialog shells, since every page below opens dialogs through them; then the pages, each independent of the others.
 
 ## Phase 0 — Decision record
-- [ ] The PRD sections and F029's line are written with this spec; nothing more to record.
+- [x] The PRD sections and F029's line are written with this spec; nothing more to record.
 
 ## Phase 1 — Backend: figures
-- [ ] Test first, `InvestmentValueSeriesQuery.series`: `contributedToDate` starts from buys, sells and opening positions dated before `from`; it adds each month's `contributed`; a product with no history stays `0`; for every month the products' `contributedToDate` sum equals `total`'s.
-- [ ] Implement `SeriesPoint.contributedToDate` and `SeriesPointResponse`; controller test asserts the field.
+- [x] Test first, `InvestmentValueSeriesQuery.series`: `contributedToDate` starts from buys, sells and opening positions dated before `from`; it adds each month's `contributed`; a product with no history stays `0`; for every month the products' `contributedToDate` sum equals `total`'s.
+- [x] Implement `SeriesPoint.contributedToDate` and `SeriesPointResponse`; controller test asserts the field.
 - [ ] Test first, `GoalAllocationCapacityQuery`: a product no other goal allocates is `100.00`; another goal's 60% leaves `40.00`; an archived goal's share is ignored; this goal's own share is ignored; over-allocation floors at `0`; unknown goal `404`; ordered by product name.
 - [ ] Implement it; `GET /api/goals/{id}/allocation-capacity` in `GoalAllocationController`; controller test (`200`, `404`).
 - [ ] Regenerate `frontend/src/api/generated/schema.ts`.
