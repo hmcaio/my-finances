@@ -79,7 +79,8 @@ describe('LedgerPage', () => {
 
       await screen.findByRole('group', { name: 'Month' })
       expect(pickerInput('Month')).toHaveValue(shownAs('2026-03'))
-      expect(await screen.findByText('No transactions or transfers found.')).toBeInTheDocument()
+      // March's only row is the pending rent, so the month is loaded once the section is up.
+      expect(await screen.findByRole('region', { name: 'Recurring' })).toBeInTheDocument()
     })
   })
 

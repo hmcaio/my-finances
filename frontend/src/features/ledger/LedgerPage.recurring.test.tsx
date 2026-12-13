@@ -130,6 +130,33 @@ describe('LedgerPage, recurring section', () => {
     expect(screen.queryByRole('button', { name: 'Search all time' })).not.toBeInTheDocument()
   })
 
+  it('does not call a month empty when the section holds only rows still to come', async () => {
+    renderLedger('/ledger?month=2026-03')
+
+    await screen.findByRole('region', { name: 'Recurring' })
+
+    expect(screen.queryByText('No transactions or transfers found.')).not.toBeInTheDocument()
+  })
+
+  it('keeps Search all time when a search matches only rows still to come', async () => {
+    renderLedger('/ledger?month=2026-03&q=rent')
+
+    await screen.findByRole('region', { name: 'Recurring' })
+
+    expect(screen.queryByText('No matches in this period.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search all time' })).toBeInTheDocument()
+  })
+
+  it('keeps Retry when a lookup fails in a month whose rows are all recurring', async () => {
+    server.use(
+      ledgerRecurringMonthHandler,
+      http.get('/api/accounts', () => new HttpResponse(null, { status: 500 })),
+    )
+    renderLedger('/ledger?month=2026-02')
+
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
   it('counts the rows of the section in the truncation notice', async () => {
     server.use(
       http.get('/api/ledger', () =>

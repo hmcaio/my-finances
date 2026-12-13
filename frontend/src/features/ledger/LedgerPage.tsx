@@ -75,10 +75,14 @@ export function LedgerPage() {
   })
   const ledger = ledgerQuery.data
   const confirmedCount = ledger?.recurring?.confirmed.length ?? 0
-  // With every row of the month up in the section, the list has nothing to call empty.
-  const allInSection = ledger?.entries.length === 0 && confirmedCount > 0
   const ledgerState = useQueryState(ledgerQuery, setError)
   const tableState = combineLoadState(lookupsState, ledgerState)
+  const recurring = tableState.loading || tableState.loadError ? null : ledger?.recurring
+  const sectionRows = recurring
+    ? recurring.confirmed.length + recurring.pending.length + recurring.upcoming.length
+    : 0
+  // With nothing left for the list, its "nothing found" card would contradict the section above.
+  const onlySectionRows = ledger?.entries.length === 0 && sectionRows > 0
 
   const deleteTransaction = useDeleteTransaction()
   const deleteTransfer = useDeleteTransfer()
@@ -160,7 +164,7 @@ export function LedgerPage() {
     !tableState.loading &&
     !tableState.loadError &&
     ledger?.entries.length === 0 &&
-    !allInSection
+    confirmedCount === 0
   const bannerError = dialogOpen || deleteTarget !== null ? null : (error ?? editLoadError)
 
   return (
@@ -207,14 +211,14 @@ export function LedgerPage() {
       )}
 
       <RecurringSection
-        recurring={tableState.loading || tableState.loadError ? null : ledger?.recurring}
+        recurring={recurring}
         lookups={lookups}
         onEdit={edit}
         onDelete={askDelete}
       />
 
       <Box sx={{ mb: 2 }}>
-        {!allInSection && (
+        {!onlySectionRows && (
           <LedgerTable
             entries={ledger?.entries}
             dayTotals={ledger?.dayTotals}
