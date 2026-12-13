@@ -24,7 +24,7 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 ## Phase 4 — Remove the (i) and footnotes
 - [x] Delete `PageHeader`'s `info` and `PageInfo`, every `info=` prop, `ReadOnlyNameListPage`'s `description`, the three Settings footnotes and the translation keys only they used; update their tests.
 - [x] Replace `e2e/page-info.spec.ts` with `e2e/help.spec.ts`, including the 1600px docked check.
-- [ ] `scripts/verify.sh frontend e2e`.
+- [x] `scripts/verify.sh frontend e2e`.
 
 ## Phase 5 — Docs
 - [x] `docs/conventions/frontend-help.md` and its index row; update `frontend-components.md` and `frontend-structure.md`.
@@ -43,4 +43,4 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 - [x] Keyboard only: open, read, follow a topic link, press Escape -> focus is back on "?".
 - [x] Read every article beside its page -> each step and figure it names exists.
 - [ ] A commit changing only an article, in a PR -> the frontend and e2e jobs run.
-- [ ] `scripts/verify.sh frontend e2e` all green.
+- [x] `scripts/verify.sh frontend e2e` all green.
