@@ -90,6 +90,27 @@ test.describe('goals', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  // Issue #377: beside its button on a phone, the hint wrapped into a narrow column.
+  test('the contribution hint spans the edit dialog on a phone', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'from `sm` up the button sits beside the field')
+    await page.goto('/goals')
+    await page.getByRole('button', { name: 'Edit Car' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit goal' })
+    const hint = dialog.getByText(/^Fills the field with what you actually put/)
+    await expect(hint).toBeVisible()
+
+    const contentWidth = await dialog.locator('.MuiDialogContent-root').evaluate((el) => {
+      const style = getComputedStyle(el)
+      return el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    })
+    const hintWidth = await hint.evaluate((el) => {
+      const style = getComputedStyle(el)
+      const box = el.getBoundingClientRect()
+      return box.width + parseFloat(style.marginLeft) + parseFloat(style.marginRight)
+    })
+    expect(hintWidth).toBeCloseTo(contentWidth, 0)
+  })
+
   test("a goal's page shows the pace beside the scenarios without overflow", async ({
     page,
   }, testInfo) => {
