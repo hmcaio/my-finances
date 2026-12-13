@@ -14,7 +14,7 @@ test.describe('onboarding', () => {
 
     await expect(page.getByRole('heading', { name: /welcome/i })).toBeVisible()
     await expect(page.getByLabel('Name', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Next · Categories' })).toBeVisible()
     await page.waitForLoadState('networkidle')
 
     await expectNoHorizontalOverflow(page)
@@ -45,7 +45,7 @@ test.describe('onboarding', () => {
     await mockApi(page, [http.get('/api/accounts/count', () => HttpResponse.json({ count: 0 }))])
     await page.goto('/')
     await page.getByLabel('Name', { exact: true }).fill('Main checking')
-    await page.getByRole('button', { name: 'Create account' }).click()
+    await page.getByRole('button', { name: 'Next · Categories' }).click()
 
     await expect(page.getByRole('heading', { name: 'Suggested categories' })).toBeVisible()
     const finish = page.getByRole('button', { name: /^Finish/ })

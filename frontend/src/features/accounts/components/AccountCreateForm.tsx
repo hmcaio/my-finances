@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, MenuItem, Select, Stack, TextField } from '@mui/material'
+import { Box, Button, Stack, TextField, Typography } from '@mui/material'
 import type { Account, AccountType } from '../../../api/accounts/accounts'
 import { useCreateAccount } from '../../../api/accounts/accountsQueries'
 import { defaultErrorMessage } from '../../../api/core/apiError'
 import { FormGrid } from '../../../components/feedback/ResponsiveDialog'
 import { today } from '../../../utils/localDate'
 import { InstitutionSelect } from '../../institutions/InstitutionSelect'
-import { ACCOUNT_TYPES, accountTypeLabel } from '../lib/accountTypes'
+import { AccountTypeTiles } from './AccountTypeTiles'
 import { FormDialogPane } from '../../../components/feedback/FormDialogPane'
 import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
 import { DateField } from '../../../components/inputs/DateField'
@@ -82,29 +82,22 @@ export function AccountCreateForm({
     }
   }
 
+  const tiles = (
+    <Box sx={FORM_GRID_FULL_ROW}>
+      <AccountTypeTiles value={type} onChange={setType} />
+    </Box>
+  )
   const fields = (
     <>
+      {tiles}
       <TextField
         label={t('accounts:createForm.nameLabel')}
         size="small"
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
-        sx={FORM_GRID_FULL_ROW}
       />
       <InstitutionSelect value={institutionId} onChange={setInstitutionId} required fullWidth />
-      <Select
-        size="small"
-        value={type}
-        onChange={(e) => setType(e.target.value as AccountType)}
-        aria-label={t('accounts:accountTypeLabel')}
-      >
-        {ACCOUNT_TYPES.map((value) => (
-          <MenuItem key={value} value={value}>
-            {accountTypeLabel(value, t)}
-          </MenuItem>
-        ))}
-      </Select>
       {type !== 'INVESTMENT' && (
         <>
           <TextField
@@ -145,11 +138,21 @@ export function AccountCreateForm({
   }
 
   return (
-    <Stack sx={{ gap: 2, alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
+    <Stack sx={{ gap: 3 }}>
       <FormGrid>{fields}</FormGrid>
-      <Button variant="contained" disabled={adding || !canSubmit} onClick={() => void handleAdd()}>
-        {resolvedSubmitLabel}
-      </Button>
+      <Stack direction="row" sx={{ gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', flexShrink: 0 }}>
+          {t('common:form.requiredHint')}
+        </Typography>
+        <Button
+          variant="contained"
+          disabled={adding || !canSubmit}
+          onClick={() => void handleAdd()}
+          sx={{ flex: { xs: 1, sm: 'none' } }}
+        >
+          {resolvedSubmitLabel}
+        </Button>
+      </Stack>
     </Stack>
   )
 }

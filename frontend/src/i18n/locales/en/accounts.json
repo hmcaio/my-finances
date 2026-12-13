@@ -69,5 +69,13 @@
     "creditCards": "Credit cards",
     "investmentAccounts": "Investment accounts",
     "closed": "Closed"
+  },
+  "typeTiles": {
+    "label": "Type",
+    "checking": "Checking",
+    "savings": "Savings",
+    "cashWallet": "Cash",
+    "creditCard": "Credit card",
+    "investment": "Investment"
   }
 }

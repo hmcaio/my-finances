@@ -34,8 +34,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] Implement them.
 - [x] Test first, `RegisterDividendDialog`: amount field first; a ticker with one open holding picks it and labels it "Its only holding"; with two the user picks.
 - [x] Implement it.
-- [ ] Test first, `AccountTypeTiles`: five tiles as a radio group, arrow keys move the choice, Investment hides the opening balance fields; onboarding's button reads "Next · Categories" and sends the same request.
-- [ ] Implement `AccountTypeTiles` in `AccountCreateForm`; onboarding button text.
+- [x] Test first, `AccountTypeTiles`: five tiles as a radio group, arrow keys move the choice, Investment hides the opening balance fields; onboarding's button reads "Next · Categories" and sends the same request.
+- [x] Implement `AccountTypeTiles` in `AccountCreateForm`; onboarding button text.
 
 ## Phase 5 — Frontend: detail pages
 - [ ] `DetailHeader` (title, subtitle, chips, ⋮ menu) with its test.

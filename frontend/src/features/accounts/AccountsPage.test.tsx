@@ -461,15 +461,13 @@ describe('AccountsPage', () => {
     expect(screen.getByLabelText(/^Opening Balance( \*)?$/)).toBeInTheDocument()
     expect(pickerField('Opening Balance Date')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('combobox', { name: 'Account type' }))
-    await user.click(await screen.findByRole('option', { name: 'Investment' }))
+    await user.click(screen.getByRole('radio', { name: 'Investment' }))
 
     expect(screen.queryByLabelText(/^Opening Balance( \*)?$/)).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Opening Balance Date' })).not.toBeInTheDocument()
 
     // Switching back brings them back.
-    await user.click(screen.getByRole('combobox', { name: 'Account type' }))
-    await user.click(await screen.findByRole('option', { name: 'Savings' }))
+    await user.click(screen.getByRole('radio', { name: 'Savings' }))
     expect(screen.getByLabelText(/^Opening Balance( \*)?$/)).toBeInTheDocument()
   })
 
@@ -482,8 +480,7 @@ describe('AccountsPage', () => {
     await screen.findByDisplayValue('No institution')
 
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'XP Investimentos')
-    await user.click(screen.getByRole('combobox', { name: 'Account type' }))
-    await user.click(await screen.findByRole('option', { name: 'Investment' }))
+    await user.click(screen.getByRole('radio', { name: 'Investment' }))
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() =>

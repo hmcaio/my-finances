@@ -69,5 +69,13 @@
     "creditCards": "Cartões de crédito",
     "investmentAccounts": "Contas de investimento",
     "closed": "Encerradas"
+  },
+  "typeTiles": {
+    "label": "Tipo",
+    "checking": "Corrente",
+    "savings": "Poupança",
+    "cashWallet": "Carteira",
+    "creditCard": "Cartão de crédito",
+    "investment": "Investimento"
   }
 }
