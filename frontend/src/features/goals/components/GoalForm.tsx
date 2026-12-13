@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -8,6 +8,7 @@ import {
   Stack,
   Switch,
   TextField,
+  Typography,
 } from '@mui/material'
 import type { Goal, GoalStatus } from '../../../api/goals/goals'
 import type { ContributionSuggestion } from '../../../api/goals/goals'
@@ -18,7 +19,8 @@ import {
 } from '../../../api/goals/goalsQueries'
 import { FormDialog } from '../../../components/feedback/FormDialog'
 import { FormGrid } from '../../../components/feedback/ResponsiveDialog'
-import { FORM_GRID_FULL_ROW } from '../../../components/layout/layoutSx'
+import { NEUTRAL_BUTTON } from '../../../components/display/cardSx'
+import { OVERLINE_SX } from '../../../components/display/figureSx'
 import { useAction } from '../../../hooks/useAction'
 import { formatMoney } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
@@ -56,6 +58,30 @@ export interface GoalFormProps {
  */
 export function GoalForm({ open, goal, onClose }: GoalFormProps) {
   return <GoalFormBody open={open} goal={goal} onClose={onClose} />
+}
+
+/** A field with its "Suggest" button beside it (under it on a phone). */
+const SUGGEST_ROW_SX = { gap: 1, alignItems: { xs: 'stretch', sm: 'flex-start' } } as const
+const SUGGEST_BUTTON_SX = { flexShrink: 0, minHeight: { sm: 56 } } as const
+
+/** One headed group of the form's fields, ruled off from the one above it. */
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  const headingId = useId()
+  return (
+    <Stack
+      role="group"
+      aria-labelledby={headingId}
+      sx={{
+        gap: 2,
+        '& + &': { mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' },
+      }}
+    >
+      <Typography id={headingId} component="h3" sx={OVERLINE_SX}>
+        {title}
+      </Typography>
+      {children}
+    </Stack>
+  )
 }
 
 /** Text of a number the user typed, as a number; `NaN` for an empty or malformed value. */
@@ -170,26 +196,16 @@ function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
         error={error}
         onDismissError={() => setError(null)}
       >
-        <FormGrid>
+        <FormSection title={t('goals:form.sections.target')}>
           <TextField
             label={t('goals:form.name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
-            sx={FORM_GRID_FULL_ROW}
             autoFocus
             required
           />
-          <TextField
-            label={t('goals:form.notes')}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            slotProps={{ htmlInput: { maxLength: NOTES_MAX_LENGTH } }}
-            multiline
-            minRows={2}
-            sx={FORM_GRID_FULL_ROW}
-          />
-          <Stack direction="row" sx={{ ...FORM_GRID_FULL_ROW, gap: 1, alignItems: 'flex-start' }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={SUGGEST_ROW_SX}>
             <TextField
               label={t('goals:form.targetAmount')}
               type="number"
@@ -205,7 +221,7 @@ function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
               }
               sx={{ flex: 1 }}
             />
-            <Button sx={{ mt: 1, whiteSpace: 'normal' }} onClick={() => setHelperOpen(true)}>
+            <Button {...NEUTRAL_BUTTON} sx={SUGGEST_BUTTON_SX} onClick={() => setHelperOpen(true)}>
               {t('goals:form.suggestTarget')}
             </Button>
           </Stack>
@@ -217,11 +233,15 @@ function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
             error={!dateValid}
             helperText={dateValid ? undefined : t('goals:form.dateMustBeFuture')}
           />
-          <Stack direction="row" sx={{ ...FORM_GRID_FULL_ROW, gap: 1, alignItems: 'flex-start' }}>
+        </FormSection>
+
+        <FormSection title={t('goals:form.sections.contribution')}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={SUGGEST_ROW_SX}>
             <TextField
               label={t('goals:form.plannedMonthlyContribution')}
               type="number"
               value={contribution}
+              required
               onChange={(e) => {
                 setContribution(e.target.value)
                 setSuggestion(null)
@@ -244,7 +264,8 @@ function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
             />
             {canSuggest && (
               <Button
-                sx={{ mt: 1, whiteSpace: 'normal' }}
+                {...NEUTRAL_BUTTON}
+                sx={SUGGEST_BUTTON_SX}
                 disabled={suggestAction.pending}
                 onClick={() => void suggestFromHistory()}
               >
@@ -252,38 +273,49 @@ function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
               </Button>
             )}
           </Stack>
-          <TextField
-            label={t('goals:form.returnPessimistic')}
-            type="number"
-            value={pessimistic}
-            onChange={(e) => setPessimistic(e.target.value)}
-            slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
-            error={returnsError !== null}
-          />
-          <TextField
-            label={t('goals:form.returnBase')}
-            type="number"
-            value={base}
-            onChange={(e) => setBase(e.target.value)}
-            slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
-            error={returnsError !== null}
-          />
-          <TextField
-            label={t('goals:form.returnOptimistic')}
-            type="number"
-            value={optimistic}
-            onChange={(e) => setOptimistic(e.target.value)}
-            slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
-            error={returnsError !== null}
-          />
-          <FormHelperText error={returnsError !== null} sx={FORM_GRID_FULL_ROW}>
+        </FormSection>
+
+        <FormSection title={t('goals:form.sections.returns')}>
+          <FormGrid columns={3}>
+            {(
+              [
+                ['returnPessimistic', pessimistic, setPessimistic],
+                ['returnBase', base, setBase],
+                ['returnOptimistic', optimistic, setOptimistic],
+              ] as const
+            ).map(([key, value, setValue]) => (
+              <TextField
+                key={key}
+                label={t(`goals:form.${key}`)}
+                type="number"
+                value={value}
+                required
+                onChange={(e) => setValue(e.target.value)}
+                slotProps={{ htmlInput: { min: MIN_RETURN, max: MAX_RETURN, step: '0.01' } }}
+                error={returnsError !== null}
+              />
+            ))}
+          </FormGrid>
+          <FormHelperText error={returnsError !== null} sx={{ mt: -1 }}>
             {returnsError ?? t('goals:form.returnsHint')}
           </FormHelperText>
+        </FormSection>
+
+        <FormSection title={t('goals:form.sections.more')}>
+          <TextField
+            label={t('goals:form.notes')}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            slotProps={{ htmlInput: { maxLength: NOTES_MAX_LENGTH } }}
+            multiline
+            minRows={2}
+          />
           {editing && (
             <TextField
               select
               label={t('goals:form.status')}
               value={status}
+              required
               onChange={(e) => changeStatus(e.target.value as GoalStatus)}
             >
               {STATUSES.map((value) => (
@@ -303,7 +335,7 @@ function GoalFormBody({ open, goal, onClose }: GoalFormProps) {
             }
             label={t('goals:form.showOnDashboard')}
           />
-        </FormGrid>
+        </FormSection>
       </FormDialog>
       <TargetHelperDialog
         open={helperOpen}

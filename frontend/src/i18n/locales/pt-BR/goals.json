@@ -63,10 +63,10 @@
     "targetAmount": "Valor alvo",
     "targetDate": "Data alvo (opcional)",
     "plannedMonthlyContribution": "Aporte mensal planejado",
-    "returnPessimistic": "Retorno pessimista (% ao ano)",
-    "returnBase": "Retorno base (% ao ano)",
-    "returnOptimistic": "Retorno otimista (% ao ano)",
-    "returnsHint": "Retornos reais, acima da inflação: 6 significa \"inflação + 6%\". Vão de -50 a 100 e devem seguir do pessimista ao otimista.",
+    "returnPessimistic": "Pessimista",
+    "returnBase": "Base",
+    "returnOptimistic": "Otimista",
+    "returnsHint": "Acima da inflação: 6 significa \"inflação + 6%\". Vão de -50 a 100, do pessimista ao otimista.",
     "status": "Situação",
     "showOnDashboard": "Mostrar no painel",
     "suggestTarget": "Sugerir um alvo",
@@ -75,7 +75,13 @@
     "returnsOrder": "Os retornos devem seguir do pessimista ao base e ao otimista.",
     "twoDecimals": "No máximo duas casas decimais.",
     "create": "Criar",
-    "save": "Salvar"
+    "save": "Salvar",
+    "sections": {
+      "target": "Alvo",
+      "contribution": "Aporte",
+      "returns": "Retornos reais esperados (% ao ano)",
+      "more": "Mais"
+    }
   },
   "targetHelper": {
     "title": "Sugerir um alvo",
@@ -86,7 +92,7 @@
     "averageExpense": "Despesa mensal média nos últimos {{months}} meses completos: {{amount}}",
     "noExpenses": "Nenhuma despesa registrada ainda, então não há média para sugerir.",
     "loadFailed": "Não foi possível carregar a sua despesa média.",
-    "result": "Alvo sugerido: {{amount}}",
+    "result": "Alvo sugerido",
     "monthlyIncome": "Renda mensal desejada",
     "withdrawalRate": "Taxa de retirada (% ao ano)",
     "apply": "Usar este alvo",

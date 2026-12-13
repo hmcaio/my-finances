@@ -30,8 +30,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 ## Phase 4 — Frontend: dialogs with their own layout
 - [x] Test first, trade lines (`TradeDialog` and New entry's trade mode): header fields first; one card per line with the Buy / Sell control; "Close this holding" only on SELL; "+ Add line" adds a card; the strip reads "You pay from …" or "You receive in …" by direction; the request is unchanged.
 - [x] Implement `TradeLinesFields`, `TradeAccountFields`, `TransferForm`.
-- [ ] Test first, `GoalForm`: four section headings in order; Suggest a target and Suggest from history still fill their fields. `TargetHelperDialog`: tabs switch helpers; the result card shows the emergency-fund suggestion from the backend and the retirement figure from the typed values, as today; "Use this target" fills the target.
-- [ ] Implement them.
+- [x] Test first, `GoalForm`: four section headings in order; Suggest a target and Suggest from history still fill their fields. `TargetHelperDialog`: tabs switch helpers; the result card shows the emergency-fund suggestion from the backend and the retirement figure from the typed values, as today; "Use this target" fills the target.
+- [x] Implement them.
 - [ ] Test first, `RegisterDividendDialog`: amount field first; a ticker with one open holding picks it and labels it "Its only holding"; with two the user picks.
 - [ ] Implement it.
 - [ ] Test first, `AccountTypeTiles`: five tiles as a radio group, arrow keys move the choice, Investment hides the opening balance fields; onboarding's button reads "Next · Categories" and sends the same request.

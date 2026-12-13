@@ -63,10 +63,10 @@
     "targetAmount": "Target amount",
     "targetDate": "Target date (optional)",
     "plannedMonthlyContribution": "Planned monthly contribution",
-    "returnPessimistic": "Pessimistic return (% a year)",
-    "returnBase": "Base return (% a year)",
-    "returnOptimistic": "Optimistic return (% a year)",
-    "returnsHint": "Real returns, above inflation: 6 means \"inflation + 6%\". They go from -50 to 100 and must run from pessimistic to optimistic.",
+    "returnPessimistic": "Pessimistic",
+    "returnBase": "Base",
+    "returnOptimistic": "Optimistic",
+    "returnsHint": "Above inflation: 6 means \"inflation + 6%\". From -50 to 100, running from pessimistic to optimistic.",
     "status": "Status",
     "showOnDashboard": "Show on dashboard",
     "suggestTarget": "Suggest a target",
@@ -75,7 +75,13 @@
     "returnsOrder": "Returns must run from pessimistic to base to optimistic.",
     "twoDecimals": "At most two decimal places.",
     "create": "Create",
-    "save": "Save"
+    "save": "Save",
+    "sections": {
+      "target": "Target",
+      "contribution": "Contribution",
+      "returns": "Expected real returns (% a year)",
+      "more": "More"
+    }
   },
   "targetHelper": {
     "title": "Suggest a target",
@@ -86,7 +92,7 @@
     "averageExpense": "Average monthly expense over the last {{months}} full months: {{amount}}",
     "noExpenses": "No expenses recorded yet, so there is no average to suggest from.",
     "loadFailed": "Could not load your average expense.",
-    "result": "Suggested target: {{amount}}",
+    "result": "Suggested target",
     "monthlyIncome": "Desired monthly income",
     "withdrawalRate": "Withdrawal rate (% a year)",
     "apply": "Use this target",
