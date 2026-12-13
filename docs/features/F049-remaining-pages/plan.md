@@ -51,8 +51,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [ ] `scripts/verify.sh frontend e2e`.
 
 ## Phase 6 — Docs
-- [ ] `docs/features/README.md` row verified against what was built, and F049 removed from its "Status" list.
-- [ ] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
+- [x] `docs/features/README.md` row verified against what was built, and F049 removed from its "Status" list.
+- [x] `CHANGELOG.md` entry under `[Unreleased]` (`docs/conventions/release.md`).
 
 ## Verification
 - [ ] Account page on the dev seed: a checking account shows Balance and Opening balance; a credit card shows Owed; the brokerage shows Invested equal to the sum of its products' latest values, no summary strip, and its products with "Needs snapshot" where flagged. Change month, reload: the month stays.
