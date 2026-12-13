@@ -16,7 +16,7 @@ Branch `feature/f047-in-app-help`. CI first, so the first article commit is alre
 - [x] Implement `components/help/HelpButton.tsx`, beside the (i) for now, and on the four pages without `PageHeader`.
 
 ## Phase 3 — Content
-- [ ] Write tests for the articles (a file per topic and locale, equal `##` counts, no image or HTML, links resolve), then write `basics.md` in both locales.
+- [x] Write tests for the articles (a file per topic and locale, equal `##` counts, no image or HTML, links resolve), then write `basics.md` in both locales.
 - [ ] Articles for `dashboard`, `accounts`, `account`, `budgets`, `recurring`, from the running app, both locales.
 - [ ] Articles for `goals`, `goal`, `investments`, `record-snapshots`, `investment-product`, `fii`, both locales.
 - [ ] Articles for `fuel`, `reports`, `activity` and the four Settings topics, both locales.
