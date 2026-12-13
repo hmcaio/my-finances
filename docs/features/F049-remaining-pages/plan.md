@@ -43,8 +43,8 @@ Branch `feature/f049-remaining-pages`. Backend first: the product page's tiles a
 - [x] Implement it.
 - [x] Test first, `InvestmentProductDetailPage`: tiles from the latest series point; "Allocated to" chips link to goals; tabs follow `?tab=`; Overview chart draws value and contributed to date, "Show table" reveals the table; Holdings cards with Buy / Sell on open holdings only and the opening position block; Snapshots account chips follow `?holding=`; delete navigates to `/investments?tab=products`.
 - [x] Implement it, with `ValueOverTimeChart` split out of `InvestmentValueChart` (Investments page unchanged).
-- [ ] Test first, `GoalDetailPage`: hero values, chip and status line; returns as three labelled values; Delete confirms then navigates to `/goals`; `GoalAllocationEditor` shows "Available" from the capacity endpoint and the unassigned preview as the share is typed, and no longer reads `useGoals`.
-- [ ] Implement `GoalHeroCard`, the header and the editor change.
+- [x] Test first, `GoalDetailPage`: hero values, chip and status line; returns as three labelled values; Delete confirms then navigates to `/goals`; `GoalAllocationEditor` shows "Available" from the capacity endpoint and the unassigned preview as the share is typed, and no longer reads `useGoals`.
+- [x] Implement `GoalHeroCard`, the header and the editor change.
 - [ ] Test first, snapshot sheet: groups per account with the "{k} of {n} needs a snapshot" header; flagged rows first; Enter follows the new order; the bar counts filled rows and saves; a rejected save keeps the typed values and marks the rows (unchanged).
 - [ ] Implement `SnapshotSheetGroups`, `SnapshotSheetBar`, the header date.
 - [ ] i18n keys in `en` and `pt-BR`; e2e specs updated.

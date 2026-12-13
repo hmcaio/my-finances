@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
 import {
   Box,
-  Chip,
   FormControlLabel,
   IconButton,
   Link as MuiLink,
@@ -16,12 +15,12 @@ import EditIcon from '@mui/icons-material/Edit'
 import type { Goal } from '../../../api/goals/goals'
 import { CARD_TITLE_SX } from '../../../components/display/cardSx'
 import { OVERLINE_SX } from '../../../components/display/figureSx'
-import { toneSx } from '../../../components/display/toneSx'
 import { SECTION_PADDING, WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
 import { formatMoney, formatMonthYear } from '../../../i18n/format'
 import { useLocale } from '../../../providers/locale/useLocale'
 import { formatProgress } from '../lib/goalFormat'
-import { goalStatusLine } from '../lib/goalStatusLine'
+import { goalStanding } from '../lib/goalStanding'
+import { GoalChips } from './GoalChips'
 import { GoalProjectionBand } from './GoalProjectionBand'
 import { GoalRing } from './GoalRing'
 import { GoalStatusLine } from './GoalStatusLine'
@@ -42,16 +41,8 @@ export interface GoalCardProps {
 export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCardProps) {
   const { t } = useTranslation('goals')
   const { locale } = useLocale()
-  const archived = goal.status === 'ARCHIVED'
-  // A surplus is a shortfall of zero or less, which the status line already calls on track.
-  const { kind } = goalStatusLine(goal)
-  const short = !goal.targetReached && kind === 'short'
-  const outOfReach = !goal.targetReached && kind === 'notWithin50Years'
-  // Gold, as on the dashboard.
-  const lagging = short || outOfReach
+  const { archived, lagging } = goalStanding(goal)
   const behind = archived || lagging
-  // Neither chip fits beside "Not reached within 50 years".
-  const hasVerdict = !archived && !outOfReach
 
   const figures = [
     [t('card.have'), goal.allocatedValue],
@@ -106,19 +97,7 @@ export function GoalCard({ goal, toggling, onToggle, onEdit, onDelete }: GoalCar
           </Typography>
         )}
         <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', mt: 1 }}>
-          {goal.status !== 'ACTIVE' && (
-            <Chip size="small" label={t(`status.${goal.status}`)} sx={toneSx('grey')} />
-          )}
-          {goal.targetReached && (
-            <Chip size="small" label={t('targetReached')} sx={toneSx('teal')} />
-          )}
-          {hasVerdict && (
-            <Chip
-              size="small"
-              label={short ? t('card.short') : t('card.onTrack')}
-              sx={toneSx(short ? 'gold' : 'teal')}
-            />
-          )}
+          <GoalChips goal={goal} />
         </Stack>
       </Box>
 

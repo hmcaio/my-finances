@@ -1,30 +1,29 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router-dom'
-import { Alert, Box, Button, Chip, LinearProgress, Skeleton, Typography } from '@mui/material'
-import EditIcon from '@mui/icons-material/Edit'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Alert, Box, Skeleton } from '@mui/material'
 import { defaultErrorMessage } from '../../api/core/apiError'
 import type { Goal } from '../../api/goals/goals'
-import { useGoal } from '../../api/goals/goalsQueries'
+import { useDeleteGoal, useGoal } from '../../api/goals/goalsQueries'
+import { TitledCard } from '../../components/display/TitledCard'
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { fadeInSx } from '../../components/feedback/fadeIn'
+import { DetailHeader, DetailMenu } from '../../components/layout/DetailHeader'
 import { PageContainer } from '../../components/layout/PageContainer'
-import { PageHeader } from '../../components/layout/PageHeader'
-import { PageSection } from '../../components/layout/PageSection'
 import { UpLink } from '../../components/layout/UpLink'
-import { WRAP_ANYWHERE } from '../../components/layout/layoutSx'
 import { useQueryState } from '../../hooks/queryState'
+import { useAction } from '../../hooks/useAction'
 import { useDelayedFlag } from '../../hooks/useDelayedFlag'
-import { formatDate, formatMoney, formatNumber } from '../../i18n/format'
+import { formatMonthYear } from '../../i18n/format'
 import { useLocale } from '../../providers/locale/useLocale'
 import { GoalAllocationEditor } from './components/GoalAllocationEditor'
 import { GoalForm } from './components/GoalForm'
+import { GoalHeroCard } from './components/GoalHeroCard'
 import { GoalScenarioTable } from './components/GoalScenarioTable'
-import { GoalStatusLine } from './components/GoalStatusLine'
 import { GoalTimelineChart } from './components/GoalTimelineChart'
-import { barValue, formatProgress } from './lib/goalFormat'
 
 /**
- * One goal (PRD S6.17, F039): its summary and progress, one timeline chart of the progress history
+ * One goal (PRD S6.17, F039, F049): its headline card, one timeline chart of the progress history
  * and the projection with the per-scenario results table, and the allocation editor. The numbers are
  * estimates in today's money; each section fetches and fails on its own, so one failed read does
  * not blank the page.
@@ -38,7 +37,6 @@ export function GoalDetailPage() {
     defaultErrorMessage(err, { 404: t('goals:detail.notFound') }),
   )
   const showSkeleton = useDelayedFlag(loading)
-  const [editing, setEditing] = useState(false)
   const back = { to: '/goals', label: t('common:nav.goals') }
 
   return (
@@ -53,97 +51,79 @@ export function GoalDetailPage() {
         </Box>
       )}
 
-      {goal && (
-        <Box sx={fadeInSx}>
-          <PageHeader
-            title={goal.name}
-            back={back}
-            status={<GoalStatusChips goal={goal} />}
-            sx={{ mb: 2 }}
-          >
-            <Button startIcon={<EditIcon />} onClick={() => setEditing(true)}>
-              {t('goals:detail.edit')}
-            </Button>
-          </PageHeader>
-          <GoalSummary goal={goal} />
-
-          <PageSection sx={{ mb: 3 }}>
-            <Typography variant="h5" component="h2" gutterBottom>
-              {t('goals:detail.timelineHeading')}
-            </Typography>
-            <GoalTimelineChart goal={goal} />
-            <Box sx={{ mt: 2 }}>
-              <GoalScenarioTable goal={goal} />
-            </Box>
-          </PageSection>
-
-          <PageSection sx={{ mb: 3 }}>
-            <Typography variant="h5" component="h2" gutterBottom>
-              {t('goals:detail.allocationHeading')}
-            </Typography>
-            <GoalAllocationEditor goal={goal} />
-          </PageSection>
-
-          {editing && <GoalForm open goal={goal} onClose={() => setEditing(false)} />}
-        </Box>
-      )}
+      {goal && <GoalPage goal={goal} back={back} />}
     </PageContainer>
   )
 }
 
-function GoalStatusChips({ goal }: { goal: Goal }) {
-  const { t } = useTranslation('goals')
-  return (
-    <>
-      {goal.status !== 'ACTIVE' && (
-        <Chip size="small" variant="outlined" label={t(`status.${goal.status}`)} />
-      )}
-      {goal.targetReached && <Chip size="small" color="success" label={t('targetReached')} />}
-    </>
-  )
-}
-
-function GoalSummary({ goal }: { goal: Goal }) {
-  const { t } = useTranslation('goals')
+function GoalPage({ goal, back }: { goal: Goal; back: { to: string; label: string } }) {
+  const { t } = useTranslation(['goals', 'common'])
   const { locale } = useLocale()
-  const rate = (value: number) => formatNumber(value, locale, Number.isInteger(value) ? 0 : 2)
+  const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const deleteMutation = useDeleteGoal()
+  const deleteAction = useAction(setError)
+
+  function askDelete(open: boolean) {
+    setError(null)
+    setDeleting(open)
+  }
+
+  async function confirmDelete() {
+    if (await deleteAction.run(() => deleteMutation.mutateAsync(goal.id))) {
+      navigate('/goals')
+    }
+  }
+
   return (
-    <PageSection sx={{ mb: 3 }}>
-      {goal.notes && (
-        <Typography sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}>{goal.notes}</Typography>
-      )}
-      <Typography sx={{ color: 'text.secondary' }}>
-        {goal.targetDate
-          ? t('targetDate', { date: formatDate(goal.targetDate, locale) })
-          : t('noDate')}
-      </Typography>
-      <LinearProgress
-        variant="determinate"
-        value={barValue(goal.progressPercent)}
-        aria-label={t('progressAria', { name: goal.name })}
-        color={goal.targetReached ? 'success' : 'primary'}
-        sx={{ my: 1.5, height: 8, borderRadius: 4 }}
+    <Box sx={fadeInSx}>
+      <DetailHeader
+        back={back}
+        title={goal.name}
+        subtitle={
+          goal.targetDate
+            ? t('goals:card.by', { date: formatMonthYear(goal.targetDate, locale) })
+            : t('goals:noDate')
+        }
+        actions={
+          <DetailMenu
+            label={t('goals:detail.actions', { name: goal.name })}
+            items={[
+              { label: t('common:actions.edit'), onClick: () => setEditing(true) },
+              { label: t('common:actions.delete'), onClick: () => askDelete(true), danger: true },
+            ]}
+          />
+        }
       />
-      <Typography>
-        {t('progress', {
-          allocated: formatMoney(goal.allocatedValue, locale),
-          target: formatMoney(goal.targetAmount, locale),
-          percent: formatProgress(goal.progressPercent, locale),
-        })}
-      </Typography>
-      {goal.status !== 'ARCHIVED' && <GoalStatusLine goal={goal} omitReached />}
-      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
-        {t('detail.plannedContribution', {
-          amount: formatMoney(goal.plannedMonthlyContribution, locale),
-        })}
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {t('detail.returns', {
-          pessimistic: rate(goal.returnPessimistic),
-          base: rate(goal.returnBase),
-          optimistic: rate(goal.returnOptimistic),
-        })}
-      </Typography>
-    </PageSection>
+      <GoalHeroCard goal={goal} />
+
+      <TitledCard title={t('goals:detail.timelineHeading')} sx={{ mb: 3 }}>
+        <GoalTimelineChart goal={goal} />
+        <Box sx={{ mt: 2 }}>
+          <GoalScenarioTable goal={goal} />
+        </Box>
+      </TitledCard>
+
+      <TitledCard title={t('goals:detail.allocationHeading')} sx={{ mb: 3 }}>
+        <GoalAllocationEditor goal={goal} />
+      </TitledCard>
+
+      {editing && <GoalForm open goal={goal} onClose={() => setEditing(false)} />}
+      <ConfirmDialog
+        open={deleting}
+        title={t('goals:delete.title')}
+        body={t('goals:delete.body', { name: goal.name })}
+        confirmLabel={t('goals:delete.confirm')}
+        consequence={t('common:confirm.consequence.deleteGoal')}
+        danger
+        loading={deleteAction.pending}
+        error={error}
+        onDismissError={() => setError(null)}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => askDelete(false)}
+      />
+    </Box>
   )
 }

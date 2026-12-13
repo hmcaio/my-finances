@@ -1,9 +1,21 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Box, Button, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material'
-import DeleteIcon from '@mui/icons-material/Delete'
+import {
+  Box,
+  Button,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
+import CloseIcon from '@mui/icons-material/Close'
 import type { Goal } from '../../../api/goals/goals'
-import { useGoals, useReplaceGoalAllocations } from '../../../api/goals/goalsQueries'
+import {
+  useGoalAllocationCapacity,
+  useReplaceGoalAllocations,
+} from '../../../api/goals/goalsQueries'
 import { useInvestmentProducts } from '../../../api/investments/products/investmentProductsQueries'
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert'
 import { LoadFailedNotice } from '../../../components/feedback/LoadFailedNotice'
@@ -36,10 +48,9 @@ function allocationsKey(goal: Goal): string {
 /**
  * The allocation editor of a goal (PRD S6.17, F039): the investment products that fund it and the
  * percentage of each, replaced as one set. Each row shows the share of that product still
- * available (100% minus what the *other* non-archived goals hold, which the goals list already
- * carries) and what stays unassigned after this goal's share; a percentage above the available
- * share is rejected here and again by the backend (`409`). An archived goal's allocation is
- * read-only until it is restored.
+ * available to this goal (the backend's allocation capacity, ADR 0038) and what stays unassigned
+ * after the typed share; a percentage above the available share is rejected here and again by the
+ * backend (`409`). An archived goal's allocation is read-only until it is restored.
  */
 export function GoalAllocationEditor({ goal }: { goal: Goal }) {
   const { t } = useTranslation(['goals', 'common'])
@@ -59,9 +70,8 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
   const productsQuery = useInvestmentProducts()
   const products = productsQuery.data
   const productsState = useQueryState(productsQuery)
-  const goalsQuery = useGoals(false)
-  const capacityKnown = goalsQuery.data !== undefined
-  const otherGoals = (goalsQuery.data ?? []).filter((g) => g.id !== goal.id)
+  const capacity = useGoalAllocationCapacity(goal.id).data
+  const capacityKnown = capacity !== undefined
   const replaceMutation = useReplaceGoalAllocations()
   const saveAction = useAction(setError)
 
@@ -73,14 +83,8 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
     goal.allocations.map((a) => ({ id: a.productId, name: a.productName, closed: false }))
   const nameOf = (productId: string) => catalog.find((p) => p.id === productId)?.name ?? ''
 
-  /** What is left of a product once the other non-archived goals have taken their shares. */
-  function availableOf(productId: string): number {
-    const taken = otherGoals
-      .flatMap((g) => g.allocations)
-      .filter((a) => a.productId === productId)
-      .reduce((sum, a) => sum + a.percentage, 0)
-    return Math.max(0, 100 - taken)
-  }
+  const availableOf = (productId: string): number | null =>
+    capacity?.find((c) => c.productId === productId)?.availablePercent ?? null
 
   const percent = (value: number) => formatNumber(value, locale, Number.isInteger(value) ? 0 : 2)
 
@@ -118,9 +122,8 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
     ) {
       return t('goals:allocation.invalidPercentage')
     }
-    if (!capacityKnown) return null
     const available = availableOf(row.productId)
-    return value > available
+    return available !== null && value > available
       ? t('goals:allocation.overCapacity', { percent: percent(available) })
       : null
   }
@@ -163,15 +166,23 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
         {rows.map((row) => {
           const problem = problemOf(row)
           const name = row.productId ? nameOf(row.productId) : t('goals:allocation.newRow')
-          const available = row.productId && capacityKnown ? availableOf(row.productId) : null
+          const available = row.productId ? availableOf(row.productId) : null
           const value = Number(row.percentage)
           return (
-            <Stack
+            <Box
               key={row.key}
               role="group"
               aria-label={name}
-              direction="row"
-              sx={{ gap: 1, alignItems: 'flex-start', flexWrap: 'wrap' }}
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr) 104px auto',
+                  md: 'minmax(0, 2fr) minmax(0, 1fr) auto minmax(0, 1.2fr)',
+                },
+                columnGap: 1.5,
+                rowGap: 0.5,
+                alignItems: 'start',
+              }}
             >
               <TextField
                 select
@@ -179,7 +190,7 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
                 label={t('goals:allocation.product')}
                 value={row.productId}
                 onChange={(e) => update(row.key, { productId: e.target.value })}
-                sx={{ minWidth: 0, flex: '2 1 200px' }}
+                sx={{ minWidth: 0 }}
               >
                 {optionsFor(row).map((p) => (
                   <MenuItem key={p.id} value={p.id}>
@@ -194,37 +205,44 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
                 value={row.percentage}
                 onChange={(e) => update(row.key, { percentage: e.target.value })}
                 disabled={row.productId === ''}
-                slotProps={{ htmlInput: { min: 0, max: 100, step: '0.01' } }}
+                slotProps={{
+                  htmlInput: { min: 0, max: 100, step: '0.01', style: { textAlign: 'right' } },
+                  input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
+                }}
                 error={problem !== null}
                 helperText={problem ?? undefined}
-                sx={{ flex: '1 1 120px' }}
               />
               <IconButton
                 aria-label={t('goals:allocation.removeAria', { name })}
                 onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
               >
-                <DeleteIcon />
+                <CloseIcon fontSize="small" />
               </IconButton>
               {available !== null && (
-                <Box sx={{ flexBasis: '100%' }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }} component="p">
-                    {t('goals:allocation.available', { percent: percent(available) })}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }} component="p">
-                    {t('goals:allocation.unassigned', {
-                      percent: percent(
-                        Math.max(0, available - (Number.isFinite(value) ? value : 0)),
-                      ),
-                    })}
-                  </Typography>
-                </Box>
+                <Typography
+                  variant="caption"
+                  component="p"
+                  sx={{
+                    color: 'text.secondary',
+                    gridColumn: { xs: '1 / -1', md: 'auto' },
+                    alignSelf: { md: 'center' },
+                    textAlign: { md: 'right' },
+                  }}
+                >
+                  {t('goals:allocation.available', {
+                    percent: percent(available),
+                    unassigned: percent(
+                      Math.max(0, available - (Number.isFinite(value) ? value : 0)),
+                    ),
+                  })}
+                </Typography>
               )}
-            </Stack>
+            </Box>
           )
         })}
       </Box>
 
-      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <Button
           onClick={() => {
             setRows((current) => [...current, { key: nextKey, productId: '', percentage: '' }])

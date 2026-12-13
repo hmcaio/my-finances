@@ -100,25 +100,22 @@
   },
   "detail": {
     "notFound": "Goal not found.",
-    "edit": "Edit goal",
     "allocationHeading": "Allocation",
     "timelineHeading": "Progress and projection",
-    "plannedContribution": "Planned monthly contribution: {{amount}}",
-    "returns": "Real returns: {{pessimistic}}% / {{base}}% / {{optimistic}}%"
+    "actions": "Actions for {{name}}"
   },
   "allocation": {
     "description": "Choose the investment products that fund this goal and the share of each. A product's shares across your active goals add up to at most 100%.",
     "newRow": "New allocation",
     "product": "Product",
     "percentage": "Percentage",
-    "addProduct": "Add product",
+    "addProduct": "+ Add product",
     "removeAria": "Remove {{name}}",
-    "available": "Available: {{percent}}%",
-    "unassigned": "Unassigned after this goal: {{percent}}%",
+    "available": "Available {{percent}}% · {{unassigned}}% unassigned",
     "overCapacity": "Only {{percent}}% of this product is available.",
     "invalidPercentage": "Enter a percentage above 0 and up to 100, with at most two decimals.",
     "empty": "No products allocated yet.",
-    "save": "Save allocation",
+    "save": "Save",
     "archivedNote": "Restore the goal to change its allocation.",
     "loadFailed": "Could not load the products."
   },
@@ -185,5 +182,10 @@
     "updated": "Goal updated",
     "deleted": "Goal deleted",
     "allocationsSaved": "Allocations saved"
+  },
+  "hero": {
+    "of": "of {{amount}}",
+    "plannedContribution": "Planned monthly contribution",
+    "returns": "Expected real returns"
   }
 }
