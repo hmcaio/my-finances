@@ -77,7 +77,7 @@ export function AllocationPlanEditor({ fiiProducts }: AllocationPlanEditorProps)
       <Typography component="h2" sx={{ ...CARD_TITLE_SX, mb: 1 }}>
         {t('allocationPlan.title')}
       </Typography>
-      <Typography sx={{ mb: 2, color: 'text.secondary' }}>
+      <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
         {t('allocationPlan.description')}
       </Typography>
 

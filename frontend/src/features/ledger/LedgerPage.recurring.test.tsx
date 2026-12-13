@@ -81,7 +81,7 @@ describe('LedgerPage, recurring section', () => {
 
     await user.click(within(section()).getByRole('button', { name: 'Confirm occurrence' }))
     const dialog = within(await screen.findByRole('dialog'))
-    await user.click(dialog.getByLabelText('Payment Method'))
+    await user.click(dialog.getByRole('combobox', { name: 'Payment Method' }))
     await user.click(await screen.findByRole('option', { name: 'Debit Card' }))
     await user.click(dialog.getByRole('button', { name: 'Confirm' }))
 

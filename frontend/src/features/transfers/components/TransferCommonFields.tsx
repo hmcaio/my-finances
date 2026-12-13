@@ -1,4 +1,3 @@
-import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TransferDescriptionSuggestion } from '../../../api/transfers/transfers'
 import { DescriptionAutocomplete } from '../../../components/inputs/DescriptionAutocomplete'
@@ -27,9 +26,6 @@ export function TransferDateField({ form, patch }: TransferFieldProps) {
 interface TransferDescriptionFieldProps extends TransferFieldProps {
   /** Dialog mode: spans the whole `FormGrid` row (`gridColumn: '1 / -1'`). */
   wide?: { gridColumn: string }
-  /** The input, for an explicit `focus()`. */
-  inputRef?: Ref<HTMLInputElement>
-  autoFocus?: boolean
   /** F042: the description suggestions (plain mode only); `undefined` shows no list. */
   suggestions?: TransferDescriptionSuggestion[]
   /** The suggestion's second line: what picking it fills (F045). */
@@ -43,8 +39,6 @@ export function TransferDescriptionField({
   form,
   patch,
   wide,
-  inputRef,
-  autoFocus,
   suggestions,
   caption,
   onPickSuggestion,
@@ -54,8 +48,6 @@ export function TransferDescriptionField({
     <DescriptionAutocomplete
       label={t('transfers:form.descriptionLabel')}
       required
-      autoFocus={autoFocus}
-      inputRef={inputRef}
       value={form.description}
       onChange={(description) => patch({ description })}
       rows={suggestions}

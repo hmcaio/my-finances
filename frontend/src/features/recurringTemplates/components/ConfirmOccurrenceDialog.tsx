@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MenuItem, Select, TextField } from '@mui/material'
+import { MenuItem, TextField } from '@mui/material'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
 import { usePaymentMethods } from '../../../api/paymentMethods/paymentMethodsQueries'
 import type { PendingRecurringOccurrence } from '../../../api/recurringTemplates/recurringTemplates'
@@ -100,40 +100,36 @@ export function ConfirmOccurrenceDialog({
           required
           onChange={setDate}
         />
-        <Select
+        <TextField
+          select
+          label={t('recurringTemplates:pending.accountLabel')}
           size="small"
-          displayEmpty
           value={accountId}
           onChange={(e) => setAccountId(e.target.value)}
           required
-          aria-label={t('recurringTemplates:pending.accountLabel')}
         >
-          <MenuItem value="" disabled>
-            {`${t('recurringTemplates:pending.accountLabel')} *`}
-          </MenuItem>
           {accounts?.map((a) => (
             <MenuItem key={a.id} value={a.id}>
               {a.name}
             </MenuItem>
           ))}
-        </Select>
-        <Select
+        </TextField>
+        <TextField
+          select
+          label={t('recurringTemplates:pending.paymentMethodLabel')}
           size="small"
-          displayEmpty
           value={paymentMethodId}
           onChange={(e) => setPaymentMethodId(e.target.value)}
           required
-          aria-label={t('recurringTemplates:pending.paymentMethodLabel')}
+          // The only field that does not arrive filled.
+          autoFocus
         >
-          <MenuItem value="" disabled>
-            {`${t('recurringTemplates:pending.paymentMethodLabel')} *`}
-          </MenuItem>
           {paymentMethods?.map((p) => (
             <MenuItem key={p.id} value={p.id}>
               {translateSeedName('paymentMethods', p.name, t)}
             </MenuItem>
           ))}
-        </Select>
+        </TextField>
       </FormGrid>
     </FormDialog>
   )

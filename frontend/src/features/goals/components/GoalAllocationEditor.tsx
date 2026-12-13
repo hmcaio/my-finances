@@ -91,7 +91,7 @@ export function GoalAllocationEditor({ goal }: { goal: Goal }) {
   if (archived) {
     return (
       <Box>
-        <Typography sx={{ color: 'text.secondary', mb: 1 }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
           {t('goals:allocation.archivedNote')}
         </Typography>
         {goal.allocations.map((a) => (

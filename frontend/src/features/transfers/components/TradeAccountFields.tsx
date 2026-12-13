@@ -14,6 +14,8 @@ interface TradeAccountFieldsProps {
   investmentAccounts: Account[]
   /** Changing the investment account also drops every line's product pick. */
   onInvestmentAccountChange: (id: string) => void
+  /** Focuses the cash account, the first field, when it mounts. */
+  autoFocus?: boolean
 }
 
 /** A trade confirmation's cash and INVESTMENT account pickers. */
@@ -23,6 +25,7 @@ export function TradeAccountFields({
   cashOptions,
   investmentAccounts,
   onInvestmentAccountChange,
+  autoFocus,
 }: TradeAccountFieldsProps) {
   const { t } = useTranslation(['transfers'])
   const cashChoices = cashOptions.filter((a) => a.id !== form.investmentAccountId)
@@ -33,6 +36,7 @@ export function TradeAccountFields({
         select
         size="small"
         required
+        autoFocus={autoFocus}
         label={t('transfers:form.cashAccountLabel')}
         value={offeredOrEmpty(cashChoices, form.cashAccountId)}
         onChange={(e) => patch({ cashAccountId: e.target.value })}

@@ -65,7 +65,8 @@ describe('GoalsPage', () => {
       screen.getByText(
         'Estimates compound only the contribution and the real returns you typed. The shaded band runs from the pessimistic to the optimistic case.',
       ),
-    ).toBeInTheDocument()
+      // A note under content is a caption (#377).
+    ).toHaveClass('MuiTypography-caption')
   })
 
   it('shows when a dateless goal is reached', async () => {

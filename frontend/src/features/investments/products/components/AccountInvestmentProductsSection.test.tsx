@@ -175,8 +175,8 @@ describe('AccountInvestmentProductsSection', () => {
     await selectOption(user, 'Sub-category', 'ETFs', dialog)
     await user.click(dialog.getByRole('button', { name: 'Opening position (optional)' }))
     await typePicker(user, 'As of', '2026-07-01', dialog)
-    await user.type(dialog.getByLabelText('Cotas'), '40')
-    await user.type(dialog.getByLabelText('Average price'), '150')
+    await user.type(dialog.getByRole('spinbutton', { name: 'Cotas' }), '40')
+    await user.type(dialog.getByRole('spinbutton', { name: 'Average price' }), '150')
     await user.type(dialog.getByLabelText('Current value (optional)'), '6400')
     await user.click(dialog.getByRole('button', { name: 'Add product' }))
 
@@ -204,8 +204,8 @@ describe('AccountInvestmentProductsSection', () => {
     await user.type(dialog.getByRole('textbox', { name: 'Product name' }), 'KNRI11 Test')
     await selectOption(user, 'Category', 'Variable Income', dialog)
     await user.click(dialog.getByRole('button', { name: 'Opening position (optional)' }))
-    await user.type(dialog.getByLabelText('Cotas'), '40')
-    await user.type(dialog.getByLabelText('Average price'), '150')
+    await user.type(dialog.getByRole('spinbutton', { name: 'Cotas' }), '40')
+    await user.type(dialog.getByRole('spinbutton', { name: 'Average price' }), '150')
     await user.click(dialog.getByRole('button', { name: 'Add product' }))
 
     const row = await findRow('KNRI11 Test')

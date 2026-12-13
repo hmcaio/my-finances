@@ -6,8 +6,10 @@ import { DateField } from '../../../../components/inputs/DateField'
 interface OpeningPositionFieldsProps {
   draft: OpeningPositionDraft
   onChange: (draft: OpeningPositionDraft) => void
-  /** The current-value helper text differs between the create form and the card's dialog. */
-  currentValueHelper: string
+  /** Save needs the as-of date, cotas and average price: mark them. */
+  required?: boolean
+  /** Focus cotas, the first field to fill (the as-of date is pre-filled). */
+  autoFocusQuantity?: boolean
   /** Hide the current value (kept out of an edit that only changes the position's own fields). */
   showCurrentValue?: boolean
 }
@@ -21,7 +23,8 @@ interface OpeningPositionFieldsProps {
 export function OpeningPositionFields({
   draft,
   onChange,
-  currentValueHelper,
+  required = false,
+  autoFocusQuantity = false,
   showCurrentValue = true,
 }: OpeningPositionFieldsProps) {
   const { t } = useTranslation('investmentProducts')
@@ -35,6 +38,7 @@ export function OpeningPositionFields({
         size="small"
         value={draft.asOfDate}
         onChange={set('asOfDate')}
+        required={required}
       />
       <TextField
         label={t('form.openingQuantityLabel')}
@@ -42,6 +46,8 @@ export function OpeningPositionFields({
         size="small"
         value={draft.quantity}
         onChange={(e) => set('quantity')(e.target.value)}
+        required={required}
+        autoFocus={autoFocusQuantity}
         slotProps={{ htmlInput: { step: 'any', min: 0 } }}
       />
       <TextField
@@ -50,6 +56,7 @@ export function OpeningPositionFields({
         size="small"
         value={draft.unitPrice}
         onChange={(e) => set('unitPrice')(e.target.value)}
+        required={required}
         slotProps={{ htmlInput: { step: 'any', min: 0 } }}
       />
       {showCurrentValue && (
@@ -59,7 +66,7 @@ export function OpeningPositionFields({
           size="small"
           value={draft.currentValue}
           onChange={(e) => set('currentValue')(e.target.value)}
-          helperText={currentValueHelper}
+          helperText={t('openingPosition.currentValueHelper')}
           slotProps={{ htmlInput: { step: '0.01', min: 0 } }}
         />
       )}

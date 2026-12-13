@@ -96,6 +96,8 @@ export function AccountCreateForm({
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
+        // Inline (onboarding) this is a page, not a dialog.
+        autoFocus={dialog}
       />
       <InstitutionSelect value={institutionId} onChange={setInstitutionId} required fullWidth />
       {type !== 'INVESTMENT' && (

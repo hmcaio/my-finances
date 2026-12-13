@@ -127,8 +127,7 @@
     "openingAsOfLabel": "As of",
     "openingQuantityLabel": "Cotas",
     "openingUnitPriceLabel": "Average price",
-    "openingCurrentValueLabel": "Current value (optional)",
-    "openingCurrentValueHelper": "Skip it and the holding is flagged as needing a snapshot."
+    "openingCurrentValueLabel": "Current value (optional)"
   },
   "chart": {
     "noData": "No data for this period."

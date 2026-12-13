@@ -223,6 +223,8 @@ describe('FiiPage', () => {
     renderWithQueryClient(<FiiPage />)
     await portfolioTable().findByText('KNRI11')
     await user.click(screen.getByRole('tab', { name: 'Allocation plan' }))
+    // An intro above inputs is body2 (#377).
+    expect(await screen.findByText(/^A percentage per FII/)).toHaveClass('MuiTypography-body2')
 
     const targetInputs = await screen.findAllByLabelText('Target %')
     await user.type(targetInputs[0], '60')

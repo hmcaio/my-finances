@@ -90,6 +90,10 @@ describe('InvestmentProductDetailPage actions', () => {
       const user = userEvent.setup({ delay: null })
       renderDetail('iprod-btc', [], '?tab=holdings')
       await holdingCard()
+      // The line that introduces the cards is body2, like other intros (#377).
+      expect(screen.getByText('Accounts this product is held in')).toHaveClass(
+        'MuiTypography-body2',
+      )
 
       await openMenu(user, 'Bitcoin')
 

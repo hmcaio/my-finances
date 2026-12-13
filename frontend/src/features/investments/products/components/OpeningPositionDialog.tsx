@@ -99,11 +99,7 @@ function DialogBody({
         {t('investmentProducts:openingPosition.noCashNote')}
       </Typography>
       <FormGrid>
-        <OpeningPositionFields
-          draft={draft}
-          onChange={setDraft}
-          currentValueHelper={t('investmentProducts:openingPosition.currentValueHelper')}
-        />
+        <OpeningPositionFields draft={draft} onChange={setDraft} required autoFocusQuantity />
       </FormGrid>
     </FormDialogPane>
   )
