@@ -31,6 +31,11 @@ public final class FakeRecurringTemplateVersionRepository
   }
 
   @Override
+  public List<RecurringTemplateVersion> findByTemplateIds(Collection<UUID> templateIds) {
+    return values().stream().filter(v -> templateIds.contains(v.getTemplateId())).toList();
+  }
+
+  @Override
   public Optional<RecurringTemplateVersion> findByTemplateIdAndEffectiveFrom(
       UUID templateId, YearMonth effectiveFrom) {
     return values().stream()

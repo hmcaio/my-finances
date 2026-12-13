@@ -70,6 +70,16 @@ public class RecurringTemplateVersionRepositoryAdapter
   }
 
   @Override
+  public List<RecurringTemplateVersion> findByTemplateIds(Collection<UUID> templateIds) {
+    if (templateIds.isEmpty()) {
+      return List.of();
+    }
+    return jpaRepository.findByTemplateIdIn(templateIds).stream()
+        .map(RecurringTemplateVersionRepositoryAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
   public Optional<RecurringTemplateVersion> findByTemplateIdAndEffectiveFrom(
       UUID templateId, YearMonth effectiveFrom) {
     return jpaRepository

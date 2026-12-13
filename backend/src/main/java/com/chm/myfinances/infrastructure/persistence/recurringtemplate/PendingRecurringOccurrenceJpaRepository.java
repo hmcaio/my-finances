@@ -22,6 +22,9 @@ interface PendingRecurringOccurrenceJpaRepository
 
   List<PendingRecurringOccurrenceJpaEntity> findByTemplateId(UUID templateId);
 
+  List<PendingRecurringOccurrenceJpaEntity> findByDueDateBetweenOrderByDueDateAscIdAsc(
+      LocalDate from, LocalDate to);
+
   /**
    * Atomic "insert unless this cycle already has a row". A plain {@code save} can't be used for
    * this: a second concurrent insert would fail the unique constraint at commit time, and inside a

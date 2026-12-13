@@ -3,6 +3,7 @@ package com.chm.myfinances.testsupport.fakes;
 import com.chm.myfinances.domain.recurringtemplate.PendingRecurringOccurrence;
 import com.chm.myfinances.domain.recurringtemplate.PendingRecurringOccurrenceRepository;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,6 +17,14 @@ public final class FakePendingRecurringOccurrenceRepository
 
   public FakePendingRecurringOccurrenceRepository() {
     super(PendingRecurringOccurrence::getId);
+  }
+
+  @Override
+  public List<PendingRecurringOccurrence> findByDueDateBetween(LocalDate from, LocalDate to) {
+    return values().stream()
+        .filter(o -> !o.getDueDate().isBefore(from) && !o.getDueDate().isAfter(to))
+        .sorted(Comparator.comparing(PendingRecurringOccurrence::getDueDate))
+        .toList();
   }
 
   @Override

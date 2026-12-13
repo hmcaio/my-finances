@@ -18,6 +18,9 @@ public interface PendingRecurringOccurrenceRepository {
   /** Every pending occurrence by due date, then id (F007 spec's {@code GET .../pending}). */
   List<PendingRecurringOccurrence> findAll();
 
+  /** The pending occurrences due from {@code from} to {@code to}, both included, by due date. */
+  List<PendingRecurringOccurrence> findByDueDateBetween(LocalDate from, LocalDate to);
+
   /**
    * Every pending occurrence for {@code templateId} - used by {@code RecurringTemplateService}'s
    * cap-edit path to re-resolve which {@code RecurringTemplateVersion} each still-pending

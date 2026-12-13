@@ -19,6 +19,7 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -239,5 +240,19 @@ class PendingRecurringOccurrenceRepositoryAdapterTest {
     assertThat(pendingRepository.findByTemplateId(templateId))
         .extracting(PendingRecurringOccurrence::getId)
         .containsExactly(onTarget.getId());
+  }
+
+  @Test
+  void findByDueDateBetweenIncludesBothEndsAndOrdersByDueDate() {
+    LocalDate from = LocalDate.of(2094, 3, 1);
+    LocalDate to = LocalDate.of(2094, 3, 31);
+    for (LocalDate due : List.of(to, from.minusDays(1), from, to.plusDays(1))) {
+      pendingRepository.save(
+          PendingRecurringOccurrence.create(UUID.randomUUID(), templateId, versionId, due));
+    }
+
+    assertThat(pendingRepository.findByDueDateBetween(from, to))
+        .extracting(PendingRecurringOccurrence::getDueDate)
+        .containsExactly(from, to);
   }
 }

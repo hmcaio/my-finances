@@ -25,6 +25,9 @@ public interface RecurringTemplateVersionRepository {
    */
   List<RecurringTemplateVersion> findByTemplateId(UUID templateId);
 
+  /** Every version of any of {@code templateIds}, in one read and in no particular order. */
+  List<RecurringTemplateVersion> findByTemplateIds(Collection<UUID> templateIds);
+
   /**
    * The version for the exact {@code (templateId, effectiveFrom)} pair, if one already exists -
    * backs {@code RecurringTemplateService.setCap}'s same-month "replace, don't duplicate" rule

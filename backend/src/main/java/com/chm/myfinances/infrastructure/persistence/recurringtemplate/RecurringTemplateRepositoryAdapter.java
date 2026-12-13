@@ -1,13 +1,18 @@
 package com.chm.myfinances.infrastructure.persistence.recurringtemplate;
 
 import com.chm.myfinances.domain.recurringtemplate.RecurringTemplate;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateFilter;
 import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateRepository;
+import com.chm.myfinances.infrastructure.persistence.shared.TextSearchPredicates;
+import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 /**
@@ -52,6 +57,13 @@ public class RecurringTemplateRepositoryAdapter implements RecurringTemplateRepo
   }
 
   @Override
+  public List<RecurringTemplate> findMatching(RecurringTemplateFilter filter) {
+    return jpaRepository.findAll(toSpecification(filter), Sort.by("id")).stream()
+        .map(RecurringTemplateRepositoryAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
   public List<RecurringTemplate> findAllActive() {
     return jpaRepository.findByActiveTrue().stream()
         .map(RecurringTemplateRepositoryAdapter::toDomain)
@@ -73,6 +85,30 @@ public class RecurringTemplateRepositoryAdapter implements RecurringTemplateRepo
   @Override
   public boolean existsByAccountId(UUID accountId) {
     return jpaRepository.existsByAccountId(accountId);
+  }
+
+  private static Specification<RecurringTemplateJpaEntity> toSpecification(
+      RecurringTemplateFilter filter) {
+    return (root, query, criteriaBuilder) -> {
+      List<Predicate> predicates = new ArrayList<>();
+      if (!filter.accountIds().isEmpty()) {
+        predicates.add(root.get("accountId").in(filter.accountIds()));
+      }
+      if (!filter.categoryIds().isEmpty()) {
+        predicates.add(root.get("categoryId").in(filter.categoryIds()));
+      }
+      if (!filter.typeCategoryIds().isEmpty()) {
+        predicates.add(root.get("categoryId").in(filter.typeCategoryIds()));
+      }
+      if (filter.searchText() != null) {
+        predicates.add(
+            TextSearchPredicates.matches(
+                criteriaBuilder,
+                root.get("description"),
+                TextSearchPredicates.likePattern(filter.searchText())));
+      }
+      return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+    };
   }
 
   private static LocalDate toFirstOfMonth(YearMonth yearMonth) {
