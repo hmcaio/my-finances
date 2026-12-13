@@ -1,5 +1,8 @@
 import { accountsWithInvestmentHandler } from '../src/mocks/handlers/accounts'
-import { ledgerTradeChipMonthsHandler } from '../src/mocks/handlers/ledger'
+import {
+  ledgerRecurringMonthHandler,
+  ledgerTradeChipMonthsHandler,
+} from '../src/mocks/handlers/ledger'
 import {
   expect,
   expectErrorInsideDialog,
@@ -174,6 +177,25 @@ test.describe('ledger', () => {
       'Credit card payment',
     )
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('shows the recurring section at every size and collapses it', async ({ page }) => {
+    await mockApi(page, [ledgerRecurringMonthHandler])
+    await page.goto('/ledger?month=2026-02')
+
+    const section = page.getByRole('region', { name: 'Recurring' })
+    await expect(section.getByRole('listitem')).toHaveCount(4)
+    await expect(section.getByRole('button', { name: 'Confirm occurrence' })).toBeVisible()
+    await expect(section.getByRole('button', { name: 'Actions for Rent' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await expectNoHorizontalOverflow(page)
+
+    const toggle = section.getByRole('button', { name: 'Recurring' })
+    await toggle.click()
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(section.getByRole('listitem')).toHaveCount(0)
+    await expect(section.getByText('1 of 4 confirmed: − 1,525.00')).toBeVisible()
   })
 
   test('the trade-confirmation dialog fits the viewport', async ({ page }) => {

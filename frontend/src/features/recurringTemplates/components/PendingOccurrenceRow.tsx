@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import { NEUTRAL_BUTTON } from '../../../components/display/cardSx'
+import { Box, Stack, Typography } from '@mui/material'
 import { WRAP_ANYWHERE } from '../../../components/layout/layoutSx'
+import { PendingOccurrenceActions } from './PendingOccurrenceActions'
 
 interface PendingOccurrenceRowProps {
   /** The date block or the avatar at the start of the row. */
@@ -25,7 +24,6 @@ export function PendingOccurrenceRow({
   onConfirm,
   onDismiss,
 }: PendingOccurrenceRowProps) {
-  const { t } = useTranslation('recurringTemplates')
   return (
     <Stack
       component="li"
@@ -52,17 +50,11 @@ export function PendingOccurrenceRow({
       <Typography variant="body2" sx={{ fontWeight: 700, color: amountColor }}>
         {amount}
       </Typography>
-      <Stack
-        direction="row"
-        sx={{ justifyContent: 'flex-end', gap: 1, flexBasis: { xs: '100%', sm: 'auto' } }}
-      >
-        <Button {...NEUTRAL_BUTTON} aria-label={t('pending.dismissAria')} onClick={onDismiss}>
-          {t('pending.dismissConfirm.confirmLabel')}
-        </Button>
-        <Button variant="contained" aria-label={t('pending.confirmAria')} onClick={onConfirm}>
-          {t('pending.confirmButton')}
-        </Button>
-      </Stack>
+      <PendingOccurrenceActions
+        onConfirm={onConfirm}
+        onDismiss={onDismiss}
+        sx={{ flexBasis: { xs: '100%', sm: 'auto' } }}
+      />
     </Stack>
   )
 }

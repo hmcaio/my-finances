@@ -16,6 +16,7 @@ import { EntryDialog } from './components/EntryDialog'
 import { LedgerFilters } from './components/LedgerFilters'
 import { LedgerSummary } from './components/LedgerSummary'
 import { LedgerTable } from './components/LedgerTable'
+import { RecurringSection } from './components/RecurringSection'
 import type { EntryType } from './lib/entryDraft'
 import {
   isAllTime,
@@ -67,10 +68,21 @@ export function LedgerPage() {
     categories,
     paymentMethods,
   } = useLedgerLookups(setError)
-  const ledgerQuery = useLedger(toLedgerFilter(view))
+  // The Recurring section is a month's (F043): a range or all time keeps those rows in the list.
+  const ledgerQuery = useLedger({
+    ...toLedgerFilter(view),
+    ...(view.scope === 'month' && { recurring: true }),
+  })
   const ledger = ledgerQuery.data
+  const confirmedCount = ledger?.recurring?.confirmed.length ?? 0
   const ledgerState = useQueryState(ledgerQuery, setError)
   const tableState = combineLoadState(lookupsState, ledgerState)
+  const recurring = tableState.loading || tableState.loadError ? null : ledger?.recurring
+  const sectionRows = recurring
+    ? recurring.confirmed.length + recurring.pending.length + recurring.upcoming.length
+    : 0
+  // With nothing left for the list, its "nothing found" card would contradict the section above.
+  const onlySectionRows = ledger?.entries.length === 0 && sectionRows > 0
 
   const deleteTransaction = useDeleteTransaction()
   const deleteTransfer = useDeleteTransfer()
@@ -141,13 +153,18 @@ export function LedgerPage() {
     tableState.reload()
   }
 
+  function edit(entry: LedgerEntry) {
+    setEditTarget({ kind: entry.type === 'TRANSFER' ? 'transfer' : 'transaction', id: entry.id })
+  }
+
   const searching = view.q.trim() !== ''
   const showSearchAllTime =
     searching &&
     !isAllTime(view) &&
     !tableState.loading &&
     !tableState.loadError &&
-    ledger?.entries.length === 0
+    ledger?.entries.length === 0 &&
+    confirmedCount === 0
   const bannerError = dialogOpen || deleteTarget !== null ? null : (error ?? editLoadError)
 
   return (
@@ -189,26 +206,30 @@ export function LedgerPage() {
 
       {ledger?.truncated && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          {t('ledger:truncated', { count: ledger.entries.length })}
+          {t('ledger:truncated', { count: ledger.entries.length + confirmedCount })}
         </Alert>
       )}
 
+      <RecurringSection
+        recurring={recurring}
+        lookups={lookups}
+        onEdit={edit}
+        onDelete={askDelete}
+      />
+
       <Box sx={{ mb: 2 }}>
-        <LedgerTable
-          entries={ledger?.entries}
-          dayTotals={ledger?.dayTotals}
-          state={tableState}
-          onRetry={retry}
-          lookups={lookups}
-          onEdit={(entry) =>
-            setEditTarget({
-              kind: entry.type === 'TRANSFER' ? 'transfer' : 'transaction',
-              id: entry.id,
-            })
-          }
-          onDelete={askDelete}
-          emptyMessage={searching ? t('ledger:empty.noMatches') : t('ledger:empty.noEntries')}
-        />
+        {!onlySectionRows && (
+          <LedgerTable
+            entries={ledger?.entries}
+            dayTotals={ledger?.dayTotals}
+            state={tableState}
+            onRetry={retry}
+            lookups={lookups}
+            onEdit={edit}
+            onDelete={askDelete}
+            emptyMessage={searching ? t('ledger:empty.noMatches') : t('ledger:empty.noEntries')}
+          />
+        )}
         {showSearchAllTime && (
           <Stack direction="row" sx={{ justifyContent: 'center', mt: 1 }}>
             <Button onClick={() => updateView({ scope: 'range', from: '', to: '' })}>

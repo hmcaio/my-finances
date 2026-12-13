@@ -3,6 +3,9 @@ package com.chm.myfinances.infrastructure.web.ledger;
 import com.chm.myfinances.application.ledger.LedgerEntryType;
 import com.chm.myfinances.application.ledger.LedgerFilter;
 import com.chm.myfinances.application.ledger.LedgerQuery;
+import com.chm.myfinances.application.ledger.LedgerRecurringScopeException;
+import com.chm.myfinances.application.ledger.LedgerRecurringSection;
+import com.chm.myfinances.application.ledger.LedgerRecurringSectionQuery;
 import com.chm.myfinances.domain.shared.IdSets;
 import com.chm.myfinances.domain.shared.TextFieldConstraints;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -10,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,14 +33,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class LedgerController {
 
   private static final String BAD_REQUEST =
-      "type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum"
-          + " or UUID), urn:my-finances:error:handler-method-validation (q longer than 100"
+      "type: one of urn:my-finances:error:method-argument-type-mismatch (an unparsable date, enum,"
+          + " UUID or boolean), urn:my-finances:error:handler-method-validation (q longer than 100"
           + " characters)";
 
-  private final LedgerQuery ledgerQuery;
+  private static final String LIST_BAD_REQUEST =
+      BAD_REQUEST
+          + ", urn:my-finances:error:ledger-recurring-scope (recurring=true without dateFrom and"
+          + " dateTo being the first and last day of one month)";
 
-  public LedgerController(LedgerQuery ledgerQuery) {
+  private final LedgerQuery ledgerQuery;
+  private final LedgerRecurringSectionQuery recurringSectionQuery;
+
+  public LedgerController(
+      LedgerQuery ledgerQuery, LedgerRecurringSectionQuery recurringSectionQuery) {
     this.ledgerQuery = ledgerQuery;
+    this.recurringSectionQuery = recurringSectionQuery;
   }
 
   /**
@@ -52,15 +64,20 @@ public class LedgerController {
    * Spring's built-in method validation raises {@code HandlerMethodValidationException} (a 400
    * through {@code GlobalExceptionHandler}); a class-level {@code @Validated} would surface a
    * {@code ConstraintViolationException} instead, which that handler would turn into a 500.
+   *
+   * <p>With {@code recurring=true}, which needs one whole month, the transactions confirmed from a
+   * recurring template move from {@code entries} to the {@code recurring} block, beside the month's
+   * pending and upcoming occurrences; recurring catch-up runs first (F043).
    */
   @GetMapping
   @ApiResponse(
       responseCode = "200",
       description =
-          "The newest-first entries, the scope's summary, the truncated flag and the day totals")
+          "The newest-first entries, the scope's summary, the truncated flag, the day totals and,"
+              + " when asked for, the month's recurring block")
   @ApiResponse(
       responseCode = "400",
-      description = BAD_REQUEST,
+      description = LIST_BAD_REQUEST,
       content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
   public LedgerResponse list(
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -72,10 +89,28 @@ public class LedgerController {
       @RequestParam(required = false) List<UUID> categoryId,
       @RequestParam(required = false) List<UUID> paymentMethodId,
       @RequestParam(required = false) @Size(max = TextFieldConstraints.MAX_SEARCH_TEXT_LENGTH)
-          String q) {
-    return LedgerResponse.from(
-        ledgerQuery.find(
-            filterOf(dateFrom, dateTo, type, accountId, categoryId, paymentMethodId, q)));
+          String q,
+      @RequestParam(defaultValue = "false") boolean recurring) {
+    LedgerFilter filter =
+        filterOf(dateFrom, dateTo, type, accountId, categoryId, paymentMethodId, q);
+    if (!recurring) {
+      return LedgerResponse.from(ledgerQuery.find(filter));
+    }
+    // The section first: its catch-up writes, outside the list's read-only transaction.
+    LedgerRecurringSection section =
+        recurringSectionQuery.section(wholeMonth(dateFrom, dateTo), filter);
+    return LedgerResponse.from(ledgerQuery.find(filter, true), section);
+  }
+
+  private static YearMonth wholeMonth(LocalDate dateFrom, LocalDate dateTo) {
+    if (dateFrom == null || dateFrom.getDayOfMonth() != 1) {
+      throw new LedgerRecurringScopeException();
+    }
+    YearMonth month = YearMonth.from(dateFrom);
+    if (!month.atEndOfMonth().equals(dateTo)) {
+      throw new LedgerRecurringScopeException();
+    }
+    return month;
   }
 
   /**

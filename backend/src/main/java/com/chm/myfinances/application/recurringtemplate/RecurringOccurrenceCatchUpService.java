@@ -32,7 +32,8 @@ import org.springframework.stereotype.Service;
  *
  * <p>Run at backend startup ({@code RecurringOccurrenceCatchUpRunner}) and again lazily before
  * {@code RecurringTemplateService.findAllPending()} serves the dashboard's pending-occurrences list
- * (F007 spec: "run at backend startup and before any request that reads recurring data").
+ * and before the Ledger's Recurring section is read (F043) (F007 spec: "run at backend startup and
+ * before any request that reads recurring data").
  */
 @Service
 public class RecurringOccurrenceCatchUpService {

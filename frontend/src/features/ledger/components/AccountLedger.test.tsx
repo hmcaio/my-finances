@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
 import { server } from '../../../mocks/server'
 import { seedCheckingAccount } from '../../../mocks/handlers/accounts'
-import { seedGroceriesTransaction } from '../../../mocks/handlers/transactions'
+import { seedGroceriesTransaction, transactions } from '../../../mocks/handlers/transactions'
 import { seedCreditCardPaymentTransfer } from '../../../mocks/handlers/transfers'
 import { renderWithRouter } from '../../../test/utils/testUtils'
 import { restoreViewport, setViewportWidth, VIEWPORT } from '../../../test/utils/viewport'
@@ -134,5 +134,27 @@ describe('AccountLedger', () => {
       'href',
       `/ledger?account=${seedCheckingAccount.id}&month=2025-12`,
     )
+  })
+
+  it('marks a recurring row with the icon and asks for no Recurring section', async () => {
+    transactions.add({
+      ...seedGroceriesTransaction,
+      id: 'txn-rent',
+      description: 'Rent',
+      recurringTemplateVersionId: 'rtv-1',
+    })
+    const requests: URL[] = []
+    server.use(
+      http.get('/api/ledger', ({ request }) => {
+        requests.push(new URL(request.url))
+        return undefined
+      }),
+    )
+    renderWithRouter(<Harness />)
+
+    const rent = (await screen.findByText('Rent')).closest('li') as HTMLElement
+    expect(within(rent).getByRole('img', { name: 'Recurring' })).toBeInTheDocument()
+    expect(requests[0].searchParams.has('recurring')).toBe(false)
+    expect(screen.queryByRole('region', { name: 'Recurring' })).not.toBeInTheDocument()
   })
 })

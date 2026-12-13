@@ -56,6 +56,13 @@ public class PendingRecurringOccurrenceRepositoryAdapter
   }
 
   @Override
+  public List<PendingRecurringOccurrence> findByDueDateBetween(LocalDate from, LocalDate to) {
+    return jpaRepository.findByDueDateBetweenOrderByDueDateAscIdAsc(from, to).stream()
+        .map(PendingRecurringOccurrenceRepositoryAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
   public void deleteById(UUID id) {
     jpaRepository.deleteById(id);
   }

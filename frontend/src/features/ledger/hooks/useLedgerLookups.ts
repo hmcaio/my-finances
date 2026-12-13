@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAccounts } from '../../../api/accounts/accountsQueries'
+import type { CategoryType } from '../../../api/categories/categories'
 import { useCategories } from '../../../api/categories/categoriesQueries'
 import { useInvestmentProducts } from '../../../api/investments/products/investmentProductsQueries'
 import { usePaymentMethods } from '../../../api/paymentMethods/paymentMethodsQueries'
@@ -11,6 +12,8 @@ import { nameLookup } from '../../../utils/nameLookup'
 /** Id -> display name for everything a Ledger row refers to (F037). */
 export interface LedgerLookups {
   categoryName: (id: string) => string
+  /** Tells a recurring occurrence's direction, which has no type of its own (F043). */
+  categoryType: (id: string) => CategoryType | undefined
   accountName: (id: string) => string
   paymentMethodName: (id: string) => string
   productName: (id: string) => string
@@ -40,6 +43,7 @@ export function useLedgerLookups(onError?: (message: string) => void) {
   const lookups: LedgerLookups = useMemo(
     () => ({
       categoryName: nameLookup(categories ?? [], (c) => translateSeedName('categories', c.name, t)),
+      categoryType: (id) => categories?.find((c) => c.id === id)?.type,
       accountName: nameLookup(accounts ?? [], (a) => a.name),
       paymentMethodName: nameLookup(paymentMethods ?? [], (p) =>
         translateSeedName('paymentMethods', p.name, t),

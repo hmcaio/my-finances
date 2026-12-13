@@ -56,6 +56,17 @@
     "total": "Day total",
     "footnote": "A day's total counts every income and expense of that day in the current filter; transfers are not counted, so a day with only transfers shows no total."
   },
+  "recurringSection": {
+    "title": "Recurring",
+    "status": {
+      "confirmed": "Confirmed",
+      "pending": "Pending",
+      "upcoming": "Upcoming"
+    },
+    "confirmed": "{{confirmed}} of {{total}} confirmed: {{amount}}",
+    "toGo": "To go: {{amount}}"
+  },
+  "recurringIcon": "Recurring",
   "row": {
     "actions": "Actions for {{description}}",
     "liters": "{{liters}}\u00a0L"

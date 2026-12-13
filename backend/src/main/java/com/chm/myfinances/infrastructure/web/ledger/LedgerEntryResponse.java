@@ -11,6 +11,7 @@ import com.chm.myfinances.domain.transfer.Transfer;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -19,6 +20,7 @@ import java.util.UUID;
  * fromAccountId}/{@code toAccountId} and, for a trade confirmation, {@code tradeLines}. {@code id}
  * is the transaction's or transfer's own id - the client uses {@code type} to pick the endpoint for
  * edit and delete. {@code amount} is always positive; {@code liters} is a fuel purchase's (F045).
+ * {@code recurringTemplateId} names the template a transaction was confirmed from (F043).
  */
 public record LedgerEntryResponse(
     UUID id,
@@ -33,16 +35,26 @@ public record LedgerEntryResponse(
     UUID fromAccountId,
     UUID toAccountId,
     List<LedgerTradeLineResponse> tradeLines,
-    BigDecimal liters) {
+    BigDecimal liters,
+    UUID recurringTemplateId) {
 
-  public static LedgerEntryResponse from(LedgerEntry entry) {
+  public static LedgerEntryResponse from(
+      LedgerEntry entry, Map<UUID, UUID> recurringTemplateIdByVersionId) {
     return switch (entry) {
-      case TransactionEntry transactionEntry -> fromTransaction(transactionEntry.transaction());
+      case TransactionEntry transactionEntry ->
+          fromTransaction(
+              transactionEntry.transaction(), templateId(entry, recurringTemplateIdByVersionId));
       case TransferEntry transferEntry -> fromTransfer(transferEntry.transfer());
     };
   }
 
-  private static LedgerEntryResponse fromTransaction(Transaction transaction) {
+  private static UUID templateId(LedgerEntry entry, Map<UUID, UUID> templateIdByVersionId) {
+    UUID versionId = entry.recurringTemplateVersionId();
+    return versionId == null ? null : templateIdByVersionId.get(versionId);
+  }
+
+  private static LedgerEntryResponse fromTransaction(
+      Transaction transaction, UUID recurringTemplateId) {
     return new LedgerEntryResponse(
         transaction.getId(),
         new TransactionEntry(transaction).type(),
@@ -56,7 +68,8 @@ public record LedgerEntryResponse(
         null,
         null,
         List.of(),
-        transaction.getFuelDetails() == null ? null : transaction.getFuelDetails().liters());
+        transaction.getFuelDetails() == null ? null : transaction.getFuelDetails().liters(),
+        recurringTemplateId);
   }
 
   private static LedgerEntryResponse fromTransfer(Transfer transfer) {
@@ -79,6 +92,7 @@ public record LedgerEntryResponse(
         transfer.getFromAccountId(),
         transfer.getToAccountId(),
         tradeLines,
+        null,
         null);
   }
 

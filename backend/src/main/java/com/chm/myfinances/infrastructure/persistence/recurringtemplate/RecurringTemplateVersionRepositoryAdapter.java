@@ -4,6 +4,7 @@ import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersion;
 import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateVersionRepository;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,8 +53,28 @@ public class RecurringTemplateVersionRepositoryAdapter
   }
 
   @Override
+  public List<RecurringTemplateVersion> findAllByIds(Collection<UUID> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return jpaRepository.findAllById(ids).stream()
+        .map(RecurringTemplateVersionRepositoryAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
   public List<RecurringTemplateVersion> findByTemplateId(UUID templateId) {
     return jpaRepository.findByTemplateId(templateId).stream()
+        .map(RecurringTemplateVersionRepositoryAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<RecurringTemplateVersion> findByTemplateIds(Collection<UUID> templateIds) {
+    if (templateIds.isEmpty()) {
+      return List.of();
+    }
+    return jpaRepository.findByTemplateIdIn(templateIds).stream()
         .map(RecurringTemplateVersionRepositoryAdapter::toDomain)
         .toList();
   }

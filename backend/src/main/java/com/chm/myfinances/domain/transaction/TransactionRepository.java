@@ -42,6 +42,12 @@ public interface TransactionRepository {
   Map<CategoryType, BigDecimal> sumAmountByType(TransactionFilter filter);
 
   /**
+   * {@link #sumAmountByType} over the matching transactions confirmed from a recurring template
+   * only - backs the confirmed total of the Ledger's Recurring section (F043).
+   */
+  Map<CategoryType, BigDecimal> sumRecurringAmountByType(TransactionFilter filter);
+
+  /**
    * {@link #sumAmountByType} per day, over the given {@code dates} only - backs the Ledger's day
    * totals (F045). A date or type with no matching rows is absent.
    */

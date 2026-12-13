@@ -8,11 +8,14 @@ import com.chm.myfinances.domain.category.CategoryRepository;
 import com.chm.myfinances.domain.category.CategoryType;
 import com.chm.myfinances.domain.institution.InstitutionRepository;
 import com.chm.myfinances.domain.recurringtemplate.RecurringTemplate;
+import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateFilter;
 import com.chm.myfinances.domain.recurringtemplate.RecurringTemplateRepository;
 import com.chm.myfinances.testsupport.DatabaseIntegrationTest;
 import com.chm.myfinances.testsupport.mothers.TestFixtures;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -124,5 +127,75 @@ class RecurringTemplateRepositoryAdapterTest {
         RecurringTemplate.create(UUID.randomUUID(), categoryId, accountId, "Rent"));
 
     assertThat(templateRepository.existsByCategoryId(categoryId)).isTrue();
+  }
+
+  private UUID saveTemplate(UUID ofCategory, UUID onAccount, String description) {
+    return templateRepository
+        .save(RecurringTemplate.create(UUID.randomUUID(), ofCategory, onAccount, description))
+        .getId();
+  }
+
+  private List<UUID> matching(
+      Set<UUID> accountIds, Set<UUID> categoryIds, Set<UUID> typeCategoryIds, String searchText) {
+    return templateRepository
+        .findMatching(
+            new RecurringTemplateFilter(accountIds, categoryIds, typeCategoryIds, searchText))
+        .stream()
+        .map(RecurringTemplate::getId)
+        .toList();
+  }
+
+  @Test
+  void findMatchingFiltersByAccountCategoryAndTheTypesCategories() {
+    UUID savingsId =
+        TestFixtures.account(
+                accountRepository, institutionRepository, "Savings", AccountType.SAVINGS)
+            .getId();
+    UUID gymId =
+        TestFixtures.category(categoryRepository, "Gym Test", CategoryType.EXPENSE).getId();
+    UUID rent = saveTemplate(categoryId, accountId, "Rent");
+    UUID gym = saveTemplate(gymId, savingsId, "Gym");
+
+    assertThat(matching(Set.of(accountId), null, null, null)).containsExactly(rent);
+    assertThat(matching(Set.of(savingsId), null, null, null)).containsExactly(gym);
+    assertThat(matching(null, Set.of(gymId), null, null)).containsExactly(gym);
+    assertThat(matching(null, null, Set.of(categoryId), null)).containsExactly(rent);
+    assertThat(matching(null, Set.of(categoryId, gymId), Set.of(gymId), null)).containsExactly(gym);
+    assertThat(matching(null, Set.of(categoryId), Set.of(gymId), null)).isEmpty();
+    assertThat(matching(null, null, null, null)).contains(rent, gym);
+  }
+
+  @Test
+  void findMatchingSearchesTheDescriptionIgnoringCaseAndAccents() {
+    UUID cafe = saveTemplate(categoryId, accountId, "Café da manhã");
+    UUID percent = saveTemplate(categoryId, accountId, "100% cotton");
+    saveTemplate(categoryId, accountId, "Rent");
+
+    assertThat(matching(Set.of(accountId), null, null, "CAFE DA")).containsExactly(cafe);
+    assertThat(matching(Set.of(accountId), null, null, "%")).containsExactly(percent);
+  }
+
+  @Test
+  void findMatchingReturnsStoppedTemplatesTooInIdOrder() {
+    RecurringTemplate stopped =
+        RecurringTemplate.create(
+            UUID.fromString("00000000-0000-0000-0000-0000000f0431"),
+            categoryId,
+            accountId,
+            "Stopped");
+    stopped.close();
+    templateRepository.save(stopped);
+    UUID active =
+        templateRepository
+            .save(
+                RecurringTemplate.create(
+                    UUID.fromString("00000000-0000-0000-0000-0000000f0432"),
+                    categoryId,
+                    accountId,
+                    "Active"))
+            .getId();
+
+    assertThat(matching(Set.of(accountId), null, null, null))
+        .containsExactly(stopped.getId(), active);
   }
 }

@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -84,11 +85,21 @@ public final class FakeTransactionRepository extends InMemoryRepository<Transact
 
   @Override
   public Map<CategoryType, BigDecimal> sumAmountByType(TransactionFilter filter) {
-    return findAll(filter, Pageable.unpaged()).stream()
-        .collect(
-            Collectors.groupingBy(
-                Transaction::getType,
-                Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
+    return sumByType(findAll(filter, Pageable.unpaged()).stream());
+  }
+
+  @Override
+  public Map<CategoryType, BigDecimal> sumRecurringAmountByType(TransactionFilter filter) {
+    return sumByType(
+        findAll(filter, Pageable.unpaged()).stream()
+            .filter(t -> t.getRecurringTemplateVersionId() != null));
+  }
+
+  private static Map<CategoryType, BigDecimal> sumByType(Stream<Transaction> transactions) {
+    return transactions.collect(
+        Collectors.groupingBy(
+            Transaction::getType,
+            Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
   }
 
   @Override

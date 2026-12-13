@@ -42,8 +42,12 @@ import type {
   Ledger,
   LedgerDayTotal,
   LedgerEntry,
+  LedgerPendingOccurrence,
+  LedgerRecurring,
+  LedgerRecurringTotals,
   LedgerSummary,
   LedgerTradeLine,
+  LedgerUpcomingOccurrence,
 } from '../ledger/ledger'
 import type { CategorySpend, MonthlySpend, Transaction } from '../transactions/transactions'
 import type { Transfer } from '../transfers/transfers'
@@ -158,6 +162,19 @@ export type ProductGoalAllocationKeys = Assert<
 >
 // F045: the figures the redesigned pages show.
 export type LedgerDayTotalKeys = Assert<SameKeys<LedgerDayTotal, Schemas['LedgerDayTotalResponse']>>
+// F043: the Ledger's Recurring section.
+export type LedgerRecurringKeys = Assert<
+  SameKeys<LedgerRecurring, Schemas['LedgerRecurringResponse']>
+>
+export type LedgerPendingOccurrenceKeys = Assert<
+  SameKeys<LedgerPendingOccurrence, Schemas['LedgerPendingOccurrenceResponse']>
+>
+export type LedgerUpcomingOccurrenceKeys = Assert<
+  SameKeys<LedgerUpcomingOccurrence, Schemas['LedgerUpcomingOccurrenceResponse']>
+>
+export type LedgerRecurringTotalsKeys = Assert<
+  SameKeys<LedgerRecurringTotals, Schemas['LedgerRecurringTotalsResponse']>
+>
 export type AccountGroupTotalsKeys = Assert<
   SameKeys<AccountGroupTotals, Schemas['AccountGroupTotalsResponse']>
 >

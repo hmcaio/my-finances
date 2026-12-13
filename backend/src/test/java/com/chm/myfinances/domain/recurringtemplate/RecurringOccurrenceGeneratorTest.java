@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chm.myfinances.domain.recurringtemplate.RecurringOccurrenceGenerator.CatchUpResult;
 import com.chm.myfinances.domain.recurringtemplate.RecurringOccurrenceGenerator.PendingCycle;
+import com.chm.myfinances.domain.recurringtemplate.RecurringOccurrenceGenerator.UpcomingCycle;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Unit tests for {@link RecurringOccurrenceGenerator}, the pure, unit-testable core of F007's
@@ -185,6 +188,98 @@ class RecurringOccurrenceGeneratorTest {
     assertThat(result.cyclesToGenerate())
         .extracting(PendingCycle::cycle)
         .containsExactly(YearMonth.of(2026, 6));
+  }
+
+  // F043: the upcoming rule - which month of an active template is still to come.
+
+  @Test
+  void anInactiveTemplateHasNoUpcomingCycle() {
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                false,
+                List.of(version(10, YearMonth.of(2026, 1))),
+                YearMonth.of(2026, 2),
+                YearMonth.of(2026, 3)))
+        .isEmpty();
+  }
+
+  @Test
+  void aTemplateWithNoVersionsHasNoUpcomingCycle() {
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(true, List.of(), null, YearMonth.of(2026, 3)))
+        .isEmpty();
+  }
+
+  @Test
+  void aMonthBeforeTheNextCycleHasNoUpcomingCycle() {
+    List<RecurringTemplateVersion> versions = List.of(version(10, YearMonth.of(2026, 1)));
+
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true, versions, YearMonth.of(2026, 3), YearMonth.of(2026, 3)))
+        .isEmpty();
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true, versions, YearMonth.of(2026, 3), YearMonth.of(2026, 2)))
+        .isEmpty();
+  }
+
+  @Test
+  void theMonthAfterTheLastGeneratedOneIsUpcomingWithThatMonthsVersion() {
+    RecurringTemplateVersion old = version(10, YearMonth.of(2026, 1));
+    RecurringTemplateVersion raised = version(20, YearMonth.of(2026, 3));
+
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true, List.of(old, raised), YearMonth.of(2026, 2), YearMonth.of(2026, 3)))
+        .contains(new UpcomingCycle(YearMonth.of(2026, 3), raised, LocalDate.of(2026, 3, 20)));
+  }
+
+  @Test
+  void aNeverGeneratedTemplateStartsAtItsEarliestVersionMonth() {
+    RecurringTemplateVersion version = version(10, YearMonth.of(2026, 4));
+
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true, List.of(version), null, YearMonth.of(2026, 3)))
+        .isEmpty();
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true, List.of(version), null, YearMonth.of(2026, 4)))
+        .map(UpcomingCycle::dueDate)
+        .contains(LocalDate.of(2026, 4, 10));
+  }
+
+  @Test
+  void aVersionScheduledForALaterMonthAppliesFromThatMonth() {
+    RecurringTemplateVersion old = version(10, YearMonth.of(2026, 1));
+    RecurringTemplateVersion scheduled = version(20, YearMonth.of(2026, 6));
+    List<RecurringTemplateVersion> versions = List.of(old, scheduled);
+    YearMonth generated = YearMonth.of(2026, 3);
+
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true, versions, generated, YearMonth.of(2026, 5)))
+        .map(UpcomingCycle::version)
+        .contains(old);
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true, versions, generated, YearMonth.of(2026, 6)))
+        .map(UpcomingCycle::version)
+        .contains(scheduled);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"2026-02, 2026-02-28", "2028-02, 2028-02-29"})
+  void anUpcomingDayPastTheEndOfFebruaryClamps(String month, LocalDate due) {
+    assertThat(
+            RecurringOccurrenceGenerator.upcomingFor(
+                true,
+                List.of(version(31, YearMonth.of(2026, 1))),
+                YearMonth.of(2026, 1),
+                YearMonth.parse(month)))
+        .map(UpcomingCycle::dueDate)
+        .contains(due);
   }
 
   private static RecurringTemplateVersion version(int dayOfMonth, YearMonth effectiveFrom) {

@@ -15,6 +15,7 @@ export interface LedgerTradeLine {
  * `categoryId`/`accountId`/`paymentMethodId`; a transfer has `fromAccountId`/`toAccountId` and
  * `tradeLines` (empty unless it is a trade confirmation). `id` is the transaction's or the
  * transfer's own id, so `type` picks the endpoint for edit and delete. `amount` is always positive.
+ * `recurringTemplateId` is set on a transaction confirmed from a recurring template.
  */
 export interface LedgerEntry {
   id: string
@@ -31,6 +32,38 @@ export interface LedgerEntry {
   tradeLines: LedgerTradeLine[]
   /** A fuel purchase's litres. */
   liters: number | null
+  recurringTemplateId: string | null
+}
+
+/** A cycle of a recurring template that is not yet due (F043): computed, never stored. */
+export interface LedgerUpcomingOccurrence {
+  templateId: string
+  dueDate: string
+  amount: number
+  description: string
+  categoryId: string
+  accountId: string
+}
+
+/** A pending occurrence, with its template's description, category and account (F043). */
+export interface LedgerPendingOccurrence extends LedgerUpcomingOccurrence {
+  occurrenceId: string
+}
+
+/** The Recurring section's header amounts, income minus expense (ADR 0038). */
+export interface LedgerRecurringTotals {
+  /** Over every matching confirmed row, including any the cap left out. */
+  confirmed: number
+  /** Over the pending and upcoming rows. */
+  toGo: number
+}
+
+/** The month's Recurring section (F043), each list by date, then description. */
+export interface LedgerRecurring {
+  confirmed: LedgerEntry[]
+  pending: LedgerPendingOccurrence[]
+  upcoming: LedgerUpcomingOccurrence[]
+  totals: LedgerRecurringTotals
 }
 
 /** Income, expense and net of the whole filtered scope; transfers are excluded (PRD S5.5). */
@@ -48,10 +81,12 @@ export interface LedgerDayTotal extends LedgerSummary {
 export interface Ledger {
   entries: LedgerEntry[]
   summary: LedgerSummary
-  /** More rows matched than `entries` holds (the backend caps the list at 1,000). */
+  /** More rows matched than the two lists hold (the backend caps them at 1,000 together). */
   truncated: boolean
   /** Newest first; a date with only transfers has none. */
   dayTotals: LedgerDayTotal[]
+  /** Only when asked for with `recurring`; its confirmed rows are then not in `entries`. */
+  recurring: LedgerRecurring | null
 }
 
 /**
@@ -67,6 +102,8 @@ export interface LedgerFilter {
   paymentMethodId?: string[]
   /** Text search over description and notes, ignoring case and accents (at most 100 characters). */
   q?: string
+  /** Ask for the Recurring section; `dateFrom` and `dateTo` must then be one whole month. */
+  recurring?: boolean
 }
 
 /** The Ledger for `filter`: transactions and transfers interleaved, newest first. */

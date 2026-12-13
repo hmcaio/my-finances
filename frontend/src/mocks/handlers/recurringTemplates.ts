@@ -4,6 +4,7 @@ import type {
   RecurringTemplate,
 } from '../../api/recurringTemplates/recurringTemplates'
 import { seedDividendCategory } from './categories'
+import { NO_FUEL_DETAILS, transactions } from './transactions'
 import { createStore } from '../store'
 
 /**
@@ -63,8 +64,12 @@ interface UpdateRecurringTemplateCapRequestBody {
   effectiveFrom: string
 }
 
-const templates = createStore(seedRecurringTemplates)
-const pendingOccurrences = createStore(seedPendingRecurringOccurrences)
+/** The template each mock template version belongs to: the backend's join, for the Ledger. */
+export const mockTemplateIdByVersionId: Record<string, string> = { 'rtv-1': 'rt-1' }
+
+/** Exported so `ledger.ts`'s handler reads the same live rows for its Recurring section (F043). */
+export const templates = createStore(seedRecurringTemplates)
+export const pendingOccurrences = createStore(seedPendingRecurringOccurrences)
 
 /**
  * Default success-path handlers for every recurring-templates endpoint (F007's REST API), backed
@@ -121,21 +126,30 @@ export const recurringTemplatesHandlers = [
   }),
 
   http.post(`${RECURRING_TEMPLATES_URL}/pending/:id/confirm`, async ({ request, params }) => {
-    const body = (await request.json()) as { amount?: number; date?: string; accountId?: string }
+    const body = (await request.json()) as {
+      amount?: number
+      date?: string
+      accountId?: string
+      paymentMethodId?: string
+    }
     const occurrence = pendingOccurrences.find(params.id as string)
     pendingOccurrences.remove(params.id as string)
-    return HttpResponse.json({
+    const created = {
       id: 'txn-new',
       date: body.date ?? occurrence?.dueDate ?? '2026-03-05',
       amount: body.amount ?? occurrence?.amount ?? 0,
       categoryId: 'cat-1',
-      type: 'EXPENSE',
+      type: 'EXPENSE' as const,
       accountId: body.accountId ?? 'acct-1',
-      paymentMethodId: 'pm-1',
+      paymentMethodId: body.paymentMethodId ?? 'pm-1',
       recurringTemplateVersionId: occurrence?.templateVersionId ?? 'rtv-1',
       description: 'Rent',
       additionalNotes: null,
-    })
+    }
+    if (occurrence) {
+      transactions.add({ ...created, investmentHoldingId: null, ...NO_FUEL_DETAILS })
+    }
+    return HttpResponse.json(created)
   }),
 
   http.delete(`${RECURRING_TEMPLATES_URL}/pending/:id`, ({ params }) => {

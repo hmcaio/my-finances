@@ -132,6 +132,19 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
    */
   @Override
   public Map<CategoryType, BigDecimal> sumAmountByType(TransactionFilter filter) {
+    return sumByType(toSpecification(filter));
+  }
+
+  @Override
+  public Map<CategoryType, BigDecimal> sumRecurringAmountByType(TransactionFilter filter) {
+    return sumByType(
+        toSpecification(filter)
+            .and(
+                (root, query, criteriaBuilder) ->
+                    criteriaBuilder.isNotNull(root.get("recurringTemplateVersionId"))));
+  }
+
+  private Map<CategoryType, BigDecimal> sumByType(Specification<TransactionJpaEntity> matching) {
     CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
     CriteriaQuery<Tuple> query = criteriaBuilder.createTupleQuery();
     Root<TransactionJpaEntity> root = query.from(TransactionJpaEntity.class);
@@ -139,7 +152,7 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
         .multiselect(
             root.<CategoryType>get("type").alias("type"),
             criteriaBuilder.sum(root.<BigDecimal>get("amount")).alias("total"))
-        .where(toSpecification(filter).toPredicate(root, query, criteriaBuilder))
+        .where(matching.toPredicate(root, query, criteriaBuilder))
         .groupBy(root.get("type"));
     Map<CategoryType, BigDecimal> totals = new EnumMap<>(CategoryType.class);
     for (Tuple row : entityManager.createQuery(query).getResultList()) {

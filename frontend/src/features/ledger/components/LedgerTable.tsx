@@ -1,17 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box,
-  Chip,
-  IconButton,
-  Menu,
-  MenuItem,
-  Paper,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
-import MoreVertIcon from '@mui/icons-material/MoreVert'
+import { Box, Chip, Paper, Skeleton, Stack, Typography } from '@mui/material'
+import RepeatIcon from '@mui/icons-material/Repeat'
 import type { LedgerDayTotal, LedgerEntry } from '../../../api/ledger/ledger'
 import { InitialsAvatar } from '../../../components/display/InitialsAvatar'
 import { fadeInSx } from '../../../components/feedback/fadeIn'
@@ -26,6 +16,7 @@ import { today } from '../../../utils/localDate'
 import type { LedgerLookups } from '../hooks/useLedgerLookups'
 import { dayLabel, groupByDay, type DayGroup } from '../lib/dayGroups'
 import { formatEntryAmount, ledgerEntryStyle } from '../lib/ledgerEntryStyle'
+import { EntryMenu, EntryMenuButton, type EntryMenuTarget } from './EntryMenu'
 
 /** Buy/Sell chips shown on a trade confirmation before collapsing into "+N more" (F027). */
 const MAX_TRADE_CHIPS = 3
@@ -72,15 +63,10 @@ export function LedgerTable({
 }: LedgerTableProps) {
   const { t } = useTranslation(['ledger', 'transfers', 'common'])
   const showSkeleton = useDelayedFlag(state.loading)
-  const [menu, setMenu] = useState<{ anchor: HTMLElement; entry: LedgerEntry } | null>(null)
+  const [menu, setMenu] = useState<EntryMenuTarget | null>(null)
 
   const label = ariaLabel ?? t('ledger:aria')
   const hasActions = onEdit !== undefined || onDelete !== undefined
-
-  function choose(action: (entry: LedgerEntry) => void) {
-    if (menu) action(menu.entry)
-    setMenu(null)
-  }
 
   let content
   if (state.loading) {
@@ -129,12 +115,7 @@ export function LedgerTable({
       sx={[{ gap: 2.5 }, !state.loading && fadeInSx]}
     >
       {content}
-      <Menu anchorEl={menu?.anchor} open={menu !== null} onClose={() => setMenu(null)}>
-        {onEdit && <MenuItem onClick={() => choose(onEdit)}>{t('common:actions.edit')}</MenuItem>}
-        {onDelete && (
-          <MenuItem onClick={() => choose(onDelete)}>{t('common:actions.delete')}</MenuItem>
-        )}
-      </Menu>
+      <EntryMenu target={menu} onClose={() => setMenu(null)} onEdit={onEdit} onDelete={onDelete} />
     </Stack>
   )
 }
@@ -263,11 +244,30 @@ function EntryRow({ entry, lookups, onMenu }: EntryRowProps) {
         '&:first-of-type': { borderTop: 0 },
       }}
     >
-      <InitialsAvatar
-        text={isTransfer ? '⇄' : initials(category)}
-        tone={tone}
-        aria-label={t(`ledger:${labelKey}`)}
-      />
+      <Box sx={{ position: 'relative', flexShrink: 0 }}>
+        <InitialsAvatar
+          text={isTransfer ? '⇄' : initials(category)}
+          tone={tone}
+          aria-label={t(`ledger:${labelKey}`)}
+        />
+        {entry.recurringTemplateId && (
+          <RepeatIcon
+            titleAccess={t('ledger:recurringIcon')}
+            sx={{
+              position: 'absolute',
+              right: -6,
+              bottom: -6,
+              fontSize: 16,
+              p: '1px',
+              borderRadius: '50%',
+              border: 1,
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              color: 'text.secondary',
+            }}
+          />
+        )}
+      </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography component="div" sx={{ fontWeight: 600, ...WRAP_ANYWHERE }}>
           {entry.description}
@@ -308,17 +308,7 @@ function EntryRow({ entry, lookups, onMenu }: EntryRowProps) {
       >
         {formatEntryAmount(entry.type, entry.amount, locale)}
       </Typography>
-      {onMenu && (
-        <IconButton
-          size="small"
-          edge="end"
-          aria-haspopup="menu"
-          aria-label={t('ledger:row.actions', { description: entry.description })}
-          onClick={(event) => onMenu(event.currentTarget, entry)}
-        >
-          <MoreVertIcon fontSize="small" />
-        </IconButton>
-      )}
+      {onMenu && <EntryMenuButton entry={entry} onOpen={onMenu} />}
     </Stack>
   )
 }

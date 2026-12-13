@@ -22,6 +22,9 @@ public interface RecurringTemplateRepository {
   /** In id order. */
   List<RecurringTemplate> findAll();
 
+  /** The templates, active or not, that match {@code filter}, in id order. */
+  List<RecurringTemplate> findMatching(RecurringTemplateFilter filter);
+
   /** Every {@code active} template - what the catch-up job iterates (F007 spec). */
   List<RecurringTemplate> findAllActive();
 

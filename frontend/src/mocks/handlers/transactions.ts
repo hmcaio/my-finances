@@ -18,7 +18,7 @@ import { latestPerDescription } from '../descriptionSuggestions'
  */
 /** A transaction with no fuel details (every field F024 added, all `null`) - the shape every
  * non-fuel seed/created row shares. */
-const NO_FUEL_DETAILS = {
+export const NO_FUEL_DETAILS = {
   vehicleId: null,
   fuelType: null,
   liters: null,
