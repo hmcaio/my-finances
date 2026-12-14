@@ -16,6 +16,19 @@ import { HelpTopicList } from './HelpTopicList'
 import { useArticle } from './useArticle'
 
 /**
+ * The header keeps the mock's size on touch: the 44px target is an invisible overlay around the
+ * button instead of the theme's minimum size (F021).
+ */
+const touchTarget = (inset: string) => ({
+  '@media (pointer: coarse)': {
+    minWidth: 0,
+    minHeight: 0,
+    position: 'relative',
+    '&::after': { content: '""', position: 'absolute', inset },
+  },
+})
+
+/**
  * The help panel (F047, ADR 0040), on the right: beside the page from `lg`, where it is docked
  * from `xl` (`Layout` makes room) and floats below that; an overlay with a backdrop from `sm`, and
  * full screen below.
@@ -94,7 +107,11 @@ function PanelContent({ help, beside }: { help: HelpContextValue; beside: boolea
           >
             {view === 'index' ? t('allTopics') : t(`topics.${view}`)}
           </Typography>
-          <IconButton aria-label={t('close')} onClick={help.close} sx={{ color: 'text.secondary' }}>
+          <IconButton
+            aria-label={t('close')}
+            onClick={help.close}
+            sx={{ p: 1.25, color: 'text.secondary', ...touchTarget('-2px') }}
+          >
             <CloseIcon fontSize="small" />
           </IconButton>
         </Stack>
@@ -102,11 +119,13 @@ function PanelContent({ help, beside }: { help: HelpContextValue; beside: boolea
           <Button
             onClick={() => show('index')}
             sx={{
-              mt: 0.5,
+              mt: 1,
               minWidth: 0,
               p: 0,
+              lineHeight: '20px',
               color: 'text.secondary',
               justifyContent: 'flex-start',
+              ...touchTarget('-12px -8px'),
             }}
           >
             {t('allTopics')}

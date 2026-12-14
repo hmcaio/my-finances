@@ -8,8 +8,8 @@ import { NAV_GROUPS } from '../layout/navItems'
 const LINK_SX = {
   display: 'flex',
   alignItems: 'center',
-  py: 0.875,
-  '@media (pointer: coarse)': { minHeight: 44 },
+  // 36px rows on touch too, as the F047 mock: twenty topics, under the usual 44px target.
+  py: 1,
 } as const
 
 /** Every topic: the basics, then the pages grouped and ordered like the navigation. */
