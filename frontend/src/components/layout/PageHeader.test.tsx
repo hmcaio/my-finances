@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { PageHeader } from './PageHeader'
 
@@ -48,39 +47,6 @@ describe('PageHeader', () => {
       flexWrap: 'nowrap',
       gap: '8px',
     })
-  })
-
-  it('keeps the info text behind an (i) button until it is clicked (issue #324)', async () => {
-    const user = userEvent.setup({ delay: null })
-    render(<PageHeader title="Accounts" info="What this page is for." />)
-
-    expect(screen.queryByText('What this page is for.')).not.toBeInTheDocument()
-    const button = screen.getByRole('button', { name: 'About this page' })
-    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(button).toHaveAttribute('aria-expanded', 'false')
-
-    await user.hover(button)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-    await user.click(button)
-
-    const popover = screen.getByRole('dialog', { name: 'About this page' })
-    expect(popover).toHaveTextContent('What this page is for.')
-    expect(popover).toHaveAccessibleDescription('What this page is for.')
-    expect(button).toHaveAttribute('aria-expanded', 'true')
-    expect(button).toHaveAttribute('aria-controls', popover.id)
-
-    await user.keyboard('{Escape}')
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(button).toHaveFocus()
-    expect(button).toHaveAttribute('aria-expanded', 'false')
-  })
-
-  it('has no (i) button without info', () => {
-    renderHeader()
-
-    expect(screen.queryByRole('button', { name: 'About this page' })).not.toBeInTheDocument()
   })
 
   it('renders one up link above the title and keeps the title row as it was (issue #391)', () => {

@@ -25,6 +25,7 @@ Add a file here when an area's mechanics would otherwise grow a `CLAUDE.md`, and
 | [frontend-components.md](frontend-components.md) | a list page, error banner, confirmation, month field, pagination |
 | [frontend-responsive.md](frontend-responsive.md) | a list table, form dialog, filter row, inline row edit, any layout that must fit 360px |
 | [frontend-charts.md](frontend-charts.md) | a chart or donut |
+| [frontend-help.md](frontend-help.md) | a route, a help article, the help panel |
 | [frontend-i18n.md](frontend-i18n.md) | a user-visible string, translation namespace, seeded-name or enum label, formatted number/date/money |
 | [frontend-testing.md](frontend-testing.md) | a Vitest test, MSW handler, seed fixture |
 | [frontend-e2e.md](frontend-e2e.md) | a Playwright spec, a jsdom test that renders `Layout` |

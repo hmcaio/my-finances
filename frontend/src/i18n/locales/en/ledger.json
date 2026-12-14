@@ -1,6 +1,5 @@
 {
   "title": "Ledger",
-  "description": "Every income, expense and transfer in one list, newest first. Pick a month or a custom range, and filter or search within it.",
   "entry": {
     "title": "New entry",
     "typeAria": "Entry type"
@@ -69,7 +68,7 @@
   "recurringIcon": "Recurring",
   "row": {
     "actions": "Actions for {{description}}",
-    "liters": "{{liters}}\u00a0L"
+    "liters": "{{liters}} L"
   },
   "typeChips": {
     "all": "All",

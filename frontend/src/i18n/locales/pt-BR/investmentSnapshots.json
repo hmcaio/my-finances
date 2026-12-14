@@ -5,7 +5,6 @@
   },
   "sheet": {
     "title": "Adicionar registros",
-    "description": "Informe o saldo atual de cada posição em uma única data. As linhas em branco são ignoradas e as preenchidas são salvas juntas: todas ou nenhuma.",
     "dateLabel": "Data",
     "balanceAria": "Saldo de {{product}} em {{account}}",
     "empty": "Não há posições abertas para receber um registro. Adicione antes um produto a uma conta de investimento.",

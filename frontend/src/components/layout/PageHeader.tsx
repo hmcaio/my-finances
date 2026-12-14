@@ -1,8 +1,7 @@
-import { useContext, useId, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { useTranslation } from 'react-i18next'
-import { IconButton, Popover, Stack, Typography, type SxProps, type Theme } from '@mui/material'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import { useContext, type ReactNode } from 'react'
+import { Stack, Typography, type SxProps, type Theme } from '@mui/material'
+import { useHelp } from '../../providers/help/useHelp'
+import { HelpButton } from '../help/HelpButton'
 import { TopBarSlotContext } from './topBarSlot'
 import { WRAP_ANYWHERE } from './layoutSx'
 import { UpLink, type UpLinkTarget } from './UpLink'
@@ -10,10 +9,8 @@ import { UpLink, type UpLinkTarget } from './UpLink'
 interface PageHeaderProps {
   /** The page title, rendered as the page's `h1` (in the `h4` style). Already translated. */
   title: ReactNode
-  /** `h2` for a list that is one section of another page (F044): the (i) and the actions stay. */
+  /** `h2` for a list that is one section of another page (F044): no help button, the actions stay. */
   heading?: 'h1' | 'h2'
-  /** What the page is for, shown by an (i) button beside the title. Already translated. */
-  info?: ReactNode
   /** A sub-page's way up: one link above the title to its menu parent (issue #391). Every page one
    * level below a menu item passes it. */
   back?: UpLinkTarget
@@ -25,20 +22,12 @@ interface PageHeaderProps {
   sx?: SxProps<Theme>
 }
 
-/** The title row of a page: the `h1` (and its `status` chips and (i) button) at the start, its actions
- * at the end (wrapping under the title when they do not fit, so a phone never squeezes it), 24px
- * above the content, with a sub-page's up link above it. A page with none of those keeps a plain
- * `Typography`. Where the phone's top bar names the page, the (i) moves up there and the actions
- * keep the end of the row; `status` is for sub-pages, which the bar does not title. */
-export function PageHeader({
-  title,
-  heading = 'h1',
-  info,
-  back,
-  status,
-  children,
-  sx,
-}: PageHeaderProps) {
+/** The title row of a page: the `h1` (with its `status` chips and help button) at the start, its
+ * actions at the end (wrapping under the title when they do not fit, so a phone never squeezes it),
+ * 24px above the content, with a sub-page's up link above it. Where the phone's top bar names the
+ * page, the help button moves up there and the actions keep the end of the row; `status` is for
+ * sub-pages, which the bar does not title. */
+export function PageHeader({ title, heading = 'h1', back, status, children, sx }: PageHeaderProps) {
   const slot = useContext(TopBarSlotContext)
   // The slot stands in for an `h1` only: a section's own heading stays in view.
   const topBar = heading === 'h1' ? slot : null
@@ -47,8 +36,8 @@ export function PageHeader({
       {title}
     </Typography>
   )
-  const help = info === undefined ? null : <PageInfo>{info}</PageInfo>
-  const grouped = !topBar && (help !== null || status !== undefined)
+  const hasHelpButton = useHelp() !== null && heading === 'h1'
+  const grouped = !topBar && (hasHelpButton || status !== undefined)
   return (
     <>
       {back && <UpLink {...back} />}
@@ -81,55 +70,13 @@ export function PageHeader({
           >
             {titleElement}
             {status}
-            {help}
+            {hasHelpButton && <HelpButton />}
           </Stack>
         )}
-        {topBar && help && createPortal(help, topBar)}
+        {/* Portals itself into the top bar. */}
+        {topBar && hasHelpButton && <HelpButton />}
         {children}
       </Stack>
-    </>
-  )
-}
-
-/** The (i) button and its popover: opened by a click, not hover, so it works on touch. */
-function PageInfo({ children }: { children: ReactNode }) {
-  const { t } = useTranslation()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const id = useId()
-  const textId = `${id}-text`
-  const open = anchor !== null
-  const label = t('pageInfo.label')
-
-  return (
-    <>
-      <IconButton
-        aria-label={label}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={(event) => setAnchor(event.currentTarget)}
-      >
-        <InfoOutlinedIcon fontSize="small" />
-      </IconButton>
-      <Popover
-        open={open}
-        anchorEl={anchor}
-        onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        slotProps={{
-          paper: {
-            id,
-            role: 'dialog',
-            'aria-label': label,
-            'aria-describedby': textId,
-            sx: { p: 2, maxWidth: 'min(360px, calc(100% - 32px))' },
-          },
-        }}
-      >
-        <Typography id={textId} variant="body2">
-          {children}
-        </Typography>
-      </Popover>
     </>
   )
 }

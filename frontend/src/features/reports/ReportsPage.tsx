@@ -105,7 +105,7 @@ export function ReportsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('title')} info={t('subtitle')} />
+      <PageHeader title={t('title')} />
 
       <Box
         sx={{

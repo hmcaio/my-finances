@@ -1,7 +1,6 @@
 {
   "title": "FII Portfolio",
   "registerDividendButton": "Register dividend",
-  "description": "FIIs classified under the \"REITs (FIIs)\" sub-category: cotas held and amount contributed are computed from recorded trades, never price-derived.",
   "monthLabel": "Month",
   "previousMonth": "Previous portfolio month",
   "nextMonth": "Next portfolio month",

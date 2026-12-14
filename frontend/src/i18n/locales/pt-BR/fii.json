@@ -1,7 +1,6 @@
 {
   "title": "Carteira de FIIs",
   "registerDividendButton": "Registrar dividendo",
-  "description": "FIIs classificados na subcategoria \"REITs (FIIs)\": cotas detidas e valor aportado são calculados a partir das negociações registradas, nunca derivados do preço.",
   "monthLabel": "Mês",
   "previousMonth": "Mês anterior da carteira",
   "nextMonth": "Próximo mês da carteira",

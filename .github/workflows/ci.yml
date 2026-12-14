@@ -33,13 +33,14 @@ jobs:
     # The main branch ruleset (ADR 0032) requires the test jobs below, and a required check that never
     # runs blocks the merge forever. So a docs-only PR must not skip the workflow (`[skip ci]`,
     # `paths-ignore`): the jobs start, are skipped by `if:` here, and a skipped job counts as
-    # passed. "Docs-only" = every changed path is under docs/ or .claude/ or is a *.md file.
+    # passed. "Docs-only" = every changed path is under docs/ or .claude/ or is a *.md file outside
+    # frontend/src/, where a *.md file is code: the help articles ship in the bundle (ADR 0040).
     # Anything that is not a PR (main and tag pushes) always runs everything.
     #
     # `images` is the second, narrower output (ADR 0032, rule 4): true when a changed path can change
     # what the image build, the scan or the prod smoke test sees. It gates build-images and
     # smoke-prod, so a PR that only touches, say, a frontend test still gets the images built, but a
-    # docs-only or tooling-only PR does not. A *.md path counts for neither output.
+    # docs-only or tooling-only PR does not. A *.md path outside frontend/src/ counts for neither.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -68,6 +69,7 @@ jobs:
               images=false
               while IFS= read -r file; do
                 case "$file" in
+                  frontend/src/*) ;;
                   docs/*|.claude/*|*.md) continue ;;
                 esac
                 code=true

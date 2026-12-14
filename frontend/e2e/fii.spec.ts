@@ -1,6 +1,6 @@
 import { expect, expectNoHorizontalOverflow, test } from './support'
 
-// F040 / F044: on a 360px phone the top bar names the page and holds its (i) button, so the header
+// F040 / F044: on a 360px phone the top bar names the page and holds its help button, so the header
 // row is the action alone; the h1 is drawn for screen readers only.
 test.describe('fii', () => {
   test('the page header leaves the title to the top bar at 360px', async ({ page }, testInfo) => {
@@ -15,9 +15,7 @@ test.describe('fii', () => {
     await page.waitForLoadState('networkidle')
 
     expect((await title.boundingBox())!.width).toBe(1)
-    await expect(
-      page.getByRole('banner').getByRole('button', { name: 'About this page' }),
-    ).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Help' })).toBeVisible()
     // At the end of its row, nothing off screen.
     const [actionBox, main] = await Promise.all([
       action.boundingBox(),

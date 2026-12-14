@@ -1,7 +1,6 @@
 {
   "title": "Recurring",
   "addButton": "Add recurring",
-  "description": "Versioned recurring bills/income. Editing the amount or day-of-month always takes effect from the current month forward - it never rewrites past pending or confirmed occurrences.",
   "aria": "Recurring templates",
   "emptyList": "No recurring templates yet.",
   "columns": {

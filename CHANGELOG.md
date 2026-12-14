@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **F047 — In-App Help** — every page has a "?" button that opens a help panel with that page's guide, in English and Portuguese; it replaces the (i) buttons and the notes under the Settings lists.
 - Settings > Preferences shows the app version, and a server error (status 5xx) ends with the request ID that finds it in the logs. (closes [#387](https://github.com/hmcaio/my-finances/issues/387))
 
 ### Changed

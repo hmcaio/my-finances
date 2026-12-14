@@ -169,7 +169,7 @@ export function LedgerPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('ledger:title')} info={t('ledger:description')}>
+      <PageHeader title={t('ledger:title')}>
         <Stack
           direction="row"
           sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}

@@ -3,7 +3,6 @@
   "addButton": "Add category",
   "addDialogTitle": "Add category",
   "builtIn": "Built-in",
-  "footnote": "Type is fixed once a category exists. Built-in categories cannot be renamed or deleted.",
   "emptyList": "No categories yet.",
   "typeExpense": "Expense",
   "typeIncome": "Income",

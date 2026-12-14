@@ -148,13 +148,6 @@ describe('CategoriesPage', () => {
       expect((await findRow(name)).getByText('Built-in')).toBeInTheDocument()
     }
     expect((await findRow('Groceries')).queryByText('Built-in')).not.toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Type is fixed once a category exists. Built-in categories cannot be renamed or deleted.',
-      ),
-    ).toBeInTheDocument()
-    // The footnote replaces the (i) button.
-    expect(screen.queryByRole('button', { name: 'About this page' })).not.toBeInTheDocument()
   })
 
   it('offers neither a rename nor a delete action on a built-in row', async () => {

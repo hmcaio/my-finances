@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Box, IconButton, Menu, MenuItem, Stack, Typography } from '@mui/material'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
+import { HelpButton } from '../help/HelpButton'
 import { WRAP_ANYWHERE } from './layoutSx'
 import { UpLink, type UpLinkTarget } from './UpLink'
 import { DETAIL_MENU_BUTTON_SX } from './detailMenuSx'
@@ -39,9 +40,12 @@ export function DetailHeader({
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1.75, mb: 3 }}>
         {leading}
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="h4" component="h1" sx={WRAP_ANYWHERE}>
-            {title}
-          </Typography>
+          <Stack direction="row" sx={{ alignItems: 'center', columnGap: 0.5 }}>
+            <Typography variant="h4" component="h1" sx={{ minWidth: 0, ...WRAP_ANYWHERE }}>
+              {title}
+            </Typography>
+            <HelpButton />
+          </Stack>
           {subtitle && (
             <Typography sx={{ color: 'text.secondary', ...WRAP_ANYWHERE }}>{subtitle}</Typography>
           )}

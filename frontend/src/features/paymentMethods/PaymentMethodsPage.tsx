@@ -14,7 +14,6 @@ export function PaymentMethodsPage({ embedded }: { embedded?: boolean }) {
     <ReadOnlyNameListPage
       embedded={embedded}
       title={t('title')}
-      description={t('description')}
       emptyText={t('emptyList')}
       query={usePaymentMethods()}
       displayName={(name) => translateSeedName('paymentMethods', name, t)}

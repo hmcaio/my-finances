@@ -40,7 +40,6 @@ export function InvestmentSnapshotSheetPage() {
   const header = (
     <PageHeader
       title={t('sheet.title')}
-      info={t('sheet.description')}
       back={{ to: '/investments', label: tCommon('nav.investments') }}
     >
       {!empty && (

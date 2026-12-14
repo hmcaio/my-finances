@@ -57,11 +57,7 @@ export function InvestmentCategoriesPage({ embedded = false }: { embedded?: bool
 
   return (
     <PageContainer embedded={embedded}>
-      <PageHeader
-        title={t('investmentCategories:title')}
-        heading={embedded ? 'h2' : 'h1'}
-        info={t('investmentCategories:description')}
-      />
+      <PageHeader title={t('investmentCategories:title')} heading={embedded ? 'h2' : 'h1'} />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

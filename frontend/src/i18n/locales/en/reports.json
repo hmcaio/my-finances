@@ -1,6 +1,5 @@
 {
   "title": "Reports",
-  "subtitle": "Pick one or more reports to generate. Each is for reading and analysis, not a backup — for that, use a database backup instead. One report downloads its own file; more than one downloads a ZIP.",
   "types": {
     "transactionsTransfers": "Transactions & Transfers",
     "accountBalances": "Account balances",

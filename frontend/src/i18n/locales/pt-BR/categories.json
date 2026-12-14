@@ -3,7 +3,6 @@
   "addButton": "Adicionar categoria",
   "addDialogTitle": "Adicionar categoria",
   "builtIn": "Integrada",
-  "footnote": "O tipo é fixo depois que a categoria é criada. Categorias integradas não podem ser renomeadas nem excluídas.",
   "emptyList": "Nenhuma categoria ainda.",
   "typeExpense": "Despesa",
   "typeIncome": "Receita",

@@ -1,0 +1,30 @@
+{
+  "button": "Ajuda",
+  "panel": "Ajuda",
+  "allTopics": "Todos os tópicos",
+  "close": "Fechar ajuda",
+  "loading": "Carregando o artigo",
+  "loadError": "o artigo não foi baixado; se tentar de novo não resolver, recarregue a página",
+  "topics": {
+    "basics": "Noções básicas",
+    "dashboard": "Painel",
+    "ledger": "Lançamentos",
+    "accounts": "Contas",
+    "account": "Página da conta",
+    "budgets": "Orçamentos",
+    "recurring": "Recorrentes",
+    "goals": "Metas",
+    "goal": "Página da meta",
+    "investments": "Investimentos",
+    "record-snapshots": "Adicionar registros",
+    "investment-product": "Produto de investimento",
+    "fii": "Carteira de FIIs",
+    "fuel": "Combustível",
+    "reports": "Relatórios",
+    "activity": "Atividade",
+    "settings-categories": "Categorias",
+    "settings-institutions": "Instituições",
+    "settings-vehicles": "Veículos",
+    "settings-system-values": "Valores do sistema"
+  }
+}

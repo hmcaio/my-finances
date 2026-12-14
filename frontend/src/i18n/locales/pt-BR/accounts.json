@@ -1,6 +1,5 @@
 {
   "title": "Contas",
-  "description": "Contas corrente, poupança, carteira em dinheiro, cartão de crédito e investimento. A data/saldo de abertura e o tipo são fixos depois que a conta é criada - nome e instituição ainda podem ser corrigidos a qualquer momento. Uma conta de investimento não tem saldo de abertura: seu valor vem dos registros de seus produtos.",
   "addButton": "Adicionar conta",
   "addDialogTitle": "Adicionar conta",
   "editDialogTitle": "Editar conta",

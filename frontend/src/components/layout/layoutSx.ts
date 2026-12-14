@@ -36,5 +36,7 @@ export const FORM_GRID_FULL_ROW = { gridColumn: '1 / -1' } as const
 export const SIDEBAR_WIDTH = 248
 export const RAIL_WIDTH = 72
 export const TOP_BAR_HEIGHT = 56
+/** The help panel from `sm` up (F047); below that it takes the whole screen. */
+export const HELP_PANEL_WIDTH = 360
 export const TAB_BAR_HEIGHT = 64
 export const TAB_BAR_OFFSET = `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))`

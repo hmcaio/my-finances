@@ -69,7 +69,7 @@ export function ActivityPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('title')} info={t('subtitle')} />
+      <PageHeader title={t('title')} />
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 

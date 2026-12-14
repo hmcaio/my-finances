@@ -86,7 +86,7 @@ export function GoalsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('goals:title')} info={t('goals:description')}>
+      <PageHeader title={t('goals:title')}>
         {/* One group, so the header's space-between does not strand the checkbox mid-row. */}
         <Stack
           direction="row"

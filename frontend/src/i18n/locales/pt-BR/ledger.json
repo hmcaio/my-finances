@@ -1,6 +1,5 @@
 {
   "title": "Lançamentos",
-  "description": "Todas as receitas, despesas e transferências em uma só lista, da mais recente para a mais antiga. Escolha um mês ou um período e filtre ou pesquise dentro dele.",
   "entry": {
     "title": "Novo lançamento",
     "typeAria": "Tipo de lançamento"
@@ -69,7 +68,7 @@
   "recurringIcon": "Recorrente",
   "row": {
     "actions": "Ações de {{description}}",
-    "liters": "{{liters}}\u00a0L"
+    "liters": "{{liters}} L"
   },
   "typeChips": {
     "all": "Todos",

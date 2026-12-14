@@ -306,14 +306,10 @@ describe('Layout', () => {
       setViewportWidth(width)
       renderLayout({
         path,
-        pageContent: (
-          <PageHeader title="Title" info="What this page is for.">
-            {actions}
-          </PageHeader>
-        ),
+        pageContent: <PageHeader title="Title">{actions}</PageHeader>,
       })
     }
-    const help = () => screen.getByRole('button', { name: 'About this page' })
+    const help = () => screen.getByRole('button', { name: 'Help' })
     const headerRow = () =>
       screen.getByRole('heading', { level: 1, name: 'Title' }).parentElement as HTMLElement
 
@@ -327,11 +323,11 @@ describe('Layout', () => {
         justifyContent: 'flex-end',
       })
 
-      await user.click(help())
+      // Kept: the open panel is modal there and hides the bar from role queries.
+      const button = help()
+      await user.click(button)
 
-      expect(screen.getByRole('dialog', { name: 'About this page' })).toHaveTextContent(
-        'What this page is for.',
-      )
+      expect(button).toHaveAttribute('aria-expanded', 'true')
     })
 
     it('leaves no empty row behind on a page without actions', () => {

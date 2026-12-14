@@ -1,0 +1,30 @@
+{
+  "button": "Help",
+  "panel": "Help",
+  "allTopics": "All topics",
+  "close": "Close help",
+  "loading": "Loading the article",
+  "loadError": "the article did not download; if Retry does not help, reload the page",
+  "topics": {
+    "basics": "Basics",
+    "dashboard": "Dashboard",
+    "ledger": "Ledger",
+    "accounts": "Accounts",
+    "account": "Account page",
+    "budgets": "Budgets",
+    "recurring": "Recurring",
+    "goals": "Goals",
+    "goal": "Goal page",
+    "investments": "Investments",
+    "record-snapshots": "Record snapshots",
+    "investment-product": "Investment product",
+    "fii": "FII portfolio",
+    "fuel": "Fuel",
+    "reports": "Reports",
+    "activity": "Activity",
+    "settings-categories": "Categories",
+    "settings-institutions": "Institutions",
+    "settings-vehicles": "Vehicles",
+    "settings-system-values": "System values"
+  }
+}

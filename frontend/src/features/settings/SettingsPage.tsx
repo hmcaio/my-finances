@@ -1,8 +1,11 @@
+import { useContext } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Box, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { ErrorBoundary } from '../../components/feedback/ErrorBoundary'
+import { HelpButton } from '../../components/help/HelpButton'
 import { PageContainer } from '../../components/layout/PageContainer'
+import { TopBarSlotContext } from '../../components/layout/topBarSlot'
 import { CategoriesPage } from '../categories/CategoriesPage'
 import { InstitutionsPage } from '../institutions/InstitutionsPage'
 import { VehiclesPage } from '../vehicles/VehiclesPage'
@@ -36,14 +39,22 @@ export function SettingsPage() {
   const { tab } = useParams()
   const { t } = useTranslation()
   const current = TABS.find(({ slug }) => slug === tab)
+  // On a phone the top bar names the page and takes the help button: the title row is empty.
+  const titledByTopBar = useContext(TopBarSlotContext) !== null
 
   if (!current) return <Navigate replace to={`/settings/${TABS[0].slug}`} />
 
   return (
     <PageContainer>
-      <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
-        {t('nav.settings')}
-      </Typography>
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', columnGap: 0.5, mb: titledByTopBar ? 0 : 2 }}
+      >
+        <Typography variant="h4" component="h1">
+          {t('nav.settings')}
+        </Typography>
+        <HelpButton />
+      </Stack>
       <Tabs
         value={current.slug}
         variant="scrollable"

@@ -26,7 +26,7 @@ See ADR 0040 for the format and panel rationale. Implementation-level decisions 
 | From 1200px, a change of page keeps the panel open on the new page's article. Below 1200px, a change of page closes it. A chosen topic or the topic list is forgotten on a change of page. | The non-blocking panel is a companion to the page; the blocking one is in the way once the user moves on. |
 | The "?" button sits where the (i) sat: beside the page title, or at the end of the phone's top bar where the bar names the page. It is on every page behind the shell, not on sign-in, onboarding or inside dialogs. | Same place everywhere. The (i) beside a sub-page's own title is kept (issue #377). |
 | The topic is derived from the path, not passed by pages. | A page cannot point at the wrong article, and a new route is one entry in one table. |
-| Links in articles: `#<topic-id>` opens that topic in the panel; a link starting with `/` navigates in the app; other links are not allowed. | `react-markdown` clears URLs with unknown protocols, so a custom `help:` scheme would not survive. Fragment and path links pass through unchanged. |
+| Links in articles: `#<topic-id>` opens that topic in the panel; a link starting with `/` navigates in the app and ends with an arrow (not in the mocks), so it is told apart before the click; other links are not allowed. | `react-markdown` clears URLs with unknown protocols, so a custom `help:` scheme would not survive. Fragment and path links pass through unchanged. |
 | No search; the topic list has `basics` first, then the topics grouped and ordered like the navigation. | Twenty entries fit one list. |
 | Whoever implements the feature drafts both languages from the app's behaviour, and the user reviews the text in the PR. | The articles must describe what the app does, not what the old one-paragraph texts said (the Fuel one promised a figure the page does not show). |
 
@@ -37,11 +37,11 @@ See ADR 0040 for the format and panel rationale. Implementation-level decisions 
 - `src/help/content/{en,pt-BR}/<topic>.md` (new): 40 files.
 - `src/providers/help/` (new): `HelpProvider` and `useHelp()` holding `open`, `selected` (`TopicId | 'index' | null`, `null` follows the page), `openHelp()`, `close()`, `select()`. Mounted in `Layout`; resets on a change of pathname per the Decisions table.
 - `src/components/help/HelpButton.tsx` (new): `HelpOutlineIcon` button named "Help", `aria-expanded`, toggles the panel. It portals itself into `TopBarSlotContext` when the context has a slot.
-- `src/components/help/HelpPanel.tsx` (new): MUI `Drawer` anchored right, `variant="persistent"` from 1200px and `"temporary"` below. Header: topic title, "All topics", close. A labelled `aside` / dialog; focus moves into it on open and back to the button on close; Escape closes it. Lazy-loads `HelpArticle.tsx`, which renders `react-markdown` with `components.a` mapped to the two link kinds and `skipHtml`. States: skeleton while the article loads, `LoadFailedNotice` with Retry if the chunk fails.
+- `src/components/help/HelpPanel.tsx` (new): MUI `Drawer` anchored right, `variant="persistent"` from 1200px and `"temporary"` below. Header: topic title, "All topics", close. A labelled `aside` / dialog; focus moves into it on open and back to the button on close; Escape closes it. Lazy-loads `HelpArticle.tsx`, which renders `react-markdown` with `components.a` mapped to the two link kinds and `skipHtml`. States: skeleton while the article loads, `LoadFailedNotice` with Retry if the chunk fails. A browser keeps a failed `import()` until a reload, so the message also says to reload.
 - `src/hooks/useBreakpointBand.ts`: add `useIsWide()` (`theme.breakpoints.up('xl')`); it stays the only file importing `useMediaQuery`.
 - `src/components/layout/Layout.tsx`: render `HelpPanel`; when docked and open, pad the content column by the panel width. `layoutSx.ts`: `HELP_PANEL_WIDTH = 360`.
 - `src/components/layout/PageHeader.tsx`: delete `info` and `PageInfo`; render `HelpButton` beside an `h1` (never beside an `h2`).
-- `SettingsPage`: shows `HelpButton` beside its `h1` (it does not use `PageHeader`). The account, goal and investment product pages already go through `PageHeader` (issue #391), so they need nothing of their own.
+- `SettingsPage`: shows `HelpButton` beside its `h1` (it does not use `PageHeader`). `src/components/layout/DetailHeader.tsx` does the same for the account, goal and investment product pages, which have the button once their record has loaded.
 - Remove: every `info=` prop, `ReadOnlyNameListPage`'s `description` prop, the footnotes of `CategoriesPage`, `InstitutionsPage` and `VehiclesPage`, and the translation keys that only fed them (`pageInfo.label`, the page `description` / `subtitle` keys, `sheet.description`, `categories:footnote`). Rules those texts stated move into the articles. Other footnotes, notes and field hints stay.
 - i18n: a new `help` namespace (button, panel, "All topics", load error, the 20 topic titles) in `en` and `pt-BR`.
 
@@ -71,7 +71,7 @@ See ADR 0040 for the format and panel rationale. Implementation-level decisions 
 - Editing or user notes on articles.
 
 ## Open questions
-- unverified - confirm during implementation: Vitest resolves `import.meta.glob` with `query: '?raw'` the same way the Vite build does.
+None.
 
 ## Dependencies
 F033 (locales), F044 (shell, top bar slot, Settings tabs), F021 (breakpoint bands). Issue #377: its findings 6, 7 and 11 are done here; the rest are independent. Replaces F044's (i) button and Settings footnotes; touches every page's header without changing what the page does.

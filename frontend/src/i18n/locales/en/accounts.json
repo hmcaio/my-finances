@@ -1,6 +1,5 @@
 {
   "title": "Accounts",
-  "description": "Checking, savings, cash, credit card, and investment accounts. Opening balance/date and type are fixed once an account is created - name and institution can still be corrected any time. An investment account has no opening balance: its value comes from snapshots of its products.",
   "addButton": "Add account",
   "addDialogTitle": "Add account",
   "editDialogTitle": "Edit account",
