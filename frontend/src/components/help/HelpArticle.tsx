@@ -1,4 +1,5 @@
 import { Box, Link } from '@mui/material'
+import ShortcutIcon from '@mui/icons-material/Shortcut'
 import Markdown, { type Components } from 'react-markdown'
 import { Link as RouterLink } from 'react-router-dom'
 import { TOPICS, type TopicId } from '../../help/topics'
@@ -26,7 +27,8 @@ const LINK_PROPS = { color: 'inherit', underline: 'always' } as const
 
 /**
  * An article's Markdown as React elements (ADR 0040). Raw HTML is dropped, and only two kinds of
- * link are links: `#topic-id` opens that topic in the panel and `/path` navigates in the app.
+ * link are links: `#topic-id` opens that topic in the panel and `/path` navigates in the app,
+ * marked with an arrow because it leaves the page.
  */
 export function HelpArticle({ source, onSelect, onFollow }: HelpArticleProps) {
   const components: Components = {
@@ -52,8 +54,16 @@ export function HelpArticle({ source, onSelect, onFollow }: HelpArticleProps) {
       // `//host` is another site.
       if (href.startsWith('/') && !href.startsWith('//')) {
         return (
-          <Link {...LINK_PROPS} component={RouterLink} to={href} onClick={onFollow}>
+          <Link
+            {...LINK_PROPS}
+            component={RouterLink}
+            to={href}
+            onClick={onFollow}
+            // The arrow never wraps to a line of its own.
+            sx={{ whiteSpace: 'nowrap' }}
+          >
             {children}
+            <ShortcutIcon sx={{ fontSize: '1em', ml: 0.25, verticalAlign: '-0.125em' }} />
           </Link>
         )
       }

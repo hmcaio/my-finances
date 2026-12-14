@@ -6,7 +6,7 @@ Read when adding or changing a route, a help article or the help panel (F047, AD
 
 - `frontend/src/help/content/<locale>/<topic>.md`, one per topic and locale, each loaded on demand (`help/articles.ts`).
 - Shape, checked by `help/articles.test.ts`: a first paragraph saying what the page is for in a new user's words (no "versioned", "taxonomy" or "derived" left unexplained), no `#` title (the panel shows `help:topics.<id>`), then `## How to` and `## Good to know` (`## Como fazer`, `## Bom saber`); `basics` has its own headings. Both languages have the same number of `##`. Text and links only.
-- `[text](#topic-id)` opens another article in the panel, `[text](/path)` goes to an app page. Any other link renders as plain text.
+- `[text](#topic-id)` opens another article in the panel, `[text](/path)` goes to an app page and is shown with an arrow. Any other link renders as plain text.
 - A control is named in _italics_ exactly as the app shows it in that language. No check covers this: read the article beside its page, in both languages.
 
 ## A new route

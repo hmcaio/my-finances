@@ -280,6 +280,18 @@ describe('HelpPanel', () => {
       expect(panel()).toContainElement(document.activeElement as HTMLElement)
     })
 
+    it('marks a link to a page with an arrow, and not a link to a topic', async () => {
+      const user = setup()
+      renderPage(FLOATING)
+      const help = await open(user)
+
+      const page = await help.findByRole('link', { name: 'categories' })
+      const topic = help.getByRole('link', { name: 'Basics' })
+
+      expect(within(page).getByTestId('ShortcutIcon')).toBeInTheDocument()
+      expect(within(topic).queryByTestId('ShortcutIcon')).not.toBeInTheDocument()
+    })
+
     it.each(['categories', 'this page'])(
       'closes the overlay on following the "%s" link, the page\'s own included',
       async (name) => {
