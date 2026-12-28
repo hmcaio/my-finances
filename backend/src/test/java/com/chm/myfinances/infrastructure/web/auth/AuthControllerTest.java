@@ -221,6 +221,14 @@ class AuthControllerTest {
   void loggingInRotatesTheSessionId() throws Exception {
     MockHttpSession session = new MockHttpSession();
     String before = session.getId();
+    // The mock calls the session valid only when the request names it, as a browser's cookie does.
+    RequestPostProcessor cookie =
+        request -> {
+          request.setRequestedSessionId(before);
+          return request;
+        };
+    RequestPostProcessor address = client;
+    client = request -> cookie.postProcessRequest(address.postProcessRequest(request));
 
     login(session, TestCredentials.USERNAME, TestCredentials.PASSWORD);
 

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- The images ship fixes for known HIGH and CRITICAL vulnerabilities in Tomcat, Spring Boot Security and BusyBox.
+
 ## [0.5.0] - 2026-12-15
 
 Adds in-app help (F047), a Recurring section on the Ledger (F043) and a redesign of the remaining pages (F049), and hardens backups, error logs and the setup steps. **Three `/api` responses change shape** (see the **BREAKING** entries under Changed), and three entries carry an `Upgrade:` note (backup folder cleanup, `chmod 600` on `.env` and `rclone.conf`, the Secure cookie setting).
